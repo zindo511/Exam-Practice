@@ -241,3 +241,31 @@ h2.panelTitle {
         padding-left: 0;
     }
 }
+
+/* Tab của một kỳ thi (bản thiết kế GiamSat). */
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    border-bottom: 1px solid #dde0ea;
+}
+
+.tab {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    border-bottom: 3px solid transparent;
+    color: #1c1b33;
+    text-decoration: none;
+}
+
+.tab:hover {
+    color: #43359a;
+}
+
+.tabCurrent {
+    composes: tab;
+    border-bottom-color: #43359a;
+    color: #43359a;
+    font-weight: 600;
+}

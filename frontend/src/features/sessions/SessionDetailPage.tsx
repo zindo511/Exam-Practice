@@ -17,6 +17,7 @@ import { formatDateTime, VISIBILITY_OPTIONS } from './format';
 import { SessionResults } from './SessionResults';
 import styles from './Sessions.module.css';
 import { SessionStatusTag } from './SessionStatusTag';
+import { SessionTabs } from './SessionTabs';
 
 export function SessionDetailPage() {
     const id = Number(useParams().sessionId);
@@ -154,6 +155,8 @@ function SessionDetail({ session }: { session: Session }) {
                     )}
                 </Flex>
             </Flex>
+
+            {session.status !== 'CANCELLED' && <SessionTabs sessionId={session.id} current="overview" />}
 
             {session.examUsable === false && (
                 <Alert
