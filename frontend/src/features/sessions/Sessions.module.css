@@ -269,3 +269,34 @@ h2.panelTitle {
     color: #43359a;
     font-weight: 600;
 }
+
+/* Phần đầu chung của trang Tổng quan và Giám sát (SessionHeader). */
+.sessionHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Cao ít nhất bằng một nút (44px), để có nút hay không thì thanh tab vẫn ở cùng chỗ. */
+.titleRow {
+    min-height: 44px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+}
+
+.titleGroup {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.titleActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
