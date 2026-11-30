@@ -85,6 +85,75 @@ class ExamTest {
         assertThat(exam.questionCount()).isZero();
     }
 
+    /*
+     * Các test dưới đây kiểm tra replaceQuestions giữ lại đúng đối tượng ExamQuestion cũ cho câu vẫn còn
+     * trong đề. Đối tượng cũ được giữ thì Hibernate không xóa rồi chèn lại dòng đó, chỉ UPDATE nếu vị trí
+     * đổi; đối tượng mới thì INSERT; đối tượng bị gỡ thì DELETE.
+     */
+
+    @Test
+    void adding_a_question_at_the_end_keeps_existing_rows() {
+        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        exam.replaceQuestions(List.of(1L, 2L), NOW);
+        List<ExamQuestion> before = exam.getQuestions();
+
+        exam.replaceQuestions(List.of(1L, 2L, 3L), LATER);
+
+        List<ExamQuestion> after = exam.getQuestions();
+        assertThat(after).extracting(ExamQuestion::getQuestionId).containsExactly(1L, 2L, 3L);
+        assertThat(after).extracting(ExamQuestion::getPosition).containsExactly(1, 2, 3);
+        assertThat(after.get(0)).isSameAs(before.get(0));
+        assertThat(after.get(1)).isSameAs(before.get(1));
+        assertThat(after.get(2)).isNotIn(before);
+    }
+
+    @Test
+    void removing_a_question_shifts_later_questions_up() {
+        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        exam.replaceQuestions(List.of(1L, 2L, 3L), NOW);
+        List<ExamQuestion> before = exam.getQuestions();
+
+        exam.replaceQuestions(List.of(2L, 3L), LATER);
+
+        List<ExamQuestion> after = exam.getQuestions();
+        assertThat(after).extracting(ExamQuestion::getQuestionId).containsExactly(2L, 3L);
+        assertThat(after).extracting(ExamQuestion::getPosition).containsExactly(1, 2);
+        assertThat(after.get(0)).isSameAs(before.get(1));
+        assertThat(after.get(1)).isSameAs(before.get(2));
+        assertThat(after).doesNotContain(before.get(0));
+    }
+
+    @Test
+    void swapping_two_questions_only_changes_their_positions() {
+        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        exam.replaceQuestions(List.of(1L, 2L, 3L), NOW);
+        List<ExamQuestion> before = exam.getQuestions();
+
+        exam.replaceQuestions(List.of(3L, 2L, 1L), LATER);
+
+        List<ExamQuestion> after = exam.getQuestions();
+        assertThat(after).extracting(ExamQuestion::getQuestionId).containsExactly(3L, 2L, 1L);
+        assertThat(after).extracting(ExamQuestion::getPosition).containsExactly(1, 2, 3);
+        assertThat(after).containsExactly(before.get(2), before.get(1), before.get(0));
+    }
+
+    @Test
+    void removing_adding_and_reordering_at_once() {
+        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        exam.replaceQuestions(List.of(1L, 2L, 3L), NOW);
+        List<ExamQuestion> before = exam.getQuestions();
+
+        exam.replaceQuestions(List.of(1L, 3L, 4L), LATER);
+
+        List<ExamQuestion> after = exam.getQuestions();
+        assertThat(after).extracting(ExamQuestion::getQuestionId).containsExactly(1L, 3L, 4L);
+        assertThat(after).extracting(ExamQuestion::getPosition).containsExactly(1, 2, 3);
+        assertThat(after.get(0)).isSameAs(before.get(0));
+        assertThat(after.get(1)).isSameAs(before.get(2));
+        assertThat(after.get(2)).isNotIn(before);
+        assertThat(exam.questionCount()).isEqualTo(3);
+    }
+
     @Test
     void duplicate_question_is_rejected_and_exam_stays_unchanged() {
         Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);

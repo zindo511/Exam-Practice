@@ -46,6 +46,17 @@ class ExamQuestion {
         this.questionId = Objects.requireNonNull(questionId, "questionId");
     }
 
+    /**
+     * Chuyển câu tới vị trí khác trong đề. Chỉ {@link Exam#replaceQuestions} gọi, nên vị trí luôn khớp
+     * danh sách mới. Gán lại đúng giá trị cũ thì Hibernate không sinh lệnh nào.
+     */
+    void moveTo(int position) {
+        if (position < 1) {
+            throw new IllegalArgumentException("position must be at least 1");
+        }
+        this.position = position;
+    }
+
     Long getId() {
         return id;
     }
