@@ -2,6 +2,7 @@ import { Button, Layout, Menu } from 'antd';
 import { CalendarOutlined, FileTextOutlined, LogoutOutlined, ProfileOutlined } from '@ant-design/icons';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../features/auth/AuthContext';
+import { initials } from '../initials';
 import styles from './layouts.module.css';
 
 const MENU = [
@@ -9,17 +10,6 @@ const MENU = [
     { path: '/teacher/exams', label: 'Đề thi', icon: <FileTextOutlined /> },
     { path: '/teacher/sessions', label: 'Kỳ thi', icon: <CalendarOutlined /> },
 ];
-
-/** Chữ cái đầu của họ tên (tối đa 2), ví dụ "Nguyễn Văn An" thành "NA". */
-export function initials(name: string | null | undefined): string {
-    const words = (name ?? '').trim().split(/\s+/).filter((word) => word !== '');
-    if (words.length === 0) {
-        return '?';
-    }
-    const first = words[0]!.charAt(0);
-    const last = words.length > 1 ? words[words.length - 1]!.charAt(0) : '';
-    return (first + last).toLocaleUpperCase('vi');
-}
 
 /**
  * Khung trang giáo viên: menu bên trái cố định khi cuộn, tài khoản ở đáy menu; màn hẹp thì menu thu lại

@@ -1,12 +1,12 @@
 /* Theo bản thiết kế LamBai và KetQua trên canvas phác thảo. */
 
 .muted {
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .saveError {
     font-weight: 500;
-    color: #8a3600;
+    color: var(--color-warning-text);
 }
 
 /* ---------- Làm bài ---------- */
@@ -20,8 +20,8 @@
     position: sticky;
     top: 0;
     z-index: 10;
-    background: #ffffff;
-    border-bottom: 1px solid #dde0ea;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
 }
 
 .examHeaderInner {
@@ -60,7 +60,7 @@ h1.examTitle {
     line-height: 1;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: #1c1b33;
+    color: var(--color-text);
 }
 
 .timeWarn {
@@ -94,7 +94,7 @@ h1.examTitle {
     min-height: 44px;
     padding: 0 16px;
     border: 1px solid #c98a4b;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     background: transparent;
     color: #7a3200;
     font: inherit;
@@ -122,9 +122,9 @@ h1.examTitle {
 }
 
 .questionCard {
-    background: #ffffff;
-    border: 1px solid #dde0ea;
-    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
     padding: 36px;
     display: flex;
     flex-direction: column;
@@ -139,7 +139,7 @@ h1.examTitle {
 
 .questionNumber {
     font-weight: 600;
-    color: #43359a;
+    color: var(--color-primary);
 }
 
 .questionContent {
@@ -162,8 +162,8 @@ h1.examTitle {
     box-sizing: border-box;
     padding: 12px 20px;
     border: 2px solid #d3d6e3;
-    border-radius: 8px;
-    background: #ffffff;
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
     display: flex;
     align-items: center;
     gap: 16px;
@@ -185,17 +185,17 @@ h1.examTitle {
     height: 20px;
     margin: 0;
     flex: 0 0 auto;
-    accent-color: #43359a;
+    accent-color: var(--color-primary);
 }
 
 .optionChecked {
     composes: option;
-    border-color: #43359a;
+    border-color: var(--color-primary);
     background: #f1effa;
 }
 
 .optionChecked:hover {
-    border-color: #43359a;
+    border-color: var(--color-primary);
 }
 
 .optionLetter {
@@ -216,9 +216,9 @@ h1.examTitle {
 
 .palettePanel {
     flex: 1 1 290px;
-    background: #ffffff;
-    border: 1px solid #dde0ea;
-    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
     padding: 24px;
     box-sizing: border-box;
     display: flex;
@@ -251,9 +251,9 @@ h2.paletteTitle {
     padding: 0;
     box-sizing: border-box;
     border: 2px solid #c6cadb;
-    border-radius: 8px;
-    background: #ffffff;
-    color: #1c1b33;
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
     font: inherit;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -269,23 +269,23 @@ button.cellAnswered {
 
 .cellAnswered {
     composes: cell;
-    border-color: #43359a;
-    background: #43359a;
-    color: #ffffff;
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-surface);
 }
 
 /* Viền cam vẫn thấy được trên ô đã trả lời màu tím. */
 .cellCurrent {
     border-color: #d9730d;
-    box-shadow: inset 0 0 0 2px #ffffff;
+    box-shadow: inset 0 0 0 2px var(--color-surface);
 }
 
 /* Sai hoặc bỏ trống: vừa đổi màu vừa gạch ngang số, để người khó phân biệt màu vẫn thấy. */
 .cellWrong {
     composes: cell;
-    border-color: #8a3600;
-    background: #8a3600;
-    color: #ffffff;
+    border-color: var(--color-warning-text);
+    background: var(--color-warning-text);
+    color: var(--color-surface);
     text-decoration: line-through;
 }
 
@@ -309,13 +309,13 @@ button.cellAnswered {
     box-sizing: border-box;
     border-radius: 4px;
     border: 2px solid #c6cadb;
-    background: #ffffff;
+    background: var(--color-surface);
 }
 
 .swatchAnswered {
     composes: swatch;
-    border-color: #43359a;
-    background: #43359a;
+    border-color: var(--color-primary);
+    background: var(--color-primary);
 }
 
 .swatchCurrent {
@@ -325,8 +325,8 @@ button.cellAnswered {
 
 .swatchWrong {
     composes: swatch;
-    border-color: #8a3600;
-    background: #8a3600;
+    border-color: var(--color-warning-text);
+    background: var(--color-warning-text);
 }
 
 .dialogTitle {
@@ -356,9 +356,9 @@ button.cellAnswered {
 
 .resultHero {
     border: 1px solid #d6d2ec;
-    border-radius: 12px;
+    border-radius: var(--radius-card);
     padding: 32px 36px;
-    background-color: #ffffff;
+    background-color: var(--color-surface);
     background-image:
         linear-gradient(#eceaf8 1px, transparent 1px),
         linear-gradient(90deg, #eceaf8 1px, transparent 1px);
@@ -405,7 +405,7 @@ h1.resultTitle {
     line-height: 1;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: #43359a;
+    color: var(--color-primary);
 }
 
 .scoreNote {
@@ -422,9 +422,9 @@ h1.resultTitle {
 .wrongPanel {
     flex: 999 1 560px;
     min-width: 0;
-    background: #ffffff;
-    border: 1px solid #dde0ea;
-    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
     padding: 28px 32px;
     box-sizing: border-box;
     display: flex;
@@ -449,7 +449,7 @@ h2.panelTitle {
 
 .wrongItem {
     padding-top: 18px;
-    border-top: 1px solid #e6e8f0;
+    border-top: 1px solid var(--color-divider);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -463,7 +463,7 @@ h2.panelTitle {
 }
 
 .wrongNumber {
-    color: #43359a;
+    color: var(--color-primary);
     font-weight: 600;
 }
 
@@ -475,7 +475,7 @@ h2.panelTitle {
 }
 
 .wrongFacts dt {
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .wrongFacts dd {
@@ -485,13 +485,13 @@ h2.panelTitle {
 }
 
 .wrongFacts dd.picked {
-    color: #8a3600;
+    color: var(--color-warning-text);
 }
 
 .noteBox {
-    background: #ffffff;
-    border: 1px solid #dde0ea;
-    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
     padding: 28px 32px;
     color: #4a4a66;
 }

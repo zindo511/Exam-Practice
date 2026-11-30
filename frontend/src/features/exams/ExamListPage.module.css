@@ -14,10 +14,10 @@ h1.heading {
 }
 
 .table {
-    border: 1px solid #dde0ea;
-    border-radius: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
     overflow: hidden;
-    background: #ffffff;
+    background: var(--color-surface);
 }
 
 .title {
@@ -29,5 +29,5 @@ h1.heading {
     margin-top: 4px;
     font-size: 14px;
     font-weight: 500;
-    color: #8a3600;
+    color: var(--color-warning-text);
 }

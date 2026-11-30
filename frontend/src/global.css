@@ -1,3 +1,33 @@
+/*
+ * Màu và bo góc dùng chung cho CSS module, khớp với theme của Ant Design (theme.ts). Đổi ở đây thì mọi màn
+ * đổi theo; màu chỉ dùng ở một chỗ thì để nguyên trong file của màn đó.
+ */
+:root {
+    --color-primary: #43359a;
+    --color-primary-soft: #ecebf8;
+    --color-text: #1c1b33;
+    --color-text-secondary: #55566f;
+    --color-surface: #ffffff;
+    --color-border: #dde0ea;
+    --color-divider: #e6e8f0;
+    --color-warning-text: #8a3600;
+    --color-success-text: #2f6b2f;
+    --radius-card: 12px;
+    --radius-control: 8px;
+    --shadow-hover: 0 4px 14px rgba(28, 27, 51, 0.08);
+    --transition-fast: 150ms ease;
+}
+
 body {
     margin: 0;
+}
+
+/* Tôn trọng cài đặt giảm chuyển động của hệ điều hành. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0ms !important;
+        animation-duration: 0ms !important;
+    }
 }

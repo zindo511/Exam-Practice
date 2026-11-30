@@ -3,7 +3,7 @@ import { Alert, Button, Empty, Flex, Input, Pagination, Skeleton, Typography } f
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { ApiError } from '../../shared/http';
-import { formatDateTime, formatScore, SESSION_STATUS_LABEL } from '../sessions/format';
+import { formatScore, formatTimeRange, SESSION_STATUS_LABEL } from '../sessions/format';
 import { joinSession, listMySessions, PAGE_SIZE, type MySession } from './api';
 import { ATTEMPT_LABEL } from './labels';
 import styles from './MySessions.module.css';
@@ -150,7 +150,7 @@ function SessionCard({ session }: { session: MySession }) {
             <div className={styles.cardBody}>
                 <div className={styles.cardTitle}>{session.title}</div>
                 <div className={styles.muted}>
-                    {formatDateTime(session.startAt)} – {formatDateTime(session.endAt)}
+                    {formatTimeRange(session.startAt, session.endAt).join(' · ')}
                 </div>
                 <div className={styles.cardStatus}>
                     {session.attemptStatus === null

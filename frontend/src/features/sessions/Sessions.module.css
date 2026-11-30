@@ -14,10 +14,10 @@ h2.panelTitle {
 }
 
 .table {
-    border: 1px solid #dde0ea;
-    border-radius: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
     overflow: hidden;
-    background: #ffffff;
+    background: var(--color-surface);
 }
 
 .title {
@@ -30,12 +30,12 @@ h2.panelTitle {
 }
 
 .muted {
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .warning {
     font-weight: 500;
-    color: #8a3600;
+    color: var(--color-warning-text);
 }
 
 .code {
@@ -66,9 +66,9 @@ h2.panelTitle {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    background: #ffffff;
-    border: 1px solid #dde0ea;
-    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
 }
 
 /* Mã tham gia để đọc hoặc chiếu cho cả lớp: chữ to trên nền ô ly như bản phác thảo. */
@@ -87,7 +87,7 @@ h2.panelTitle {
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: 0.14em;
-    color: #43359a;
+    color: var(--color-primary);
     font-variant-numeric: slashed-zero;
 }
 
@@ -99,7 +99,7 @@ h2.panelTitle {
 }
 
 .facts dt {
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .facts dd {
@@ -127,13 +127,13 @@ h2.panelTitle {
 
 .stats > div {
     padding: 10px 14px;
-    border: 1px solid #e6e8f0;
+    border: 1px solid var(--color-divider);
     border-radius: 10px;
 }
 
 .stats dt {
     font-size: 14px;
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .stats dd {
@@ -160,7 +160,7 @@ h2.panelTitle {
 }
 
 .answerList > li + li {
-    border-top: 1px solid #e6e8f0;
+    border-top: 1px solid var(--color-divider);
 }
 
 .answerRow {
@@ -179,7 +179,7 @@ h2.panelTitle {
 .number {
     flex: 0 0 28px;
     font-weight: 700;
-    color: #43359a;
+    color: var(--color-primary);
     font-variant-numeric: tabular-nums;
 }
 
@@ -193,12 +193,12 @@ h2.panelTitle {
 
 .right {
     font-weight: 700;
-    color: #2f6b2f;
+    color: var(--color-success-text);
 }
 
 .wrong {
     font-weight: 700;
-    color: #8a3600;
+    color: var(--color-warning-text);
 }
 
 .choices {
@@ -218,13 +218,13 @@ h2.panelTitle {
 /* Đúng sai vừa đổi màu vừa ghi chữ, để người khó phân biệt màu vẫn đọc được. */
 .choiceCorrect {
     composes: choice;
-    color: #43359a;
+    color: var(--color-primary);
     font-weight: 700;
 }
 
 .choiceWrong {
     composes: choice;
-    color: #8a3600;
+    color: var(--color-warning-text);
     font-weight: 600;
 }
 
@@ -247,7 +247,7 @@ h2.panelTitle {
     display: flex;
     flex-wrap: wrap;
     gap: 8px 28px;
-    border-bottom: 1px solid #dde0ea;
+    border-bottom: 1px solid var(--color-border);
 }
 
 .tab {
@@ -255,18 +255,18 @@ h2.panelTitle {
     display: flex;
     align-items: center;
     border-bottom: 3px solid transparent;
-    color: #1c1b33;
+    color: var(--color-text);
     text-decoration: none;
 }
 
 .tab:hover {
-    color: #43359a;
+    color: var(--color-primary);
 }
 
 .tabCurrent {
     composes: tab;
-    border-bottom-color: #43359a;
-    color: #43359a;
+    border-bottom-color: var(--color-primary);
+    color: var(--color-primary);
     font-weight: 600;
 }
 
@@ -308,21 +308,21 @@ h2.panelTitle {
     font-weight: 600;
     letter-spacing: 0.4px;
     text-transform: uppercase;
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .groupTitle:not(:first-child) {
     padding-top: 16px;
-    border-top: 1px solid #e6e8f0;
+    border-top: 1px solid var(--color-divider);
 }
 
 .help {
     font-size: 14px;
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 /* Nút chép mã vừa bấm. */
 .copied {
-    color: #2f6b2f !important;
-    border-color: #2f6b2f !important;
+    color: var(--color-success-text) !important;
+    border-color: var(--color-success-text) !important;
 }

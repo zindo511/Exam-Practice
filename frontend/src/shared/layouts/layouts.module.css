@@ -11,13 +11,13 @@
     justify-content: space-between;
     gap: 16px;
     line-height: 1.5;
-    border-bottom: 1px solid #dde0ea;
+    border-bottom: 1px solid var(--color-border);
 }
 
 .brand {
     font-size: 18px;
     font-weight: 700;
-    color: #43359a;
+    color: var(--color-primary);
 }
 
 .userName {
@@ -37,7 +37,7 @@
     position: sticky;
     top: 0;
     height: 100vh;
-    border-right: 1px solid #dde0ea;
+    border-right: 1px solid var(--color-border);
 }
 
 .sider :global(.ant-layout-sider-children) {
@@ -62,7 +62,7 @@
 }
 
 .sider .menu :global(.ant-menu-item-selected) {
-    box-shadow: inset 3px 0 0 #43359a;
+    box-shadow: inset 3px 0 0 var(--color-primary);
     font-weight: 600;
 }
 
@@ -79,8 +79,8 @@
     place-items: center;
     width: 32px;
     height: 32px;
-    border-radius: 8px;
-    background: #43359a;
+    border-radius: var(--radius-control);
+    background: var(--color-primary);
     color: #fff;
     font-size: 13px;
     font-weight: 700;
@@ -93,7 +93,7 @@
     gap: 10px;
     margin: 12px;
     padding: 12px;
-    border-top: 1px solid #e6e8f0;
+    border-top: 1px solid var(--color-divider);
 }
 
 .avatar {
@@ -103,8 +103,8 @@
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: #ecebf8;
-    color: #43359a;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
     font-size: 14px;
     font-weight: 700;
 }
@@ -122,7 +122,7 @@
 
 .userRole {
     font-size: 13px;
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .teacherContent {
@@ -133,5 +133,25 @@
 @media (max-width: 768px) {
     .teacherContent {
         padding: 72px 16px 40px;
+    }
+}
+
+.headerBrand {
+    composes: brand;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+/* Màn hẹp: chỉ giữ ô tròn và nút, bỏ tên cho khỏi chật. */
+@media (max-width: 480px) {
+    .page .header {
+        padding: 10px 16px;
+    }
+
+    .header .userName,
+    .logoutText {
+        display: none;
     }
 }

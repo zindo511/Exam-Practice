@@ -12,21 +12,21 @@ h2.sectionTitle {
 }
 
 .muted {
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .fieldError {
     font-size: 15px;
     font-weight: 500;
-    color: #8a3600;
+    color: var(--color-warning-text);
 }
 
 .panel {
     min-width: 0;
     padding: 24px;
-    background: #ffffff;
-    border: 1px solid #dde0ea;
-    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
 }
 
 /* Ô nhập mã trên nền ô ly như bản phác thảo. */
@@ -113,7 +113,7 @@ h2.sectionTitle {
     justify-content: center;
     min-height: 44px;
     padding: 0 20px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     font-weight: 500;
     white-space: nowrap;
     text-decoration: none;
@@ -121,27 +121,27 @@ h2.sectionTitle {
 
 .primaryLink {
     composes: linkButton;
-    background: #43359a;
-    color: #ffffff;
+    background: var(--color-primary);
+    color: var(--color-surface);
 }
 
 .primaryLink:hover,
 .primaryLink:focus-visible {
     background: #362a80;
-    color: #ffffff;
+    color: var(--color-surface);
 }
 
 .secondaryLink {
     composes: linkButton;
     border: 1px solid #8f93ab;
-    background: #ffffff;
-    color: #1c1b33;
+    background: var(--color-surface);
+    color: var(--color-text);
 }
 
 .secondaryLink:hover,
 .secondaryLink:focus-visible {
-    border-color: #43359a;
-    color: #43359a;
+    border-color: var(--color-primary);
+    color: var(--color-primary);
 }
 
 .roomPanel {
@@ -157,7 +157,7 @@ h2.sectionTitle {
 .roomTitle {
     font-size: 20px;
     font-weight: 700;
-    color: #43359a;
+    color: var(--color-primary);
 }
 
 .roomColumns {
@@ -175,7 +175,7 @@ h2.sectionTitle {
 }
 
 .facts dt {
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .facts dd {
@@ -200,4 +200,14 @@ h2.sectionTitle {
         margin-top: 0;
         width: 100%;
     }
+}
+
+/* Thẻ kỳ thi của học sinh nổi nhẹ khi rê chuột. */
+.card {
+    transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+.card:hover {
+    border-color: #c9c4ea;
+    box-shadow: var(--shadow-hover);
 }

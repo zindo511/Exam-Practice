@@ -14,20 +14,20 @@
     height: 56px;
     margin-bottom: 4px;
     border-radius: 50%;
-    background: #ecebf8;
-    color: #43359a;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
     font-size: 24px;
 }
 
 .title {
     font-size: 17px;
     font-weight: 600;
-    color: #1c1b33;
+    color: var(--color-text);
 }
 
 .description {
     max-width: 440px;
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .actions {

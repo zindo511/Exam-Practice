@@ -14,7 +14,7 @@
 
 .fieldError {
     font-size: 14px;
-    color: #8a3600;
+    color: var(--color-warning-text);
 }
 
 /* Thẳng hàng với ô nhập, bỏ qua dòng nhãn phía trên. */
@@ -24,11 +24,11 @@
 
 .unsaved {
     font-weight: 500;
-    color: #8a3600;
+    color: var(--color-warning-text);
 }
 
 .savedNote {
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .columns {
@@ -44,9 +44,9 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    background: #ffffff;
-    border: 1px solid #dde0ea;
-    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
 }
 
 h2.panelTitle {
@@ -61,7 +61,7 @@ h2.panelTitle {
 }
 
 .rows > li + li {
-    border-top: 1px solid #e6e8f0;
+    border-top: 1px solid var(--color-divider);
 }
 
 .examRow {
@@ -75,7 +75,7 @@ h2.panelTitle {
     flex: 0 0 28px;
     padding-top: 2px;
     font-weight: 700;
-    color: #43359a;
+    color: var(--color-primary);
     font-variant-numeric: tabular-nums;
 }
 
@@ -118,4 +118,17 @@ h2.panelTitle {
 
 .imageTag {
     margin-left: 8px;
+}
+
+.examRow,
+.bankRow {
+    margin-inline: -8px;
+    padding-inline: 8px;
+    border-radius: var(--radius-control);
+    transition: background-color var(--transition-fast);
+}
+
+.examRow:hover,
+.bankRow:hover {
+    background: #f8f7fd;
 }
