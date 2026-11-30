@@ -1,7 +1,7 @@
 /* Theo bản thiết kế GiamSat trên canvas phác thảo. */
 
 .muted {
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .toolbar {
@@ -23,9 +23,9 @@
     min-height: 44px;
     padding: 0 16px;
     border: 1px solid #c6cadb;
-    border-radius: 8px;
-    background: #ffffff;
-    color: #1c1b33;
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
     font: inherit;
     font-size: 16px;
     font-weight: 500;
@@ -34,14 +34,14 @@
 }
 
 .filter:hover {
-    border-color: #43359a;
+    border-color: var(--color-primary);
 }
 
 .filterOn {
     composes: filter;
-    border-color: #43359a;
-    background: #43359a;
-    color: #ffffff;
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-surface);
 }
 
 .columns {
@@ -55,9 +55,9 @@
     flex: 999 1 560px;
     min-width: 0;
     overflow-x: auto;
-    background: #ffffff;
-    border: 1px solid #dde0ea;
-    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
 }
 
 .table {
@@ -71,7 +71,7 @@
     padding: 12px 8px;
     font-size: 14px;
     font-weight: 500;
-    color: #55566f;
+    color: var(--color-text-secondary);
     text-align: left;
 }
 
@@ -81,7 +81,7 @@
 
 .table td {
     padding: 4px 8px;
-    border-top: 1px solid #e6e8f0;
+    border-top: 1px solid var(--color-divider);
     white-space: nowrap;
 }
 
@@ -100,7 +100,7 @@
     padding: 0 8px;
     border: 0;
     background: transparent;
-    color: #43359a;
+    color: var(--color-primary);
     font: inherit;
     font-weight: 600;
     text-align: left;
@@ -123,14 +123,14 @@
 .tag_NOT_STARTED {
     composes: tag;
     border-color: #c6cadb;
-    background: #ffffff;
-    color: #1c1b33;
+    background: var(--color-surface);
+    color: var(--color-text);
 }
 
 .tag_IN_PROGRESS {
     composes: tag;
     background: #eceaf8;
-    color: #43359a;
+    color: var(--color-primary);
 }
 
 .tag_SUBMITTED {
@@ -147,8 +147,8 @@
 
 .tag_LOCKED {
     composes: tag;
-    background: #8a3600;
-    color: #ffffff;
+    background: var(--color-warning-text);
+    color: var(--color-surface);
 }
 
 .progress {
@@ -161,13 +161,13 @@
     width: 72px;
     height: 8px;
     border-radius: 4px;
-    background: #e6e8f0;
+    background: var(--color-divider);
     overflow: hidden;
 }
 
 .barFill {
     height: 8px;
-    background: #43359a;
+    background: var(--color-primary);
 }
 
 .vioNone {
@@ -178,7 +178,7 @@
     border-radius: 6px;
     font-weight: 600;
     text-align: center;
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .vio {
@@ -189,22 +189,22 @@
 
 .vioHigh {
     composes: vioNone;
-    background: #8a3600;
-    color: #ffffff;
+    background: var(--color-warning-text);
+    color: var(--color-surface);
 }
 
 .empty {
     padding: 32px 20px;
-    border-top: 1px solid #e6e8f0;
-    color: #55566f;
+    border-top: 1px solid var(--color-divider);
+    color: var(--color-text-secondary);
 }
 
 .panel {
     flex: 1 1 320px;
     box-sizing: border-box;
-    background: #ffffff;
-    border: 1px solid #dde0ea;
-    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
     padding: 24px;
     display: flex;
     flex-direction: column;
@@ -225,8 +225,8 @@ h2.panelTitle {
 }
 
 .extendButton {
-    border-color: #43359a;
-    color: #43359a;
+    border-color: var(--color-primary);
+    color: var(--color-primary);
     font-weight: 600;
 }
 
@@ -244,7 +244,7 @@ h3.logTitle {
 
 .log > li {
     padding: 10px 0;
-    border-top: 1px solid #e6e8f0;
+    border-top: 1px solid var(--color-divider);
     display: flex;
     gap: 14px;
     font-variant-numeric: tabular-nums;
@@ -252,13 +252,13 @@ h3.logTitle {
 
 .logTime {
     flex: 0 0 68px;
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 /* Vi phạm: vừa đổi màu vừa in đậm, để người khó phân biệt màu vẫn thấy. */
 .logViolation {
     font-weight: 600;
-    color: #8a3600;
+    color: var(--color-warning-text);
 }
 
 .dialogTitle {
@@ -275,4 +275,17 @@ h3.logTitle {
 
 .label {
     font-weight: 500;
+}
+
+.table tbody tr {
+    transition: background-color var(--transition-fast);
+}
+
+.table tbody tr:hover {
+    background: #f8f7fd;
+}
+
+/* Dòng đang chọn giữ màu khi rê chuột. */
+.table tbody tr.rowSelected {
+    background: #f1effb;
 }

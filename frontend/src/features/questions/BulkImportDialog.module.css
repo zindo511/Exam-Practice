@@ -27,14 +27,14 @@
     margin: 0;
     padding-left: 20px;
     font-size: 14px;
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .rules code {
     padding: 0 4px;
     border-radius: 4px;
     background: #f0f1f6;
-    color: #1c1b33;
+    color: var(--color-text);
 }
 
 h3.previewTitle {
@@ -45,7 +45,7 @@ h3.previewTitle {
 
 .muted {
     margin: 0;
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .preview {
@@ -54,12 +54,12 @@ h3.previewTitle {
     padding: 0;
     max-height: 420px;
     overflow-y: auto;
-    border: 1px solid #dde0ea;
-    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
 }
 
 .preview > li + li {
-    border-top: 1px solid #e6e8f0;
+    border-top: 1px solid var(--color-divider);
 }
 
 .item {
@@ -85,7 +85,7 @@ h3.previewTitle {
 .number {
     flex: 0 0 auto;
     font-weight: 700;
-    color: #43359a;
+    color: var(--color-primary);
     font-variant-numeric: tabular-nums;
 }
 
@@ -100,7 +100,7 @@ h3.previewTitle {
 .lineRef {
     flex: 0 0 auto;
     font-size: 13px;
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .options {
@@ -115,7 +115,7 @@ h3.previewTitle {
 
 /* Đáp án đúng: vừa đổi màu vừa gạch chân, để người khó phân biệt màu vẫn thấy. */
 .correct {
-    color: #43359a;
+    color: var(--color-primary);
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -126,7 +126,7 @@ h3.previewTitle {
     padding-left: 40px;
     font-size: 14px;
     font-weight: 500;
-    color: #8a3600;
+    color: var(--color-warning-text);
 }
 
 .srOnly {
@@ -165,7 +165,7 @@ h3.previewTitle {
 
 /* Câu vừa bấm trong danh sách câu trùng. */
 .itemFocused {
-    outline: 2px solid #43359a;
+    outline: 2px solid var(--color-primary);
     outline-offset: -2px;
 }
 
@@ -183,7 +183,7 @@ h3.previewTitle {
     border: 1px solid #d9c27a;
     border-radius: 6px;
     background: #fff;
-    color: #43359a;
+    color: var(--color-primary);
     font: inherit;
     cursor: pointer;
 }

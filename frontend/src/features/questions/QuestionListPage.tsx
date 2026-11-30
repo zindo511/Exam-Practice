@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Alert, App, Button, Empty, Flex, Input, Pagination, Skeleton, Typography } from 'antd';
+import { ProfileOutlined, SearchOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
@@ -75,7 +77,14 @@ export function QuestionListPage() {
     return (
         <Flex vertical gap={24}>
             <Flex wrap justify="space-between" align="center" gap={16}>
-                <Typography.Title level={1} className={styles.title}>Ngân hàng câu hỏi</Typography.Title>
+                <div>
+                    <Typography.Title level={1} className={styles.title}>Ngân hàng câu hỏi</Typography.Title>
+                    {data !== undefined && (
+                        <Typography.Text type="secondary">
+                            {search === '' ? `${data.totalElements} câu hỏi` : `${data.totalElements} câu khớp "${search}"`}
+                        </Typography.Text>
+                    )}
+                </div>
                 <Flex wrap gap={12}>
                     <Button size="large" onClick={() => setImporting(true)}>Nhập nhiều câu</Button>
                     <Button type="primary" size="large" onClick={() => setEditing('new')}>Thêm câu hỏi</Button>
@@ -88,6 +97,9 @@ export function QuestionListPage() {
                     id="question-search"
                     size="large"
                     allowClear
+                    prefix={<SearchOutlined aria-hidden="true" />}
+                    placeholder="Ví dụ: hình lập phương"
+
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
                 />
@@ -105,10 +117,23 @@ export function QuestionListPage() {
             {questions.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
 
             {data !== undefined && data.content.length === 0 && (
-                <Empty
-                    className={styles.empty}
-                    description={search === '' ? 'Chưa có câu hỏi nào. Bấm "Thêm câu hỏi" để bắt đầu.' : 'Không tìm thấy câu hỏi nào.'}
-                />
+                <div className={styles.empty}>
+                    {search === '' ? (
+                        <EmptyState
+                            icon={<ProfileOutlined />}
+                            title="Ngân hàng chưa có câu hỏi nào"
+                            description="Thêm từng câu, hoặc dán cả một đề soạn sẵn để nhập nhiều câu cùng lúc."
+                            actions={(
+                                <>
+                                    <Button onClick={() => setImporting(true)}>Nhập nhiều câu</Button>
+                                    <Button type="primary" onClick={() => setEditing('new')}>Thêm câu hỏi</Button>
+                                </>
+                            )}
+                        />
+                    ) : (
+                        <Empty description={`Không có câu nào khớp "${search}".`} />
+                    )}
+                </div>
             )}
 
             {data !== undefined && data.content.length > 0 && (
@@ -118,7 +143,7 @@ export function QuestionListPage() {
                             <li key={question.id} className={styles.item}>
                                 <div className={styles.body}>
                                     <div className={styles.content}><MathText text={question.content} /></div>
-                                    <QuestionImage url={question.imageUrl} />
+                                    <QuestionImage url={question.imageUrl} thumbnail />
                                     <QuestionOptions options={question.options} correctOption={question.correctOption} />
                                     {deleteErrors[question.id] !== undefined && (
                                         <div role="alert" className={styles.error}>{deleteErrors[question.id]}</div>

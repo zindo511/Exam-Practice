@@ -12,7 +12,7 @@
 /* Đáp án đúng: vừa đổi màu vừa gạch chân, để người khó phân biệt màu vẫn thấy. */
 .correct {
     composes: option;
-    color: #43359a;
+    color: var(--color-primary);
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 4px;

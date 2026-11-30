@@ -1,0 +1,67 @@
+/* Xem cardTable.ts. Chỉ đổi cách hiện trên màn hẹp; màn rộng vẫn là bảng như thường. */
+@media (max-width: 640px) {
+    .cardTable :global(.ant-table-content),
+    .cardTable :global(.ant-table-body) {
+        overflow: visible !important;
+    }
+
+    /* Bỏ chiều rộng tối thiểu do `scroll.x` đặt, để thẻ vừa màn hình. */
+    .cardTable table {
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: auto !important;
+    }
+
+    .cardTable colgroup,
+    .cardTable thead {
+        display: none;
+    }
+
+    .cardTable tbody,
+    .cardTable tr,
+    .cardTable td {
+        display: block;
+        width: auto !important;
+    }
+
+    .cardTable tbody > tr {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--color-divider);
+    }
+
+    .cardTable tbody > tr > td {
+        padding: 4px 0 !important;
+        border: 0 !important;
+        text-align: left !important;
+    }
+
+    /* Dòng đo chiều rộng cột của Ant Design, không có nội dung. */
+    .cardTable tr[aria-hidden='true'] {
+        display: none;
+    }
+
+    /* Nhãn cột bên trái, giá trị bên phải, để thẻ không quá dài; giá trị nhiều dòng xếp chồng ở cột phải. */
+    .cardTable td[data-label] {
+        display: grid !important;
+        grid-template-columns: 104px minmax(0, 1fr);
+        column-gap: 12px;
+        align-items: baseline;
+    }
+
+    .cardTable td[data-label]::before {
+        content: attr(data-label);
+        grid-row: 1 / span 9;
+        font-size: 14px;
+        color: var(--color-text-secondary);
+    }
+
+    .cardTable td[data-label] > * {
+        grid-column: 2;
+        justify-self: start;
+    }
+
+    /* Ô trống của bảng rỗng vẫn chiếm cả thẻ. */
+    .cardTable :global(.ant-table-placeholder) > td::before {
+        content: none;
+    }
+}

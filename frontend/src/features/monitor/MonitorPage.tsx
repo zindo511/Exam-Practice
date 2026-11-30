@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Alert, App, Button, Flex, InputNumber, Modal, Result, Skeleton } from 'antd';
+import { TeamOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
+import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
 import { formatClock, formatTimeOfDay, remainingMs } from '../attempt/clock';
 import { SessionHeader } from '../sessions/SessionHeader';
@@ -170,7 +172,13 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                     </table>
                     {shown.length === 0 && (
                         <div className={styles.empty}>
-                            {students.length === 0 ? 'Chưa có học sinh nào nhập mã.' : 'Không có học sinh nào trong nhóm này.'}
+                            {students.length === 0 ? (
+                                <EmptyState
+                                    icon={<TeamOutlined />}
+                                    title="Chưa có học sinh nào nhập mã"
+                                    description="Gửi mã tham gia ở tab Tổng quan cho học sinh. Ai nhập mã sẽ hiện ở đây, tự cập nhật mỗi 5 giây."
+                                />
+                            ) : 'Không có học sinh nào trong nhóm này.'}
                         </div>
                     )}
                 </div>

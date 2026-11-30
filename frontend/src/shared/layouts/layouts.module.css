@@ -11,13 +11,13 @@
     justify-content: space-between;
     gap: 16px;
     line-height: 1.5;
-    border-bottom: 1px solid #dde0ea;
+    border-bottom: 1px solid var(--color-border);
 }
 
 .brand {
     font-size: 18px;
     font-weight: 700;
-    color: #43359a;
+    color: var(--color-primary);
 }
 
 .userName {
@@ -32,22 +32,97 @@
     padding: 32px 24px 56px;
 }
 
+/* Menu đứng yên khi cuộn trang dài; tài khoản luôn ở đáy. */
 .page .sider {
-    border-right: 1px solid #dde0ea;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    border-right: 1px solid var(--color-border);
+}
+
+.sider :global(.ant-layout-sider-children) {
+    display: flex;
+    flex-direction: column;
 }
 
 /* Viền phải đã có ở .sider. */
 .sider .menu {
+    flex: 1 1 auto;
+    padding: 0 12px;
     border-inline-end: 0;
+}
+
+/* Mục đang chọn: nền tím nhạt và vạch tím bên trái, để không chỉ dựa vào màu nền. */
+.sider .menu :global(.ant-menu-item) {
+    margin-inline: 0;
+    width: 100%;
+    padding-inline: 14px !important;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.sider .menu :global(.ant-menu-item-selected) {
+    box-shadow: inset 3px 0 0 var(--color-primary);
+    font-weight: 600;
 }
 
 .siderBrand {
     composes: brand;
-    padding: 24px 24px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 22px 24px 20px;
+}
+
+.brandMark {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-control);
+    background: var(--color-primary);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
 }
 
 .siderUser {
-    padding: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px;
+    padding: 12px;
+    border-top: 1px solid var(--color-divider);
+}
+
+.avatar {
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.userText {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.userText .userName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.userRole {
+    font-size: 13px;
+    color: var(--color-text-secondary);
 }
 
 .teacherContent {
@@ -58,5 +133,25 @@
 @media (max-width: 768px) {
     .teacherContent {
         padding: 72px 16px 40px;
+    }
+}
+
+.headerBrand {
+    composes: brand;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+/* Màn hẹp: chỉ giữ ô tròn và nút, bỏ tên cho khỏi chật. */
+@media (max-width: 480px) {
+    .page .header {
+        padding: 10px 16px;
+    }
+
+    .header .userName,
+    .logoutText {
+        display: none;
     }
 }

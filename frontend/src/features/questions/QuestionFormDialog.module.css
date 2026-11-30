@@ -38,7 +38,7 @@
     margin-bottom: 24px;
     padding: 12px 16px;
     border: 1px solid #e3e1ef;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     background: #faf9fe;
 }
 
@@ -46,7 +46,7 @@
     margin-bottom: 6px;
     font-size: 13px;
     font-weight: 600;
-    color: #55566f;
+    color: var(--color-text-secondary);
 }
 
 .previewContent {

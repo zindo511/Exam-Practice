@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Alert, App, Button, Flex, Result, Select, Skeleton } from 'antd';
-import { CopyOutlined } from '@ant-design/icons';
+import { CheckOutlined, CopyOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
@@ -97,10 +98,20 @@ function SessionDetail({ session }: { session: Session }) {
         });
     }
 
+    // Nút đổi thành "Đã chép" trong 2 giây, để thấy ngay ở chỗ vừa bấm thay vì chỉ có thông báo góc trên.
+    const [copied, setCopied] = useState(false);
+    useEffect(() => {
+        if (!copied) {
+            return undefined;
+        }
+        const timer = setTimeout(() => setCopied(false), 2000);
+        return () => clearTimeout(timer);
+    }, [copied]);
+
     async function copyCode(): Promise<void> {
         try {
             await navigator.clipboard.writeText(session.accessCode);
-            message.success('Đã sao chép mã');
+            setCopied(true);
         } catch {
             message.error('Không sao chép được, hãy chép tay mã trên màn hình.');
         }
@@ -177,7 +188,14 @@ function SessionDetail({ session }: { session: Session }) {
                     <div id="access-code-label" className={styles.label}>Mã tham gia</div>
                     <Flex align="center" gap={12}>
                         <span className={styles.bigCode}>{session.accessCode}</span>
-                        <Button icon={<CopyOutlined />} aria-label="Sao chép mã tham gia" onClick={() => void copyCode()} />
+                        <Button
+                            icon={copied ? <CheckOutlined /> : <CopyOutlined />}
+                            aria-label="Sao chép mã tham gia"
+                            className={copied ? styles.copied : undefined}
+                            onClick={() => void copyCode()}
+                        >
+                            {copied ? 'Đã chép' : 'Chép mã'}
+                        </Button>
                     </Flex>
                     {active ? (
                         <Flex wrap align="center" gap={12}>
@@ -197,17 +215,14 @@ function SessionDetail({ session }: { session: Session }) {
                 </section>
 
                 <section className={styles.panel} aria-label="Thông tin kỳ thi">
+                    <h2 className={styles.groupTitle}>Lịch thi</h2>
                     <dl className={styles.facts}>
-                        <dt>Đề</dt>
-                        <dd><Link to={`/teacher/exams/${session.examId}`}>Xem đề gốc</Link></dd>
                         <dt>Giờ mở</dt>
                         <dd>{formatDateTime(session.startAt)}</dd>
                         <dt>Giờ đóng</dt>
                         <dd>{formatDateTime(session.endAt)}</dd>
                         <dt>Thời lượng</dt>
                         <dd>{session.durationMinutes === null ? 'Lấy từ đề khi mở kỳ thi' : `${session.durationMinutes} phút`}</dd>
-                        <dt>Thang điểm</dt>
-                        <dd>{session.maxScore}</dd>
                         {session.openedAt !== null && (
                             <>
                                 <dt>Đã mở lúc</dt>
@@ -221,6 +236,16 @@ function SessionDetail({ session }: { session: Session }) {
                             </>
                         )}
                     </dl>
+
+                    <h2 className={styles.groupTitle}>Đề và điểm</h2>
+                    <dl className={styles.facts}>
+                        <dt>Đề</dt>
+                        <dd><Link to={`/teacher/exams/${session.examId}`}>Xem đề gốc</Link></dd>
+                        <dt>Thang điểm</dt>
+                        <dd>{session.maxScore}</dd>
+                    </dl>
+
+                    <h2 className={styles.groupTitle}>Cài đặt</h2>
                     <div className={styles.field}>
                         <label htmlFor="result-visibility" className={styles.label}>Học sinh được xem sau khi thi</label>
                         <Select<ResultVisibility>
@@ -232,6 +257,7 @@ function SessionDetail({ session }: { session: Session }) {
                             disabled={action.isPending}
                             onChange={(value) => action.mutate(() => changeResultVisibility(session.id, value))}
                         />
+                        <span className={styles.help}>Đổi bất cứ lúc nào, ví dụ công bố điểm sau khi chấm xong.</span>
                     </div>
                     <div className={styles.field}>
                         <label htmlFor="proctored" className={styles.label}>Giám sát</label>
@@ -244,6 +270,7 @@ function SessionDetail({ session }: { session: Session }) {
                             disabled={action.isPending}
                             onChange={(value) => action.mutate(() => changeProctored(session.id, value === 'on'))}
                         />
+                        <span className={styles.help}>Đổi được cả khi học sinh đang làm bài; màn của học sinh theo sau tối đa 15 giây.</span>
                     </div>
                 </section>
             </div>

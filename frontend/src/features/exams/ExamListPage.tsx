@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Alert, App, Button, Empty, Flex, Input, Skeleton, Table, Typography } from 'antd';
+import { FileTextOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
+import { cardTableClass, labelCell } from '../../shared/cardTable';
+import { EmptyState } from '../../shared/EmptyState';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { deleteExam, listExams, PAGE_SIZE, type Exam } from './api';
 import { CreateExamDialog } from './CreateExamDialog';
@@ -68,9 +71,9 @@ export function ExamListPage() {
                 </>
             ),
         },
-        { title: 'Số câu', dataIndex: 'questionCount', width: 100 },
-        { title: 'Thời lượng', key: 'duration', width: 130, render: (_, exam) => `${exam.durationMinutes} phút` },
-        { title: 'Sửa lần cuối', key: 'updatedAt', width: 150, render: (_, exam) => DATE.format(new Date(exam.updatedAt)) },
+        { title: 'Số câu', dataIndex: 'questionCount', width: 100, ...labelCell('Số câu') },
+        { title: 'Thời lượng', key: 'duration', width: 130, ...labelCell('Thời lượng'), render: (_, exam) => `${exam.durationMinutes} phút` },
+        { title: 'Sửa lần cuối', key: 'updatedAt', width: 150, ...labelCell('Sửa lần cuối'), render: (_, exam) => DATE.format(new Date(exam.updatedAt)) },
         {
             key: 'actions',
             width: 100,
@@ -90,7 +93,15 @@ export function ExamListPage() {
 
             <div className={styles.search}>
                 <label htmlFor="exam-search" className={styles.label}>Tìm theo tên đề</label>
-                <Input id="exam-search" size="large" allowClear value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+                <Input
+                    id="exam-search"
+                    size="large"
+                    allowClear
+                    prefix={<SearchOutlined aria-hidden="true" />}
+                    placeholder="Ví dụ: kiểm tra 15 phút"
+                    value={keyword}
+                    onChange={(e) => setKeyword(e.target.value)}
+                />
             </div>
 
             {exams.isError && (
@@ -106,7 +117,7 @@ export function ExamListPage() {
 
             {data !== undefined && (
                 <Table<Exam>
-                    className={styles.table}
+                    className={`${styles.table} ${cardTableClass}`}
                     rowKey="id"
                     columns={columns}
                     dataSource={data.content}
@@ -114,7 +125,16 @@ export function ExamListPage() {
                     scroll={{ x: 720 }}
                     locale={{
                         emptyText: (
-                            <Empty description={search === '' ? 'Chưa có đề nào. Bấm "Tạo đề" để bắt đầu.' : 'Không tìm thấy đề nào.'} />
+                            search === '' ? (
+                                <EmptyState
+                                    icon={<FileTextOutlined />}
+                                    title="Chưa có đề nào"
+                                    description="Tạo đề rồi chọn câu từ ngân hàng câu hỏi. Một đề dùng được cho nhiều kỳ thi."
+                                    actions={<Button type="primary" onClick={() => setCreating(true)}>Tạo đề</Button>}
+                                />
+                            ) : (
+                                <Empty description={`Không có đề nào khớp "${search}".`} />
+                            )
                         ),
                     }}
                     pagination={{
