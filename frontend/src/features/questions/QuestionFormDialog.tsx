@@ -14,7 +14,8 @@ type Props = {
     /** `null` là thêm câu mới. */
     question: Question | null;
     onClose: () => void;
-    onSaved: () => void;
+    /** Nhận câu vừa lưu, để màn soạn đề thêm ngay câu mới vào đề. */
+    onSaved: (question: Question) => void;
 };
 
 /** Hộp thoại thêm và sửa câu hỏi. Mở mới mỗi lần, nên form luôn bắt đầu từ dữ liệu của câu đang chọn. */

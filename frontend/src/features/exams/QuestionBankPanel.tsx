@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Flex, Input, Pagination, Skeleton, Typography } from 'antd';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { listQuestions, PAGE_SIZE, type Question } from '../questions/api';
+import { QuestionFormDialog } from '../questions/QuestionFormDialog';
 import styles from './ExamEditorPage.module.css';
 
 type Props = {
@@ -14,10 +14,15 @@ type Props = {
     onAdd: (question: Question) => void;
 };
 
-/** Cột bên phải màn soạn đề: tìm câu trong ngân hàng để thêm vào đề. */
+/**
+ * Cột bên phải màn soạn đề: tìm câu trong ngân hàng để thêm vào đề, hoặc soạn câu mới ngay tại đây.
+ * Câu mới được lưu vào ngân hàng rồi tự thêm vào cuối đề, nên không phải rời màn soạn đề.
+ */
 export function QuestionBankPanel({ addedIds, full, onAdd }: Props) {
     const [keyword, setKeyword] = useState('');
     const [page, setPage] = useState(0);
+    const [creating, setCreating] = useState(false);
+    const queryClient = useQueryClient();
     const search = useDebouncedValue(keyword.trim(), 300);
 
     const questions = useQuery({
@@ -32,7 +37,10 @@ export function QuestionBankPanel({ addedIds, full, onAdd }: Props) {
 
     return (
         <section className={styles.panel} aria-labelledby="bank-title">
-            <Typography.Title level={2} id="bank-title" className={styles.panelTitle}>Thêm từ ngân hàng</Typography.Title>
+            <Flex wrap justify="space-between" align="center" gap={8}>
+                <Typography.Title level={2} id="bank-title" className={styles.panelTitle}>Thêm từ ngân hàng</Typography.Title>
+                <Button disabled={full} onClick={() => setCreating(true)}>Soạn câu mới</Button>
+            </Flex>
             <div className={styles.field}>
                 <label htmlFor="bank-search" className={styles.label}>Tìm câu hỏi</label>
                 <Input id="bank-search" allowClear value={keyword} onChange={(e) => setKeyword(e.target.value)} />
@@ -53,7 +61,7 @@ export function QuestionBankPanel({ addedIds, full, onAdd }: Props) {
                 <Empty
                     description={
                         search === ''
-                            ? <>Ngân hàng chưa có câu nào. <Link to="/teacher/questions">Thêm câu hỏi</Link></>
+                            ? 'Ngân hàng chưa có câu nào. Bấm "Soạn câu mới" để thêm.'
                             : 'Không tìm thấy câu hỏi nào.'
                     }
                 />
@@ -90,6 +98,18 @@ export function QuestionBankPanel({ addedIds, full, onAdd }: Props) {
                         />
                     </Flex>
                 </>
+            )}
+
+            {creating && (
+                <QuestionFormDialog
+                    question={null}
+                    onClose={() => setCreating(false)}
+                    onSaved={(question) => {
+                        setCreating(false);
+                        onAdd(question);
+                        void queryClient.invalidateQueries({ queryKey: ['questions'] });
+                    }}
+                />
             )}
         </section>
     );
