@@ -2,8 +2,11 @@ package vn.exampractice.examdesign.internal;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -92,18 +95,42 @@ class Exam {
     }
 
     /**
-     * Thay toàn bộ danh sách câu. Thứ tự trong {@code questionIds} là thứ tự câu trong đề, vị trí đánh
-     * lại từ 1. Danh sách rỗng nghĩa là bỏ hết câu.
+     * Đặt danh sách câu của đề thành {@code questionIds}: thứ tự trong danh sách là thứ tự câu, vị trí
+     * đánh từ 1. Danh sách rỗng nghĩa là bỏ hết câu.
      *
-     * <p>Luôn sửa trên chính list đang được Hibernate theo dõi ({@code clear} rồi {@code add}),
-     * không gán list mới, vì {@code orphanRemoval} cần list cũ để biết dòng nào phải xóa.
+     * <p>So với danh sách đang có và chỉ đổi phần khác nhau, để Hibernate chỉ ghi những dòng thay đổi:
+     * <ul>
+     *   <li>câu không còn trong đề: gỡ khỏi list, {@code orphanRemoval} sinh {@code DELETE};</li>
+     *   <li>câu vẫn còn: giữ đúng dòng cũ, chỉ đổi vị trí nếu khác, dirty checking sinh {@code UPDATE};</li>
+     *   <li>câu mới: thêm dòng mới, {@code cascade} sinh {@code INSERT}.</li>
+     * </ul>
+     * Hai câu tạm thời trùng vị trí giữa chừng không sao, vì ràng buộc UNIQUE của bảng chỉ kiểm tra lúc
+     * commit ({@code DEFERRABLE INITIALLY DEFERRED}).
+     *
+     * <p>Luôn sửa trên chính list Hibernate đang theo dõi, không gán list mới và không sắp xếp lại list,
+     * để Hibernate không coi cả danh sách là đổi mới. Thứ tự khi đọc do {@link #getQuestions()} sắp.
      */
     void replaceQuestions(List<Long> questionIds, Instant now) {
         requireActive();
         Objects.requireNonNull(now, "now");
-        List<ExamQuestion> replacement = toExamQuestions(questionIds);
-        questions.clear();
-        questions.addAll(replacement);
+        requireValidQuestionIds(questionIds);
+
+        Set<Long> wanted = Set.copyOf(questionIds);
+        questions.removeIf(question -> !wanted.contains(question.getQuestionId()));
+
+        Map<Long, ExamQuestion> kept = new HashMap<>();
+        for (ExamQuestion question : questions) {
+            kept.put(question.getQuestionId(), question);
+        }
+        for (int index = 0; index < questionIds.size(); index++) {
+            int position = index + 1;
+            ExamQuestion existing = kept.get(questionIds.get(index));
+            if (existing == null) {
+                questions.add(new ExamQuestion(position, questionIds.get(index)));
+            } else {
+                existing.moveTo(position);
+            }
+        }
         this.updatedAt = now;
     }
 
@@ -141,21 +168,18 @@ class Exam {
         this.updatedAt = now;
     }
 
-    /** Kiểm tra hết rồi mới tạo, để danh sách sai không làm thay đổi đề. */
-    private static List<ExamQuestion> toExamQuestions(List<Long> questionIds) {
+    /** Kiểm tra hết trước khi sửa, để danh sách sai không làm thay đổi đề. */
+    private static void requireValidQuestionIds(List<Long> questionIds) {
         Objects.requireNonNull(questionIds, "questionIds");
         if (questionIds.size() > MAX_QUESTIONS) {
             throw new IllegalArgumentException("an exam has at most " + MAX_QUESTIONS + " questions");
         }
         Set<Long> seen = new HashSet<>();
-        List<ExamQuestion> result = new ArrayList<>(questionIds.size());
         for (Long questionId : questionIds) {
             if (!seen.add(Objects.requireNonNull(questionId, "questionId"))) {
                 throw new IllegalArgumentException("question " + questionId + " appears more than once");
             }
-            result.add(new ExamQuestion(result.size() + 1, questionId));
         }
-        return result;
     }
 
     private void requireActive() {
@@ -180,9 +204,12 @@ class Exam {
         return durationMinutes;
     }
 
-    /** Danh sách theo thứ tự câu, không sửa được từ bên ngoài. */
+    /**
+     * Danh sách theo thứ tự câu, không sửa được từ bên ngoài. Sắp theo vị trí ở đây vì sau
+     * {@link #replaceQuestions} thứ tự trong list có thể khác vị trí cho tới lần tải lại.
+     */
     List<ExamQuestion> getQuestions() {
-        return List.copyOf(questions);
+        return questions.stream().sorted(Comparator.comparingInt(ExamQuestion::getPosition)).toList();
     }
 
     Instant getCreatedAt() {
