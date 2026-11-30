@@ -57,7 +57,7 @@ export function QuestionListPage() {
         setDeleteErrors(({ [question.id]: _, ...rest }) => rest);
         modal.confirm({
             title: 'Xóa câu hỏi này?',
-            content: question.content,
+            content: <MathText text={question.content} />,
             okText: 'Xóa',
             okButtonProps: { danger: true },
             cancelText: 'Hủy',
