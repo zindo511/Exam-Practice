@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Modal } from 'antd';
+import { FlagFilled, FlagOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
@@ -7,6 +8,7 @@ import { QuestionImage } from '../../shared/QuestionImage';
 import { FINISHED_CODES, reportEvent, saveAnswer, submitAttempt, type ReceivedAttempt } from './api';
 import styles from './Attempt.module.css';
 import { formatClock, formatTimeOfDay, remainingMs } from './clock';
+import { keyAction, loadFlags, saveFlags } from './examKeys';
 import { enterFullscreen, exitFullscreen, fullscreenSupported, isFullscreen } from './fullscreen';
 
 const LETTERS = 'ABCDEF';
@@ -39,6 +41,25 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const proctored = attempt.proctored;
     const [confirming, setConfirming] = useState(false);
     const [now, setNow] = useState(() => Date.now());
+    /** Câu học sinh đánh dấu "xem lại sau"; chỉ lưu trong trình duyệt. */
+    const [flags, setFlags] = useState<Set<number>>(() => loadFlags(attempt.id));
+
+    function toggleFlag(questionId: number): void {
+        setFlags((old) => {
+            const next = new Set(old);
+            if (!next.delete(questionId)) {
+                next.add(questionId);
+            }
+            saveFlags(attempt.id, next);
+            return next;
+        });
+    }
+
+    /** Nhảy tới một câu, ví dụ từ danh sách câu chưa làm trong hộp nộp bài. */
+    function goTo(index: number): void {
+        setConfirming(false);
+        setCurrent(index);
+    }
 
     const reloadAttempt = () => void queryClient.invalidateQueries({ queryKey: ['attempt', attempt.id] });
 
@@ -46,6 +67,9 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const saves = useRef<Promise<void>>(Promise.resolve());
 
     function pick(questionId: number, position: number, option: number): void {
+        if (answers[questionId] === option) {
+            return;
+        }
         setAnswers((a) => ({ ...a, [questionId]: option }));
         setSave({ kind: 'saving' });
         saves.current = saves.current.then(() => saveAnswer(attempt.id, questionId, option).then(
@@ -139,6 +163,52 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const left = total - done;
 
     const timeUp = remaining === 0;
+
+    // Phím tắt: A–F chọn đáp án, ← → chuyển câu. Không bắt khi hộp nộp bài đang mở hay đã hết giờ. Đang đứng ở
+    // một lựa chọn (radio) thì để mũi tên chạy như mặc định của trình duyệt.
+    useEffect(() => {
+        function onKeyDown(event: KeyboardEvent): void {
+            if (confirming || timeUp) {
+                return;
+            }
+            const target = event.target;
+            if (target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
+                return;
+            }
+            const onRadio = target instanceof HTMLInputElement && target.type === 'radio';
+            if (target instanceof HTMLInputElement && !onRadio) {
+                return;
+            }
+            const action = keyAction(event, question.options.length);
+            if (action === null || (onRadio && action.kind === 'move')) {
+                return;
+            }
+            event.preventDefault();
+            if (action.kind === 'pick') {
+                pick(question.questionId, current + 1, action.option);
+            } else {
+                setCurrent((index) => Math.min(total - 1, Math.max(0, index + action.delta)));
+            }
+        }
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    });
+
+    // Đóng tab hay bấm quay lại khi đang làm thì trình duyệt hỏi lại. Đáp án đã lưu, nhưng đồng hồ vẫn chạy.
+    useEffect(() => {
+        if (timeUp) {
+            return undefined;
+        }
+        function onBeforeUnload(event: BeforeUnloadEvent): void {
+            event.preventDefault();
+        }
+        window.addEventListener('beforeunload', onBeforeUnload);
+        return () => window.removeEventListener('beforeunload', onBeforeUnload);
+    }, [timeUp]);
+
+    const unansweredIndexes = questions.flatMap((q, index) => (answers[q.questionId] === undefined ? [index] : []));
+    const flaggedIndexes = questions.flatMap((q, index) => (flags.has(q.questionId) ? [index] : []));
+    const flagged = flags.has(question.questionId);
     const saveText = timeUp ? 'Hết giờ, đang chốt bài…'
         : save.kind === 'saving' ? 'Đang lưu…'
         : save.kind === 'saved' ? `Đã lưu lúc ${formatTimeOfDay(save.at)}`
@@ -190,7 +260,18 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                 <main className={styles.questionColumn}>
                     <div className={styles.questionCard}>
                         <div className={styles.questionHead}>
-                            <div className={styles.questionNumber}>Câu {current + 1} trên {total}</div>
+                            <div className={styles.questionTop}>
+                                <div className={styles.questionNumber}>Câu {current + 1} trên {total}</div>
+                                <Button
+                                    type="text"
+                                    icon={flagged ? <FlagFilled /> : <FlagOutlined />}
+                                    className={flagged ? styles.flagOn : styles.flagOff}
+                                    aria-pressed={flagged}
+                                    onClick={() => toggleFlag(question.questionId)}
+                                >
+                                    {flagged ? 'Đã đánh dấu xem lại' : 'Đánh dấu xem lại'}
+                                </Button>
+                            </div>
                             <p id="question" className={styles.questionContent}><MathText text={question.content} /></p>
                             <QuestionImage url={question.imageUrl} alt={`Hình của câu ${current + 1}`} />
                         </div>
@@ -217,6 +298,10 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         <Button size="large" disabled={current === 0} onClick={() => setCurrent(current - 1)}>Câu trước</Button>
                         <Button size="large" disabled={current === total - 1} onClick={() => setCurrent(current + 1)}>Câu tiếp</Button>
                     </div>
+                    <p className={styles.keyHint}>
+                        Phím tắt: <kbd>A</kbd>–<kbd>{LETTERS[question.options.length - 1]}</kbd> chọn đáp án,{' '}
+                        <kbd>←</kbd> <kbd>→</kbd> chuyển câu.
+                    </p>
                 </main>
 
                 <aside className={styles.palettePanel}>
@@ -228,13 +313,18 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         {questions.map((q, index) => {
                             const answered = answers[q.questionId] !== undefined;
                             const here = index === current;
-                            const cls = [answered ? styles.cellAnswered : styles.cell, here ? styles.cellCurrent : ''].join(' ');
+                            const isFlagged = flags.has(q.questionId);
+                            const cls = [
+                                answered ? styles.cellAnswered : styles.cell,
+                                here ? styles.cellCurrent : '',
+                                isFlagged ? styles.cellFlagged : '',
+                            ].join(' ');
                             return (
                                 <button
                                     key={q.questionId}
                                     type="button"
                                     className={cls}
-                                    aria-label={`Câu ${index + 1}, ${answered ? 'đã trả lời' : 'chưa trả lời'}`}
+                                    aria-label={`Câu ${index + 1}, ${answered ? 'đã trả lời' : 'chưa trả lời'}${isFlagged ? ', đánh dấu xem lại' : ''}`}
                                     aria-current={here ? 'true' : undefined}
                                     onClick={() => setCurrent(index)}
                                 >
@@ -247,6 +337,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         <div><span aria-hidden="true" className={styles.swatchAnswered} />Đã trả lời</div>
                         <div><span aria-hidden="true" className={styles.swatch} />Chưa trả lời</div>
                         <div><span aria-hidden="true" className={styles.swatchCurrent} />Câu đang xem</div>
+                        <div><span aria-hidden="true" className={styles.swatchFlagged} />Đánh dấu xem lại</div>
                     </div>
                 </aside>
             </div>
@@ -265,9 +356,36 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                 <p className={styles.dialogLead}>
                     {left === 0 ? `Bạn đã trả lời hết ${total} câu.` : `Bạn còn ${left} câu chưa trả lời.`}
                 </p>
+                <JumpList title="Câu chưa trả lời" indexes={unansweredIndexes} onJump={goTo} />
+                <JumpList title="Câu đánh dấu xem lại" indexes={flaggedIndexes} onJump={goTo} />
                 <p className={styles.muted}>Nộp rồi thì không sửa đáp án được nữa.</p>
                 {submit.error !== null && <p className={styles.saveError}>{submit.error.message}</p>}
             </Modal>
+        </div>
+    );
+}
+
+/** Các số câu bấm được để quay lại câu đó; không có câu nào thì không hiện. */
+function JumpList({ title, indexes, onJump }: { title: string; indexes: number[]; onJump: (index: number) => void }) {
+    if (indexes.length === 0) {
+        return null;
+    }
+    return (
+        <div className={styles.jumpList}>
+            <div className={styles.jumpTitle}>{title}</div>
+            <div className={styles.jumpCells}>
+                {indexes.map((index) => (
+                    <button
+                        key={index}
+                        type="button"
+                        className={styles.jumpCell}
+                        aria-label={`Quay lại câu ${index + 1}`}
+                        onClick={() => onJump(index)}
+                    >
+                        {index + 1}
+                    </button>
+                ))}
+            </div>
         </div>
     );
 }

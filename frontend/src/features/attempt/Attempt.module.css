@@ -540,3 +540,114 @@ h2.panelTitle {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* ---------- Đánh dấu xem lại, phím tắt, danh sách câu trong hộp nộp bài ---------- */
+
+.questionTop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+}
+
+.flagOff {
+    color: var(--color-text-secondary);
+}
+
+.flagOn {
+    color: #b35c00 !important;
+    font-weight: 600;
+}
+
+/* Câu đánh dấu: chấm cam ở góc ô, thấy được cả trên ô tím đã trả lời. */
+.cellFlagged {
+    position: relative;
+}
+
+.cellFlagged::after {
+    content: '';
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--color-surface);
+    border-radius: 50%;
+    background: #d9730d;
+}
+
+.swatchFlagged {
+    composes: swatch;
+    position: relative;
+}
+
+.swatchFlagged::after {
+    content: '';
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #d9730d;
+}
+
+/* Gợi ý phím tắt: chỉ hiện trên máy có chuột và bàn phím. */
+.keyHint {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--color-text-secondary);
+}
+
+.keyHint kbd {
+    display: inline-block;
+    min-width: 22px;
+    padding: 0 5px;
+    border: 1px solid var(--color-border);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--color-surface);
+    font: inherit;
+    font-size: 13px;
+    text-align: center;
+}
+
+@media (hover: none), (max-width: 600px) {
+    .keyHint {
+        display: none;
+    }
+}
+
+.jumpList {
+    margin: 12px 0;
+}
+
+.jumpTitle {
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.jumpCells {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.jumpCell {
+    min-width: 44px;
+    height: 40px;
+    padding: 0 8px;
+    border: 2px solid #c6cadb;
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.jumpCell:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
