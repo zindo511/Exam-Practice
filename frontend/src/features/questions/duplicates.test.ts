@@ -2,7 +2,16 @@ import { expect, test } from 'vitest';
 import type { Question } from './api';
 import { toMarks } from './duplicates';
 
-const existing: Question = { id: 60, content: 'Số mặt?', options: ['4', '6'], correctOption: 1, createdAt: '', updatedAt: '' };
+const existing: Question = {
+    id: 60,
+    content: 'Số mặt?',
+    options: ['4', '6'],
+    correctOption: 1,
+    imageKey: null,
+    imageUrl: null,
+    createdAt: '',
+    updatedAt: '',
+};
 
 test('chuyển kết quả của backend thành dấu cho từng câu', () => {
     const marks = toMarks(4, [
