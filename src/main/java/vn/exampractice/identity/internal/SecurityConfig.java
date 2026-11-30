@@ -7,6 +7,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -59,6 +60,8 @@ class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(SWAGGER).permitAll()
+                        // Ảnh câu hỏi: thẻ <img> không gửi được token; key không đoán được (ADR-0023).
+                        .requestMatchers(HttpMethod.GET, "/api/files/*").permitAll()
                         .requestMatchers("/api/design/**").hasRole(Role.TEACHER.name())
                         .requestMatchers("/api/exam/**", "/api/proctor/**")
                         .hasAnyRole(Role.STUDENT.name(), Role.TEACHER.name())
