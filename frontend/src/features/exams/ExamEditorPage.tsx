@@ -4,6 +4,7 @@ import { ArrowDownOutlined, ArrowUpOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
+import { MathText } from '../../shared/math/MathText';
 import { getQuestion } from '../questions/api';
 import { QuestionOptions } from '../questions/QuestionOptions';
 import { getExam, replaceExamQuestions, updateExam, type ExamDetail } from './api';
@@ -225,7 +226,7 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                                 <li key={question.id} className={styles.examRow}>
                                     <span className={styles.number}>{index + 1}</span>
                                     <div className={styles.examBody}>
-                                        <div className={styles.examContent}>{question.content}</div>
+                                        <div className={styles.examContent}><MathText text={question.content} /></div>
                                         <QuestionOptions options={question.options} correctOption={question.correctOption} />
                                         {unavailable.has(question.id) && (
                                             <div className={styles.fieldError}>Câu này đã bị xóa khỏi ngân hàng, hãy bỏ khỏi đề.</div>

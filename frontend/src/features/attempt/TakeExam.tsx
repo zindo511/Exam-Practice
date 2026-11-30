@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, Modal } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
+import { MathText } from '../../shared/math/MathText';
 import { FINISHED_CODES, reportEvent, saveAnswer, submitAttempt, type ReceivedAttempt } from './api';
 import styles from './Attempt.module.css';
 import { formatClock, formatTimeOfDay, remainingMs } from './clock';
@@ -177,7 +178,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     <div className={styles.questionCard}>
                         <div className={styles.questionHead}>
                             <div className={styles.questionNumber}>Câu {current + 1} trên {total}</div>
-                            <p id="question" className={styles.questionContent}>{question.content}</p>
+                            <p id="question" className={styles.questionContent}><MathText text={question.content} /></p>
                         </div>
                         <div role="radiogroup" aria-labelledby="question" className={styles.options}>
                             {question.options.map((option, index) => {
@@ -192,7 +193,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                             onChange={() => pick(question.questionId, current + 1, index)}
                                         />
                                         <span className={styles.optionLetter}>{LETTERS[index]}</span>
-                                        <span className={styles.optionText}>{option}</span>
+                                        <span className={styles.optionText}><MathText text={option} /></span>
                                     </label>
                                 );
                             })}

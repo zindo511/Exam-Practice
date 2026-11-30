@@ -1,5 +1,6 @@
 import { Alert, Button, Modal, Skeleton } from 'antd';
 import { useQuery } from '@tanstack/react-query';
+import { MathText } from '../../shared/math/MathText';
 import { getAttempt, type AttemptItem } from './api';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
 import styles from './Sessions.module.css';
@@ -87,7 +88,7 @@ function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolea
         <li className={styles.answerRow}>
             <div className={styles.answerHead}>
                 <span className={styles.number}>{item.position}</span>
-                <span className={styles.answerContent}>{item.content}</span>
+                <span className={styles.answerContent}><MathText text={item.content} /></span>
                 <span className={verdictClass}>{verdict}</span>
             </div>
             <ul className={styles.choices}>
@@ -96,7 +97,7 @@ function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolea
                     const correct = index === item.correctOption;
                     return (
                         <li key={index} className={correct ? styles.choiceCorrect : chosen ? styles.choiceWrong : styles.choice}>
-                            {LETTERS[index]}. {option}
+                            {LETTERS[index]}. <MathText text={option} />
                             {chosen && <span className={styles.choiceNote}> · học sinh chọn</span>}
                             {correct && <span className={styles.choiceNote}> · đáp án đúng</span>}
                         </li>

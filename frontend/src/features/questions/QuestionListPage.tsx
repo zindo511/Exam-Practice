@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, App, Button, Empty, Flex, Input, Pagination, Skeleton, Typography } from 'antd';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
+import { MathText } from '../../shared/math/MathText';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { deleteQuestion, listQuestions, PAGE_SIZE, type Question } from './api';
 import { BulkImportDialog } from './BulkImportDialog';
@@ -56,7 +57,7 @@ export function QuestionListPage() {
         setDeleteErrors(({ [question.id]: _, ...rest }) => rest);
         modal.confirm({
             title: 'Xóa câu hỏi này?',
-            content: question.content,
+            content: <MathText text={question.content} />,
             okText: 'Xóa',
             okButtonProps: { danger: true },
             cancelText: 'Hủy',
@@ -115,7 +116,7 @@ export function QuestionListPage() {
                         {data.content.map((question) => (
                             <li key={question.id} className={styles.item}>
                                 <div className={styles.body}>
-                                    <div className={styles.content}>{question.content}</div>
+                                    <div className={styles.content}><MathText text={question.content} /></div>
                                     <QuestionOptions options={question.options} correctOption={question.correctOption} />
                                     {deleteErrors[question.id] !== undefined && (
                                         <div role="alert" className={styles.error}>{deleteErrors[question.id]}</div>

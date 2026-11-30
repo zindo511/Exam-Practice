@@ -106,3 +106,21 @@ test('báo thiếu nội dung khi khối chỉ có lựa chọn', () => {
 test('text rỗng thì không có câu nào', () => {
     expect(parseQuestions('  \n\n  ')).toEqual([]);
 });
+
+test('giữ nguyên công thức LaTeX, kể cả công thức đứng riêng nhiều dòng', () => {
+    const [question] = parseQuestions([
+        'Câu 1: Nghiệm của hệ',
+        '$$',
+        '\\begin{cases} x + y = 3 \\\\ x - y = 1 \\end{cases}',
+        '$$',
+        'A. $x = 2, y = 1$',
+        'B. $x = \\frac{1}{2}$',
+        'Đáp án: A',
+    ].join('\n'));
+    expect(question).toMatchObject({
+        content: 'Nghiệm của hệ\n$$\n\\begin{cases} x + y = 3 \\\\ x - y = 1 \\end{cases}\n$$',
+        options: ['$x = 2, y = 1$', '$x = \\frac{1}{2}$'],
+        correctOption: 0,
+        errors: [],
+    });
+});

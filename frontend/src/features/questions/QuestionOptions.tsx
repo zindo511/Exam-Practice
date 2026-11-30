@@ -1,3 +1,4 @@
+import { MathText } from '../../shared/math/MathText';
 import styles from './QuestionOptions.module.css';
 
 const LETTERS = 'ABCDEF';
@@ -8,7 +9,7 @@ export function QuestionOptions({ options, correctOption }: { options: string[];
         <div className={styles.options}>
             {options.map((option, index) => (
                 <span key={index} className={index === correctOption ? styles.correct : styles.option}>
-                    {LETTERS[index]}. {option}
+                    {LETTERS[index]}. <MathText text={option} />
                     {index === correctOption && <span className={styles.srOnly}> (đáp án đúng)</span>}
                 </span>
             ))}

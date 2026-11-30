@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Alert, Button, Input, Modal } from 'antd';
 import { useMutation } from '@tanstack/react-query';
+import { MathText } from '../../shared/math/MathText';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { createQuestions, type Question } from './api';
 import styles from './BulkImportDialog.module.css';
@@ -122,14 +123,14 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                                 <li key={`${q.line}-${index}`} className={q.errors.length > 0 ? styles.itemError : styles.item}>
                                     <div className={styles.itemHead}>
                                         <span className={styles.number}>{index + 1}</span>
-                                        <span className={styles.content}>{q.content === '' ? '(không có nội dung)' : q.content}</span>
+                                        <span className={styles.content}>{q.content === '' ? '(không có nội dung)' : <MathText text={q.content} />}</span>
                                         <span className={styles.lineRef}>dòng {q.line}</span>
                                     </div>
                                     {q.options.length > 0 && (
                                         <div className={styles.options}>
                                             {q.options.map((option, i) => (
                                                 <span key={i} className={i === q.correctOption ? styles.correct : undefined}>
-                                                    {LETTERS[i] ?? i + 1}. {option}
+                                                    {LETTERS[i] ?? i + 1}. <MathText text={option} />
                                                     {i === q.correctOption && <span className={styles.srOnly}> (đáp án đúng)</span>}
                                                 </span>
                                             ))}
