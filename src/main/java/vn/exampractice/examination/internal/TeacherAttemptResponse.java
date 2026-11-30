@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import vn.exampractice.identity.dto.UserSummary;
+import vn.exampractice.shared.storage.FileKey;
 
 /**
  * Chi tiết một bài làm cho giáo viên: từng câu, học sinh chọn gì, đáp án đúng.
@@ -38,6 +39,7 @@ record TeacherAttemptResponse(
     /**
      * Một câu trong bài làm.
      *
+     * @param imageUrl       đường dẫn ảnh của câu; rỗng nếu không có ảnh
      * @param selectedOption lựa chọn của học sinh, rỗng nếu bỏ trống
      * @param correct        {@code false} cả khi học sinh bỏ trống
      */
@@ -45,6 +47,7 @@ record TeacherAttemptResponse(
             Long questionId,
             int position,
             String content,
+            String imageUrl,
             List<String> options,
             Integer selectedOption,
             int correctOption,
@@ -60,7 +63,8 @@ record TeacherAttemptResponse(
                     .orElse(null);
             boolean correct = selected != null && selected == question.getCorrectOption();
             items.add(new Item(question.getId(), question.getPosition(), question.getContent(),
-                    question.getOptions(), selected, question.getCorrectOption(), correct));
+                    FileKey.urlOf(question.getImageKey()), question.getOptions(), selected,
+                    question.getCorrectOption(), correct));
         }
 
         return new TeacherAttemptResponse(attempt.getId(), attempt.getSessionId(), attempt.getStudentId(),

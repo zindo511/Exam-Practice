@@ -206,8 +206,8 @@ class ExaminationApiImplTest {
             ExamSession session = ExamSession.schedule(teacherId, 1L, "Kiểm tra giám sát", start, end,
                     ResultVisibility.SCORE, true, 10, randomCode(), start.minus(Duration.ofMinutes(5)));
             session.open(List.of(
-                    new ExamSession.SnapshotQuestion(1, 9L, "Thủ đô Pháp?", List.of("Paris", "Lyon"), 0),
-                    new ExamSession.SnapshotQuestion(2, 10L, "2 + 2 = ?", List.of("3", "4"), 1)), 60, start);
+                    new ExamSession.SnapshotQuestion(1, 9L, "Thủ đô Pháp?", List.of("Paris", "Lyon"), 0, null),
+                    new ExamSession.SnapshotQuestion(2, 10L, "2 + 2 = ?", List.of("3", "4"), 1, null)), 60, start);
             return sessionRepository.save(session);
         });
         sessions.add(saved.getId());

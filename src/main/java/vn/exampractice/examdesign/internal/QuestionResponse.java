@@ -3,6 +3,8 @@ package vn.exampractice.examdesign.internal;
 import java.time.Instant;
 import java.util.List;
 
+import vn.exampractice.shared.storage.FileKey;
+
 /**
  * Câu hỏi trả cho giáo viên, kèm đáp án đúng. Dùng cho cả xem một câu và danh sách.
  *
@@ -27,6 +29,6 @@ record QuestionResponse(
 
     /** Đường dẫn hiện ảnh, không cần đăng nhập (ADR-0023); rỗng nếu câu không có ảnh. */
     static String imageUrl(String imageKey) {
-        return imageKey == null ? null : "/api/files/" + imageKey;
+        return FileKey.urlOf(imageKey);
     }
 }

@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
+import vn.exampractice.shared.storage.FileKey;
+
 /**
  * Bài làm trả cho học sinh: câu hỏi, đáp án đã chọn, hạn chót, và kết quả tùy cài đặt của kỳ thi.
  *
@@ -40,6 +42,7 @@ record AttemptResponse(
      * Một câu trong bài làm.
      *
      * @param questionId     ID câu trong bản chụp đề; dùng trong {@code PUT .../answers/{questionId}}
+     * @param imageUrl       đường dẫn ảnh của câu, không cần đăng nhập; rỗng nếu không có ảnh
      * @param selectedOption lựa chọn đã lưu, rỗng nếu chưa trả lời
      * @param correctOption  rỗng trừ khi {@code answersRevealed}
      * @param correct        rỗng trừ khi {@code answersRevealed}
@@ -48,6 +51,7 @@ record AttemptResponse(
             Long questionId,
             int position,
             String content,
+            String imageUrl,
             List<String> options,
             Integer selectedOption,
             Integer correctOption,
@@ -66,7 +70,8 @@ record AttemptResponse(
                     Integer correctOption = showAnswers ? question.getCorrectOption() : null;
                     Boolean correct = showAnswers ? Integer.valueOf(question.getCorrectOption()).equals(selected) : null;
                     return new Item(question.getId(), question.getPosition(), question.getContent(),
-                            question.getOptions(), selected, correctOption, correct);
+                            FileKey.urlOf(question.getImageKey()), question.getOptions(), selected, correctOption,
+                            correct);
                 })
                 .toList();
 

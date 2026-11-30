@@ -20,6 +20,11 @@ public record FileKey(String value, FileType type) {
         return new FileKey(id + "." + type.extension(), type);
     }
 
+    /** Đường dẫn hiện file (FileController), không cần đăng nhập; rỗng nếu {@code value} rỗng. */
+    public static String urlOf(String value) {
+        return value == null ? null : "/api/files/" + value;
+    }
+
     /** Đọc key gửi lên; rỗng nếu sai dạng hoặc đuôi không được hỗ trợ. */
     public static Optional<FileKey> parse(String value) {
         if (value == null) {

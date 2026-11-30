@@ -65,13 +65,14 @@ class ExamSessionServiceScheduleTest {
         ExamSession session = scheduled(EXAM);
         when(repository.findById(SESSION)).thenReturn(Optional.of(session));
         when(examDesignApi.getExamSnapshot(EXAM, TEACHER)).thenReturn(Optional.of(new ExamSnapshot(EXAM, "Kiểm tra", 15,
-                List.of(new ExamSnapshotQuestion(1, 9L, "2 + 2 = ?", List.of("3", "4"), 1)))));
+                List.of(new ExamSnapshotQuestion(1, 9L, "2 + 2 = ?", List.of("3", "4"), 1, "0123456789abcdef0123456789abcdef.svg")))));
 
         assertThat(service.openOnSchedule(SESSION, START)).isTrue();
 
         assertThat(session.getStatus()).isEqualTo(SessionStatus.OPEN);
         assertThat(session.getOpenedAt()).isEqualTo(START);
         assertThat(session.getDurationMinutes()).isEqualTo(15);
+        assertThat(session.getQuestions().get(0).getImageKey()).isEqualTo("0123456789abcdef0123456789abcdef.svg");
     }
 
     /** Đề bị lưu trữ hoặc bỏ hết câu sau khi lên lịch: tới giờ mở thì hủy kỳ thi. */
@@ -151,7 +152,7 @@ class ExamSessionServiceScheduleTest {
     @Test
     void close_on_schedule_waits_for_an_extended_attempt() {
         ExamSession session = scheduled(EXAM);
-        session.open(List.of(new ExamSession.SnapshotQuestion(1, 9L, "Câu", List.of("A", "B"), 0)), 15, START);
+        session.open(List.of(new ExamSession.SnapshotQuestion(1, 9L, "Câu", List.of("A", "B"), 0, null)), 15, START);
         Instant now = END.plusSeconds(60);
         when(repository.findById(SESSION)).thenReturn(Optional.of(session));
         when(attemptRepository.existsBySessionIdAndStatusAndDeadlineGreaterThanEqual(
@@ -188,7 +189,7 @@ class ExamSessionServiceScheduleTest {
     @Test
     void close_on_schedule_waits_for_grace_period() {
         ExamSession session = scheduled(EXAM);
-        session.open(List.of(new ExamSession.SnapshotQuestion(1, 9L, "Câu", List.of("A", "B"), 0)), 15, START);
+        session.open(List.of(new ExamSession.SnapshotQuestion(1, 9L, "Câu", List.of("A", "B"), 0, null)), 15, START);
         when(repository.findById(SESSION)).thenReturn(Optional.of(session));
 
         assertThat(service.closeOnSchedule(SESSION, END.plus(Attempt.GRACE))).isFalse();
@@ -201,7 +202,7 @@ class ExamSessionServiceScheduleTest {
         ExamSession usable = scheduled(EXAM);
         ExamSession broken = scheduled(6L);
         ExamSession open = scheduled(8L);
-        open.open(List.of(new ExamSession.SnapshotQuestion(1, 9L, "Câu", List.of("A", "B"), 0)), 15, START);
+        open.open(List.of(new ExamSession.SnapshotQuestion(1, 9L, "Câu", List.of("A", "B"), 0, null)), 15, START);
         when(repository.findByTeacherId(eq(TEACHER), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(usable, broken, open)));
         when(examDesignApi.findUsableExamIds(Set.of(EXAM, 6L), TEACHER)).thenReturn(Set.of(EXAM));

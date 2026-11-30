@@ -274,7 +274,7 @@ class ExamSessionService {
     private static List<ExamSession.SnapshotQuestion> toSnapshotQuestions(ExamSnapshot snapshot) {
         return snapshot.questions().stream()
                 .map(q -> new ExamSession.SnapshotQuestion(q.position(), q.sourceQuestionId(), q.content(),
-                        q.options(), q.correctOption()))
+                        q.options(), q.correctOption(), q.imageKey()))
                 .toList();
     }
 }

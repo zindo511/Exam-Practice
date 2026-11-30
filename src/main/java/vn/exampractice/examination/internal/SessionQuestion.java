@@ -46,6 +46,10 @@ class SessionQuestion {
     @Column(name = "correct_option", nullable = false, updatable = false)
     private short correctOption;
 
+    /** Key ảnh chép từ câu gốc (ADR-0023); rỗng nếu không có ảnh. */
+    @Column(name = "image_key", updatable = false, length = 64)
+    private String imageKey;
+
     /** Chỉ dành cho JPA. */
     protected SessionQuestion() {
     }
@@ -64,6 +68,7 @@ class SessionQuestion {
         this.content = Objects.requireNonNull(snapshot.content(), "content");
         this.options = options;
         this.correctOption = (short) snapshot.correctOption();
+        this.imageKey = snapshot.imageKey();
     }
 
     Long getId() {
@@ -84,6 +89,10 @@ class SessionQuestion {
 
     List<String> getOptions() {
         return options;
+    }
+
+    String getImageKey() {
+        return imageKey;
     }
 
     int getCorrectOption() {

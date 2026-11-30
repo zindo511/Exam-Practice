@@ -21,8 +21,9 @@ class ExamSessionTest {
     private static final Instant START = NOW.plus(Duration.ofHours(1));
     private static final Instant END = NOW.plus(Duration.ofHours(3));
     private static final List<ExamSession.SnapshotQuestion> SNAPSHOT = List.of(
-            new ExamSession.SnapshotQuestion(1, 9L, "Thủ đô Pháp?", List.of("Paris", "Lyon"), 0),
-            new ExamSession.SnapshotQuestion(2, 2L, "2 + 2 = ?", List.of("3", "4", "5"), 1));
+            new ExamSession.SnapshotQuestion(1, 9L, "Thủ đô Pháp?", List.of("Paris", "Lyon"), 0,
+                    "0123456789abcdef0123456789abcdef.svg"),
+            new ExamSession.SnapshotQuestion(2, 2L, "2 + 2 = ?", List.of("3", "4", "5"), 1, null));
 
     @Test
     void schedule_creates_scheduled_session_open_for_joining() {
@@ -100,6 +101,8 @@ class ExamSessionTest {
         assertThat(session.getDurationMinutes()).isEqualTo(45);
         assertThat(session.getQuestions()).extracting(SessionQuestion::getSourceQuestionId).containsExactly(9L, 2L);
         assertThat(session.getQuestions().get(1).getCorrectOption()).isEqualTo(1);
+        assertThat(session.getQuestions()).extracting(SessionQuestion::getImageKey)
+                .containsExactly("0123456789abcdef0123456789abcdef.svg", null);
     }
 
     /** Giáo viên được mở sớm trước giờ bắt đầu, chỉ cần chưa quá giờ đóng. */
