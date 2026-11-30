@@ -6,6 +6,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { Link, useNavigate } from 'react-router';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
+import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { listSessions, PAGE_SIZE, type Session, type SessionStatus } from './api';
 import { CreateSessionDialog } from './CreateSessionDialog';
 import { formatTimeRange, SESSION_STATUS_LABEL } from './format';
@@ -20,6 +21,7 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 
 export function SessionListPage() {
+    useDocumentTitle('Kỳ thi');
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const [filter, setFilter] = useState<Filter>('ALL');

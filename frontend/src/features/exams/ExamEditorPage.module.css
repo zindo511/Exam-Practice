@@ -132,3 +132,29 @@ h2.panelTitle {
 .bankRow:hover {
     background: #f8f7fd;
 }
+
+/* ---------- Kéo thả câu trong đề ---------- */
+
+.dragHandle {
+    flex: 0 0 auto;
+    padding-top: 3px;
+    color: #8f93ab;
+    cursor: grab;
+}
+
+.examRow:hover .dragHandle {
+    color: var(--color-primary);
+}
+
+.dragging {
+    opacity: 0.45;
+}
+
+/* Vạch tím chỗ câu sẽ được thả: trên khi kéo lên, dưới khi kéo xuống. */
+.dropAbove {
+    box-shadow: inset 0 3px 0 var(--color-primary);
+}
+
+.dropBelow {
+    box-shadow: inset 0 -3px 0 var(--color-primary);
+}

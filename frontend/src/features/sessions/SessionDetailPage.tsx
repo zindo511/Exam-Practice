@@ -4,6 +4,7 @@ import { CheckOutlined, CopyOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
+import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import {
     cancelSession,
     changeProctored,
@@ -68,6 +69,7 @@ export function SessionDetailPage() {
 }
 
 function SessionDetail({ session }: { session: Session }) {
+    useDocumentTitle(`${session.title} – Tổng quan`);
     const { message, modal } = App.useApp();
     const queryClient = useQueryClient();
 

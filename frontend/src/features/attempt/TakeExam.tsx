@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
+import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { FINISHED_CODES, reportEvent, saveAnswer, submitAttempt, type ReceivedAttempt } from './api';
 import styles from './Attempt.module.css';
 import { formatClock, formatTimeOfDay, remainingMs } from './clock';
@@ -27,6 +28,7 @@ type SaveState =
  * đáp án trên màn hình là của học sinh, không bị ghi đè khi tải lại.
  */
 export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
+    useDocumentTitle(`${attempt.title} – Làm bài`);
     const queryClient = useQueryClient();
     const questions = attempt.questions;
     const total = questions.length;

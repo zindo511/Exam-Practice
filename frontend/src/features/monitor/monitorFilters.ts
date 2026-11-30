@@ -46,3 +46,16 @@ export function eventText(type: EventType, detail: string | null): string {
             return 'Giáo viên khóa bài';
     }
 }
+
+/**
+ * Học sinh có số vi phạm tăng so với lần tải trước, để màn giám sát làm nổi họ. Lần tải đầu (`previous` rỗng)
+ * không tính: vi phạm có từ trước khi giáo viên mở màn không phải "mới".
+ */
+export function newViolators(previous: Map<number, number> | null, rows: MonitorRow[]): number[] {
+    if (previous === null) {
+        return [];
+    }
+    return rows
+        .filter((row) => row.violationCount > (previous.get(row.studentId) ?? 0))
+        .map((row) => row.studentId);
+}

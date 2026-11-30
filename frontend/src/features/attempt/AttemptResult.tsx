@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
+import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { getMySession } from '../my-sessions/api';
 import { formatDateTime, formatScore } from '../sessions/format';
 import type { Attempt, AttemptQuestion } from './api';
@@ -29,6 +30,7 @@ function finishedLine(attempt: Attempt): string {
 
 /** Điểm và đáp án hiện tùy cài đặt của kỳ thi; backend đã ẩn những gì học sinh chưa được xem. */
 export function AttemptResult({ attempt }: { attempt: Attempt }) {
+    useDocumentTitle(`${attempt.title} – Kết quả`);
     // Chỉ để chọn câu thông báo khi chưa có đáp án; lỗi thì bỏ qua câu đó.
     const session = useQuery({
         queryKey: ['my-session', attempt.sessionId],

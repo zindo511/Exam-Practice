@@ -2,6 +2,7 @@ import { Alert, Button, Form, Input, Radio, Typography } from 'antd';
 import { useMutation } from '@tanstack/react-query';
 import { Link, Navigate } from 'react-router';
 import { ApiError } from '../../shared/http';
+import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { register, type RegisterForm } from './api';
 import { useAuth } from './AuthContext';
 import styles from './AuthPage.module.css';
@@ -12,6 +13,7 @@ type Fields = RegisterForm & { confirmPassword: string };
 const FIELDS: (keyof RegisterForm)[] = ['role', 'fullName', 'username', 'password'];
 
 export function RegisterPage() {
+    useDocumentTitle('Đăng ký');
     const { user, hasToken, login } = useAuth();
     const [form] = Form.useForm<Fields>();
 

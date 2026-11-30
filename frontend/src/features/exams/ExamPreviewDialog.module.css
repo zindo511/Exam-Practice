@@ -1,0 +1,127 @@
+.head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-right: 32px;
+}
+
+.title {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.muted {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
+.switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.questionCard {
+    flex: 1 1 520px;
+    min-width: 0;
+    padding: 20px 24px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+}
+
+.number {
+    font-weight: 600;
+    color: var(--color-primary);
+}
+
+.content {
+    margin: 6px 0 0;
+    font-size: 22px;
+    line-height: 1.4;
+}
+
+.options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px 14px;
+    border: 1px solid #c6cadb;
+    border-radius: var(--radius-control);
+    cursor: pointer;
+}
+
+.optionChecked {
+    border-color: var(--color-primary);
+    background: #f4f2fc;
+}
+
+/* Đáp án đúng: viền và chữ xanh, để không lẫn với lựa chọn đang chọn (tím). */
+.optionCorrect {
+    border-color: var(--color-success-text);
+    box-shadow: inset 3px 0 0 var(--color-success-text);
+}
+
+.letter {
+    font-weight: 700;
+}
+
+.correctNote {
+    margin-left: auto;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-success-text);
+}
+
+.nav {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 16px;
+}
+
+.palette {
+    flex: 0 1 240px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.cell {
+    height: 40px;
+    border: 2px solid #c6cadb;
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cellAnswered {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-surface);
+}
+
+.cellCurrent {
+    border-color: #d9730d;
+}

@@ -7,6 +7,7 @@ import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
+import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { deleteQuestion, listQuestions, PAGE_SIZE, type Question } from './api';
 import { BulkImportDialog } from './BulkImportDialog';
 import { QuestionFormDialog } from './QuestionFormDialog';
@@ -17,6 +18,7 @@ import styles from './QuestionListPage.module.css';
 type Editing = Question | 'new' | null;
 
 export function QuestionListPage() {
+    useDocumentTitle('Ngân hàng câu hỏi');
     const { message, modal } = App.useApp();
     const queryClient = useQueryClient();
     const [keyword, setKeyword] = useState('');

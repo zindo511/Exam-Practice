@@ -33,6 +33,20 @@ export function moveQuestion(questions: DraftQuestion[], index: number, directio
     return moved;
 }
 
+/**
+ * Chuyển câu ở `from` tới vị trí `to` (kéo thả): các câu giữa hai vị trí dồn lên hoặc xuống một chỗ. Vị trí
+ * ngoài danh sách, hoặc thả tại chỗ, thì giữ nguyên.
+ */
+export function moveTo(questions: DraftQuestion[], from: number, to: number): DraftQuestion[] {
+    if (from === to || from < 0 || to < 0 || from >= questions.length || to >= questions.length) {
+        return questions;
+    }
+    const moved = [...questions];
+    const [item] = moved.splice(from, 1);
+    moved.splice(to, 0, item!);
+    return moved;
+}
+
 /** Hai danh sách có cùng câu theo cùng thứ tự không; dùng để biết đề có thay đổi chưa lưu. */
 export function sameOrder(a: number[], b: number[]): boolean {
     return a.length === b.length && a.every((id, i) => id === b[i]);

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addQuestion, MAX_QUESTIONS, moveQuestion, removeQuestion, sameOrder, type DraftQuestion } from './examQuestions';
+import { addQuestion, MAX_QUESTIONS, moveQuestion, moveTo, removeQuestion, sameOrder, type DraftQuestion } from './examQuestions';
 
 function question(id: number): DraftQuestion {
     return { id, content: `Câu ${id}`, imageUrl: null, options: ['A', 'B'], correctOption: 0 };
@@ -41,6 +41,22 @@ test('câu đầu không lên được, câu cuối không xuống được', ()
     expect(moveQuestion(questions, 0, -1)).toBe(questions);
     expect(moveQuestion(questions, 1, 1)).toBe(questions);
     expect(moveQuestion([], 0, 1)).toEqual([]);
+});
+
+test('kéo thả chuyển câu tới vị trí mới, các câu giữa dồn theo', () => {
+    const questions = [question(1), question(2), question(3), question(4)];
+
+    expect(ids(moveTo(questions, 0, 2))).toEqual([2, 3, 1, 4]);
+    expect(ids(moveTo(questions, 3, 1))).toEqual([1, 4, 2, 3]);
+    expect(ids(questions)).toEqual([1, 2, 3, 4]);
+});
+
+test('thả tại chỗ hoặc ngoài danh sách thì giữ nguyên', () => {
+    const questions = [question(1), question(2)];
+
+    expect(moveTo(questions, 1, 1)).toBe(questions);
+    expect(moveTo(questions, -1, 0)).toBe(questions);
+    expect(moveTo(questions, 0, 5)).toBe(questions);
 });
 
 test('so thứ tự câu', () => {

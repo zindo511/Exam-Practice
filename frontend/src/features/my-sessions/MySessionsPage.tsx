@@ -3,6 +3,7 @@ import { Alert, Button, Empty, Flex, Input, Pagination, Skeleton, Typography } f
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { ApiError } from '../../shared/http';
+import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { formatScore, formatTimeRange, SESSION_STATUS_LABEL } from '../sessions/format';
 import { joinSession, listMySessions, PAGE_SIZE, type MySession } from './api';
 import { ATTEMPT_LABEL } from './labels';
@@ -10,6 +11,7 @@ import styles from './MySessions.module.css';
 import { nextStep } from './nextStep';
 
 export function MySessionsPage() {
+    useDocumentTitle('Kỳ thi của tôi');
     const [page, setPage] = useState(0);
     const sessions = useQuery({
         queryKey: ['my-sessions', page],
