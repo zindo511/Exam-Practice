@@ -118,6 +118,7 @@ Giáo viên soạn đề ─▶ mở kỳ thi (sinh mã) ─▶ học sinh nhậ
 ### 3.2. Giáo viên soạn đề (`examdesign`)
 
 - Tạo, sửa, xóa **câu hỏi trắc nghiệm** (nhiều lựa chọn, một đáp án đúng)
+- Gắn **một hình** cho mỗi câu hỏi (PNG, JPEG, WebP, SVG, tối đa 2 MB); hình TikZ thì biên dịch ra SVG rồi tải lên ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md))
 - Viết **công thức toán** bằng LaTeX trong nội dung câu hỏi và lựa chọn: `$...$` trong dòng, `$$...$$` đứng riêng một dòng; form soạn câu có xem trước ([ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md))
 - Tìm kiếm và phân trang ngân hàng câu hỏi của mình
 - Ghép câu hỏi thành **đề thi**: chọn câu, sắp thứ tự, đặt thời lượng làm bài (1–300 phút); tối đa 100 câu một đề
@@ -167,6 +168,7 @@ Sự kiện bất thường do **trình duyệt học sinh** tự báo khi xảy
 | Ngân hàng câu hỏi dùng chung, gắn tag, sinh đề ngẫu nhiên | |
 | Phiên bản đề | Hiện tại dùng snapshot lúc mở kỳ thi |
 | Giám sát realtime bằng SSE/WebSocket, phát hiện học sinh mất kết nối | MVP dùng polling, không có heartbeat ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)) |
+| Biên dịch TikZ trên server, ảnh trong từng lựa chọn, dọn ảnh không còn dùng | Hiện giáo viên tải SVG đã biên dịch, mỗi câu một ảnh ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md)) |
 | Thống kê, báo cáo nâng cao | |
 | Vai trò quản trị (ADMIN) | |
 
@@ -295,6 +297,8 @@ Chạy ứng dụng (Flyway tự tạo bảng khi khởi động):
 
 Ứng dụng đọc cấu hình từ biến môi trường và từ file `.env` ở thư mục chạy; biến môi trường thật được ưu tiên hơn. Danh sách biến và ý nghĩa: [`.env.example`](.env.example). Trên server, đặt các biến này làm biến môi trường thật, không dùng file `.env`.
 
+Ảnh câu hỏi lưu trong thư mục `STORAGE_DIR` (mặc định `./data/uploads`, không commit). Trên server, đặt thư mục này **ngoài thư mục code** để deploy không làm mất ảnh, và sao lưu cùng database.
+
 Chạy test (tự bật PostgreSQL trong Docker bằng Testcontainers, không đụng tới database trên máy):
 
 ```bash
@@ -353,6 +357,7 @@ Frontend tự chuyển thời gian sang giờ địa phương khi hiển thị. 
 | `identity` | `/api/auth/**` | Công khai (đăng nhập, đăng ký) |
 | `identity` | `/api/users/**` | Mọi người đã đăng nhập (`GET /api/users/me`: người đang đăng nhập) |
 | `examdesign` | `/api/design/**` | TEACHER |
+| `shared` | `GET /api/files/{key}` | Công khai: ảnh câu hỏi, vì thẻ `<img>` không gửi được token; key không đoán được ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md)) |
 | `examination` | `/api/exam/**` | STUDENT và TEACHER (kiểm tra chi tiết trong từng endpoint) |
 | `proctoring` | `/api/proctor/**` | STUDENT gửi sự kiện; TEACHER xem màn hình giám sát, cộng giờ, khóa bài |
 
