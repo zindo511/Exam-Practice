@@ -1,0 +1,282 @@
+/* Theo bản thiết kế GiamSat trên canvas phác thảo. */
+
+h1.heading {
+    margin: 0;
+}
+
+.muted {
+    color: #55566f;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    font-size: 14px;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.filter {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid #c6cadb;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #1c1b33;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.filter:hover {
+    border-color: #43359a;
+}
+
+.filterOn {
+    composes: filter;
+    border-color: #43359a;
+    background: #43359a;
+    color: #ffffff;
+}
+
+.columns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 24px;
+}
+
+.tablePanel {
+    flex: 999 1 560px;
+    min-width: 0;
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid #dde0ea;
+    border-radius: 12px;
+}
+
+.table {
+    width: 100%;
+    min-width: 600px;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.table th {
+    padding: 12px 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #55566f;
+    text-align: left;
+}
+
+.table th:first-child {
+    padding-left: 20px;
+}
+
+.table td {
+    padding: 4px 8px;
+    border-top: 1px solid #e6e8f0;
+    white-space: nowrap;
+}
+
+.table td:first-child {
+    padding-left: 12px;
+    white-space: normal;
+}
+
+.rowSelected {
+    background: #f6f5fc;
+}
+
+.nameButton {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: #43359a;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.nameButton:hover {
+    text-decoration: underline;
+}
+
+.tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.tag_NOT_STARTED {
+    composes: tag;
+    border-color: #c6cadb;
+    background: #ffffff;
+    color: #1c1b33;
+}
+
+.tag_IN_PROGRESS {
+    composes: tag;
+    background: #eceaf8;
+    color: #43359a;
+}
+
+.tag_SUBMITTED {
+    composes: tag;
+    background: #e3e6ee;
+    color: #33364d;
+}
+
+.tag_EXPIRED {
+    composes: tag;
+    background: #e3e6ee;
+    color: #33364d;
+}
+
+.tag_LOCKED {
+    composes: tag;
+    background: #8a3600;
+    color: #ffffff;
+}
+
+.progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.bar {
+    width: 72px;
+    height: 8px;
+    border-radius: 4px;
+    background: #e6e8f0;
+    overflow: hidden;
+}
+
+.barFill {
+    height: 8px;
+    background: #43359a;
+}
+
+.vioNone {
+    display: inline-block;
+    min-width: 32px;
+    box-sizing: border-box;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    text-align: center;
+    color: #55566f;
+}
+
+.vio {
+    composes: vioNone;
+    background: #ffe6cb;
+    color: #7a3200;
+}
+
+.vioHigh {
+    composes: vioNone;
+    background: #8a3600;
+    color: #ffffff;
+}
+
+.empty {
+    padding: 32px 20px;
+    border-top: 1px solid #e6e8f0;
+    color: #55566f;
+}
+
+.panel {
+    flex: 1 1 320px;
+    box-sizing: border-box;
+    background: #ffffff;
+    border: 1px solid #dde0ea;
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+h2.panelTitle {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.extendButton {
+    border-color: #43359a;
+    color: #43359a;
+    font-weight: 600;
+}
+
+h3.logTitle {
+    margin: 4px 0 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.log {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.log > li {
+    padding: 10px 0;
+    border-top: 1px solid #e6e8f0;
+    display: flex;
+    gap: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.logTime {
+    flex: 0 0 68px;
+    color: #55566f;
+}
+
+/* Vi phạm: vừa đổi màu vừa in đậm, để người khó phân biệt màu vẫn thấy. */
+.logViolation {
+    font-weight: 600;
+    color: #8a3600;
+}
+
+.dialogTitle {
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 12px 0;
+}
+
+.label {
+    font-weight: 500;
+}

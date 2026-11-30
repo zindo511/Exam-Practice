@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { AttemptPage } from './features/attempt/AttemptPage';
 import { LoginPage } from './features/auth/LoginPage';
+import { MonitorPage } from './features/monitor/MonitorPage';
 import { MySessionsPage } from './features/my-sessions/MySessionsPage';
 import { WaitingRoomPage } from './features/my-sessions/WaitingRoomPage';
 import { RegisterPage } from './features/auth/RegisterPage';
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
                     { path: 'exams/:examId', element: <ExamEditorPage /> },
                     { path: 'sessions', element: <SessionListPage /> },
                     { path: 'sessions/:sessionId', element: <SessionDetailPage /> },
+                    { path: 'sessions/:sessionId/monitor', element: <MonitorPage /> },
                 ],
             },
         ],

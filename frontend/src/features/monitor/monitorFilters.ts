@@ -1,0 +1,48 @@
+import type { EventType, MonitorRow, MonitorState } from './api';
+
+export type Filter = 'ALL' | 'IN_PROGRESS' | 'VIOLATION' | 'NOT_STARTED' | 'ENDED';
+
+export const FILTER_LABEL: Record<Filter, string> = {
+    ALL: 'Tất cả',
+    IN_PROGRESS: 'Đang làm',
+    VIOLATION: 'Có vi phạm',
+    NOT_STARTED: 'Chưa bắt đầu',
+    ENDED: 'Đã kết thúc',
+};
+
+const TESTS: Record<Filter, (row: MonitorRow) => boolean> = {
+    ALL: () => true,
+    IN_PROGRESS: (row) => row.status === 'IN_PROGRESS',
+    VIOLATION: (row) => row.violationCount > 0,
+    NOT_STARTED: (row) => row.status === 'NOT_STARTED',
+    ENDED: (row) => row.status === 'SUBMITTED' || row.status === 'EXPIRED' || row.status === 'LOCKED',
+};
+
+export function matches(filter: Filter, row: MonitorRow): boolean {
+    return TESTS[filter](row);
+}
+
+export const STATE_LABEL: Record<MonitorState, string> = {
+    NOT_STARTED: 'Chưa bắt đầu',
+    IN_PROGRESS: 'Đang làm',
+    SUBMITTED: 'Đã nộp',
+    EXPIRED: 'Hết giờ',
+    LOCKED: 'Bị khóa',
+};
+
+/** Câu nhật ký; sự kiện của giáo viên kèm ghi chú backend lưu, ví dụ "Cộng 10 phút". */
+export function eventText(type: EventType, detail: string | null): string {
+    switch (type) {
+        case 'TAB_HIDDEN':
+            return 'Rời tab';
+        case 'TAB_VISIBLE':
+            return 'Quay lại tab';
+        case 'FULLSCREEN_EXIT':
+            return 'Thoát toàn màn hình';
+        case 'TEACHER_EXTENDED_TIME':
+            // Backend ghi "Cộng 10 phút"; ghép thành "Giáo viên cộng 10 phút" như bản thiết kế.
+            return detail === null ? 'Giáo viên cộng giờ' : `Giáo viên ${detail.charAt(0).toLowerCase()}${detail.slice(1)}`;
+        case 'TEACHER_LOCKED':
+            return 'Giáo viên khóa bài';
+    }
+}
