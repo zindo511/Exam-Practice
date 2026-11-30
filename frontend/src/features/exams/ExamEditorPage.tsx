@@ -21,6 +21,9 @@ export function ExamEditorPage() {
         enabled: Number.isInteger(id),
         // Đang soạn mà tải lại thì không dùng được dữ liệu mới, nên không tự tải lại.
         staleTime: Infinity,
+        // Rời màn là bỏ bản đã tải: mở lại đề luôn lấy bản mới, để câu vừa sửa ở ngân hàng câu hỏi
+        // (nội dung, hình) hiện đúng. Giữ lại thì màn soạn đề dùng bản cũ tới khi tải lại cả trang.
+        gcTime: 0,
     });
 
     const notFound = !Number.isInteger(id) || (exam.error instanceof ApiError && exam.error.code === 'EXAM_NOT_FOUND');
