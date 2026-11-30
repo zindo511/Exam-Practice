@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Flex, Segmented, Skeleton, Table, Tag, Typography } from 'antd';
+import { CalendarOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
+import { EmptyState } from '../../shared/EmptyState';
 import { listSessions, PAGE_SIZE, type Session, type SessionStatus } from './api';
 import { CreateSessionDialog } from './CreateSessionDialog';
 import { formatTimeRange, SESSION_STATUS_LABEL } from './format';
@@ -127,10 +129,16 @@ export function SessionListPage() {
                     scroll={{ x: 720 }}
                     locale={{
                         emptyText: (
-                            <Empty description={filter === 'ALL'
-                                ? 'Chưa có kỳ thi nào. Bấm "Tạo kỳ thi" để bắt đầu.'
-                                : 'Không có kỳ thi nào ở trạng thái này.'}
-                            />
+                            filter === 'ALL' ? (
+                                <EmptyState
+                                    icon={<CalendarOutlined />}
+                                    title="Chưa có kỳ thi nào"
+                                    description="Tạo kỳ thi từ một đề có sẵn, đặt giờ mở và giờ đóng; hệ thống sinh mã để học sinh tham gia."
+                                    actions={<Button type="primary" onClick={() => setCreating(true)}>Tạo kỳ thi</Button>}
+                                />
+                            ) : (
+                                <Empty description="Không có kỳ thi nào ở trạng thái này." />
+                            )
                         ),
                     }}
                     pagination={{

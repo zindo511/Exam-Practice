@@ -300,3 +300,29 @@ h2.panelTitle {
     flex-wrap: wrap;
     gap: 8px;
 }
+
+/* Tiêu đề nhóm trong khối thông tin kỳ thi. */
+.groupTitle {
+    margin: 4px 0 -4px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: #55566f;
+}
+
+.groupTitle:not(:first-child) {
+    padding-top: 16px;
+    border-top: 1px solid #e6e8f0;
+}
+
+.help {
+    font-size: 14px;
+    color: #55566f;
+}
+
+/* Nút chép mã vừa bấm. */
+.copied {
+    color: #2f6b2f !important;
+    border-color: #2f6b2f !important;
+}

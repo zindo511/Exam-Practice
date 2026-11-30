@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, App, Button, Empty, Flex, Input, InputNumber, Result, Skeleton, Typography } from 'antd';
-import { ArrowDownOutlined, ArrowUpOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Flex, Input, InputNumber, Result, Skeleton, Typography } from 'antd';
+import { ArrowDownOutlined, ArrowUpOutlined, FileAddOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker, useParams } from 'react-router';
+import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
@@ -225,7 +226,11 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                         <Typography.Text type="secondary">{questions.length} câu, tối đa {MAX_QUESTIONS}</Typography.Text>
                     </Flex>
                     {questions.length === 0 ? (
-                        <Empty description={'Đề chưa có câu nào. Thêm câu ở phần "Thêm từ ngân hàng".'} />
+                        <EmptyState
+                            icon={<FileAddOutlined />}
+                            title="Đề chưa có câu nào"
+                            description={'Chọn câu ở phần "Thêm từ ngân hàng", soạn câu mới, hoặc dán nhiều câu cùng lúc.'}
+                        />
                     ) : (
                         <ol className={styles.rows}>
                             {questions.map((question, index) => (

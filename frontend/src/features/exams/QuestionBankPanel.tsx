@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Flex, Input, Pagination, Skeleton, Tag, Typography } from 'antd';
+import { SearchOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MathText } from '../../shared/math/MathText';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
@@ -53,7 +54,14 @@ export function QuestionBankPanel({ addedIds, full, remaining, onAdd, onAddMany 
             </Flex>
             <div className={styles.field}>
                 <label htmlFor="bank-search" className={styles.label}>Tìm câu hỏi</label>
-                <Input id="bank-search" allowClear value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+                <Input
+                    id="bank-search"
+                    allowClear
+                    prefix={<SearchOutlined aria-hidden="true" />}
+                    placeholder="Tìm theo nội dung"
+                    value={keyword}
+                    onChange={(e) => setKeyword(e.target.value)}
+                />
             </div>
 
             {full && <Alert type="warning" showIcon title="Đề đã đủ 100 câu, không thêm được nữa." />}
