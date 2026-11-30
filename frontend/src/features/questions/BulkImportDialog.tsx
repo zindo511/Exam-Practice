@@ -3,9 +3,9 @@ import { Alert, Button, Checkbox, Input, Modal } from 'antd';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { MathText } from '../../shared/math/MathText';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
-import { createQuestions, findExistingQuestions, type Question } from './api';
+import { createQuestions, findDuplicates, type Question } from './api';
 import styles from './BulkImportDialog.module.css';
-import { markDuplicates } from './duplicates';
+import { toMarks } from './duplicates';
 import { parseQuestions } from './parseQuestions';
 
 const LETTERS = 'ABCDEF';
@@ -58,14 +58,15 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
         ? `Đề chỉ còn chỗ cho ${max} câu, bớt ${parsed.length - max} câu rồi lưu.`
         : `Mỗi lần chỉ nhập được tối đa ${MAX_IMPORT} câu, bớt ${parsed.length - max} câu rồi lưu.`;
 
-    // Hỏi ngân hàng xem câu nào đã có, để đánh dấu trùng. Lỗi thì vẫn cho nhập, chỉ không đánh dấu được.
-    const contents = parsed.map((q) => q.content).filter((content) => content !== '');
-    const existing = useQuery({
-        queryKey: ['questions-existing', contents],
-        queryFn: () => findExistingQuestions(contents),
-        enabled: contents.length > 0 && contents.length <= MAX_IMPORT && settled === text,
+    // Hỏi backend câu nào trùng (đã có trong ngân hàng, hoặc lặp lại trong đoạn dán). Lỗi thì vẫn cho nhập, chỉ
+    // không đánh dấu được. Gửi cả câu đang có lỗi để vị trí trong kết quả khớp với danh sách xem trước.
+    const checkInput = parsed.map((q) => ({ content: q.content, options: q.options }));
+    const duplicates = useQuery({
+        queryKey: ['question-duplicates', checkInput],
+        queryFn: () => findDuplicates(checkInput),
+        enabled: parsed.length > 0 && !tooMany && settled === text,
     });
-    const marks = markDuplicates(parsed, existing.data ?? []);
+    const marks = toMarks(parsed.length, duplicates.data ?? []);
     const bankCount = marks.filter((mark) => mark?.kind === 'bank').length;
     const batchCount = marks.filter((mark) => mark?.kind === 'batch').length;
     const [skipDuplicates, setSkipDuplicates] = useState(true);
@@ -95,7 +96,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
         onSuccess: onSaved,
     });
 
-    const checked = settled === text && !existing.isFetching;
+    const checked = settled === text && !duplicates.isFetching;
     const hasWork = toCreate.length > 0 || (forExam && reused > 0);
     const canSave = parsed.length > 0 && invalid.length === 0 && !tooMany && checked && hasWork;
     const saveText = forExam && reused > 0

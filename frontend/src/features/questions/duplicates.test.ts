@@ -1,51 +1,22 @@
 import { expect, test } from 'vitest';
 import type { Question } from './api';
-import { markDuplicates, normalizeText } from './duplicates';
+import { toMarks } from './duplicates';
 
-const CUBE = ['4', '6', '8', '12'];
+const existing: Question = { id: 60, content: 'Số mặt?', options: ['4', '6'], correctOption: 1, createdAt: '', updatedAt: '' };
 
-function question(id: number, content: string, options: string[]): Question {
-    return { id, content, options, correctOption: 0, createdAt: '', updatedAt: '' };
-}
+test('chuyển kết quả của backend thành dấu cho từng câu', () => {
+    const marks = toMarks(4, [
+        { index: 0, existing, duplicateOf: null },
+        { index: 3, existing: null, duplicateOf: 1 },
+    ]);
 
-test('so text bỏ khoảng trắng thừa, không phân biệt hoa thường', () => {
-    expect(normalizeText('  Số mặt của   HÌNH lập phương? ')).toBe('số mặt của hình lập phương?');
+    expect(marks).toEqual([{ kind: 'bank', question: existing }, null, null, { kind: 'batch', firstIndex: 1 }]);
 });
 
-test('trùng ngân hàng khi cùng nội dung và cùng lựa chọn, không tính thứ tự lựa chọn', () => {
-    const existing = question(60, 'Số mặt của hình lập phương?', CUBE);
-
-    const marks = markDuplicates([
-        { content: 'số mặt của HÌNH lập phương?', options: ['12', '8', '6', '4'] },
-        { content: 'Câu mới', options: CUBE },
-        { content: 'Số mặt của hình lập phương?', options: CUBE },
-    ], [existing]);
-
-    expect(marks).toEqual([{ kind: 'bank', question: existing }, null, { kind: 'bank', question: existing }]);
+test('không có kết quả thì không câu nào trùng', () => {
+    expect(toMarks(2, [])).toEqual([null, null]);
 });
 
-test('cùng đề bài nhưng lựa chọn khác thì không trùng', () => {
-    const existing = question(1, 'Tính giá trị biểu thức sau:', ['$1 + 1$', '$2 + 2$']);
-
-    const marks = markDuplicates([
-        { content: 'Tính giá trị biểu thức sau:', options: ['$3 + 3$', '$4 + 4$'] },
-        { content: 'Tính giá trị biểu thức sau:', options: ['$5 + 5$', '$6 + 6$'] },
-    ], [existing]);
-
-    expect(marks).toEqual([null, null]);
-});
-
-test('câu lặp lại trong đoạn dán trỏ về lần xuất hiện đầu tiên', () => {
-    const marks = markDuplicates([
-        { content: 'Câu một', options: ['A', 'B'] },
-        { content: 'Câu hai', options: ['A', 'B'] },
-        { content: 'câu  một', options: ['b', 'a'] },
-        { content: 'Câu một', options: ['A', 'C'] },
-    ], []);
-
-    expect(marks).toEqual([null, null, { kind: 'batch', firstIndex: 0 }, null]);
-});
-
-test('câu rỗng không bị đánh dấu trùng', () => {
-    expect(markDuplicates([{ content: '', options: [] }, { content: '', options: [] }], [])).toEqual([null, null]);
+test('bỏ qua vị trí nằm ngoài số câu, ví dụ kết quả cũ khi đoạn dán vừa ngắn đi', () => {
+    expect(toMarks(1, [{ index: 5, existing, duplicateOf: null }])).toEqual([null]);
 });

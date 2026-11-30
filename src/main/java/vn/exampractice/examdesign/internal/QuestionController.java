@@ -59,14 +59,13 @@ class QuestionController {
     }
 
     /**
-     * Câu đã có trong ngân hàng trùng nội dung với các câu sắp nhập; giao diện so thêm lựa chọn rồi đánh dấu câu
-     * trùng. Dùng
-     * {@code POST} vì danh sách nội dung có thể dài, không vừa trên URL.
+     * Các câu sắp nhập bị trùng: đã có trong ngân hàng, hoặc lặp lại trong cùng request (cùng nội dung và cùng
+     * lựa chọn). Chỉ đánh dấu, không chặn việc tạo. Dùng {@code POST} vì danh sách câu dài, không vừa trên URL.
      */
-    @PostMapping("/existing")
-    List<QuestionResponse> findExisting(@AuthenticationPrincipal AuthenticatedUser user,
-                                        @Valid @RequestBody ExistingQuestionsRequest request) {
-        return questionService.findExisting(user.id(), request.contents());
+    @PostMapping("/duplicates")
+    List<DuplicateResponse> findDuplicates(@AuthenticationPrincipal AuthenticatedUser user,
+                                           @Valid @RequestBody DuplicateCheckRequest request) {
+        return questionService.findDuplicates(user.id(), request.questions());
     }
 
     /** Mặc định mới nhất trước; {@code ?keyword=} lọc theo nội dung. */

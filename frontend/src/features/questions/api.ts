@@ -51,9 +51,12 @@ export function createQuestions(inputs: QuestionInput[]): Promise<Question[]> {
 }
 
 /**
- * Câu đã có trong ngân hàng trùng nội dung với `contents` (bỏ khoảng trắng hai đầu, không phân biệt hoa thường).
- * Chỉ so nội dung; `markDuplicates` so thêm lựa chọn.
+ * Một câu sắp nhập bị trùng: `existing` là câu có sẵn trong ngân hàng, hoặc `duplicateOf` là vị trí (từ 0) câu
+ * đứng trước trong cùng đoạn dán. Câu không trùng thì không có trong danh sách.
  */
-export function findExistingQuestions(contents: string[]): Promise<Question[]> {
-    return http.post('/api/design/questions/existing', { contents });
+export type DuplicateResult = { index: number; existing: Question | null; duplicateOf: number | null };
+
+/** Trùng là cùng nội dung và cùng lựa chọn, không tính thứ tự lựa chọn và hoa thường; backend quyết định. */
+export function findDuplicates(questions: { content: string; options: string[] }[]): Promise<DuplicateResult[]> {
+    return http.post('/api/design/questions/duplicates', { questions });
 }
