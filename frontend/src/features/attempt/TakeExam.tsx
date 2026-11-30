@@ -6,7 +6,7 @@ import { MathText } from '../../shared/math/MathText';
 import { FINISHED_CODES, reportEvent, saveAnswer, submitAttempt, type ReceivedAttempt } from './api';
 import styles from './Attempt.module.css';
 import { formatClock, formatTimeOfDay, remainingMs } from './clock';
-import { enterFullscreen, fullscreenSupported, isFullscreen } from './fullscreen';
+import { enterFullscreen, exitFullscreen, fullscreenSupported, isFullscreen } from './fullscreen';
 
 const LETTERS = 'ABCDEF';
 
@@ -34,6 +34,8 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const [save, setSave] = useState<SaveState>({ kind: 'idle' });
     const [warning, setWarning] = useState(false);
     const [fullscreen, setFullscreen] = useState(() => !fullscreenSupported() || isFullscreen());
+    // Đọc lại mỗi lần tải bài làm (15 giây); giáo viên bật hay tắt giữa giờ thì các effect dưới tự chạy lại.
+    const proctored = attempt.proctored;
     const [confirming, setConfirming] = useState(false);
     const [now, setNow] = useState(() => Date.now());
 
@@ -93,6 +95,10 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
 
     // Rời tab thì báo giáo viên và nhắc học sinh. Gửi lỗi thì thôi, không làm phiền học sinh.
     useEffect(() => {
+        if (!proctored) {
+            setWarning(false);
+            return undefined;
+        }
         function onVisibility(): void {
             const hidden = document.visibilityState === 'hidden';
             reportEvent(attempt.id, hidden ? 'TAB_HIDDEN' : 'TAB_VISIBLE').catch(() => undefined);
@@ -102,14 +108,20 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         }
         document.addEventListener('visibilitychange', onVisibility);
         return () => document.removeEventListener('visibilitychange', onVisibility);
-    }, [attempt.id]);
+    }, [attempt.id, proctored]);
 
     // Thoát toàn màn hình thì báo giáo viên và hiện nút vào lại. Chỉ báo lúc thoát, không báo khi mở trang
     // mà chưa toàn màn hình (tải lại trang, vào từ link) vì trình duyệt không cho tự vào lại.
+    // Giáo viên tắt giám sát thì trả lại màn hình bình thường; listener đã gỡ trước nên không bị báo là thoát.
     useEffect(() => {
+        if (!proctored) {
+            exitFullscreen();
+            return undefined;
+        }
         if (!fullscreenSupported()) {
             return undefined;
         }
+        setFullscreen(isFullscreen());
         function onFullscreenChange(): void {
             const on = isFullscreen();
             setFullscreen(on);
@@ -119,7 +131,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         }
         document.addEventListener('fullscreenchange', onFullscreenChange);
         return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
-    }, [attempt.id]);
+    }, [attempt.id, proctored]);
 
     const question = questions[current]!;
     const done = questions.filter((q) => answers[q.questionId] !== undefined).length;
@@ -155,7 +167,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                 </div>
             </header>
 
-            {!fullscreen && (
+            {proctored && !fullscreen && (
                 <div role="alert" className={styles.warning}>
                     <div className={styles.warningInner}>
                         <div><strong>Bạn đang không ở chế độ toàn màn hình.</strong> Mỗi lần thoát toàn màn hình đều được ghi lại cho giáo viên.</div>

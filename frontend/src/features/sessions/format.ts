@@ -20,6 +20,11 @@ export const VISIBILITY_OPTIONS: { value: ResultVisibility; label: string }[] = 
     { value: 'SCORE_AND_ANSWERS', label: 'Thấy điểm, và đáp án sau khi kỳ thi kết thúc' },
 ];
 
+export const PROCTORED_OPTIONS: { value: boolean; label: string }[] = [
+    { value: true, label: 'Có giám sát: làm bài toàn màn hình, rời trang bị ghi lại' },
+    { value: false, label: 'Không giám sát' },
+];
+
 const DATE_TIME = new Intl.DateTimeFormat('vi-VN', {
     hour: '2-digit',
     minute: '2-digit',

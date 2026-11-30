@@ -113,7 +113,7 @@ class ExaminationApiImplTest {
         Attempt attempt = startAttempt(session, alice, now.minusSeconds(60));
 
         assertThat(api.findAttemptOfStudent(attempt.getId(), alice))
-                .contains(new AttemptRef(attempt.getId(), session.getId(), alice, AttemptState.IN_PROGRESS));
+                .contains(new AttemptRef(attempt.getId(), session.getId(), alice, AttemptState.IN_PROGRESS, true));
         assertThat(api.findAttemptOfStudent(attempt.getId(), bob)).isEmpty();
     }
 
@@ -204,7 +204,7 @@ class ExaminationApiImplTest {
     private ExamSession openSession(Instant start, Instant end) {
         ExamSession saved = inTransaction(() -> {
             ExamSession session = ExamSession.schedule(teacherId, 1L, "Kiểm tra giám sát", start, end,
-                    ResultVisibility.SCORE, 10, randomCode(), start.minus(Duration.ofMinutes(5)));
+                    ResultVisibility.SCORE, true, 10, randomCode(), start.minus(Duration.ofMinutes(5)));
             session.open(List.of(
                     new ExamSession.SnapshotQuestion(1, 9L, "Thủ đô Pháp?", List.of("Paris", "Lyon"), 0),
                     new ExamSession.SnapshotQuestion(2, 10L, "2 + 2 = ?", List.of("3", "4"), 1)), 60, start);

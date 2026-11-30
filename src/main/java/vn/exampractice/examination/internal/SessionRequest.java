@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
  * @param startAt          lúc hệ thống tự mở kỳ thi; giáo viên vẫn mở sớm được
  * @param endAt            lúc kỳ thi đóng; phải ở tương lai
  * @param resultVisibility học sinh được xem gì sau khi bài kết thúc; đổi được sau
+ * @param proctored        có giám sát không (ADR-0022); bỏ trống là có. Đổi được sau
  * @param maxScore         thang điểm 1–100; bỏ trống là 10. Không đổi được sau khi tạo
  */
 record SessionRequest(
@@ -31,6 +32,8 @@ record SessionRequest(
         @NotNull(message = "Không được để trống")
         ResultVisibility resultVisibility,
 
+        Boolean proctored,
+
         @Min(value = ExamSession.MIN_MAX_SCORE, message = "Thang điểm từ 1 đến 100")
         @Max(value = ExamSession.MAX_MAX_SCORE, message = "Thang điểm từ 1 đến 100")
         Integer maxScore) {
@@ -38,6 +41,11 @@ record SessionRequest(
     /** Thang điểm thật sự dùng: giá trị gửi lên, hoặc 10 nếu bỏ trống. */
     int maxScoreOrDefault() {
         return maxScore == null ? ExamSession.DEFAULT_MAX_SCORE : maxScore;
+    }
+
+    /** Có giám sát không: giá trị gửi lên, hoặc có nếu bỏ trống. */
+    boolean proctoredOrDefault() {
+        return proctored == null || proctored;
     }
 
     /** Khi một trong hai mốc còn trống thì bỏ qua, vì lỗi đã được báo ở field đó. */

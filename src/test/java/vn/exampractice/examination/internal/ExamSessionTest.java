@@ -39,24 +39,25 @@ class ExamSessionTest {
 
     @Test
     void schedule_requires_start_before_end_and_end_in_future() {
-        assertThatThrownBy(() -> ExamSession.schedule(1L, 5L, "Kiểm tra", END, START, ResultVisibility.SCORE, 10, "ABC123", NOW))
+        assertThatThrownBy(() -> ExamSession.schedule(1L, 5L, "Kiểm tra", END, START, ResultVisibility.SCORE, true, 10, "ABC123", NOW))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> ExamSession.schedule(1L, 5L, "Kiểm tra", NOW.minusSeconds(120),
-                NOW.minusSeconds(60), ResultVisibility.SCORE, 10, "ABC123", NOW))
+                NOW.minusSeconds(60), ResultVisibility.SCORE, true, 10, "ABC123", NOW))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> ExamSession.schedule(1L, 5L, "Kiểm tra", START, END, ResultVisibility.SCORE, 10, "ABC", NOW))
+        assertThatThrownBy(() -> ExamSession.schedule(1L, 5L, "Kiểm tra", START, END, ResultVisibility.SCORE, true, 10, "ABC", NOW))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void schedule_keeps_result_settings_and_limits_max_score_to_1_100() {
-        ExamSession session = ExamSession.schedule(1L, 5L, "Kiểm tra", START, END, ResultVisibility.HIDDEN, 20,
+        ExamSession session = ExamSession.schedule(1L, 5L, "Kiểm tra", START, END, ResultVisibility.HIDDEN, true, 20,
                 "ABC123", NOW);
         assertThat(session.getResultVisibility()).isEqualTo(ResultVisibility.HIDDEN);
+        assertThat(session.isProctored()).isTrue();
         assertThat(session.getMaxScore()).isEqualTo(20);
 
         for (int invalid : new int[] {0, 101}) {
-            assertThatThrownBy(() -> ExamSession.schedule(1L, 5L, "Kiểm tra", START, END, ResultVisibility.SCORE,
+            assertThatThrownBy(() -> ExamSession.schedule(1L, 5L, "Kiểm tra", START, END, ResultVisibility.SCORE, true,
                     invalid, "ABC123", NOW))
                     .as("maxScore %d", invalid)
                     .isInstanceOf(IllegalArgumentException.class);
@@ -73,6 +74,19 @@ class ExamSessionTest {
         session.changeResultVisibility(ResultVisibility.SCORE_AND_ANSWERS);
 
         assertThat(session.getResultVisibility()).isEqualTo(ResultVisibility.SCORE_AND_ANSWERS);
+    }
+
+    /** Giáo viên bật, tắt giám sát được cả khi kỳ thi đang mở (ADR-0022). */
+    @Test
+    void proctored_can_change_while_open() {
+        ExamSession session = scheduled();
+        session.open(SNAPSHOT, 45, NOW);
+
+        session.changeProctored(false);
+        assertThat(session.isProctored()).isFalse();
+
+        session.changeProctored(true);
+        assertThat(session.isProctored()).isTrue();
     }
 
     @Test
@@ -215,7 +229,7 @@ class ExamSessionTest {
     }
 
     private static ExamSession scheduled() {
-        return ExamSession.schedule(1L, 5L, "Kiểm tra", START, END, ResultVisibility.SCORE, 10, "ABC123", NOW);
+        return ExamSession.schedule(1L, 5L, "Kiểm tra", START, END, ResultVisibility.SCORE, true, 10, "ABC123", NOW);
     }
 
     private static void expectInvalidState(Executable action) {

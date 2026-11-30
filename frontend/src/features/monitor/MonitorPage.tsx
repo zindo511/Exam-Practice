@@ -81,7 +81,21 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
 
     return (
         <Flex vertical gap={24}>
-            <SessionHeader sessionId={monitor.sessionId} title={monitor.title} status={monitor.status} current="monitor" />
+            <SessionHeader
+                sessionId={monitor.sessionId}
+                title={monitor.title}
+                status={monitor.status}
+                current="monitor"
+                proctored={monitor.proctored}
+            />
+
+            {!monitor.proctored && (monitor.status === 'SCHEDULED' || monitor.status === 'OPEN') && (
+                <Alert
+                    type="info"
+                    showIcon
+                    title="Kỳ thi đang tắt giám sát: không ghi rời tab, thoát toàn màn hình. Vi phạm đã ghi trước đó vẫn hiện bên dưới. Bật lại ở tab Tổng quan."
+                />
+            )}
 
             {monitor.status === 'SCHEDULED' && (
                 <Alert type="info" showIcon title="Kỳ thi chưa mở. Học sinh đã nhập mã hiện ở đây với trạng thái Chưa bắt đầu." />

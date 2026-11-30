@@ -84,8 +84,21 @@ class StudentEventServiceTest {
         verify(eventRepository, never()).save(any());
     }
 
+    @Test
+    void ignores_event_when_session_is_not_proctored() {
+        givenAttempt(AttemptState.IN_PROGRESS, false);
+
+        service.report(STUDENT, ATTEMPT, BrowserEventType.TAB_HIDDEN, OCCURRED);
+
+        verify(eventRepository, never()).save(any());
+    }
+
     private void givenAttempt(AttemptState state) {
+        givenAttempt(state, true);
+    }
+
+    private void givenAttempt(AttemptState state, boolean proctored) {
         when(examinationApi.findAttemptOfStudent(ATTEMPT, STUDENT))
-                .thenReturn(Optional.of(new AttemptRef(ATTEMPT, SESSION, STUDENT, state)));
+                .thenReturn(Optional.of(new AttemptRef(ATTEMPT, SESSION, STUDENT, state, proctored)));
     }
 }

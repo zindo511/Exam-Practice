@@ -25,13 +25,14 @@ class StudentEventService {
      * Ghi một sự kiện. Bài làm không tồn tại hoặc của học sinh khác báo {@code ATTEMPT_NOT_FOUND}.
      *
      * <p>Bài không còn đang làm thì bỏ qua, không báo lỗi: sự kiện có thể đến ngay sau lúc nộp bài và khi đó
-     * không tính là vi phạm.
+     * không tính là vi phạm. Kỳ thi đang tắt giám sát cũng bỏ qua như vậy (ADR-0022): sự kiện có thể đến ngay
+     * sau lúc giáo viên tắt, trước khi màn làm bài biết.
      */
     @Transactional
     void report(Long studentId, Long attemptId, BrowserEventType type, Instant occurredAt) {
         AttemptRef attempt = examinationApi.findAttemptOfStudent(attemptId, studentId)
                 .orElseThrow(() -> new BusinessException(ProctoringErrorCode.ATTEMPT_NOT_FOUND));
-        if (attempt.status() != AttemptState.IN_PROGRESS) {
+        if (attempt.status() != AttemptState.IN_PROGRESS || !attempt.proctored()) {
             return;
         }
         ProctorEvent event = ProctorEvent.of(attempt.attemptId(), attempt.sessionId(), attempt.studentId(),

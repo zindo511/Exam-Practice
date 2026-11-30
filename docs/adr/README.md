@@ -38,3 +38,4 @@ README của dự án mô tả hệ thống **là gì** và **dùng thế nào**
 | [0019](0019-mvp-khong-co-heartbeat.md) | MVP không có heartbeat, không phát hiện mất kết nối | Đã chấp nhận |
 | [0020](0020-giao-dien-react-chia-theo-cum.md) | Giao diện React trong cùng repo, code chia theo cụm chức năng | Đã chấp nhận |
 | [0021](0021-cong-thuc-toan-latex-katex.md) | Công thức toán viết bằng LaTeX trong text, hiển thị bằng KaTeX | Đã chấp nhận |
+| [0022](0022-che-do-giam-sat-cua-ky-thi.md) | Kỳ thi có chế độ giám sát bật, tắt được bất cứ lúc nào | Đã chấp nhận |

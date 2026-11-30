@@ -27,6 +27,8 @@ export type Monitor = {
     status: SessionStatus;
     startAt: string;
     endAt: string;
+    /** Kỳ thi đang bật giám sát không. Vi phạm ghi trước khi tắt vẫn có trong `violationCount`. */
+    proctored: boolean;
     /** 0 khi kỳ thi chưa mở. */
     totalQuestions: number;
     serverTime: string;

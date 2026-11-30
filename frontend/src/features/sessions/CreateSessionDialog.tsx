@@ -5,7 +5,7 @@ import { ApiError } from '../../shared/http';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { listExams } from '../exams/api';
 import { createSession, type ResultVisibility, type Session } from './api';
-import { fromLocalInput, suggestedStart, toLocalInput, VISIBILITY_OPTIONS } from './format';
+import { fromLocalInput, PROCTORED_OPTIONS, suggestedStart, toLocalInput, VISIBILITY_OPTIONS } from './format';
 import styles from './Sessions.module.css';
 
 type Props = {
@@ -19,6 +19,7 @@ type Values = {
     endAt: string;
     maxScore: number;
     resultVisibility: ResultVisibility;
+    proctored: boolean;
 };
 
 function initialValues(): Partial<Values> {
@@ -28,6 +29,7 @@ function initialValues(): Partial<Values> {
         endAt: toLocalInput(new Date(start.getTime() + 60 * 60_000)),
         maxScore: 10,
         resultVisibility: 'SCORE',
+        proctored: true,
     };
 }
 
@@ -50,6 +52,7 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
             endAt: fromLocalInput(values.endAt)!,
             maxScore: values.maxScore,
             resultVisibility: values.resultVisibility,
+            proctored: values.proctored,
         }),
         onSuccess: onCreated,
     });
@@ -141,6 +144,13 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
                     extra="Đổi được bất cứ lúc nào, ví dụ công bố điểm sau khi thi."
                 >
                     <Radio.Group vertical options={VISIBILITY_OPTIONS} />
+                </Form.Item>
+                <Form.Item
+                    name="proctored"
+                    label="Giám sát"
+                    extra="Đổi được bất cứ lúc nào, kể cả khi học sinh đang làm bài."
+                >
+                    <Radio.Group vertical options={PROCTORED_OPTIONS} />
                 </Form.Item>
                 {errorText !== undefined && <Alert type="error" showIcon title={errorText} />}
             </Form>

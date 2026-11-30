@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Typography } from 'antd';
+import { Tag, Typography } from 'antd';
 import { Link } from 'react-router';
 import type { SessionStatus } from './api';
 import styles from './Sessions.module.css';
@@ -11,6 +11,8 @@ type Props = {
     title: string;
     status: SessionStatus;
     current: 'overview' | 'monitor';
+    /** `false` thì hiện nhãn "Không giám sát". */
+    proctored: boolean;
     /** Nút thao tác bên phải tiêu đề; trang không có nút thì bỏ trống. */
     actions?: ReactNode;
 };
@@ -20,7 +22,7 @@ type Props = {
  * Dùng chung để chuyển tab không làm tiêu đề và thanh tab nhảy vị trí. Hàng tiêu đề luôn cao ít nhất
  * bằng một nút, nên có nút hay không thì thanh tab vẫn ở cùng chỗ.
  */
-export function SessionHeader({ sessionId, title, status, current, actions }: Props) {
+export function SessionHeader({ sessionId, title, status, current, proctored, actions }: Props) {
     return (
         <header className={styles.sessionHeader}>
             <Link to="/teacher/sessions">Tất cả kỳ thi</Link>
@@ -28,6 +30,7 @@ export function SessionHeader({ sessionId, title, status, current, actions }: Pr
                 <div className={styles.titleGroup}>
                     <Typography.Title level={1} className={styles.heading}>{title}</Typography.Title>
                     <SessionStatusTag status={status} />
+                    {!proctored && <Tag variant="filled">Không giám sát</Tag>}
                 </div>
                 {actions !== undefined && <div className={styles.titleActions}>{actions}</div>}
             </div>

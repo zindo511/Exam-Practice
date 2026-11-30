@@ -89,6 +89,13 @@ class ExamSessionController {
         return sessionService.changeResultVisibility(user.id(), id, request.resultVisibility());
     }
 
+    /** Bật hoặc tắt giám sát, kể cả khi học sinh đang làm bài (ADR-0022). */
+    @PutMapping("/{id}/proctored")
+    SessionResponse changeProctored(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
+                                    @Valid @RequestBody ProctoredRequest request) {
+        return sessionService.changeProctored(user.id(), id, request.proctored());
+    }
+
     @PostMapping("/{id}/lock-join")
     SessionResponse lockJoin(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
         return sessionService.lockJoin(user.id(), id);

@@ -11,6 +11,7 @@ function session(overrides: Partial<MySession>): MySession {
         endAt: '2026-11-26T09:00:00Z',
         durationMinutes: null,
         resultVisibility: 'SCORE',
+        proctored: true,
         maxScore: 10,
         attemptId: null,
         attemptStatus: null,

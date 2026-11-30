@@ -177,7 +177,7 @@ class MonitorServiceTest {
 
     private void givenSession(AttemptSummary... attempts) {
         when(examinationApi.getSessionAttempts(SESSION, TEACHER)).thenReturn(Optional.of(new SessionAttempts(SESSION,
-                "Kiểm tra 45 phút", SessionState.OPEN, START, END, 40, List.of(attempts))));
+                "Kiểm tra 45 phút", SessionState.OPEN, START, END, true, 40, List.of(attempts))));
     }
 
     private static AttemptSummary inProgress(long studentId, long attemptId) {

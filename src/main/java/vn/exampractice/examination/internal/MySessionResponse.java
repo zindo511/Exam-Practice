@@ -9,6 +9,7 @@ import java.time.Instant;
  *
  * @param durationMinutes  rỗng tới khi kỳ thi mở
  * @param resultVisibility để giao diện biết có hiện điểm, đáp án hay không
+ * @param proctored        có giám sát không, để phòng chờ biết có bật toàn màn hình khi bắt đầu không
  * @param maxScore         thang điểm, để hiện điểm dạng "8.50 / 10"
  * @param attemptId        bài làm của học sinh trong kỳ thi; rỗng nếu chưa bắt đầu
  * @param attemptStatus    để giao diện hiện nút "Bắt đầu", "Tiếp tục" hay "Xem điểm"
@@ -23,6 +24,7 @@ record MySessionResponse(
         Instant endAt,
         Integer durationMinutes,
         ResultVisibility resultVisibility,
+        boolean proctored,
         int maxScore,
         Long attemptId,
         AttemptStatus attemptStatus,
@@ -35,7 +37,7 @@ record MySessionResponse(
                 && session.getResultVisibility() != ResultVisibility.HIDDEN;
         return new MySessionResponse(session.getId(), session.getTitle(), session.getStatus(),
                 session.getStartAt(), session.getEndAt(), session.getDurationMinutes(),
-                session.getResultVisibility(), session.getMaxScore(),
+                session.getResultVisibility(), session.isProctored(), session.getMaxScore(),
                 attempt == null ? null : attempt.getId(),
                 attempt == null ? null : attempt.getStatus(),
                 showScore ? attempt.getCorrectCount() : null,

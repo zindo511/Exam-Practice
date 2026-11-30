@@ -18,6 +18,7 @@ record SessionResponse(
         boolean joinOpen,
         SessionStatus status,
         ResultVisibility resultVisibility,
+        boolean proctored,
         int maxScore,
         Instant startAt,
         Instant endAt,
@@ -30,7 +31,7 @@ record SessionResponse(
     static SessionResponse from(ExamSession session, Boolean examUsable) {
         return new SessionResponse(session.getId(), session.getExamId(), session.getTitle(),
                 session.getAccessCode(), session.isJoinOpen(), session.getStatus(), session.getResultVisibility(),
-                session.getMaxScore(), session.getStartAt(),
+                session.isProctored(), session.getMaxScore(), session.getStartAt(),
                 session.getEndAt(), session.getDurationMinutes(), session.getOpenedAt(), session.getClosedAt(),
                 session.getCreatedAt(), examUsable);
     }
