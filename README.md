@@ -118,7 +118,7 @@ Giáo viên soạn đề ─▶ mở kỳ thi (sinh mã) ─▶ học sinh nhậ
 ### 3.2. Giáo viên soạn đề (`examdesign`)
 
 - Tạo, sửa, xóa **câu hỏi trắc nghiệm** (nhiều lựa chọn, một đáp án đúng)
-- Gắn **một hình** cho mỗi câu hỏi (PNG, JPEG, WebP, SVG, tối đa 2 MB); hình TikZ thì biên dịch ra SVG rồi tải lên ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md))
+- Gắn **một hình** cho mỗi câu hỏi bằng cách chọn file hoặc **dán ảnh** (Ctrl+V); PNG, JPEG, WebP, SVG, tối đa 2 MB; hình TikZ thì biên dịch ra SVG rồi tải lên ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md))
 - Viết **công thức toán** bằng LaTeX trong nội dung câu hỏi và lựa chọn: `$...$` trong dòng, `$$...$$` đứng riêng một dòng; form soạn câu có xem trước ([ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md))
 - Tìm kiếm và phân trang ngân hàng câu hỏi của mình
 - Ghép câu hỏi thành **đề thi**: chọn câu, sắp thứ tự, đặt thời lượng làm bài (1–300 phút); tối đa 100 câu một đề
