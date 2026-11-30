@@ -70,6 +70,15 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
     const bankCount = marks.filter((mark) => mark?.kind === 'bank').length;
     const batchCount = marks.filter((mark) => mark?.kind === 'batch').length;
     const [skipDuplicates, setSkipDuplicates] = useState(true);
+    /** Vị trí các câu trùng, để liệt kê trong cảnh báo. */
+    const duplicateIndexes = marks.flatMap((mark, index) => (mark === null ? [] : [index]));
+    /** Câu vừa được bấm trong danh sách câu trùng, tô viền để dễ thấy sau khi cuộn tới. */
+    const [focused, setFocused] = useState<number | null>(null);
+
+    function jumpTo(index: number): void {
+        setFocused(index);
+        document.getElementById(`bulk-item-${index}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
     /** Vị trí các câu sẽ được tạo mới. */
     const toCreate = parsed.map((_, index) => index).filter((index) => !skipDuplicates || marks[index] === null);
     // Từ màn soạn đề: câu đã có trong ngân hàng được thêm thẳng vào đề thay vì tạo bản sao.
@@ -159,11 +168,26 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                                 batchCount > 0 ? `${batchCount} câu bị lặp lại trong đoạn dán` : '',
                             ].filter((part) => part !== '').join(', ') + '.'}
                             description={(
-                                <Checkbox checked={skipDuplicates} onChange={(e) => setSkipDuplicates(e.target.checked)}>
-                                    {forExam
-                                        ? 'Không tạo bản sao: câu đã có thì thêm câu có sẵn vào đề'
-                                        : 'Bỏ qua các câu trùng, không tạo bản sao'}
-                                </Checkbox>
+                                <div className={styles.duplicateSummary}>
+                                    <div>
+                                        Câu trùng (bấm để xem):{' '}
+                                        {duplicateIndexes.map((index) => (
+                                            <button
+                                                key={index}
+                                                type="button"
+                                                className={styles.jump}
+                                                onClick={() => jumpTo(index)}
+                                            >
+                                                Câu {index + 1} (dòng {parsed[index]!.line})
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <Checkbox checked={skipDuplicates} onChange={(e) => setSkipDuplicates(e.target.checked)}>
+                                        {forExam
+                                            ? 'Không tạo bản sao: câu đã có thì thêm câu có sẵn vào đề'
+                                            : 'Bỏ qua các câu trùng, không tạo bản sao'}
+                                    </Checkbox>
+                                </div>
                             )}
                         />
                     )}
@@ -174,7 +198,14 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                             {parsed.map((q, index) => {
                                 const mark = marks[index];
                                 return (
-                                    <li key={`${q.line}-${index}`} className={q.errors.length > 0 ? styles.itemError : styles.item}>
+                                    <li
+                                        key={`${q.line}-${index}`}
+                                        id={`bulk-item-${index}`}
+                                        className={[
+                                            q.errors.length > 0 ? styles.itemError : mark !== null ? styles.itemDuplicate : styles.item,
+                                            focused === index ? styles.itemFocused : '',
+                                        ].join(' ')}
+                                    >
                                         <div className={styles.itemHead}>
                                             <span className={styles.number}>{index + 1}</span>
                                             <span className={styles.content}>{q.content === '' ? '(không có nội dung)' : <MathText text={q.content} />}</span>

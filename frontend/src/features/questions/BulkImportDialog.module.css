@@ -155,3 +155,39 @@ h3.previewTitle {
     font-size: 14px;
     color: #7a5a00;
 }
+
+/* Câu trùng: nền vàng nhạt và viền trái, khác màu câu lỗi, để thấy ngay khi cuộn. */
+.itemDuplicate {
+    composes: item;
+    background: #fffbe6;
+    box-shadow: inset 3px 0 0 #c99400;
+}
+
+/* Câu vừa bấm trong danh sách câu trùng. */
+.itemFocused {
+    outline: 2px solid #43359a;
+    outline-offset: -2px;
+}
+
+.duplicateSummary {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Nút dạng chữ cho từng câu trùng; đủ cao để bấm trên điện thoại. */
+.jump {
+    min-height: 32px;
+    margin: 2px 4px 2px 0;
+    padding: 0 8px;
+    border: 1px solid #d9c27a;
+    border-radius: 6px;
+    background: #fff;
+    color: #43359a;
+    font: inherit;
+    cursor: pointer;
+}
+
+.jump:hover {
+    background: #f4f1ff;
+}
