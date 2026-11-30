@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { MathText } from '../../shared/math/MathText';
 import { getMySession } from '../my-sessions/api';
 import { formatDateTime, formatScore } from '../sessions/format';
 import type { Attempt, AttemptQuestion } from './api';
@@ -7,8 +9,8 @@ import styles from './Attempt.module.css';
 
 const LETTERS = 'ABCDEF';
 
-function choice(question: AttemptQuestion, option: number | null): string {
-    return option === null ? 'Bỏ trống' : `${LETTERS[option]}. ${question.options[option]}`;
+function choice(question: AttemptQuestion, option: number | null): ReactNode {
+    return option === null ? 'Bỏ trống' : <>{LETTERS[option]}. <MathText text={question.options[option]!} /></>;
 }
 
 /** Bài kết thúc bằng cách nào; cả ba cách đều đã được chấm. */
@@ -76,7 +78,7 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
                                 {wrong.map((q) => (
                                     <li key={q.questionId} className={styles.wrongItem}>
                                         <div className={styles.wrongContent}>
-                                            <span className={styles.wrongNumber}>Câu {q.position}. </span>{q.content}
+                                            <span className={styles.wrongNumber}>Câu {q.position}. </span><MathText text={q.content} />
                                         </div>
                                         <dl className={styles.wrongFacts}>
                                             <dt>Bạn chọn</dt>

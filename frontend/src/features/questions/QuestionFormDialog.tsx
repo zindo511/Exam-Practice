@@ -1,8 +1,10 @@
 import { useRef } from 'react';
 import { Alert, Button, Form, Input, Modal, Radio, Typography } from 'antd';
 import { useMutation } from '@tanstack/react-query';
+import { MathText } from '../../shared/math/MathText';
 import { createQuestion, updateQuestion, type Question, type QuestionInput } from './api';
 import styles from './QuestionFormDialog.module.css';
+import { QuestionOptions } from './QuestionOptions';
 
 const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 6;
@@ -22,6 +24,12 @@ type Props = {
 export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
     const [form] = Form.useForm<Fields>();
     const optionsRef = useRef<HTMLDivElement>(null);
+
+    // Xem trước khi có công thức, để giáo viên thấy ngay mình gõ LaTeX đúng hay sai.
+    const content = Form.useWatch('content', form) ?? '';
+    const options = (Form.useWatch('options', form) ?? []).map((option) => option ?? '');
+    const correctOption = Form.useWatch('correctOption', form) ?? -1;
+    const hasMath = [content, ...options].some((text) => text.includes('$'));
 
     const save = useMutation({
         mutationFn: (input: QuestionInput) =>
@@ -77,6 +85,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                 <Form.Item
                     name="content"
                     label="Nội dung câu hỏi"
+                    extra="Công thức toán gõ bằng LaTeX giữa hai dấu $, ví dụ $x^2 + 1$. Công thức đứng riêng một dòng dùng $$...$$."
                     rules={[
                         { required: true, whitespace: true, message: 'Nhập nội dung câu hỏi' },
                         { max: 2000, message: 'Tối đa 2000 ký tự' },
@@ -127,6 +136,14 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                         </Form.List>
                     </Radio.Group>
                 </Form.Item>
+
+                {hasMath && (
+                    <section className={styles.preview} aria-labelledby="question-preview">
+                        <div id="question-preview" className={styles.previewTitle}>Xem trước</div>
+                        <div className={styles.previewContent}><MathText text={content} /></div>
+                        <QuestionOptions options={options} correctOption={correctOption} />
+                    </section>
+                )}
 
                 {question !== null && (
                     <Typography.Paragraph type="secondary">

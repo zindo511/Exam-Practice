@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Flex, Input, Pagination, Skeleton, Typography } from 'antd';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { MathText } from '../../shared/math/MathText';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { listQuestions, PAGE_SIZE, type Question } from '../questions/api';
 import { BulkImportDialog } from '../questions/BulkImportDialog';
@@ -83,7 +84,7 @@ export function QuestionBankPanel({ addedIds, full, remaining, onAdd, onAddMany 
                             const added = addedIds.has(question.id);
                             return (
                                 <li key={question.id} className={styles.bankRow}>
-                                    <span className={styles.bankContent}>{question.content}</span>
+                                    <span className={styles.bankContent}><MathText text={question.content} /></span>
                                     <Button
                                         disabled={added || full}
                                         aria-label={added ? `Đã thêm: ${question.content}` : `Thêm câu: ${question.content}`}

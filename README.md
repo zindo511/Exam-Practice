@@ -46,7 +46,7 @@ Hệ thống thi và luyện thi trực tuyến: **giáo viên** soạn đề, m
 ## 1. Giới thiệu
 
 - **Công nghệ:** Java 21, Spring Boot 4, Spring Data JPA, Spring Security (JWT), Flyway, PostgreSQL; test bằng JUnit 5, ArchUnit, Testcontainers
-- **Giao diện:** React, TypeScript, Vite, Ant Design, trong thư mục `frontend/` ([ADR-0020](docs/adr/0020-giao-dien-react-chia-theo-cum.md))
+- **Giao diện:** React, TypeScript, Vite, Ant Design, KaTeX (công thức toán), trong thư mục `frontend/` ([ADR-0020](docs/adr/0020-giao-dien-react-chia-theo-cum.md), [ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md))
 - **Kiến trúc:** modular monolith, gồm 4 module là các package con của `vn.exampractice`
 
 | Module | Trách nhiệm |
@@ -118,6 +118,7 @@ Giáo viên soạn đề ─▶ mở kỳ thi (sinh mã) ─▶ học sinh nhậ
 ### 3.2. Giáo viên soạn đề (`examdesign`)
 
 - Tạo, sửa, xóa **câu hỏi trắc nghiệm** (nhiều lựa chọn, một đáp án đúng)
+- Viết **công thức toán** bằng LaTeX trong nội dung câu hỏi và lựa chọn: `$...$` trong dòng, `$$...$$` đứng riêng một dòng; form soạn câu có xem trước ([ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md))
 - Tìm kiếm và phân trang ngân hàng câu hỏi của mình
 - Ghép câu hỏi thành **đề thi**: chọn câu, sắp thứ tự, đặt thời lượng làm bài (1–300 phút); tối đa 100 câu một đề
 - **Mỗi câu 1 điểm**; điểm bài quy về thang điểm giáo viên chọn khi tạo kỳ thi: số câu đúng / tổng số câu × thang điểm, làm tròn 2 chữ số ([ADR-0016](docs/adr/0016-moi-cau-mot-diem-quy-ve-thang-10.md))
