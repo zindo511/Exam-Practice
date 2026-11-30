@@ -10,3 +10,21 @@
     background: #fff;
     object-fit: contain;
 }
+
+/* Ảnh nhỏ trong danh sách: cao tối đa 120px, bấm mở xem lớn (Image của Ant Design). */
+.thumbnail {
+    display: block;
+    margin: 8px 0;
+}
+
+/* Lặp class để thắng CSS mặc định của Ant Design (.ant-image .ant-image-img). */
+.thumbnail.thumbnail :global(.ant-image-img) {
+    width: auto;
+    max-width: 100%;
+    height: 120px;
+    border: 1px solid #e3e1ef;
+    border-radius: 8px;
+    background: #fff;
+    object-fit: contain;
+    cursor: zoom-in;
+}

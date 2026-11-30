@@ -92,7 +92,7 @@ function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolea
                 <span className={styles.answerContent}><MathText text={item.content} /></span>
                 <span className={verdictClass}>{verdict}</span>
             </div>
-            <QuestionImage url={item.imageUrl} alt={`Hình của câu ${item.position}`} />
+            <QuestionImage url={item.imageUrl} alt={`Hình của câu ${item.position}`} thumbnail />
             <ul className={styles.choices}>
                 {item.options.map((option, index) => {
                     const chosen = index === item.selectedOption;

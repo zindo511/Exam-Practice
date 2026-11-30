@@ -3,6 +3,7 @@ import { Alert, App, Button, Empty, Flex, Input, Skeleton, Table, Typography } f
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
+import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { deleteExam, listExams, PAGE_SIZE, type Exam } from './api';
 import { CreateExamDialog } from './CreateExamDialog';
@@ -68,9 +69,9 @@ export function ExamListPage() {
                 </>
             ),
         },
-        { title: 'Số câu', dataIndex: 'questionCount', width: 100 },
-        { title: 'Thời lượng', key: 'duration', width: 130, render: (_, exam) => `${exam.durationMinutes} phút` },
-        { title: 'Sửa lần cuối', key: 'updatedAt', width: 150, render: (_, exam) => DATE.format(new Date(exam.updatedAt)) },
+        { title: 'Số câu', dataIndex: 'questionCount', width: 100, ...labelCell('Số câu') },
+        { title: 'Thời lượng', key: 'duration', width: 130, ...labelCell('Thời lượng'), render: (_, exam) => `${exam.durationMinutes} phút` },
+        { title: 'Sửa lần cuối', key: 'updatedAt', width: 150, ...labelCell('Sửa lần cuối'), render: (_, exam) => DATE.format(new Date(exam.updatedAt)) },
         {
             key: 'actions',
             width: 100,
@@ -106,7 +107,7 @@ export function ExamListPage() {
 
             {data !== undefined && (
                 <Table<Exam>
-                    className={styles.table}
+                    className={`${styles.table} ${cardTableClass}`}
                     rowKey="id"
                     columns={columns}
                     dataSource={data.content}

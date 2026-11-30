@@ -3,9 +3,10 @@ import { Alert, Button, Empty, Flex, Segmented, Skeleton, Table, Tag, Typography
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
+import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { listSessions, PAGE_SIZE, type Session, type SessionStatus } from './api';
 import { CreateSessionDialog } from './CreateSessionDialog';
-import { formatDateTime, SESSION_STATUS_LABEL } from './format';
+import { formatTimeRange, SESSION_STATUS_LABEL } from './format';
 import styles from './Sessions.module.css';
 import { SessionStatusTag } from './SessionStatusTag';
 
@@ -51,6 +52,7 @@ export function SessionListPage() {
             title: 'Mã tham gia',
             key: 'accessCode',
             width: 140,
+            ...labelCell('Mã tham gia'),
             render: (_, session) => (
                 <>
                     <span className={styles.code}>{session.accessCode}</span>
@@ -64,17 +66,22 @@ export function SessionListPage() {
             title: 'Thời gian',
             key: 'time',
             width: 210,
-            render: (_, session) => (
-                <>
-                    <div>Mở {formatDateTime(session.startAt)}</div>
-                    <div className={styles.muted}>Đóng {formatDateTime(session.endAt)}</div>
-                </>
-            ),
+            ...labelCell('Thời gian'),
+            render: (_, session) => {
+                const [first, second] = formatTimeRange(session.startAt, session.endAt);
+                return (
+                    <>
+                        <div>{first}</div>
+                        <div className={styles.muted}>{second}</div>
+                    </>
+                );
+            },
         },
         {
             title: 'Trạng thái',
             key: 'status',
             width: 140,
+            ...labelCell('Trạng thái'),
             render: (_, session) => (
                 <>
                     <SessionStatusTag status={session.status} />
@@ -112,7 +119,7 @@ export function SessionListPage() {
 
             {data !== undefined && (
                 <Table<Session>
-                    className={styles.table}
+                    className={`${styles.table} ${cardTableClass}`}
                     rowKey="id"
                     columns={columns}
                     dataSource={data.content}

@@ -38,6 +38,22 @@ export function formatDateTime(iso: string): string {
     return DATE_TIME.format(new Date(iso));
 }
 
+const DATE = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const TIME = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+/**
+ * Khoảng giờ của kỳ thi trên hai dòng ngắn. Cùng ngày: ["30/11/2026", "16:00 – 17:00"]; khác ngày:
+ * ["16:00 30/11/2026", "đến 17:00 30/12/2026"].
+ */
+export function formatTimeRange(startIso: string, endIso: string): [string, string] {
+    const start = new Date(startIso);
+    const end = new Date(endIso);
+    if (DATE.format(start) === DATE.format(end)) {
+        return [DATE.format(start), `${TIME.format(start)} – ${TIME.format(end)}`];
+    }
+    return [formatDateTime(startIso), `đến ${formatDateTime(endIso)}`];
+}
+
 /** Điểm theo kiểu Việt Nam, bỏ số 0 thừa: 8.5 → "8,5". */
 export function formatScore(score: number): string {
     return score.toLocaleString('vi-VN', { maximumFractionDigits: 2 });

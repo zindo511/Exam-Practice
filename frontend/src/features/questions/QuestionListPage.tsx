@@ -118,7 +118,7 @@ export function QuestionListPage() {
                             <li key={question.id} className={styles.item}>
                                 <div className={styles.body}>
                                     <div className={styles.content}><MathText text={question.content} /></div>
-                                    <QuestionImage url={question.imageUrl} />
+                                    <QuestionImage url={question.imageUrl} thumbnail />
                                     <QuestionOptions options={question.options} correctOption={question.correctOption} />
                                     {deleteErrors[question.id] !== undefined && (
                                         <div role="alert" className={styles.error}>{deleteErrors[question.id]}</div>

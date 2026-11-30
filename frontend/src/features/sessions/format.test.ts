@@ -1,5 +1,14 @@
 import { expect, test } from 'vitest';
-import { formatScore, fromLocalInput, suggestedStart, toLocalInput } from './format';
+import { formatDateTime, formatScore, formatTimeRange, fromLocalInput, suggestedStart, toLocalInput } from './format';
+
+test('khoảng giờ cùng ngày gộp ngày lại, khác ngày ghi đủ hai mốc', () => {
+    const start = new Date(2026, 10, 30, 16, 0).toISOString();
+    const sameDay = new Date(2026, 10, 30, 17, 30).toISOString();
+    const nextMonth = new Date(2026, 11, 30, 17, 0).toISOString();
+
+    expect(formatTimeRange(start, sameDay)).toEqual(['30/11/2026', '16:00 – 17:30']);
+    expect(formatTimeRange(start, nextMonth)).toEqual([formatDateTime(start), `đến ${formatDateTime(nextMonth)}`]);
+});
 
 test('giờ gợi ý làm tròn lên mốc 15 phút, cách hiện tại ít nhất 5 phút', () => {
     expect(toLocalInput(suggestedStart(new Date(2026, 10, 26, 14, 2, 30)))).toBe('2026-11-26T14:15');

@@ -233,7 +233,7 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                                     <span className={styles.number}>{index + 1}</span>
                                     <div className={styles.examBody}>
                                         <div className={styles.examContent}><MathText text={question.content} /></div>
-                                        <QuestionImage url={question.imageUrl} />
+                                        <QuestionImage url={question.imageUrl} thumbnail />
                                         <QuestionOptions options={question.options} correctOption={question.correctOption} />
                                         {unavailable.has(question.id) && (
                                             <div className={styles.fieldError}>Câu này đã bị xóa khỏi ngân hàng, hãy bỏ khỏi đề.</div>
