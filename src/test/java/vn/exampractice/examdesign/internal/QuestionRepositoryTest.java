@@ -63,4 +63,19 @@ class QuestionRepositoryTest {
         assertThat(found.getCorrectOption()).isEqualTo(2);
         assertThat(found.getArchivedAt()).isEqualTo(NOW.plusSeconds(120));
     }
+
+    /** So nội dung không phân biệt hoa thường, kể cả chữ có dấu; chỉ lấy câu đang dùng của đúng giáo viên. */
+    @Test
+    void finds_active_questions_by_lower_case_content() {
+        Question mine = repository.save(Question.create(8L, "Số mặt của HÌNH lập phương?", List.of("4", "6"), 1, NOW));
+        Question archived = repository.save(Question.create(8L, "Câu đã lưu trữ", List.of("A", "B"), 0, NOW));
+        archived.archive(NOW);
+        repository.save(Question.create(9L, "Số mặt của hình lập phương?", List.of("4", "6"), 1, NOW));
+        repository.flush();
+
+        List<Question> found = repository.findActiveByLowerContent(8L,
+                List.of("số mặt của hình lập phương?", "câu đã lưu trữ"));
+
+        assertThat(found).extracting(Question::getId).containsExactly(mine.getId());
+    }
 }

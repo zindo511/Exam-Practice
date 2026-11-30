@@ -58,6 +58,16 @@ class QuestionController {
         return questionService.createAll(user.id(), request.questions());
     }
 
+    /**
+     * Câu đã có trong ngân hàng trùng nội dung với các câu sắp nhập, để giao diện đánh dấu câu trùng. Dùng
+     * {@code POST} vì danh sách nội dung có thể dài, không vừa trên URL.
+     */
+    @PostMapping("/existing")
+    List<QuestionResponse> findExisting(@AuthenticationPrincipal AuthenticatedUser user,
+                                        @Valid @RequestBody ExistingQuestionsRequest request) {
+        return questionService.findExisting(user.id(), request.contents());
+    }
+
     /** Mặc định mới nhất trước; {@code ?keyword=} lọc theo nội dung. */
     @GetMapping
     PageResponse<QuestionResponse> list(@AuthenticationPrincipal AuthenticatedUser user,

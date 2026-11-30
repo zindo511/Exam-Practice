@@ -148,3 +148,10 @@ h3.previewTitle {
 .saveError {
     margin-top: 12px;
 }
+
+/* Câu trùng chỉ là cảnh báo, không chặn lưu như lỗi. */
+.duplicate {
+    padding-left: 40px;
+    font-size: 14px;
+    color: #7a5a00;
+}

@@ -120,6 +120,7 @@ Giáo viên soạn đề ─▶ mở kỳ thi (sinh mã) ─▶ học sinh nhậ
 - Tạo, sửa, xóa **câu hỏi trắc nghiệm** (nhiều lựa chọn, một đáp án đúng)
 - Viết **công thức toán** bằng LaTeX trong nội dung câu hỏi và lựa chọn: `$...$` trong dòng, `$$...$$` đứng riêng một dòng; form soạn câu có xem trước ([ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md))
 - Tìm kiếm và phân trang ngân hàng câu hỏi của mình
+- **Nhập nhiều câu** bằng cách dán text theo định dạng quy ước; câu đã có trong ngân hàng hoặc lặp lại trong đoạn dán được **đánh dấu trùng** và mặc định bỏ qua (nhập từ màn soạn đề thì dùng câu có sẵn)
 - Ghép câu hỏi thành **đề thi**: chọn câu, sắp thứ tự, đặt thời lượng làm bài (1–300 phút); tối đa 100 câu một đề
 - **Mỗi câu 1 điểm**; điểm bài quy về thang điểm giáo viên chọn khi tạo kỳ thi: số câu đúng / tổng số câu × thang điểm, làm tròn 2 chữ số ([ADR-0016](docs/adr/0016-moi-cau-mot-diem-quy-ve-thang-10.md))
 - Một đề có thể dùng lại cho nhiều kỳ thi

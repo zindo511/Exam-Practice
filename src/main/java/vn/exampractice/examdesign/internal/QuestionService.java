@@ -2,6 +2,7 @@ package vn.exampractice.examdesign.internal;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -50,6 +51,25 @@ class QuestionService {
                         request.correctOption(), now))
                 .toList();
         return repository.saveAll(questions).stream().map(QuestionResponse::from).toList();
+    }
+
+    /**
+     * Câu đã có trong ngân hàng của giáo viên với nội dung trùng một trong {@code contents} (bỏ khoảng trắng hai
+     * đầu, không phân biệt hoa thường). Dùng để đánh dấu câu trùng trước khi nhập nhiều câu; không chặn việc tạo.
+     */
+    @Transactional(readOnly = true)
+    List<QuestionResponse> findExisting(Long teacherId, List<String> contents) {
+        List<String> lowerContents = contents.stream()
+                .map(content -> content.trim().toLowerCase(Locale.ROOT))
+                .filter(content -> !content.isEmpty())
+                .distinct()
+                .toList();
+        if (lowerContents.isEmpty()) {
+            return List.of();
+        }
+        return repository.findActiveByLowerContent(teacherId, lowerContents).stream()
+                .map(QuestionResponse::from)
+                .toList();
     }
 
     /** @param keyword lọc theo nội dung; rỗng hoặc toàn khoảng trắng thì không lọc */

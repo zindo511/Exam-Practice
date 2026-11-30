@@ -49,3 +49,8 @@ export function deleteQuestion(id: number): Promise<void> {
 export function createQuestions(inputs: QuestionInput[]): Promise<Question[]> {
     return http.post('/api/design/questions/batch', { questions: inputs });
 }
+
+/** Câu đã có trong ngân hàng trùng nội dung với `contents` (bỏ khoảng trắng hai đầu, không phân biệt hoa thường). */
+export function findExistingQuestions(contents: string[]): Promise<Question[]> {
+    return http.post('/api/design/questions/existing', { contents });
+}
