@@ -98,6 +98,7 @@ erDiagram
         int duration_minutes "chụp lúc mở, rỗng trước đó"
         varchar status "SCHEDULED, OPEN, CLOSED, CANCELLED"
         varchar result_visibility "HIDDEN, SCORE, SCORE_AND_ANSWERS"
+        boolean proctored "có giám sát không, đổi được bất cứ lúc nào"
         int max_score "thang điểm 1-100, cố định từ lúc tạo"
         timestamptz opened_at
         timestamptz closed_at
@@ -181,6 +182,7 @@ erDiagram
   - Từ trình duyệt: `TAB_HIDDEN`, `TAB_VISIBLE`, `FULLSCREEN_EXIT`.
   - Thao tác của giáo viên: `TEACHER_EXTENDED_TIME`, `TEACHER_LOCKED`, ghi sau khi lời gọi `ExaminationApi` thành công, để có nhật ký kiểm tra.
 - **Số vi phạm** không lưu riêng: đếm các dòng `TAB_HIDDEN` và `FULLSCREEN_EXIT` của bài làm.
+- Sự kiện từ trình duyệt chỉ được ghi khi kỳ thi đang bật giám sát (`exam_session.proctored`, hỏi qua `ExaminationApi`). Tắt giám sát không xóa các dòng đã ghi ([ADR-0022](adr/0022-che-do-giam-sat-cua-ky-thi.md)).
 - `occurred_at` do trình duyệt gửi nên chỉ để tham khảo; mọi so sánh thời gian dùng `received_at`.
 
 ## 7. Tham chiếu giữa các module

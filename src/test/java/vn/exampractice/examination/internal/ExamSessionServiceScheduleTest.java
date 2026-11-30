@@ -212,6 +212,6 @@ class ExamSessionServiceScheduleTest {
     }
 
     private static ExamSession scheduled(long examId) {
-        return ExamSession.schedule(TEACHER, examId, "Kiểm tra", START, END, ResultVisibility.SCORE, 10, "ABC123", CREATED);
+        return ExamSession.schedule(TEACHER, examId, "Kiểm tra", START, END, ResultVisibility.SCORE, true, 10, "ABC123", CREATED);
     }
 }

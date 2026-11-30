@@ -85,7 +85,9 @@ function WaitingRoom({ session }: { session: MySession }) {
             cancelText: 'Chưa',
             onOk: () => {
                 // Vào toàn màn hình ngay trong lúc bấm; trang làm bài mở trong cùng tab nên vẫn giữ toàn màn hình.
-                enterFullscreen();
+                if (session.proctored) {
+                    enterFullscreen();
+                }
                 return start.mutateAsync().catch(() => undefined);
             },
         });
@@ -107,7 +109,7 @@ function WaitingRoom({ session }: { session: MySession }) {
                     <Link
                         to={`/student/attempts/${session.attemptId}`}
                         className={session.attemptStatus === 'IN_PROGRESS' ? styles.primaryLink : styles.secondaryLink}
-                        onClick={session.attemptStatus === 'IN_PROGRESS' ? enterFullscreen : undefined}
+                        onClick={session.attemptStatus === 'IN_PROGRESS' && session.proctored ? enterFullscreen : undefined}
                     >
                         {session.attemptStatus === 'IN_PROGRESS' ? 'Tiếp tục làm bài' : 'Xem bài làm'}
                     </Link>
@@ -136,7 +138,9 @@ function WaitingRoom({ session }: { session: MySession }) {
                         <li>Đồng hồ chạy từ lúc bấm "Bắt đầu" và không dừng lại, kể cả khi đóng trình duyệt.</li>
                         <li>Hạn chót không vượt quá giờ đóng kỳ thi; vào muộn thì có ít thời gian hơn.</li>
                         <li>Đáp án được <strong>tự lưu</strong> sau mỗi lần chọn. Hết giờ thì bài được tự nộp.</li>
-                        <li>Bài làm hiện <strong>toàn màn hình</strong>. Rời khỏi trang làm bài hoặc thoát toàn màn hình sẽ được ghi lại cho giáo viên.</li>
+                        {session.proctored && (
+                            <li>Bài làm hiện <strong>toàn màn hình</strong>. Rời khỏi trang làm bài hoặc thoát toàn màn hình sẽ được ghi lại cho giáo viên.</li>
+                        )}
                     </ul>
                 </section>
             </div>

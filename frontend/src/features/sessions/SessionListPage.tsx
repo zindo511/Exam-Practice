@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Empty, Flex, Segmented, Skeleton, Table, Typography } from 'antd';
+import { Alert, Button, Empty, Flex, Segmented, Skeleton, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
@@ -75,7 +75,12 @@ export function SessionListPage() {
             title: 'Trạng thái',
             key: 'status',
             width: 140,
-            render: (_, session) => <SessionStatusTag status={session.status} />,
+            render: (_, session) => (
+                <>
+                    <SessionStatusTag status={session.status} />
+                    {!session.proctored && <Tag variant="filled">Không giám sát</Tag>}
+                </>
+            ),
         },
     ];
 

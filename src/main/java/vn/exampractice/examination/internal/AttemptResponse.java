@@ -15,12 +15,14 @@ import java.util.List;
  *       đóng ({@code answersRevealed = true}).</li>
  * </ul>
  *
+ * @param proctored  có giám sát không; màn làm bài đọc lại mỗi lần tải để theo kịp khi giáo viên đổi (ADR-0022)
  * @param serverTime giờ server lúc trả response, để giao diện tính thời gian còn lại theo giờ server
  */
 record AttemptResponse(
         Long id,
         Long sessionId,
         String title,
+        boolean proctored,
         AttemptStatus status,
         Instant startedAt,
         Instant deadline,
@@ -68,7 +70,8 @@ record AttemptResponse(
                 })
                 .toList();
 
-        return new AttemptResponse(attempt.getId(), attempt.getSessionId(), session.getTitle(), attempt.getStatus(),
+        return new AttemptResponse(attempt.getId(), attempt.getSessionId(), session.getTitle(), session.isProctored(),
+                attempt.getStatus(),
                 attempt.getStartedAt(), attempt.getDeadline(), attempt.getSubmittedAt(), now,
                 attempt.answeredCount(), items.size(), session.getMaxScore(),
                 showScore ? attempt.getCorrectCount() : null, showScore ? attempt.getScore() : null,

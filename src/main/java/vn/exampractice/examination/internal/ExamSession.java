@@ -95,6 +95,13 @@ class ExamSession {
     @Column(name = "result_visibility", nullable = false, length = 20)
     private ResultVisibility resultVisibility;
 
+    /**
+     * Có giám sát không (ADR-0022): có thì giao diện bật toàn màn hình và proctoring ghi rời tab, thoát toàn
+     * màn hình. Đổi được bất cứ lúc nào.
+     */
+    @Column(nullable = false)
+    private boolean proctored;
+
     /** Thang điểm: điểm bài = số câu đúng / tổng số câu × maxScore (ADR-0016). Cố định từ lúc tạo. */
     @Column(name = "max_score", nullable = false, updatable = false)
     private int maxScore;
@@ -132,10 +139,12 @@ class ExamSession {
      * được không do service hỏi {@code ExamDesignApi} trước khi gọi hàm này.
      *
      * @param title    tiêu đề đề tại thời điểm tạo
-     * @param maxScore thang điểm, từ {@value #MIN_MAX_SCORE} tới {@value #MAX_MAX_SCORE}
+     * @param proctored có giám sát không (ADR-0022)
+     * @param maxScore  thang điểm, từ {@value #MIN_MAX_SCORE} tới {@value #MAX_MAX_SCORE}
      */
     static ExamSession schedule(Long teacherId, Long examId, String title, Instant startAt, Instant endAt,
-                                ResultVisibility resultVisibility, int maxScore, String accessCode, Instant now) {
+                                ResultVisibility resultVisibility, boolean proctored, int maxScore,
+                                String accessCode, Instant now) {
         Objects.requireNonNull(teacherId, "teacherId");
         Objects.requireNonNull(examId, "examId");
         Objects.requireNonNull(now, "now");
@@ -155,6 +164,7 @@ class ExamSession {
         }
         ExamSession session = new ExamSession(teacherId, examId, now);
         session.resultVisibility = Objects.requireNonNull(resultVisibility, "resultVisibility");
+        session.proctored = proctored;
         session.maxScore = maxScore;
         session.title = title;
         session.startAt = startAt;
@@ -230,6 +240,14 @@ class ExamSession {
      */
     void changeResultVisibility(ResultVisibility visibility) {
         this.resultVisibility = Objects.requireNonNull(visibility, "visibility");
+    }
+
+    /**
+     * Bật hoặc tắt giám sát (ADR-0022). Được đổi ở mọi trạng thái, kể cả khi học sinh đang làm bài: màn làm
+     * bài đọc lại cờ này mỗi lần tải lại bài làm, và proctoring đọc nó mỗi khi nhận sự kiện.
+     */
+    void changeProctored(boolean proctored) {
+        this.proctored = proctored;
     }
 
     /** Job cần mở kỳ thi chưa: đang chờ, đã tới giờ mở và chưa tới giờ đóng. */
@@ -344,6 +362,10 @@ class ExamSession {
 
     ResultVisibility getResultVisibility() {
         return resultVisibility;
+    }
+
+    boolean isProctored() {
+        return proctored;
     }
 
     int getMaxScore() {

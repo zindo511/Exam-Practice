@@ -25,6 +25,8 @@ export type Session = {
     joinOpen: boolean;
     status: SessionStatus;
     resultVisibility: ResultVisibility;
+    /** Có giám sát không (ADR-0022); đổi được bất cứ lúc nào. */
+    proctored: boolean;
     maxScore: number;
     startAt: string;
     endAt: string;
@@ -40,6 +42,7 @@ export type SessionInput = {
     startAt: string;
     endAt: string;
     resultVisibility: ResultVisibility;
+    proctored: boolean;
     maxScore: number;
 };
 
@@ -144,6 +147,11 @@ export function cancelSession(id: number): Promise<Session> {
 
 export function setJoinOpen(id: number, open: boolean): Promise<Session> {
     return http.post(`/api/exam/sessions/${id}/${open ? 'unlock-join' : 'lock-join'}`);
+}
+
+/** Bật hoặc tắt giám sát, kể cả khi học sinh đang làm bài. */
+export function changeProctored(id: number, proctored: boolean): Promise<Session> {
+    return http.put(`/api/exam/sessions/${id}/proctored`, { proctored });
 }
 
 export function changeResultVisibility(id: number, resultVisibility: ResultVisibility): Promise<Session> {

@@ -68,7 +68,8 @@ class ExaminationApiImpl implements ExaminationApi {
                     })
                     .toList();
             return new SessionAttempts(session.getId(), session.getTitle(), toState(session.getStatus()),
-                    session.getStartAt(), session.getEndAt(), session.getQuestions().size(), rows);
+                    session.getStartAt(), session.getEndAt(), session.isProctored(), session.getQuestions().size(),
+                    rows);
         });
     }
 
@@ -77,7 +78,7 @@ class ExaminationApiImpl implements ExaminationApi {
     public Optional<AttemptRef> findAttemptOfStudent(Long attemptId, Long studentId) {
         return attemptRepository.findByIdAndStudentId(attemptId, studentId)
                 .map(attempt -> new AttemptRef(attempt.getId(), attempt.getSessionId(), attempt.getStudentId(),
-                        toState(attempt.getStatus())));
+                        toState(attempt.getStatus()), isProctored(attempt.getSessionId())));
     }
 
     @Override
@@ -114,6 +115,13 @@ class ExaminationApiImpl implements ExaminationApi {
         ExamSession session = sessionRepository.findByIdAndTeacherId(attempt.getSessionId(), teacherId)
                 .orElseThrow(() -> new BusinessException(ExaminationErrorCode.ATTEMPT_NOT_FOUND));
         return new OwnedAttempt(attempt, session);
+    }
+
+    /** Đọc cờ giám sát mỗi lần, để giáo viên đổi giữa giờ thi thì sự kiện tiếp theo theo ngay (ADR-0022). */
+    private boolean isProctored(Long sessionId) {
+        return sessionRepository.findById(sessionId)
+                .map(ExamSession::isProctored)
+                .orElseThrow(() -> new IllegalStateException("Session " + sessionId + " of an attempt is missing"));
     }
 
     private static AttemptSummary notStarted(Long sessionId, Long studentId) {

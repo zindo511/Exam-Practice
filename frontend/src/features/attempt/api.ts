@@ -20,6 +20,8 @@ export type Attempt = {
     id: number;
     sessionId: number;
     title: string;
+    /** Có giám sát không; đọc lại mỗi lần tải bài làm để theo kịp khi giáo viên đổi giữa giờ. */
+    proctored: boolean;
     status: AttemptStatus;
     startedAt: string;
     deadline: string;

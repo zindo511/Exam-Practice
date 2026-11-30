@@ -14,6 +14,8 @@ export type MySession = {
     endAt: string;
     durationMinutes: number | null;
     resultVisibility: ResultVisibility;
+    /** Có giám sát thì bấm "Bắt đầu" sẽ vào toàn màn hình. */
+    proctored: boolean;
     maxScore: number;
     attemptId: number | null;
     attemptStatus: AttemptStatus | null;

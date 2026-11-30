@@ -126,6 +126,18 @@ class ExamSessionControllerTest {
 
     /** Ẩn điểm trong lúc thi, công bố sau khi kỳ thi đóng. */
     @Test
+    void proctored_defaults_to_true_and_can_be_turned_off_while_open() throws Exception {
+        long session = createSession(usableExam(TEACHER_ID, "Đề"));
+        perform(post(URL + "/" + session + "/open"), teacher(TEACHER_ID), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.proctored").value(true));
+
+        perform(put(URL + "/" + session + "/proctored"), teacher(TEACHER_ID), Map.of("proctored", false))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.proctored").value(false));
+    }
+
+    @Test
     void result_visibility_can_be_changed_after_close() throws Exception {
         long session = createSession(usableExam(TEACHER_ID, "Đề"));
         perform(post(URL + "/" + session + "/open"), teacher(TEACHER_ID), null).andExpect(status().isOk());

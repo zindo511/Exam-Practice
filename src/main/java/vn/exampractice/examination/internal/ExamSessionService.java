@@ -66,7 +66,8 @@ class ExamSessionService {
         ExamSummary exam = examDesignApi.getExamSummary(request.examId(), teacherId)
                 .orElseThrow(() -> new BusinessException(ExaminationErrorCode.EXAM_NOT_AVAILABLE));
         ExamSession session = ExamSession.schedule(teacherId, exam.id(), exam.title(), request.startAt(),
-                request.endAt(), request.resultVisibility(), request.maxScoreOrDefault(), uniqueCode(), Instant.now());
+                request.endAt(), request.resultVisibility(), request.proctoredOrDefault(), request.maxScoreOrDefault(),
+                uniqueCode(), Instant.now());
         return SessionResponse.from(repository.save(session), true);
     }
 
@@ -204,6 +205,12 @@ class ExamSessionService {
     @Transactional
     SessionResponse changeResultVisibility(Long teacherId, Long sessionId, ResultVisibility visibility) {
         return change(teacherId, sessionId, session -> session.changeResultVisibility(visibility));
+    }
+
+    /** Bật hoặc tắt giám sát; được đổi ở mọi trạng thái (ADR-0022). */
+    @Transactional
+    SessionResponse changeProctored(Long teacherId, Long sessionId, boolean proctored) {
+        return change(teacherId, sessionId, session -> session.changeProctored(proctored));
     }
 
     @Transactional

@@ -78,6 +78,6 @@ class ExamSessionRepositoryTest {
 
     private static ExamSession session(String code) {
         return ExamSession.schedule(1L, 5L, "Kiểm tra", NOW.plus(Duration.ofHours(1)), NOW.plus(Duration.ofHours(3)),
-                ResultVisibility.SCORE_AND_ANSWERS, 20, code, NOW);
+                ResultVisibility.SCORE_AND_ANSWERS, true, 20, code, NOW);
     }
 }

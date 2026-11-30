@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import {
     cancelSession,
+    changeProctored,
     changeResultVisibility,
     closeSession,
     getSession,
@@ -13,10 +14,16 @@ import {
     type ResultVisibility,
     type Session,
 } from './api';
-import { formatDateTime, VISIBILITY_OPTIONS } from './format';
+import { formatDateTime, PROCTORED_OPTIONS, VISIBILITY_OPTIONS } from './format';
 import { SessionResults } from './SessionResults';
 import styles from './Sessions.module.css';
 import { SessionHeader } from './SessionHeader';
+
+/** Select của Ant Design không nhận giá trị boolean nên dùng 'on' / 'off'. */
+const PROCTORED_SELECT_OPTIONS = PROCTORED_OPTIONS.map((option) => ({
+    value: option.value ? 'on' as const : 'off' as const,
+    label: option.label,
+}));
 
 export function SessionDetailPage() {
     const id = Number(useParams().sessionId);
@@ -108,6 +115,7 @@ function SessionDetail({ session }: { session: Session }) {
                 title={session.title}
                 status={session.status}
                 current="overview"
+                proctored={session.proctored}
                 actions={active ? (
                     <>
                         {session.status === 'SCHEDULED' && (
@@ -223,6 +231,18 @@ function SessionDetail({ session }: { session: Session }) {
                             popupMatchSelectWidth={false}
                             disabled={action.isPending}
                             onChange={(value) => action.mutate(() => changeResultVisibility(session.id, value))}
+                        />
+                    </div>
+                    <div className={styles.field}>
+                        <label htmlFor="proctored" className={styles.label}>Giám sát</label>
+                        <Select<'on' | 'off'>
+                            id="proctored"
+                            className={styles.visibility}
+                            value={session.proctored ? 'on' : 'off'}
+                            options={PROCTORED_SELECT_OPTIONS}
+                            popupMatchSelectWidth={false}
+                            disabled={action.isPending}
+                            onChange={(value) => action.mutate(() => changeProctored(session.id, value === 'on'))}
                         />
                     </div>
                 </section>

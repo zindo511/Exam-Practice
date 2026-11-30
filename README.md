@@ -130,7 +130,7 @@ Các dòng xếp theo thứ tự diễn ra của một kỳ thi:
 
 | Giáo viên | Học sinh |
 |---|---|
-| Tạo **kỳ thi** từ một đề, với giờ mở và giờ đóng, **thang điểm** (1–100, mặc định 10) và **học sinh được xem gì** sau khi thi; hệ thống sinh **mã tham gia** (6 ký tự) | Nhập mã để **tham gia** kỳ thi và vào phòng chờ |
+| Tạo **kỳ thi** từ một đề, với giờ mở và giờ đóng, **thang điểm** (1–100, mặc định 10), **học sinh được xem gì** sau khi thi và **có giám sát hay không** (đổi được bất cứ lúc nào, [ADR-0022](docs/adr/0022-che-do-giam-sat-cua-ky-thi.md)); hệ thống sinh **mã tham gia** (6 ký tự) | Nhập mã để **tham gia** kỳ thi và vào phòng chờ |
 | Kỳ thi **tự mở khi tới giờ mở** (giáo viên được mở sớm) và **tự đóng khi tới giờ đóng**; lúc mở hệ thống **chụp snapshot đề**, nên sửa đề gốc sau đó không ảnh hưởng bài đang thi. Kỳ thi đã lên lịch mà đề bị lưu trữ hoặc bị bỏ hết câu thì được **đánh dấu** để giáo viên sửa đề hoặc tạo lại trước giờ thi; tới giờ mở mà đề vẫn không dùng được thì kỳ thi **tự hủy** | **Bắt đầu làm bài** khi kỳ thi đã mở; mỗi học sinh một lượt làm bài |
 | Khóa không cho vào thêm khi lớp đã vào đủ | Đáp án được **tự động lưu** sau mỗi lần chọn |
 | | Đồng hồ đếm ngược theo **giờ server**: hạn chót = lúc bắt đầu + thời lượng, không vượt giờ đóng kỳ thi |
@@ -154,7 +154,7 @@ Màn hình giám sát của giáo viên, cập nhật định kỳ bằng pollin
 | Tiến độ từng học sinh (đã trả lời bao nhiêu câu) và thời gian còn lại | **Khóa bài** của học sinh vi phạm |
 | **Sự kiện bất thường** (rời tab, thoát toàn màn hình) và nhật ký chi tiết của từng học sinh | |
 
-Sự kiện bất thường do **trình duyệt học sinh** tự báo khi xảy ra. MVP không có heartbeat nên chưa biết ai mất kết nối ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)).
+Sự kiện bất thường do **trình duyệt học sinh** tự báo khi xảy ra, và chỉ khi kỳ thi đang **bật giám sát**: kỳ thi tắt giám sát thì học sinh làm bài không cần toàn màn hình và không bị ghi rời tab; vi phạm đã ghi trước khi tắt vẫn còn ([ADR-0022](docs/adr/0022-che-do-giam-sat-cua-ky-thi.md)). MVP không có heartbeat nên chưa biết ai mất kết nối ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)).
 
 ### 3.5. Ngoài phạm vi MVP
 
