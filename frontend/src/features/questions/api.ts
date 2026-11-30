@@ -7,11 +7,30 @@ export type Question = {
     options: string[];
     /** Vị trí đáp án đúng trong `options`, bắt đầu từ 0. */
     correctOption: number;
+    /** Key ảnh, gửi lại khi sửa câu để giữ ảnh; `null` nếu không có ảnh. */
+    imageKey: string | null;
+    /** Đường dẫn hiện ảnh, không cần đăng nhập; `null` nếu không có ảnh. */
+    imageUrl: string | null;
     createdAt: string;
     updatedAt: string;
 };
 
-export type QuestionInput = Pick<Question, 'content' | 'options' | 'correctOption'>;
+/** Sửa câu mà không gửi `imageKey` (hoặc gửi `null`) là bỏ ảnh. */
+export type QuestionInput = Pick<Question, 'content' | 'options' | 'correctOption'> & { imageKey?: string | null };
+
+/** Ảnh vừa tải lên: `key` để gắn vào câu, `url` để xem trước. */
+export type UploadedImage = { key: string; url: string };
+
+/** Giống giới hạn của backend (ADR-0023). */
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/svg+xml,.svg';
+
+/** Backend xét loại ảnh theo nội dung file; sai thì báo `IMAGE_TYPE_NOT_SUPPORTED`, quá cỡ báo `PAYLOAD_TOO_LARGE`. */
+export function uploadImage(file: File): Promise<UploadedImage> {
+    const form = new FormData();
+    form.append('file', file);
+    return http.post('/api/design/images', form);
+}
 
 export const PAGE_SIZE = 20;
 

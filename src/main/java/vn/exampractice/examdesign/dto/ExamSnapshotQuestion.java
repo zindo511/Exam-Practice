@@ -11,13 +11,16 @@ import java.util.List;
  * @param position         thứ tự câu trong đề, bắt đầu từ 1
  * @param sourceQuestionId ID câu hỏi gốc trong ngân hàng, để truy vết
  * @param correctOption    vị trí đáp án đúng trong {@code options}, bắt đầu từ 0
+ * @param imageKey         key ảnh của câu (ADR-0023); rỗng nếu không có ảnh. File không bao giờ bị sửa nên chép
+ *                         key là đủ
  */
 public record ExamSnapshotQuestion(
         int position,
         Long sourceQuestionId,
         String content,
         List<String> options,
-        int correctOption) {
+        int correctOption,
+        String imageKey) {
 
     public ExamSnapshotQuestion {
         options = List.copyOf(options);

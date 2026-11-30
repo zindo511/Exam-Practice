@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
+import { QuestionImage } from '../../shared/QuestionImage';
 import { getQuestion } from '../questions/api';
 import { QuestionOptions } from '../questions/QuestionOptions';
 import { getExam, replaceExamQuestions, updateExam, type ExamDetail } from './api';
@@ -20,6 +21,9 @@ export function ExamEditorPage() {
         enabled: Number.isInteger(id),
         // Đang soạn mà tải lại thì không dùng được dữ liệu mới, nên không tự tải lại.
         staleTime: Infinity,
+        // Rời màn là bỏ bản đã tải: mở lại đề luôn lấy bản mới, để câu vừa sửa ở ngân hàng câu hỏi
+        // (nội dung, hình) hiện đúng. Giữ lại thì màn soạn đề dùng bản cũ tới khi tải lại cả trang.
+        gcTime: 0,
     });
 
     const notFound = !Number.isInteger(id) || (exam.error instanceof ApiError && exam.error.code === 'EXAM_NOT_FOUND');
@@ -58,7 +62,9 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
     const [title, setTitle] = useState(exam.title);
     const [duration, setDuration] = useState<number | null>(exam.durationMinutes);
     const [questions, setQuestions] = useState<DraftQuestion[]>(
-        exam.questions.map(({ questionId, content, options, correctOption }) => ({ id: questionId, content, options, correctOption })),
+        exam.questions.map(({ questionId, content, imageUrl, options, correctOption }) => (
+            { id: questionId, content, imageUrl, options, correctOption }
+        )),
     );
     const [saved, setSaved] = useState<Saved>({
         title: exam.title,
@@ -227,6 +233,7 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                                     <span className={styles.number}>{index + 1}</span>
                                     <div className={styles.examBody}>
                                         <div className={styles.examContent}><MathText text={question.content} /></div>
+                                        <QuestionImage url={question.imageUrl} />
                                         <QuestionOptions options={question.options} correctOption={question.correctOption} />
                                         {unavailable.has(question.id) && (
                                             <div className={styles.fieldError}>Câu này đã bị xóa khỏi ngân hàng, hãy bỏ khỏi đề.</div>

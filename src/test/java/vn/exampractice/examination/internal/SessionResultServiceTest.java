@@ -34,6 +34,7 @@ import static org.mockito.Mockito.withSettings;
 class SessionResultServiceTest {
 
     private static final long TEACHER = 1L;
+    private static final String IMAGE = "0123456789abcdef0123456789abcdef.svg";
     private static final long SESSION = 7L;
     private static final long ATTEMPT = 20L;
     private static final long ALICE = 11L;
@@ -172,8 +173,8 @@ class SessionResultServiceTest {
         assertThat(response.score()).isEqualByComparingTo(new BigDecimal("5.00"));
         assertThat(response.answeredCount()).isEqualTo(1);
         assertThat(response.questions()).containsExactly(
-                new TeacherAttemptResponse.Item(1L, 1, "Câu 1", List.of("A", "B"), 0, 0, true),
-                new TeacherAttemptResponse.Item(2L, 2, "Câu 2", List.of("A", "B"), null, 1, false));
+                new TeacherAttemptResponse.Item(1L, 1, "Câu 1", "/api/files/" + IMAGE, List.of("A", "B"), 0, 0, true),
+                new TeacherAttemptResponse.Item(2L, 2, "Câu 2", null, List.of("A", "B"), null, 1, false));
     }
 
     @Test
@@ -221,6 +222,8 @@ class SessionResultServiceTest {
         when(question.getContent()).thenReturn(content);
         when(question.getOptions()).thenReturn(List.of("A", "B"));
         when(question.getCorrectOption()).thenReturn(correctOption);
+        // Câu 1 có ảnh, câu 2 không, để kiểm tra đường dẫn ảnh trả cho giáo viên.
+        when(question.getImageKey()).thenReturn(id == 1L ? IMAGE : null);
         return question;
     }
 }

@@ -51,7 +51,7 @@ class ExamSession {
 
     /** Một câu trong snapshot đề, đã chuyển từ DTO của examdesign sang kiểu của examination. */
     record SnapshotQuestion(int position, Long sourceQuestionId, String content, List<String> options,
-                            int correctOption) {
+                            int correctOption, String imageKey) {
     }
 
     @Id

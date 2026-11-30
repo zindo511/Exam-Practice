@@ -13,6 +13,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.exampractice.shared.error.BusinessException;
+import vn.exampractice.shared.storage.FileKey;
+import vn.exampractice.shared.storage.FileStorage;
 import vn.exampractice.shared.web.PageResponse;
 
 /**
@@ -29,17 +31,17 @@ class QuestionService {
 
     private final QuestionRepository repository;
     private final ExamRepository examRepository;
+    private final FileStorage storage;
 
-    QuestionService(QuestionRepository repository, ExamRepository examRepository) {
+    QuestionService(QuestionRepository repository, ExamRepository examRepository, FileStorage storage) {
         this.repository = repository;
         this.examRepository = examRepository;
+        this.storage = storage;
     }
 
     @Transactional
     QuestionResponse create(Long teacherId, QuestionRequest request) {
-        Question question = Question.create(teacherId, request.content(), request.options(),
-                request.correctOption(), Instant.now());
-        return QuestionResponse.from(repository.save(question));
+        return QuestionResponse.from(repository.save(newQuestion(teacherId, request, Instant.now())));
     }
 
     /**
@@ -50,8 +52,7 @@ class QuestionService {
     List<QuestionResponse> createAll(Long teacherId, List<QuestionRequest> requests) {
         Instant now = Instant.now();
         List<Question> questions = requests.stream()
-                .map(request -> Question.create(teacherId, request.content(), request.options(),
-                        request.correctOption(), now))
+                .map(request -> newQuestion(teacherId, request, now))
                 .toList();
         return repository.saveAll(questions).stream().map(QuestionResponse::from).toList();
     }
@@ -143,7 +144,10 @@ class QuestionService {
     @Transactional
     QuestionResponse update(Long teacherId, Long questionId, QuestionRequest request) {
         Question question = findActiveOwned(teacherId, questionId);
-        question.update(request.content(), request.options(), request.correctOption(), Instant.now());
+        String imageKey = requireImage(request.imageKey());
+        Instant now = Instant.now();
+        question.update(request.content(), request.options(), request.correctOption(), now);
+        question.changeImage(imageKey, now);
         return QuestionResponse.from(question);
     }
 
@@ -161,6 +165,30 @@ class QuestionService {
                     "Câu hỏi đang nằm trong đề: " + String.join(", ", examTitles));
         }
         question.archive(Instant.now());
+    }
+
+    private Question newQuestion(Long teacherId, QuestionRequest request, Instant now) {
+        String imageKey = requireImage(request.imageKey());
+        Question question = Question.create(teacherId, request.content(), request.options(),
+                request.correctOption(), now);
+        question.changeImage(imageKey, now);
+        return question;
+    }
+
+    /**
+     * Key ảnh phải đúng dạng và file đã được tải lên. Không kiểm tra ai tải: key không đoán được, có key
+     * là đã thấy ảnh rồi (ADR-0023).
+     *
+     * @return key giữ nguyên, hoặc {@code null} nếu câu không có ảnh
+     */
+    private String requireImage(String imageKey) {
+        if (imageKey == null || imageKey.isBlank()) {
+            return null;
+        }
+        FileKey key = FileKey.parse(imageKey)
+                .filter(storage::exists)
+                .orElseThrow(() -> new BusinessException(ExamDesignErrorCode.IMAGE_NOT_FOUND));
+        return key.value();
     }
 
     private Question findActiveOwned(Long teacherId, Long questionId) {

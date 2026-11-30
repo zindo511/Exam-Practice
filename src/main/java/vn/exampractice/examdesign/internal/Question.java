@@ -50,6 +50,10 @@ class Question {
     @Column(name = "correct_option", nullable = false)
     private short correctOption;
 
+    /** Key ảnh đi kèm câu (ADR-0023); rỗng nếu không có ảnh. */
+    @Column(name = "image_key", length = 64)
+    private String imageKey;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -85,6 +89,18 @@ class Question {
     void update(String content, List<String> options, int correctOption, Instant now) {
         requireActive();
         applyContent(content, options, correctOption, Objects.requireNonNull(now, "now"));
+    }
+
+    /**
+     * Gắn, đổi hoặc bỏ ảnh của câu. Key có hợp lệ và file có tồn tại không do service kiểm tra qua
+     * {@code FileStorage} trước khi gọi.
+     *
+     * @param imageKey {@code null} là bỏ ảnh
+     */
+    void changeImage(String imageKey, Instant now) {
+        requireActive();
+        this.imageKey = imageKey;
+        this.updatedAt = Objects.requireNonNull(now, "now");
     }
 
     /**
@@ -159,6 +175,10 @@ class Question {
 
     int getCorrectOption() {
         return correctOption;
+    }
+
+    String getImageKey() {
+        return imageKey;
     }
 
     Instant getCreatedAt() {

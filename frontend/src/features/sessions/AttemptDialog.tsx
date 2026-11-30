@@ -1,6 +1,7 @@
 import { Alert, Button, Modal, Skeleton } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { MathText } from '../../shared/math/MathText';
+import { QuestionImage } from '../../shared/QuestionImage';
 import { getAttempt, type AttemptItem } from './api';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
 import styles from './Sessions.module.css';
@@ -91,6 +92,7 @@ function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolea
                 <span className={styles.answerContent}><MathText text={item.content} /></span>
                 <span className={verdictClass}>{verdict}</span>
             </div>
+            <QuestionImage url={item.imageUrl} alt={`Hình của câu ${item.position}`} />
             <ul className={styles.choices}>
                 {item.options.map((option, index) => {
                     const chosen = index === item.selectedOption;

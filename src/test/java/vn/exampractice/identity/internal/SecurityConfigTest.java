@@ -12,6 +12,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import vn.exampractice.shared.security.AuthenticatedUser;
 import vn.exampractice.shared.security.ProblemDetailAccessDeniedHandler;
@@ -47,6 +48,13 @@ class SecurityConfigTest {
     @Test
     void auth_endpoints_are_public() throws Exception {
         mockMvc.perform(get("/api/auth/ping"))
+                .andExpect(status().isOk());
+    }
+
+    /** Thẻ <img> không gửi được token, nên ảnh đọc được khi chưa đăng nhập (ADR-0023). */
+    @Test
+    void reading_files_is_public() throws Exception {
+        mockMvc.perform(get("/api/files/abc.png"))
                 .andExpect(status().isOk());
     }
 
@@ -165,6 +173,11 @@ class SecurityConfigTest {
         @GetMapping("/api/exam/me")
         AuthenticatedUser me(@AuthenticationPrincipal AuthenticatedUser user) {
             return user;
+        }
+
+        @GetMapping("/api/files/{key}")
+        String file(@PathVariable String key) {
+            return key;
         }
 
         @GetMapping("/api/design/ping")

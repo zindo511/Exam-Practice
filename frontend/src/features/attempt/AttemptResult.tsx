@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { MathText } from '../../shared/math/MathText';
+import { QuestionImage } from '../../shared/QuestionImage';
 import { getMySession } from '../my-sessions/api';
 import { formatDateTime, formatScore } from '../sessions/format';
 import type { Attempt, AttemptQuestion } from './api';
@@ -80,6 +81,7 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
                                         <div className={styles.wrongContent}>
                                             <span className={styles.wrongNumber}>Câu {q.position}. </span><MathText text={q.content} />
                                         </div>
+                                        <QuestionImage url={q.imageUrl} alt={`Hình của câu ${q.position}`} />
                                         <dl className={styles.wrongFacts}>
                                             <dt>Bạn chọn</dt>
                                             <dd className={styles.picked}>{choice(q, q.selectedOption)}</dd>

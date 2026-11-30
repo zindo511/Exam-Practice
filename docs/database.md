@@ -53,6 +53,7 @@ erDiagram
         text content
         text options_json "mảng lựa chọn dạng JSON"
         smallint correct_option "vị trí đáp án đúng, từ 0"
+        varchar image_key "key file ảnh, rỗng nếu không có ảnh"
         timestamptz created_at
         timestamptz updated_at
         timestamptz archived_at "rỗng là đang dùng"
@@ -113,6 +114,7 @@ erDiagram
         text content
         text options_json
         smallint correct_option "chỉ dùng để chấm, không gửi xuống trình duyệt"
+        varchar image_key "chép từ câu gốc lúc mở"
     }
     exam_participant {
         bigint id PK
@@ -152,6 +154,7 @@ erDiagram
 ```
 
 - **`exam_session_question`** là bản sao đề chụp lúc mở kỳ thi ([ADR-0003](adr/0003-snapshot-de-khi-mo-ky-thi.md)). Sau khi mở, kỳ thi không cần `exam_id` nữa.
+- **`image_key`** ở `design_question` và `exam_session_question` là tên file ảnh trong thư mục `STORAGE_DIR`, không phải dữ liệu trong database ([ADR-0023](adr/0023-anh-cau-hoi-luu-tren-o-dia.md)). File không bao giờ bị sửa, nên bản chụp đề chỉ chép key. **Sao lưu database thì sao lưu cả thư mục ảnh.**
 - **`access_code` duy nhất trên toàn bảng**, không chỉ trong các kỳ thi đang hoạt động: đơn giản hơn unique index có điều kiện, và 6 ký tự cho khoảng 2 tỷ tổ hợp nên không lo hết mã.
 - **`exam_attempt`**: `UNIQUE (session_id, student_id)` đảm bảo mỗi học sinh một bài làm cho mỗi kỳ thi ngay ở tầng database. Khi cho làm nhiều lần sẽ đổi thành `UNIQUE (session_id, student_id, attempt_no)`.
 - **`deadline` lưu sẵn** trong từng bài làm, tính một lần lúc bắt đầu; cộng giờ chỉ sửa bài của một học sinh ([ADR-0013](adr/0013-xu-ly-het-gio-lam-bai.md)).

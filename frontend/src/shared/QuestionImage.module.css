@@ -1,0 +1,12 @@
+/* Co theo chiều rộng màn hình, không kéo to quá cỡ thật; nền trắng để SVG trong suốt vẫn đọc được. */
+.image {
+    display: block;
+    max-width: 100%;
+    max-height: 420px;
+    height: auto;
+    margin: 12px 0;
+    border: 1px solid #e3e1ef;
+    border-radius: 8px;
+    background: #fff;
+    object-fit: contain;
+}
