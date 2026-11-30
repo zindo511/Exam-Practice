@@ -5,6 +5,7 @@ import { ApiError } from '../../shared/http';
 import { FINISHED_CODES, reportEvent, saveAnswer, submitAttempt, type ReceivedAttempt } from './api';
 import styles from './Attempt.module.css';
 import { formatClock, formatTimeOfDay, remainingMs } from './clock';
+import { enterFullscreen, fullscreenSupported, isFullscreen } from './fullscreen';
 
 const LETTERS = 'ABCDEF';
 
@@ -31,6 +32,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     ));
     const [save, setSave] = useState<SaveState>({ kind: 'idle' });
     const [warning, setWarning] = useState(false);
+    const [fullscreen, setFullscreen] = useState(() => !fullscreenSupported() || isFullscreen());
     const [confirming, setConfirming] = useState(false);
     const [now, setNow] = useState(() => Date.now());
 
@@ -101,6 +103,23 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         return () => document.removeEventListener('visibilitychange', onVisibility);
     }, [attempt.id]);
 
+    // Thoát toàn màn hình thì báo giáo viên và hiện nút vào lại. Chỉ báo lúc thoát, không báo khi mở trang
+    // mà chưa toàn màn hình (tải lại trang, vào từ link) vì trình duyệt không cho tự vào lại.
+    useEffect(() => {
+        if (!fullscreenSupported()) {
+            return undefined;
+        }
+        function onFullscreenChange(): void {
+            const on = isFullscreen();
+            setFullscreen(on);
+            if (!on) {
+                reportEvent(attempt.id, 'FULLSCREEN_EXIT').catch(() => undefined);
+            }
+        }
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+    }, [attempt.id]);
+
     const question = questions[current]!;
     const done = questions.filter((q) => answers[q.questionId] !== undefined).length;
     const left = total - done;
@@ -134,6 +153,15 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     </Button>
                 </div>
             </header>
+
+            {!fullscreen && (
+                <div role="alert" className={styles.warning}>
+                    <div className={styles.warningInner}>
+                        <div><strong>Bạn đang không ở chế độ toàn màn hình.</strong> Mỗi lần thoát toàn màn hình đều được ghi lại cho giáo viên.</div>
+                        <button type="button" className={styles.warningButton} onClick={enterFullscreen}>Vào toàn màn hình</button>
+                    </div>
+                </div>
+            )}
 
             {warning && (
                 <div role="alert" className={styles.warning}>

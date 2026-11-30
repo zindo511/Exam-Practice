@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Alert, Button, Result, Skeleton } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
@@ -6,6 +7,7 @@ import { StudentLayout } from '../../shared/layouts/StudentLayout';
 import { getAttempt } from './api';
 import { AttemptResult } from './AttemptResult';
 import { remainingMs } from './clock';
+import { exitFullscreen } from './fullscreen';
 import { TakeExam } from './TakeExam';
 
 /** Tải lại định kỳ khi đang làm, để biết khi giáo viên cộng giờ hoặc khóa bài. */
@@ -33,6 +35,15 @@ export function AttemptPage() {
             return timeUp ? AFTER_DEADLINE_POLL_MS : POLL_MS;
         },
     });
+
+    // Nộp xong, hết giờ hay bị khóa thì trả lại màn hình bình thường. Làm ở đây chứ không ở cleanup của
+    // TakeExam, vì StrictMode chạy cleanup ngay lần mount đầu.
+    const finished = attempt.data !== undefined && attempt.data.status !== 'IN_PROGRESS';
+    useEffect(() => {
+        if (finished) {
+            exitFullscreen();
+        }
+    }, [finished]);
 
     const notFound = !Number.isInteger(id)
         || (attempt.error instanceof ApiError && attempt.error.code === 'ATTEMPT_NOT_FOUND');

@@ -2,6 +2,7 @@ import { Alert, App, Button, Flex, Result, Skeleton, Typography } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
+import { enterFullscreen, exitFullscreen } from '../attempt/fullscreen';
 import { formatDateTime, formatScore } from '../sessions/format';
 import { getMySession, startAttempt, type MySession } from './api';
 import { ATTEMPT_LABEL } from './labels';
@@ -65,6 +66,7 @@ function WaitingRoom({ session }: { session: MySession }) {
             navigate(`/student/attempts/${attempt.id}`);
         },
         onError: (error) => {
+            exitFullscreen();
             // Đã bắt đầu ở tab khác, hoặc kỳ thi vừa đóng: tải lại để thấy nút đúng.
             if (error instanceof ApiError
                 && (error.code === 'ATTEMPT_ALREADY_STARTED' || error.code === 'SESSION_NOT_OPEN')) {
@@ -81,7 +83,11 @@ function WaitingRoom({ session }: { session: MySession }) {
                 : `Bạn có ${session.durationMinutes} phút. Đồng hồ bắt đầu chạy ngay và không dừng lại.`,
             okText: 'Bắt đầu',
             cancelText: 'Chưa',
-            onOk: () => start.mutateAsync().catch(() => undefined),
+            onOk: () => {
+                // Vào toàn màn hình ngay trong lúc bấm; trang làm bài mở trong cùng tab nên vẫn giữ toàn màn hình.
+                enterFullscreen();
+                return start.mutateAsync().catch(() => undefined);
+            },
         });
     }
 
@@ -101,6 +107,7 @@ function WaitingRoom({ session }: { session: MySession }) {
                     <Link
                         to={`/student/attempts/${session.attemptId}`}
                         className={session.attemptStatus === 'IN_PROGRESS' ? styles.primaryLink : styles.secondaryLink}
+                        onClick={session.attemptStatus === 'IN_PROGRESS' ? enterFullscreen : undefined}
                     >
                         {session.attemptStatus === 'IN_PROGRESS' ? 'Tiếp tục làm bài' : 'Xem bài làm'}
                     </Link>
@@ -129,7 +136,7 @@ function WaitingRoom({ session }: { session: MySession }) {
                         <li>Đồng hồ chạy từ lúc bấm "Bắt đầu" và không dừng lại, kể cả khi đóng trình duyệt.</li>
                         <li>Hạn chót không vượt quá giờ đóng kỳ thi; vào muộn thì có ít thời gian hơn.</li>
                         <li>Đáp án được <strong>tự lưu</strong> sau mỗi lần chọn. Hết giờ thì bài được tự nộp.</li>
-                        <li>Rời khỏi trang làm bài hoặc thoát toàn màn hình sẽ được ghi lại cho giáo viên.</li>
+                        <li>Bài làm hiện <strong>toàn màn hình</strong>. Rời khỏi trang làm bài hoặc thoát toàn màn hình sẽ được ghi lại cho giáo viên.</li>
                     </ul>
                 </section>
             </div>
