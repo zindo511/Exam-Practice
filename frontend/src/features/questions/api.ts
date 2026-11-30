@@ -49,3 +49,14 @@ export function deleteQuestion(id: number): Promise<void> {
 export function createQuestions(inputs: QuestionInput[]): Promise<Question[]> {
     return http.post('/api/design/questions/batch', { questions: inputs });
 }
+
+/**
+ * Một câu sắp nhập bị trùng: `existing` là câu có sẵn trong ngân hàng, hoặc `duplicateOf` là vị trí (từ 0) câu
+ * đứng trước trong cùng đoạn dán. Câu không trùng thì không có trong danh sách.
+ */
+export type DuplicateResult = { index: number; existing: Question | null; duplicateOf: number | null };
+
+/** Trùng là cùng nội dung và cùng lựa chọn, không tính thứ tự lựa chọn và hoa thường; backend quyết định. */
+export function findDuplicates(questions: { content: string; options: string[] }[]): Promise<DuplicateResult[]> {
+    return http.post('/api/design/questions/duplicates', { questions });
+}

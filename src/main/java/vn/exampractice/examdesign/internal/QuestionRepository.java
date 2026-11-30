@@ -29,6 +29,15 @@ interface QuestionRepository extends JpaRepository<Question, Long> {
     Page<Question> findByTeacherIdAndArchivedAtIsNullAndContentContainingIgnoreCase(
             Long teacherId, String keyword, Pageable pageable);
 
+    /**
+     * Câu đang dùng của giáo viên có nội dung trùng một trong {@code lowerContents}, không phân biệt hoa thường.
+     * {@code lowerContents} đã được chuyển sang chữ thường; nội dung lưu trong bảng đã bỏ khoảng trắng hai đầu.
+     */
+    @Query("select q from Question q where q.teacherId = :teacherId and q.archivedAt is null"
+            + " and lower(q.content) in :lowerContents order by q.id")
+    List<Question> findActiveByLowerContent(@Param("teacherId") Long teacherId,
+                                            @Param("lowerContents") Collection<String> lowerContents);
+
     /** Trong {@code ids}, những ID là câu đang dùng của giáo viên; dùng để kiểm tra câu đưa vào đề. */
     @Query("select q.id from Question q where q.id in :ids and q.teacherId = :teacherId and q.archivedAt is null")
     List<Long> findActiveIdsOwnedBy(@Param("teacherId") Long teacherId, @Param("ids") Collection<Long> ids);
