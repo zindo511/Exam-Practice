@@ -1,7 +1,11 @@
 package vn.exampractice.examdesign.internal;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -51,6 +55,71 @@ class QuestionService {
                 .map(request -> newQuestion(teacherId, request, now))
                 .toList();
         return repository.saveAll(questions).stream().map(QuestionResponse::from).toList();
+    }
+
+    /**
+     * Đánh dấu câu trùng trước khi nhập nhiều câu; không chặn việc tạo. Hai câu trùng khi cùng nội dung
+     * <b>và</b> cùng các lựa chọn, không tính thứ tự lựa chọn (xem {@link #duplicateKey}). Đáp án đúng và ảnh
+     * không được so.
+     *
+     * <ul>
+     *   <li>Trùng câu đang dùng trong ngân hàng của giáo viên: trả kèm câu có sẵn.</li>
+     *   <li>Lặp lại một câu đứng trước trong cùng request: trả vị trí câu đó.</li>
+     * </ul>
+     *
+     * <p>Database chỉ lọc theo nội dung (đơn giản, dùng được index); phần so lựa chọn làm trong Java trên số ít
+     * câu tìm được, vì so {@code options_json} không tính thứ tự bằng SQL thì phức tạp.
+     */
+    @Transactional(readOnly = true)
+    List<DuplicateResponse> findDuplicates(Long teacherId, List<DuplicateCheckRequest.Item> items) {
+        Map<String, Question> bank = new HashMap<>();
+        for (Question question : findSameContent(teacherId, items)) {
+            bank.putIfAbsent(duplicateKey(question.getContent(), question.getOptions()), question);
+        }
+
+        Map<String, Integer> firstSeen = new HashMap<>();
+        List<DuplicateResponse> duplicates = new ArrayList<>();
+        for (int index = 0; index < items.size(); index++) {
+            DuplicateCheckRequest.Item item = items.get(index);
+            if (item.content().isBlank()) {
+                continue;
+            }
+            String key = duplicateKey(item.content(), item.options());
+            Question existing = bank.get(key);
+            if (existing != null) {
+                duplicates.add(new DuplicateResponse(index, QuestionResponse.from(existing), null));
+            } else if (firstSeen.containsKey(key)) {
+                duplicates.add(new DuplicateResponse(index, null, firstSeen.get(key)));
+            } else {
+                firstSeen.put(key, index);
+            }
+        }
+        return duplicates;
+    }
+
+    /** Câu đang dùng có nội dung trùng (bỏ khoảng trắng hai đầu, không phân biệt hoa thường) với một câu gửi lên. */
+    private List<Question> findSameContent(Long teacherId, List<DuplicateCheckRequest.Item> items) {
+        List<String> lowerContents = items.stream()
+                .map(item -> item.content().trim().toLowerCase(Locale.ROOT))
+                .filter(content -> !content.isEmpty())
+                .distinct()
+                .toList();
+        return lowerContents.isEmpty() ? List.of() : repository.findActiveByLowerContent(teacherId, lowerContents);
+    }
+
+    /**
+     * Khóa so trùng: nội dung và các lựa chọn đã sắp xếp, mỗi phần bỏ khoảng trắng thừa và chuyển chữ thường. Ký
+     * tự NUL (mã 0) không có trong text gõ vào, nên dùng để nối mà không ghép nhầm hai phần.
+     */
+    static String duplicateKey(String content, List<String> options) {
+        List<String> parts = new ArrayList<>();
+        parts.add(normalize(content));
+        options.stream().map(QuestionService::normalize).sorted().forEach(parts::add);
+        return String.join("\0", parts);
+    }
+
+    private static String normalize(String text) {
+        return text.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
     /** @param keyword lọc theo nội dung; rỗng hoặc toàn khoảng trắng thì không lọc */

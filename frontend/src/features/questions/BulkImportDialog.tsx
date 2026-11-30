@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Input, Modal } from 'antd';
-import { useMutation } from '@tanstack/react-query';
+import { Alert, Button, Checkbox, Input, Modal } from 'antd';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { MathText } from '../../shared/math/MathText';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
-import { createQuestions, type Question } from './api';
+import { createQuestions, findDuplicates, type Question } from './api';
 import styles from './BulkImportDialog.module.css';
+import { toMarks } from './duplicates';
 import { parseQuestions } from './parseQuestions';
 
 const LETTERS = 'ABCDEF';
@@ -57,16 +58,59 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
         ? `Đề chỉ còn chỗ cho ${max} câu, bớt ${parsed.length - max} câu rồi lưu.`
         : `Mỗi lần chỉ nhập được tối đa ${MAX_IMPORT} câu, bớt ${parsed.length - max} câu rồi lưu.`;
 
+    // Hỏi backend câu nào trùng (đã có trong ngân hàng, hoặc lặp lại trong đoạn dán). Lỗi thì vẫn cho nhập, chỉ
+    // không đánh dấu được. Gửi cả câu đang có lỗi để vị trí trong kết quả khớp với danh sách xem trước.
+    const checkInput = parsed.map((q) => ({ content: q.content, options: q.options }));
+    const duplicates = useQuery({
+        queryKey: ['question-duplicates', checkInput],
+        queryFn: () => findDuplicates(checkInput),
+        enabled: parsed.length > 0 && !tooMany && settled === text,
+    });
+    const marks = toMarks(parsed.length, duplicates.data ?? []);
+    const bankCount = marks.filter((mark) => mark?.kind === 'bank').length;
+    const batchCount = marks.filter((mark) => mark?.kind === 'batch').length;
+    const [skipDuplicates, setSkipDuplicates] = useState(true);
+    /** Vị trí các câu trùng, để liệt kê trong cảnh báo. */
+    const duplicateIndexes = marks.flatMap((mark, index) => (mark === null ? [] : [index]));
+    /** Câu vừa được bấm trong danh sách câu trùng, tô viền để dễ thấy sau khi cuộn tới. */
+    const [focused, setFocused] = useState<number | null>(null);
+
+    function jumpTo(index: number): void {
+        setFocused(index);
+        document.getElementById(`bulk-item-${index}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    /** Vị trí các câu sẽ được tạo mới. */
+    const toCreate = parsed.map((_, index) => index).filter((index) => !skipDuplicates || marks[index] === null);
+    // Từ màn soạn đề: câu đã có trong ngân hàng được thêm thẳng vào đề thay vì tạo bản sao.
+    const reused = skipDuplicates ? bankCount : 0;
+
     const save = useMutation({
-        mutationFn: () => createQuestions(parsed.map((q) => ({
-            content: q.content,
-            options: q.options,
-            correctOption: q.correctOption!,
-        }))),
+        mutationFn: async () => {
+            const created = toCreate.length === 0 ? [] : await createQuestions(toCreate.map((index) => ({
+                content: parsed[index]!.content,
+                options: parsed[index]!.options,
+                correctOption: parsed[index]!.correctOption!,
+            })));
+            // Giữ thứ tự đoạn dán: câu tạo mới, hoặc câu có sẵn trong ngân hàng; câu lặp lại trong đoạn dán thì bỏ.
+            const byIndex = new Map(toCreate.map((index, i) => [index, created[i]!]));
+            return parsed.flatMap((_, index) => {
+                const mark = marks[index];
+                const made = byIndex.get(index);
+                if (made !== undefined) {
+                    return [made];
+                }
+                return mark?.kind === 'bank' ? [mark.question] : [];
+            });
+        },
         onSuccess: onSaved,
     });
 
-    const canSave = parsed.length > 0 && invalid.length === 0 && !tooMany && settled === text;
+    const checked = settled === text && !duplicates.isFetching;
+    const hasWork = toCreate.length > 0 || (forExam && reused > 0);
+    const canSave = parsed.length > 0 && invalid.length === 0 && !tooMany && checked && hasWork;
+    const saveText = forExam && reused > 0
+        ? `Lưu ${toCreate.length} câu mới, thêm ${toCreate.length + reused} câu vào đề`
+        : `Lưu ${toCreate.length} câu${saveSuffix === undefined ? '' : ` ${saveSuffix}`}`;
 
     return (
         <Modal
@@ -79,7 +123,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                 <div className={styles.footer}>
                     <Button size="large" onClick={onClose}>Hủy</Button>
                     <Button type="primary" size="large" disabled={!canSave} loading={save.isPending} onClick={() => save.mutate()}>
-                        {parsed.length === 0 ? 'Lưu' : `Lưu ${parsed.length} câu${saveSuffix === undefined ? '' : ` ${saveSuffix}`}`}
+                        {parsed.length === 0 ? 'Lưu' : saveText}
                     </Button>
                 </div>
             )}
@@ -115,34 +159,88 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                     {tooMany && (
                         <Alert type="error" showIcon title={tooManyText} />
                     )}
+                    {bankCount + batchCount > 0 && (
+                        <Alert
+                            type="warning"
+                            showIcon
+                            title={[
+                                bankCount > 0 ? `${bankCount} câu đã có trong ngân hàng` : '',
+                                batchCount > 0 ? `${batchCount} câu bị lặp lại trong đoạn dán` : '',
+                            ].filter((part) => part !== '').join(', ') + '.'}
+                            description={(
+                                <div className={styles.duplicateSummary}>
+                                    <div>
+                                        Câu trùng (bấm để xem):{' '}
+                                        {duplicateIndexes.map((index) => (
+                                            <button
+                                                key={index}
+                                                type="button"
+                                                className={styles.jump}
+                                                onClick={() => jumpTo(index)}
+                                            >
+                                                Câu {index + 1} (dòng {parsed[index]!.line})
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <Checkbox checked={skipDuplicates} onChange={(e) => setSkipDuplicates(e.target.checked)}>
+                                        {forExam
+                                            ? 'Không tạo bản sao: câu đã có thì thêm câu có sẵn vào đề'
+                                            : 'Bỏ qua các câu trùng, không tạo bản sao'}
+                                    </Checkbox>
+                                </div>
+                            )}
+                        />
+                    )}
                     {parsed.length === 0 ? (
                         <p className={styles.muted}>Dán text vào ô bên trái, các câu đọc được sẽ hiện ở đây để kiểm tra trước khi lưu.</p>
                     ) : (
                         <ol className={styles.preview}>
-                            {parsed.map((q, index) => (
-                                <li key={`${q.line}-${index}`} className={q.errors.length > 0 ? styles.itemError : styles.item}>
-                                    <div className={styles.itemHead}>
-                                        <span className={styles.number}>{index + 1}</span>
-                                        <span className={styles.content}>{q.content === '' ? '(không có nội dung)' : <MathText text={q.content} />}</span>
-                                        <span className={styles.lineRef}>dòng {q.line}</span>
-                                    </div>
-                                    {q.options.length > 0 && (
-                                        <div className={styles.options}>
-                                            {q.options.map((option, i) => (
-                                                <span key={i} className={i === q.correctOption ? styles.correct : undefined}>
-                                                    {LETTERS[i] ?? i + 1}. <MathText text={option} />
-                                                    {i === q.correctOption && <span className={styles.srOnly}> (đáp án đúng)</span>}
-                                                </span>
-                                            ))}
+                            {parsed.map((q, index) => {
+                                const mark = marks[index];
+                                return (
+                                    <li
+                                        key={`${q.line}-${index}`}
+                                        id={`bulk-item-${index}`}
+                                        className={[
+                                            q.errors.length > 0 ? styles.itemError : mark !== null ? styles.itemDuplicate : styles.item,
+                                            focused === index ? styles.itemFocused : '',
+                                        ].join(' ')}
+                                    >
+                                        <div className={styles.itemHead}>
+                                            <span className={styles.number}>{index + 1}</span>
+                                            <span className={styles.content}>{q.content === '' ? '(không có nội dung)' : <MathText text={q.content} />}</span>
+                                            <span className={styles.lineRef}>dòng {q.line}</span>
                                         </div>
-                                    )}
-                                    {q.errors.length > 0 && (
-                                        <ul className={styles.errors}>
-                                            {q.errors.map((error) => <li key={error}>{error}</li>)}
-                                        </ul>
-                                    )}
-                                </li>
-                            ))}
+                                        {q.options.length > 0 && (
+                                            <div className={styles.options}>
+                                                {q.options.map((option, i) => (
+                                                    <span key={i} className={i === q.correctOption ? styles.correct : undefined}>
+                                                        {LETTERS[i] ?? i + 1}. <MathText text={option} />
+                                                        {i === q.correctOption && <span className={styles.srOnly}> (đáp án đúng)</span>}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
+                                        {mark?.kind === 'bank' && (
+                                            <div className={styles.duplicate}>
+                                                Đã có trong ngân hàng.{' '}
+                                                {skipDuplicates ? (forExam ? 'Dùng câu có sẵn.' : 'Sẽ bỏ qua.') : 'Vẫn tạo thêm một câu.'}
+                                            </div>
+                                        )}
+                                        {mark?.kind === 'batch' && (
+                                            <div className={styles.duplicate}>
+                                                Trùng với câu {mark.firstIndex + 1} ở trên.{' '}
+                                                {skipDuplicates ? 'Sẽ bỏ qua.' : 'Vẫn tạo thêm một câu.'}
+                                            </div>
+                                        )}
+                                        {q.errors.length > 0 && (
+                                            <ul className={styles.errors}>
+                                                {q.errors.map((error) => <li key={error}>{error}</li>)}
+                                            </ul>
+                                        )}
+                                    </li>
+                                );
+                            })}
                         </ol>
                     )}
                 </section>
