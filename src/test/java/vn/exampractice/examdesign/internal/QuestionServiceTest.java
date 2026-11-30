@@ -1,6 +1,8 @@
 package vn.exampractice.examdesign.internal;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -8,25 +10,36 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import vn.exampractice.shared.error.BusinessException;
+import vn.exampractice.shared.storage.FileKey;
+import vn.exampractice.shared.storage.FileStorage;
+import vn.exampractice.shared.storage.FileType;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** Unit test cho phần nhập nhiều câu của {@link QuestionService}. */
+/** Unit test cho phần nhập nhiều câu và ảnh của câu hỏi trong {@link QuestionService}. */
 @ExtendWith(MockitoExtension.class)
 class QuestionServiceTest {
 
     private static final Long TEACHER = 7L;
+    private static final Long QUESTION = 3L;
+    private static final String IMAGE = "0123456789abcdef0123456789abcdef.svg";
 
     @Mock
     private QuestionRepository repository;
 
     @Mock
     private ExamRepository examRepository;
+
+    @Mock
+    private FileStorage storage;
 
     @InjectMocks
     private QuestionService service;
@@ -37,8 +50,8 @@ class QuestionServiceTest {
         when(repository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
 
         List<QuestionResponse> created = service.createAll(TEACHER, List.of(
-                new QuestionRequest("Câu một", List.of("A", "B"), 1),
-                new QuestionRequest("Câu hai", List.of("X", "Y", "Z"), 0)));
+                new QuestionRequest("Câu một", List.of("A", "B"), 1, null),
+                new QuestionRequest("Câu hai", List.of("X", "Y", "Z"), 0, null)));
 
         ArgumentCaptor<List<Question>> saved = ArgumentCaptor.forClass(List.class);
         verify(repository).saveAll(saved.capture());
@@ -51,11 +64,66 @@ class QuestionServiceTest {
     @Test
     void one_invalid_question_stops_the_whole_batch_before_saving() {
         List<QuestionRequest> requests = List.of(
-                new QuestionRequest("Câu đúng", List.of("A", "B"), 0),
-                new QuestionRequest("Câu sai", List.of("A", "B"), 5));
+                new QuestionRequest("Câu đúng", List.of("A", "B"), 0, null),
+                new QuestionRequest("Câu sai", List.of("A", "B"), 5, null));
 
         assertThatThrownBy(() -> service.createAll(TEACHER, requests)).isInstanceOf(IllegalArgumentException.class);
 
         verify(repository, never()).saveAll(anyList());
+    }
+
+    @Test
+    void create_attaches_uploaded_image_and_returns_its_url() {
+        when(storage.exists(new FileKey(IMAGE, FileType.SVG))).thenReturn(true);
+        when(repository.save(any(Question.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        QuestionResponse created = service.create(TEACHER, new QuestionRequest("Hình 2", List.of("A", "B"), 0, IMAGE));
+
+        assertThat(created.imageKey()).isEqualTo(IMAGE);
+        assertThat(created.imageUrl()).isEqualTo("/api/files/" + IMAGE);
+    }
+
+    @Test
+    void question_without_image_does_not_touch_storage() {
+        when(repository.save(any(Question.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        QuestionResponse created = service.create(TEACHER, new QuestionRequest("Câu", List.of("A", "B"), 0, " "));
+
+        assertThat(created.imageKey()).isNull();
+        assertThat(created.imageUrl()).isNull();
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void image_that_was_not_uploaded_is_rejected_before_saving() {
+        when(storage.exists(any())).thenReturn(false);
+
+        assertThatThrownBy(() -> service.create(TEACHER, new QuestionRequest("Câu", List.of("A", "B"), 0, IMAGE)))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ExamDesignErrorCode.IMAGE_NOT_FOUND));
+        verify(repository, never()).save(any());
+    }
+
+    /** Key sai dạng (ví dụ trỏ ra ngoài thư mục lưu) bị từ chối mà không cần hỏi FileStorage. */
+    @Test
+    void malformed_image_key_is_rejected() {
+        assertThatThrownBy(() -> service.create(TEACHER,
+                new QuestionRequest("Câu", List.of("A", "B"), 0, "../../etc/passwd")))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ExamDesignErrorCode.IMAGE_NOT_FOUND));
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void update_without_image_key_removes_image() {
+        Question question = Question.create(TEACHER, "Câu", List.of("A", "B"), 0, Instant.EPOCH);
+        question.changeImage(IMAGE, Instant.EPOCH);
+        when(repository.findByIdAndTeacherIdAndArchivedAtIsNull(QUESTION, TEACHER)).thenReturn(Optional.of(question));
+
+        QuestionResponse updated = service.update(TEACHER, QUESTION,
+                new QuestionRequest("Câu đã sửa", List.of("A", "B"), 1, null));
+
+        assertThat(updated.imageKey()).isNull();
+        assertThat(question.getImageKey()).isNull();
     }
 }

@@ -13,6 +13,8 @@ import jakarta.validation.constraints.Size;
  * vì {@code correctOption} phụ thuộc vào {@code options}.
  *
  * @param correctOption vị trí đáp án đúng trong {@code options}, bắt đầu từ 0
+ * @param imageKey      key ảnh lấy từ {@code POST /api/design/images}; bỏ trống là câu không có ảnh. Sửa câu
+ *                      mà muốn giữ ảnh thì gửi lại key cũ
  */
 record QuestionRequest(
         @NotBlank(message = "Không được để trống")
@@ -26,7 +28,10 @@ record QuestionRequest(
 
         @NotNull(message = "Không được để trống")
         @Min(value = 0, message = "Phải lớn hơn hoặc bằng 0")
-        Integer correctOption) {
+        Integer correctOption,
+
+        @Size(max = 64, message = "Tối đa 64 ký tự")
+        String imageKey) {
 
     /**
      * {@code correctOption} phải trỏ vào một lựa chọn có thật. Khi một trong hai field còn trống

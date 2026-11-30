@@ -11,6 +11,6 @@ import vn.exampractice.shared.storage.FileKey;
 record ImageResponse(String key, String url) {
 
     static ImageResponse of(FileKey key) {
-        return new ImageResponse(key.value(), "/api/files/" + key.value());
+        return new ImageResponse(key.value(), QuestionResponse.imageUrl(key.value()));
     }
 }
