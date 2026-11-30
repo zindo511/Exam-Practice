@@ -41,3 +41,11 @@ export function updateQuestion(id: number, input: QuestionInput): Promise<Questi
 export function deleteQuestion(id: number): Promise<void> {
     return http.delete(`/api/design/questions/${id}`);
 }
+
+/**
+ * Lưu nhiều câu trong một transaction (tối đa 100): lưu hết hoặc không lưu câu nào. Trả về các câu
+ * vừa tạo theo đúng thứ tự gửi lên.
+ */
+export function createQuestions(inputs: QuestionInput[]): Promise<Question[]> {
+    return http.post('/api/design/questions/batch', { questions: inputs });
+}

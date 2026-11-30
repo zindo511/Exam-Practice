@@ -1,0 +1,108 @@
+import { expect, test } from 'vitest';
+import { parseQuestions } from './parseQuestions';
+
+test('tách nhiều câu cách nhau bằng dòng trống', () => {
+    const result = parseQuestions([
+        'Câu 1: Đạo hàm của sin x là',
+        'A. −sin x',
+        'B. −cos x',
+        'C. cos x',
+        'D. tan x',
+        'Đáp án: C',
+        '',
+        '',
+        'Câu 2. 2 + 18 bằng bao nhiêu?',
+        'A. 20',
+        'B. 21',
+        'Đáp án: A',
+    ].join('\n'));
+
+    expect(result).toEqual([
+        { line: 1, content: 'Đạo hàm của sin x là', options: ['−sin x', '−cos x', 'cos x', 'tan x'], correctOption: 2, errors: [] },
+        { line: 9, content: '2 + 18 bằng bao nhiêu?', options: ['20', '21'], correctOption: 0, errors: [] },
+    ]);
+});
+
+test('chấp nhận nhiều kiểu viết tiền tố, lựa chọn và đáp án', () => {
+    const [question] = parseQuestions('3) Thủ đô của Việt Nam?\na) Huế\nb) Hà Nội\nđa: b');
+    expect(question).toMatchObject({ content: 'Thủ đô của Việt Nam?', options: ['Huế', 'Hà Nội'], correctOption: 1, errors: [] });
+
+    const [noPrefix] = parseQuestions('Không có số câu\nA. Có\nB. Không\nĐÁP ÁN: A.');
+    expect(noPrefix).toMatchObject({ content: 'Không có số câu', correctOption: 0, errors: [] });
+});
+
+test('ba cách ghi đầu câu trộn trong một lần dán: "Câu 1:", "1." và không ghi số', () => {
+    const result = parseQuestions([
+        'Câu 1: Thủ đô của Việt Nam?\nA. Huế\nB. Hà Nội\nĐáp án: B',
+        '2. Thủ đô của Pháp?\nA. Paris\nB. Lyon\nĐáp án: A',
+        'Thủ đô của Nhật?\nA. Osaka\nB. Tokyo\nĐáp án: B',
+    ].join('\n\n'));
+
+    expect(result.map((question) => question.content)).toEqual([
+        'Thủ đô của Việt Nam?',
+        'Thủ đô của Pháp?',
+        'Thủ đô của Nhật?',
+    ]);
+    expect(result.every((question) => question.errors.length === 0)).toBe(true);
+});
+
+test('chỉ cắt số câu, không cắt số nằm trong nội dung', () => {
+    const contents = parseQuestions([
+        '3.14 có phải số pi không?\nA. Có\nB. Không\nĐáp án: A',
+        '1. Thủ đô của Việt Nam?\nA. Huế\nB. Hà Nội\nĐáp án: B',
+        'Câu 2:3.14 là số gì?\nA. Pi\nB. E\nĐáp án: A',
+        '2 + 18 bằng bao nhiêu?\nA. 20\nB. 21\nĐáp án: A',
+    ].join('\n\n')).map((question) => question.content);
+
+    expect(contents).toEqual([
+        '3.14 có phải số pi không?',
+        'Thủ đô của Việt Nam?',
+        '3.14 là số gì?',
+        '2 + 18 bằng bao nhiêu?',
+    ]);
+});
+
+test('nội dung nhiều dòng và lựa chọn bị xuống dòng', () => {
+    const [question] = parseQuestions([
+        'Câu 1: Cho đoạn văn sau.',
+        'Chọn ý đúng nhất.',
+        'A. Ý thứ nhất rất dài',
+        'được nối tiếp ở dòng sau',
+        'B. Ý thứ hai',
+        'Đáp án: A',
+    ].join('\r\n'));
+
+    expect(question).toMatchObject({
+        content: 'Cho đoạn văn sau.\nChọn ý đúng nhất.',
+        options: ['Ý thứ nhất rất dài được nối tiếp ở dòng sau', 'Ý thứ hai'],
+        errors: [],
+    });
+});
+
+test('báo thiếu đáp án và đáp án không có trong lựa chọn', () => {
+    const [missing, outOfRange] = parseQuestions('Câu hỏi\nA. 1\nB. 2\n\nCâu hỏi khác\nA. 1\nB. 2\nĐáp án: D');
+
+    expect(missing!.errors).toEqual(['Thiếu dòng "Đáp án: …".']);
+    expect(missing!.correctOption).toBeNull();
+    expect(outOfRange!.errors).toEqual(['Đáp án D không có trong các lựa chọn.']);
+});
+
+test('báo ít lựa chọn, sai thứ tự và nội dung sau dòng đáp án', () => {
+    const [few] = parseQuestions('Câu hỏi\nA. 1\nĐáp án: A');
+    expect(few!.errors).toContain('Cần ít nhất 2 lựa chọn (A., B., …).');
+
+    const [wrongOrder] = parseQuestions('Câu hỏi\nA. 1\nC. 2\nĐáp án: A');
+    expect(wrongOrder!.errors[0]).toContain('cần B nhưng gặp C');
+
+    const [after] = parseQuestions('Câu hỏi\nA. 1\nB. 2\nĐáp án: A\nGiải thích thêm');
+    expect(after!.errors).toEqual(['Dòng 5: không được có nội dung sau dòng Đáp án.']);
+});
+
+test('báo thiếu nội dung khi khối chỉ có lựa chọn', () => {
+    const [question] = parseQuestions('1.\nA. 1\nB. 2\nĐáp án: A');
+    expect(question!.errors).toContain('Thiếu nội dung câu hỏi.');
+});
+
+test('text rỗng thì không có câu nào', () => {
+    expect(parseQuestions('  \n\n  ')).toEqual([]);
+});

@@ -1,0 +1,152 @@
+import { useMemo, useState } from 'react';
+import { Alert, Button, Input, Modal } from 'antd';
+import { useMutation } from '@tanstack/react-query';
+import { useDebouncedValue } from '../../shared/useDebouncedValue';
+import { createQuestions, type Question } from './api';
+import styles from './BulkImportDialog.module.css';
+import { parseQuestions } from './parseQuestions';
+
+const LETTERS = 'ABCDEF';
+
+/** Số câu tối đa mỗi lần nhập, bằng giới hạn của API. */
+export const MAX_IMPORT = 100;
+
+const EXAMPLE = `Câu 1: Đạo hàm của hàm số y = sin x là
+A. −sin x
+B. −cos x
+C. cos x
+D. tan x
+Đáp án: C
+
+Câu 2: 2 + 18 bằng bao nhiêu?
+A. 20
+B. 21
+C. 19
+Đáp án: A`;
+
+type Props = {
+    /**
+     * Số chỗ còn trống trong đề, khi mở từ màn soạn đề: các câu nhập xong được thêm thẳng vào đề, nên
+     * không được nhiều hơn số này. Bỏ trống khi mở từ trang Ngân hàng câu hỏi.
+     */
+    examRemaining?: number;
+    /** Chữ trên nút lưu sau số câu, ví dụ "và thêm vào đề". */
+    saveSuffix?: string;
+    onClose: () => void;
+    onSaved: (questions: Question[]) => void;
+};
+
+/**
+ * Dán nhiều câu theo định dạng quy ước, xem trước từng câu và lỗi, rồi lưu cả lô trong một lần gọi API.
+ * Định dạng: xem {@link parseQuestions}.
+ */
+export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }: Props) {
+    const [text, setText] = useState('');
+    // Tách lại sau khi ngừng gõ một chút, để danh sách xem trước không nhảy theo từng phím.
+    const settled = useDebouncedValue(text, 250);
+    const parsed = useMemo(() => parseQuestions(settled), [settled]);
+    const invalid = parsed.filter((q) => q.errors.length > 0);
+    const forExam = examRemaining !== undefined;
+    const max = forExam ? Math.min(examRemaining, MAX_IMPORT) : MAX_IMPORT;
+    const tooMany = parsed.length > max;
+    const limitText = forExam
+        ? `Đề còn chỗ cho ${max} câu nữa (tối đa ${MAX_IMPORT} câu một đề).`
+        : `Tối đa ${MAX_IMPORT} câu mỗi lần.`;
+    const tooManyText = forExam
+        ? `Đề chỉ còn chỗ cho ${max} câu, bớt ${parsed.length - max} câu rồi lưu.`
+        : `Mỗi lần chỉ nhập được tối đa ${MAX_IMPORT} câu, bớt ${parsed.length - max} câu rồi lưu.`;
+
+    const save = useMutation({
+        mutationFn: () => createQuestions(parsed.map((q) => ({
+            content: q.content,
+            options: q.options,
+            correctOption: q.correctOption!,
+        }))),
+        onSuccess: onSaved,
+    });
+
+    const canSave = parsed.length > 0 && invalid.length === 0 && !tooMany && settled === text;
+
+    return (
+        <Modal
+            open
+            width={960}
+            title="Nhập nhiều câu hỏi"
+            onCancel={onClose}
+            mask={{ closable: false }}
+            footer={(
+                <div className={styles.footer}>
+                    <Button size="large" onClick={onClose}>Hủy</Button>
+                    <Button type="primary" size="large" disabled={!canSave} loading={save.isPending} onClick={() => save.mutate()}>
+                        {parsed.length === 0 ? 'Lưu' : `Lưu ${parsed.length} câu${saveSuffix === undefined ? '' : ` ${saveSuffix}`}`}
+                    </Button>
+                </div>
+            )}
+        >
+            <div className={styles.columns}>
+                <div className={styles.inputColumn}>
+                    <label htmlFor="bulk-text" className={styles.label}>Dán các câu hỏi vào đây</label>
+                    <Input.TextArea
+                        id="bulk-text"
+                        className={styles.textarea}
+                        rows={16}
+                        autoFocus
+                        value={text}
+                        placeholder={EXAMPLE}
+                        aria-describedby="bulk-format"
+                        onChange={(e) => setText(e.target.value)}
+                    />
+                    <ul id="bulk-format" className={styles.rules}>
+                        <li>Các câu cách nhau bằng một dòng trống.</li>
+                        <li>Đầu câu ghi <code>Câu 1:</code>, <code>1.</code> hoặc không ghi số đều được.</li>
+                        <li>Lựa chọn bắt đầu bằng <code>A.</code>, <code>B.</code>… (hoặc <code>a)</code>), từ 2 đến 6 lựa chọn.</li>
+                        <li>Cuối mỗi câu có dòng <code>Đáp án: C</code>.</li>
+                        <li>{limitText}</li>
+                    </ul>
+                </div>
+
+                <section className={styles.previewColumn} aria-labelledby="bulk-preview-title" aria-live="polite">
+                    <h3 id="bulk-preview-title" className={styles.previewTitle}>
+                        {parsed.length === 0
+                            ? 'Xem trước'
+                            : `Đọc được ${parsed.length} câu${invalid.length > 0 ? `, ${invalid.length} câu có lỗi` : ''}`}
+                    </h3>
+                    {tooMany && (
+                        <Alert type="error" showIcon title={tooManyText} />
+                    )}
+                    {parsed.length === 0 ? (
+                        <p className={styles.muted}>Dán text vào ô bên trái, các câu đọc được sẽ hiện ở đây để kiểm tra trước khi lưu.</p>
+                    ) : (
+                        <ol className={styles.preview}>
+                            {parsed.map((q, index) => (
+                                <li key={`${q.line}-${index}`} className={q.errors.length > 0 ? styles.itemError : styles.item}>
+                                    <div className={styles.itemHead}>
+                                        <span className={styles.number}>{index + 1}</span>
+                                        <span className={styles.content}>{q.content === '' ? '(không có nội dung)' : q.content}</span>
+                                        <span className={styles.lineRef}>dòng {q.line}</span>
+                                    </div>
+                                    {q.options.length > 0 && (
+                                        <div className={styles.options}>
+                                            {q.options.map((option, i) => (
+                                                <span key={i} className={i === q.correctOption ? styles.correct : undefined}>
+                                                    {LETTERS[i] ?? i + 1}. {option}
+                                                    {i === q.correctOption && <span className={styles.srOnly}> (đáp án đúng)</span>}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                    {q.errors.length > 0 && (
+                                        <ul className={styles.errors}>
+                                            {q.errors.map((error) => <li key={error}>{error}</li>)}
+                                        </ul>
+                                    )}
+                                </li>
+                            ))}
+                        </ol>
+                    )}
+                </section>
+            </div>
+            {save.error !== null && <Alert className={styles.saveError} type="error" showIcon title={save.error.message} />}
+        </Modal>
+    );
+}
