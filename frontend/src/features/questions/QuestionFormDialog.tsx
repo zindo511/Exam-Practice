@@ -1,8 +1,18 @@
-import { useRef } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import { Alert, Button, Form, Input, Modal, Radio, Typography } from 'antd';
 import { useMutation } from '@tanstack/react-query';
 import { MathText } from '../../shared/math/MathText';
-import { createQuestion, updateQuestion, type Question, type QuestionInput } from './api';
+import { QuestionImage } from '../../shared/QuestionImage';
+import {
+    createQuestion,
+    IMAGE_ACCEPT,
+    MAX_IMAGE_BYTES,
+    updateQuestion,
+    uploadImage,
+    type Question,
+    type QuestionInput,
+    type UploadedImage,
+} from './api';
 import styles from './QuestionFormDialog.module.css';
 import { QuestionOptions } from './QuestionOptions';
 
@@ -24,6 +34,34 @@ type Props = {
 export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
     const [form] = Form.useForm<Fields>();
     const optionsRef = useRef<HTMLDivElement>(null);
+    const fileRef = useRef<HTMLInputElement>(null);
+
+    // Ảnh của câu: tải lên ngay khi chọn file, lưu câu thì gửi kèm key (ADR-0023).
+    const [image, setImage] = useState<UploadedImage | null>(
+        question?.imageKey != null && question.imageUrl !== null ? { key: question.imageKey, url: question.imageUrl } : null,
+    );
+    const [imageError, setImageError] = useState<string | null>(null);
+    const upload = useMutation({
+        mutationFn: uploadImage,
+        onSuccess: (uploaded) => setImage(uploaded),
+        onError: (error) => setImageError(error.message),
+    });
+
+    /** Kiểm tra dung lượng trước để khỏi gửi file lớn; loại ảnh thì backend xét theo nội dung file. */
+    function onPickImage(event: ChangeEvent<HTMLInputElement>): void {
+        const file = event.target.files?.[0];
+        // Xóa giá trị để chọn lại đúng file vừa chọn vẫn chạy onChange.
+        event.target.value = '';
+        if (file === undefined) {
+            return;
+        }
+        setImageError(null);
+        if (file.size > MAX_IMAGE_BYTES) {
+            setImageError('Ảnh tối đa 2 MB. Hãy giảm kích thước ảnh rồi thử lại.');
+            return;
+        }
+        upload.mutate(file);
+    }
 
     // Xem trước khi có công thức, để giáo viên thấy ngay mình gõ LaTeX đúng hay sai.
     const content = Form.useWatch('content', form) ?? '';
@@ -42,6 +80,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
             content: fields.content.trim(),
             options: fields.options.map((option) => option.trim()),
             correctOption: fields.correctOption ?? 0,
+            imageKey: image?.key ?? null,
         });
     }
 
@@ -77,6 +116,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
             okText="Lưu câu hỏi"
             cancelText="Hủy"
             confirmLoading={save.isPending}
+            okButtonProps={{ disabled: upload.isPending }}
             onOk={() => form.submit()}
             onCancel={onClose}
             mask={{ closable: false }}
@@ -93,6 +133,33 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                 >
                     <Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} autoFocus />
                 </Form.Item>
+
+                <div className={styles.imageField}>
+                    <div className={styles.imageLabel}>Hình (không bắt buộc)</div>
+                    <QuestionImage url={image?.url ?? null} />
+                    <div className={styles.imageActions}>
+                        <Button loading={upload.isPending} onClick={() => fileRef.current?.click()}>
+                            {image === null ? 'Thêm hình' : 'Đổi hình'}
+                        </Button>
+                        {image !== null && (
+                            <Button type="text" danger disabled={upload.isPending} onClick={() => setImage(null)}>
+                                Bỏ hình
+                            </Button>
+                        )}
+                    </div>
+                    <Typography.Text type="secondary">
+                        PNG, JPEG, WebP hoặc SVG, tối đa 2 MB. Hình TikZ: biên dịch ra SVG (ví dụ trên Overleaf) rồi tải lên.
+                    </Typography.Text>
+                    <input
+                        ref={fileRef}
+                        type="file"
+                        accept={IMAGE_ACCEPT}
+                        className={styles.fileInput}
+                        aria-label="Chọn file hình"
+                        onChange={onPickImage}
+                    />
+                    {imageError !== null && <Alert type="error" showIcon title={imageError} />}
+                </div>
 
                 <Form.Item
                     name="correctOption"

@@ -54,3 +54,25 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+
+.imageField {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 24px;
+}
+
+.imageLabel {
+    font-weight: 500;
+}
+
+.imageActions {
+    display: flex;
+    gap: 8px;
+}
+
+/* Ô chọn file ẩn; nút "Thêm hình" mở nó. */
+.fileInput {
+    display: none;
+}

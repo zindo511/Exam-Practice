@@ -16,6 +16,7 @@ export type ExamQuestionItem = {
     position: number;
     questionId: number;
     content: string;
+    imageUrl: string | null;
     options: string[];
     correctOption: number;
 };

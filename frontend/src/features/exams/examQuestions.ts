@@ -5,6 +5,7 @@ export const MAX_QUESTIONS = 100;
 export type DraftQuestion = {
     id: number;
     content: string;
+    imageUrl: string | null;
     options: string[];
     correctOption: number;
 };

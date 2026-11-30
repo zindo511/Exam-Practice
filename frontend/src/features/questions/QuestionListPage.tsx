@@ -3,6 +3,7 @@ import { Alert, App, Button, Empty, Flex, Input, Pagination, Skeleton, Typograph
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
+import { QuestionImage } from '../../shared/QuestionImage';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { deleteQuestion, listQuestions, PAGE_SIZE, type Question } from './api';
 import { BulkImportDialog } from './BulkImportDialog';
@@ -117,6 +118,7 @@ export function QuestionListPage() {
                             <li key={question.id} className={styles.item}>
                                 <div className={styles.body}>
                                     <div className={styles.content}><MathText text={question.content} /></div>
+                                    <QuestionImage url={question.imageUrl} />
                                     <QuestionOptions options={question.options} correctOption={question.correctOption} />
                                     {deleteErrors[question.id] !== undefined && (
                                         <div role="alert" className={styles.error}>{deleteErrors[question.id]}</div>

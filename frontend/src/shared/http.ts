@@ -36,13 +36,19 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     if (token !== null) {
         headers['Authorization'] = `Bearer ${token}`;
     }
-    if (body !== undefined) {
+    // FormData (tải file) thì để trình duyệt tự đặt Content-Type kèm boundary.
+    const isForm = body instanceof FormData;
+    if (body !== undefined && !isForm) {
         headers['Content-Type'] = 'application/json';
     }
 
     let response: Response;
     try {
-        response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+        response = await fetch(path, {
+            method,
+            headers,
+            body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+        });
     } catch {
         throw new ApiError(0, 'NETWORK_ERROR', 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
     }

@@ -86,6 +86,7 @@ export type AttemptItem = {
     questionId: number;
     position: number;
     content: string;
+    imageUrl: string | null;
     options: string[];
     /** Rỗng nếu học sinh bỏ trống. */
     selectedOption: number | null;

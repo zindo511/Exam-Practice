@@ -6,6 +6,8 @@ export type AttemptQuestion = {
     questionId: number;
     position: number;
     content: string;
+    /** `null` nếu câu không có ảnh. */
+    imageUrl: string | null;
     options: string[];
     selectedOption: number | null;
     correctOption: number | null;

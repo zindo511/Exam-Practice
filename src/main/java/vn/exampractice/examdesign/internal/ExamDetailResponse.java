@@ -17,11 +17,12 @@ record ExamDetailResponse(
         Instant createdAt,
         Instant updatedAt) {
 
-    /** Một câu trong đề. {@code position} bắt đầu từ 1. */
+    /** Một câu trong đề. {@code position} bắt đầu từ 1; {@code imageUrl} rỗng nếu câu không có ảnh. */
     record Item(
             int position,
             Long questionId,
             String content,
+            String imageUrl,
             List<String> options,
             int correctOption) {
     }
@@ -35,7 +36,8 @@ record ExamDetailResponse(
                 .map(entry -> {
                     Question question = questionsById.get(entry.getQuestionId());
                     return new Item(entry.getPosition(), question.getId(), question.getContent(),
-                            question.getOptions(), question.getCorrectOption());
+                            QuestionResponse.imageUrl(question.getImageKey()), question.getOptions(),
+                            question.getCorrectOption());
                 })
                 .toList();
         return new ExamDetailResponse(exam.getId(), exam.getTitle(), exam.getDurationMinutes(), items.size(),

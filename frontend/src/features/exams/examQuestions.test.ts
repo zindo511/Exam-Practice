@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { addQuestion, MAX_QUESTIONS, moveQuestion, removeQuestion, sameOrder, type DraftQuestion } from './examQuestions';
 
 function question(id: number): DraftQuestion {
-    return { id, content: `Câu ${id}`, options: ['A', 'B'], correctOption: 0 };
+    return { id, content: `Câu ${id}`, imageUrl: null, options: ['A', 'B'], correctOption: 0 };
 }
 
 const ids = (questions: DraftQuestion[]) => questions.map((q) => q.id);
