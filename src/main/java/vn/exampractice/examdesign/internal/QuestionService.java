@@ -56,6 +56,7 @@ class QuestionService {
     /**
      * Câu đã có trong ngân hàng của giáo viên với nội dung trùng một trong {@code contents} (bỏ khoảng trắng hai
      * đầu, không phân biệt hoa thường). Dùng để đánh dấu câu trùng trước khi nhập nhiều câu; không chặn việc tạo.
+     * Chỉ so nội dung: giao diện so thêm các lựa chọn để quyết định có thật sự trùng không.
      */
     @Transactional(readOnly = true)
     List<QuestionResponse> findExisting(Long teacherId, List<String> contents) {

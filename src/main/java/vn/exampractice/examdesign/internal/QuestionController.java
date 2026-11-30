@@ -59,7 +59,8 @@ class QuestionController {
     }
 
     /**
-     * Câu đã có trong ngân hàng trùng nội dung với các câu sắp nhập, để giao diện đánh dấu câu trùng. Dùng
+     * Câu đã có trong ngân hàng trùng nội dung với các câu sắp nhập; giao diện so thêm lựa chọn rồi đánh dấu câu
+     * trùng. Dùng
      * {@code POST} vì danh sách nội dung có thể dài, không vừa trên URL.
      */
     @PostMapping("/existing")

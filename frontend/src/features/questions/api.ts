@@ -50,7 +50,10 @@ export function createQuestions(inputs: QuestionInput[]): Promise<Question[]> {
     return http.post('/api/design/questions/batch', { questions: inputs });
 }
 
-/** Câu đã có trong ngân hàng trùng nội dung với `contents` (bỏ khoảng trắng hai đầu, không phân biệt hoa thường). */
+/**
+ * Câu đã có trong ngân hàng trùng nội dung với `contents` (bỏ khoảng trắng hai đầu, không phân biệt hoa thường).
+ * Chỉ so nội dung; `markDuplicates` so thêm lựa chọn.
+ */
 export function findExistingQuestions(contents: string[]): Promise<Question[]> {
     return http.post('/api/design/questions/existing', { contents });
 }
