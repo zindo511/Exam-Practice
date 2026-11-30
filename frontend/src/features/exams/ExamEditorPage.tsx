@@ -262,7 +262,9 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                 <QuestionBankPanel
                     addedIds={new Set(questionIds)}
                     full={full}
+                    remaining={MAX_QUESTIONS - questions.length}
                     onAdd={(q) => setQuestions((qs) => addQuestion(qs, q))}
+                    onAddMany={(added) => setQuestions((qs) => added.reduce(addQuestion, qs))}
                 />
             </div>
         </Flex>

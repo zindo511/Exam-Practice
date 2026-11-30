@@ -1,6 +1,7 @@
 package vn.exampractice.examdesign.internal;
 
 import java.net.URI;
+import java.util.List;
 
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
@@ -44,6 +45,17 @@ class QuestionController {
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(created.id()).toUri();
         return ResponseEntity.created(location).body(created);
+    }
+
+    /**
+     * Tạo nhiều câu trong một transaction: lưu hết hoặc không lưu câu nào. 201 kèm các câu vừa tạo theo
+     * đúng thứ tự gửi lên; không có header {@code Location} vì không có một tài nguyên duy nhất để trỏ tới.
+     */
+    @PostMapping("/batch")
+    @ResponseStatus(HttpStatus.CREATED)
+    List<QuestionResponse> createAll(@AuthenticationPrincipal AuthenticatedUser user,
+                                     @Valid @RequestBody QuestionBatchRequest request) {
+        return questionService.createAll(user.id(), request.questions());
     }
 
     /** Mặc định mới nhất trước; {@code ?keyword=} lọc theo nội dung. */

@@ -38,6 +38,20 @@ class QuestionService {
         return QuestionResponse.from(repository.save(question));
     }
 
+    /**
+     * Tạo nhiều câu cùng lúc, trả về theo đúng thứ tự gửi lên. Tạo đủ entity trước rồi mới lưu, nên một
+     * câu sai làm cả lần nhập dừng trước khi ghi; lỗi lúc ghi thì transaction rollback hết.
+     */
+    @Transactional
+    List<QuestionResponse> createAll(Long teacherId, List<QuestionRequest> requests) {
+        Instant now = Instant.now();
+        List<Question> questions = requests.stream()
+                .map(request -> Question.create(teacherId, request.content(), request.options(),
+                        request.correctOption(), now))
+                .toList();
+        return repository.saveAll(questions).stream().map(QuestionResponse::from).toList();
+    }
+
     /** @param keyword lọc theo nội dung; rỗng hoặc toàn khoảng trắng thì không lọc */
     @Transactional(readOnly = true)
     PageResponse<QuestionResponse> list(Long teacherId, String keyword, Pageable pageable) {

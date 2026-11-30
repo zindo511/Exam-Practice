@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { ApiError } from '../../shared/http';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { deleteQuestion, listQuestions, PAGE_SIZE, type Question } from './api';
+import { BulkImportDialog } from './BulkImportDialog';
 import { QuestionFormDialog } from './QuestionFormDialog';
 import { QuestionOptions } from './QuestionOptions';
 import styles from './QuestionListPage.module.css';
@@ -17,6 +18,7 @@ export function QuestionListPage() {
     const [keyword, setKeyword] = useState('');
     const [page, setPage] = useState(0);
     const [editing, setEditing] = useState<Editing>(null);
+    const [importing, setImporting] = useState(false);
     /** Lỗi xóa của từng câu, hiện ngay dưới câu đó. */
     const [deleteErrors, setDeleteErrors] = useState<Record<number, string>>({});
     const search = useDebouncedValue(keyword.trim(), 300);
@@ -72,7 +74,10 @@ export function QuestionListPage() {
         <Flex vertical gap={24}>
             <Flex wrap justify="space-between" align="center" gap={16}>
                 <Typography.Title level={1} className={styles.title}>Ngân hàng câu hỏi</Typography.Title>
-                <Button type="primary" size="large" onClick={() => setEditing('new')}>Thêm câu hỏi</Button>
+                <Flex wrap gap={12}>
+                    <Button size="large" onClick={() => setImporting(true)}>Nhập nhiều câu</Button>
+                    <Button type="primary" size="large" onClick={() => setEditing('new')}>Thêm câu hỏi</Button>
+                </Flex>
             </Flex>
 
             <div className={styles.search}>
@@ -135,6 +140,17 @@ export function QuestionListPage() {
                         />
                     </Flex>
                 </>
+            )}
+
+            {importing && (
+                <BulkImportDialog
+                    onClose={() => setImporting(false)}
+                    onSaved={(saved) => {
+                        message.success(`Đã lưu ${saved.length} câu hỏi`);
+                        setImporting(false);
+                        void queryClient.invalidateQueries({ queryKey: ['questions'] });
+                    }}
+                />
             )}
 
             {editing !== null && (
