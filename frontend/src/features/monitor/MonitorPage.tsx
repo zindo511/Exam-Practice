@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, App, Button, Flex, InputNumber, Modal, Result, Skeleton, Typography } from 'antd';
+import { Alert, App, Button, Flex, InputNumber, Modal, Result, Skeleton } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { formatClock, formatTimeOfDay, remainingMs } from '../attempt/clock';
-import { SessionStatusTag } from '../sessions/SessionStatusTag';
-import { SessionTabs } from '../sessions/SessionTabs';
+import { SessionHeader } from '../sessions/SessionHeader';
 import { extendTime, getEvents, getMonitor, lockAttempt, type MonitorRow, type ReceivedMonitor } from './api';
 import styles from './Monitor.module.css';
 import { eventText, FILTER_LABEL, matches, STATE_LABEL, type Filter } from './monitorFilters';
@@ -82,15 +81,7 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
 
     return (
         <Flex vertical gap={24}>
-            <Flex vertical gap={8}>
-                <Link to="/teacher/sessions">Tất cả kỳ thi</Link>
-                <Flex wrap align="center" gap={12}>
-                    <Typography.Title level={1} className={styles.heading}>{monitor.title}</Typography.Title>
-                    <SessionStatusTag status={monitor.status} />
-                </Flex>
-            </Flex>
-
-            <SessionTabs sessionId={monitor.sessionId} current="monitor" />
+            <SessionHeader sessionId={monitor.sessionId} title={monitor.title} status={monitor.status} current="monitor" />
 
             {monitor.status === 'SCHEDULED' && (
                 <Alert type="info" showIcon title="Kỳ thi chưa mở. Học sinh đã nhập mã hiện ở đây với trạng thái Chưa bắt đầu." />

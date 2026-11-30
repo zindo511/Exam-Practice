@@ -1,4 +1,4 @@
-import { Alert, App, Button, Flex, Result, Select, Skeleton, Typography } from 'antd';
+import { Alert, App, Button, Flex, Result, Select, Skeleton } from 'antd';
 import { CopyOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
@@ -16,8 +16,7 @@ import {
 import { formatDateTime, VISIBILITY_OPTIONS } from './format';
 import { SessionResults } from './SessionResults';
 import styles from './Sessions.module.css';
-import { SessionStatusTag } from './SessionStatusTag';
-import { SessionTabs } from './SessionTabs';
+import { SessionHeader } from './SessionHeader';
 
 export function SessionDetailPage() {
     const id = Number(useParams().sessionId);
@@ -103,60 +102,58 @@ function SessionDetail({ session }: { session: Session }) {
     const active = session.status === 'SCHEDULED' || session.status === 'OPEN';
 
     return (
-        <Flex vertical gap={20}>
-            <Link to="/teacher/sessions">Tất cả kỳ thi</Link>
-
-            <Flex wrap justify="space-between" align="center" gap={16}>
-                <Flex wrap align="center" gap={12}>
-                    <Typography.Title level={1} className={styles.heading}>{session.title}</Typography.Title>
-                    <SessionStatusTag status={session.status} />
-                </Flex>
-                <Flex wrap gap={8}>
-                    {session.status === 'SCHEDULED' && (
-                        <>
+        <Flex vertical gap={24}>
+            <SessionHeader
+                sessionId={session.id}
+                title={session.title}
+                status={session.status}
+                current="overview"
+                actions={active ? (
+                    <>
+                        {session.status === 'SCHEDULED' && (
+                            <>
+                                <Button
+                                    danger
+                                    onClick={() => confirm(
+                                        'Hủy kỳ thi?',
+                                        'Mã tham gia hết hiệu lực. Không hoàn tác được.',
+                                        'Hủy kỳ thi',
+                                        () => cancelSession(session.id),
+                                        true,
+                                    )}
+                                >
+                                    Hủy kỳ thi
+                                </Button>
+                                <Button
+                                    type="primary"
+                                    onClick={() => confirm(
+                                        'Mở kỳ thi ngay?',
+                                        'Học sinh đã vào phòng chờ có thể bắt đầu làm bài. Đề được chụp lúc này, sửa đề sau đó không ảnh hưởng kỳ thi.',
+                                        'Mở ngay',
+                                        () => openSession(session.id),
+                                    )}
+                                >
+                                    Mở sớm
+                                </Button>
+                            </>
+                        )}
+                        {session.status === 'OPEN' && (
                             <Button
                                 danger
                                 onClick={() => confirm(
-                                    'Hủy kỳ thi?',
-                                    'Mã tham gia hết hiệu lực. Không hoàn tác được.',
-                                    'Hủy kỳ thi',
-                                    () => cancelSession(session.id),
+                                    'Kết thúc kỳ thi ngay?',
+                                    'Bài đang làm được chốt và chấm từ đáp án đã lưu. Không hoàn tác được.',
+                                    'Kết thúc',
+                                    () => closeSession(session.id),
                                     true,
                                 )}
                             >
-                                Hủy kỳ thi
+                                Kết thúc sớm
                             </Button>
-                            <Button
-                                type="primary"
-                                onClick={() => confirm(
-                                    'Mở kỳ thi ngay?',
-                                    'Học sinh đã vào phòng chờ có thể bắt đầu làm bài. Đề được chụp lúc này, sửa đề sau đó không ảnh hưởng kỳ thi.',
-                                    'Mở ngay',
-                                    () => openSession(session.id),
-                                )}
-                            >
-                                Mở sớm
-                            </Button>
-                        </>
-                    )}
-                    {session.status === 'OPEN' && (
-                        <Button
-                            danger
-                            onClick={() => confirm(
-                                'Kết thúc kỳ thi ngay?',
-                                'Bài đang làm được chốt và chấm từ đáp án đã lưu. Không hoàn tác được.',
-                                'Kết thúc',
-                                () => closeSession(session.id),
-                                true,
-                            )}
-                        >
-                            Kết thúc sớm
-                        </Button>
-                    )}
-                </Flex>
-            </Flex>
-
-            {session.status !== 'CANCELLED' && <SessionTabs sessionId={session.id} current="overview" />}
+                        )}
+                    </>
+                ) : undefined}
+            />
 
             {session.examUsable === false && (
                 <Alert
