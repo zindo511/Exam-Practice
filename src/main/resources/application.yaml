@@ -1,5 +1,8 @@
 server:
   port: 8080
+  tomcat:
+    # Đọc hết body quá cỡ để trả được lỗi 413 thay vì cắt kết nối (mặc định Tomcat chỉ đọc 2 MB).
+    max-swallow-size: 20MB
 
 spring:
   application:
@@ -22,6 +25,11 @@ spring:
         # ADR-0009: page bắt đầu từ 0, size mặc định 20; size lớn hơn 100 bị hạ xuống 100.
         default-page-size: 20
         max-page-size: 100
+  servlet:
+    multipart:
+      # Ảnh câu hỏi tối đa 2 MB (ADR-0023); quá cỡ trả PAYLOAD_TOO_LARGE (413).
+      max-file-size: 2MB
+      max-request-size: 2MB
   jpa:
     hibernate:
       ddl-auto: validate

@@ -15,6 +15,7 @@ Khi thêm một mã lỗi mới, **bổ sung vào file này** trong cùng commit
 | `NOT_FOUND` | 404 | Không tìm thấy tài nguyên hoặc endpoint |
 | `METHOD_NOT_ALLOWED` | 405 | Sai HTTP method |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | `Content-Type` của request không được hỗ trợ (ví dụ gửi `text/plain` cho endpoint nhận JSON) |
+| `PAYLOAD_TOO_LARGE` | 413 | File tải lên vượt quá dung lượng cho phép (ảnh câu hỏi tối đa 2 MB) |
 | `CONCURRENT_MODIFICATION` | 409 | Dữ liệu vừa bị thao tác khác cập nhật (optimistic locking), cần tải lại rồi thử lại |
 | `INTERNAL_ERROR` | 500 | Lỗi không lường trước (chi tiết chỉ ghi trong log server) |
 
@@ -37,6 +38,7 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 | `EXAM_NOT_FOUND` | 404 | Đề không tồn tại, đã lưu trữ, hoặc thuộc giáo viên khác |
 | `QUESTION_NOT_AVAILABLE` | 409 | Thay danh sách câu của đề bằng câu không tồn tại, đã lưu trữ hoặc của giáo viên khác; `detail` liệt kê ID các câu đó |
 | `QUESTION_IN_USE` | 409 | Lưu trữ câu hỏi đang nằm trong một đề chưa lưu trữ; `detail` liệt kê tên các đề đó |
+| `IMAGE_TYPE_NOT_SUPPORTED` | 415 | Tải lên file không phải ảnh PNG, JPEG, WebP hay SVG (xét theo nội dung file, không theo tên) |
 
 ### examination
 

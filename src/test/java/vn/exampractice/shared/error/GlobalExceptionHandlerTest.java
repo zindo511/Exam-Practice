@@ -20,7 +20,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartFile;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
@@ -28,6 +31,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -130,6 +134,18 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void multipart_without_required_part_is_malformed_request() throws Exception {
+        expectProblem(mockMvc.perform(multipart("/fake/upload")), HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST",
+                "/fake/upload");
+    }
+
+    @Test
+    void too_large_upload_is_payload_too_large() throws Exception {
+        expectProblem(mockMvc.perform(get("/fake/too-large")), HttpStatus.CONTENT_TOO_LARGE, "PAYLOAD_TOO_LARGE",
+                "/fake/too-large");
+    }
+
+    @Test
     void optimistic_locking_failure_is_concurrent_modification() throws Exception {
         expectProblem(mockMvc.perform(get("/fake/conflict")), HttpStatus.CONFLICT, "CONCURRENT_MODIFICATION", "/fake/conflict");
     }
@@ -211,6 +227,15 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/fake/conflict")
         void conflict() {
             throw new ObjectOptimisticLockingFailureException("Attempt", 1L);
+        }
+
+        @PostMapping("/fake/upload")
+        void upload(@RequestPart("file") MultipartFile file) {
+        }
+
+        @GetMapping("/fake/too-large")
+        void tooLarge() {
+            throw new MaxUploadSizeExceededException(2 * 1024 * 1024);
         }
 
         @GetMapping("/fake/crash")

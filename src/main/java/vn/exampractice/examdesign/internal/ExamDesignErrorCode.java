@@ -21,7 +21,10 @@ enum ExamDesignErrorCode implements ErrorCode {
     QUESTION_NOT_AVAILABLE(HttpStatus.CONFLICT, "Có câu hỏi không dùng được cho đề"),
 
     /** Lưu trữ câu hỏi đang nằm trong một đề chưa lưu trữ; phải bỏ câu khỏi đề trước. */
-    QUESTION_IN_USE(HttpStatus.CONFLICT, "Câu hỏi đang được dùng trong đề");
+    QUESTION_IN_USE(HttpStatus.CONFLICT, "Câu hỏi đang được dùng trong đề"),
+
+    /** File tải lên không phải ảnh PNG, JPEG, WebP hay SVG (xét theo nội dung file, ADR-0023). */
+    IMAGE_TYPE_NOT_SUPPORTED(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Chỉ nhận ảnh PNG, JPEG, WebP hoặc SVG");
 
     private final HttpStatus status;
     private final String defaultMessage;
