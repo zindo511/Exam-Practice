@@ -134,7 +134,7 @@ Các dòng xếp theo thứ tự diễn ra của một kỳ thi:
 | Khóa không cho vào thêm khi lớp đã vào đủ | Đáp án được **tự động lưu** sau mỗi lần chọn |
 | | Đồng hồ đếm ngược theo **giờ server**: hạn chót = lúc bắt đầu + thời lượng, không vượt giờ đóng kỳ thi |
 | | **Nộp bài**, hoặc hệ thống **tự nộp khi hết giờ** |
-| Xem kết quả và điểm của từng học sinh; đổi cài đặt xem kết quả bất cứ lúc nào (ví dụ công bố điểm sau khi thi) | Tùy cài đặt của kỳ thi: không thấy điểm, thấy điểm ngay khi bài kết thúc, hoặc thấy điểm và **đáp án sau khi kỳ thi đóng** |
+| Xem kết quả và điểm của từng học sinh, kể cả **bài đang làm** (từng câu đã chọn, đúng hay sai, số câu đúng tạm tính; chưa có điểm vì chỉ chấm khi chốt bài); đổi cài đặt xem kết quả bất cứ lúc nào (ví dụ công bố điểm sau khi thi) | Tùy cài đặt của kỳ thi: không thấy điểm, thấy điểm ngay khi bài kết thúc, hoặc thấy điểm và **đáp án sau khi kỳ thi đóng** |
 
 **Hệ thống tự đảm bảo:**
 - **Tự chấm** trắc nghiệm ngay khi nộp

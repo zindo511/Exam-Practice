@@ -8,13 +8,21 @@ const LETTERS = 'ABCDEF';
 
 type Props = { sessionId: number; attemptId: number; onClose: () => void };
 
-/** Bài làm của một học sinh: từng câu chọn gì, đáp án đúng là gì. */
+/** Bài đang làm thì tải lại định kỳ để thấy câu học sinh vừa chọn. */
+const IN_PROGRESS_POLL_MS = 5_000;
+
+/**
+ * Bài làm của một học sinh: từng câu chọn gì, đáp án đúng là gì. Giáo viên xem được cả bài đang làm; khi
+ * đó chưa có điểm (server chỉ chấm lúc chốt bài) nên hiện số câu đúng tạm tính trên các câu đã trả lời.
+ */
 export function AttemptDialog({ sessionId, attemptId, onClose }: Props) {
     const attempt = useQuery({
         queryKey: ['attempt', sessionId, attemptId],
         queryFn: () => getAttempt(sessionId, attemptId),
+        refetchInterval: (query) => (query.state.data?.status === 'IN_PROGRESS' ? IN_PROGRESS_POLL_MS : false),
     });
     const data = attempt.data;
+    const inProgress = data?.status === 'IN_PROGRESS';
 
     return (
         <Modal
@@ -41,7 +49,7 @@ export function AttemptDialog({ sessionId, attemptId, onClose }: Props) {
                         <dt>Điểm</dt>
                         <dd>
                             {data.score === null
-                                ? 'Chưa có (bài đang làm)'
+                                ? `Chưa có (bài đang làm). Tạm tính: đúng ${countCorrect(data.questions)}/${data.answeredCount} câu đã trả lời`
                                 : `${formatScore(data.score)}/${data.maxScore}, đúng ${data.correctCount}/${data.totalQuestions} câu`}
                         </dd>
                         <dt>Đã trả lời</dt>
@@ -58,7 +66,7 @@ export function AttemptDialog({ sessionId, attemptId, onClose }: Props) {
                         )}
                     </dl>
                     <ol className={styles.answerList}>
-                        {data.questions.map((item) => <AnswerRow key={item.questionId} item={item} />)}
+                        {data.questions.map((item) => <AnswerRow key={item.questionId} item={item} inProgress={inProgress} />)}
                     </ol>
                 </div>
             )}
@@ -66,14 +74,21 @@ export function AttemptDialog({ sessionId, attemptId, onClose }: Props) {
     );
 }
 
-function AnswerRow({ item }: { item: AttemptItem }) {
-    const verdict = item.selectedOption === null ? 'Bỏ trống' : item.correct ? 'Đúng' : 'Sai';
+function countCorrect(questions: AttemptItem[]): number {
+    return questions.filter((q) => q.correct).length;
+}
+
+/** Bài đang làm thì câu chưa chọn là "Chưa trả lời" (chưa tính sai); bài đã kết thúc mới là "Bỏ trống". */
+function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolean }) {
+    const unanswered = item.selectedOption === null;
+    const verdict = unanswered ? (inProgress ? 'Chưa trả lời' : 'Bỏ trống') : item.correct ? 'Đúng' : 'Sai';
+    const verdictClass = unanswered && inProgress ? styles.muted : item.correct ? styles.right : styles.wrong;
     return (
         <li className={styles.answerRow}>
             <div className={styles.answerHead}>
                 <span className={styles.number}>{item.position}</span>
                 <span className={styles.answerContent}>{item.content}</span>
-                <span className={item.correct ? styles.right : styles.wrong}>{verdict}</span>
+                <span className={verdictClass}>{verdict}</span>
             </div>
             <ul className={styles.choices}>
                 {item.options.map((option, index) => {
