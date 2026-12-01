@@ -4,14 +4,12 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
-import { formatScore, formatTimeRange, SESSION_STATUS_LABEL } from '../sessions/format';
+import { formatTimeRange, SESSION_STATUS_LABEL } from '../sessions/format';
 import { joinSession, listMySessions, PAGE_SIZE, type MySession } from './api';
 import { HistoryTable } from './HistoryTable';
 import { ATTEMPT_LABEL } from './labels';
 import styles from './MySessions.module.css';
-import { nextStep } from './nextStep';
-
-const HISTORY_TAB = 'history';
+import { HISTORY_TAB, nextStep } from './nextStep';
 
 export function MySessionsPage() {
     useDocumentTitle('Kỳ thi của tôi');
@@ -172,9 +170,9 @@ function joinErrorText(error: Error): string {
     return error.message;
 }
 
+/** Thẻ của tab "Sắp tới"; bài đã làm xong nằm ở tab lịch sử nên thẻ không hiện điểm. */
 function SessionCard({ session }: { session: MySession }) {
     const step = nextStep(session);
-    const finished = session.attemptStatus !== null && session.attemptStatus !== 'IN_PROGRESS';
 
     return (
         <li className={styles.card}>
@@ -187,10 +185,6 @@ function SessionCard({ session }: { session: MySession }) {
                     {session.attemptStatus === null
                         ? SESSION_STATUS_LABEL[session.status]
                         : ATTEMPT_LABEL[session.attemptStatus]}
-                    {finished && session.score !== null && (
-                        <> · Điểm <strong>{formatScore(session.score)}</strong>/{session.maxScore}</>
-                    )}
-                    {finished && session.score === null && ' · Giáo viên chưa công bố điểm'}
                 </div>
                 {step.note !== null && <div className={styles.muted}>{step.note}</div>}
             </div>

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { MySession } from './api';
-import { nextStep } from './nextStep';
+import { listPath, nextStep } from './nextStep';
 
 function session(overrides: Partial<MySession>): MySession {
     return {
@@ -43,4 +43,16 @@ test('bài đã kết thúc thì xem bài, kể cả khi kỳ thi đã đóng', 
 test('kỳ thi đã đóng hoặc bị hủy mà chưa làm thì không có nút', () => {
     expect(nextStep(session({ status: 'CLOSED' })).to).toBeNull();
     expect(nextStep(session({ status: 'CANCELLED' })).to).toBeNull();
+});
+
+test('chưa mở, đang mở hay đang làm dở thì về tab Sắp tới', () => {
+    expect(listPath(session({}))).toBe('/student');
+    expect(listPath(session({ status: 'OPEN' }))).toBe('/student');
+    expect(listPath(session({ status: 'OPEN', attemptStatus: 'IN_PROGRESS' }))).toBe('/student');
+});
+
+test('làm xong bài, kỳ thi đã đóng hay bị hủy thì về tab Lịch sử điểm', () => {
+    expect(listPath(session({ status: 'OPEN', attemptStatus: 'SUBMITTED' }))).toBe('/student?tab=history');
+    expect(listPath(session({ status: 'CLOSED' }))).toBe('/student?tab=history');
+    expect(listPath(session({ status: 'CANCELLED' }))).toBe('/student?tab=history');
 });

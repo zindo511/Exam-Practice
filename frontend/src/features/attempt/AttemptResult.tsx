@@ -5,6 +5,7 @@ import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { getMySession } from '../my-sessions/api';
+import { HISTORY_TAB } from '../my-sessions/nextStep';
 import { formatDateTime, formatScore } from '../sessions/format';
 import type { Attempt, AttemptQuestion } from './api';
 import styles from './Attempt.module.css';
@@ -49,7 +50,8 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
 
     return (
         <div className={styles.resultPage}>
-            <Link to="/student">Kỳ thi của tôi</Link>
+            {/* Bài đã kết thúc luôn nằm ở tab lịch sử. */}
+            <Link to={`/student?tab=${HISTORY_TAB}`}>Lịch sử điểm</Link>
 
             <section className={styles.resultHero}>
                 <div className={styles.resultHeading}>

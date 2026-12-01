@@ -26,3 +26,17 @@ export function nextStep(session: MySession): NextStep {
             return { label: '', to: null, primary: false, note: 'Giáo viên đã hủy kỳ thi.' };
     }
 }
+
+/** Giá trị `?tab=` của tab "Lịch sử điểm" trong "Kỳ thi của tôi". */
+export const HISTORY_TAB = 'history';
+
+/**
+ * Đường dẫn về "Kỳ thi của tôi", mở đúng tab chứa kỳ thi này. Khớp luật chia tab ở backend
+ * (`MySessionScope`): đã làm xong bài, hoặc kỳ thi đã đóng hay bị hủy thì ở tab lịch sử.
+ */
+export function listPath(session: Pick<MySession, 'status' | 'attemptStatus'>): string {
+    const past = session.status === 'CLOSED'
+        || session.status === 'CANCELLED'
+        || (session.attemptStatus !== null && session.attemptStatus !== 'IN_PROGRESS');
+    return past ? `/student?tab=${HISTORY_TAB}` : '/student';
+}
