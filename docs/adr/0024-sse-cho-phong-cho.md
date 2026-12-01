@@ -23,6 +23,7 @@ Ràng buộc:
 - **Gửi sau khi commit:** sự kiện chỉ gửi khi transaction mở hay hủy kỳ thi đã commit, để request tải lại của trình duyệt chắc chắn thấy trạng thái mới.
 - **Giữ kết nối:** mỗi 25 giây server gửi một dòng chú thích (`: ping`) để proxy không cắt kết nối im lặng (nginx mặc định cắt sau 60 giây) và để phát hiện kết nối đã chết. Mỗi stream sống tối đa 30 phút; hết hạn thì trình duyệt tự mở lại.
 - **Xác thực:** trình duyệt đọc stream bằng `fetch`, gửi JWT qua header như mọi API khác. Spring Security không đổi, chỉ cho phép lượt dispatch `ASYNC` của Servlet (lượt này chạy lại bộ lọc khi stream kết thúc, đã được xác thực ở request đầu). Stream rớt thì trình duyệt tự mở lại, chờ tăng dần từ 2 tới 30 giây.
+- **Tab "Sắp tới" của "Kỳ thi của tôi" cũng bỏ polling**, không dùng SSE và không hẹn giờ: danh sách chỉ tải khi vào trang, khi quay lại tab, và sau khi tham gia, bắt đầu hay nộp bài. Ngồi yên trên danh sách thì thẻ không tự đổi theo giờ. Vì vậy kỳ thi chưa mở hay đang mở đều có nút **"Vào phòng chờ"** (đang mở thì nút nổi bật): tên nút luôn đúng nơi sẽ tới dù thẻ hiện trạng thái cũ, và phòng chờ cho biết trạng thái thật ngay lập tức.
 - **Danh sách kết nối giữ trong bộ nhớ** của module `examination`, theo từng kỳ thi. Chạy nhiều instance thì phải chuyển tin giữa các instance (Postgres `LISTEN/NOTIFY` hoặc Redis), cần ADR mới.
 
 ## Phương án đã cân nhắc
