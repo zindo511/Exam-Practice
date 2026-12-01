@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { MySession } from './api';
-import { listPath, nextStep } from './nextStep';
+import { backToHistory, listPath, nextStep, pageFromParam } from './nextStep';
 
 function session(overrides: Partial<MySession>): MySession {
     return {
@@ -55,4 +55,23 @@ test('làm xong bài, kỳ thi đã đóng hay bị hủy thì về tab Lịch s
     expect(listPath(session({ status: 'OPEN', attemptStatus: 'SUBMITTED' }))).toBe('/student?tab=history');
     expect(listPath(session({ status: 'CLOSED' }))).toBe('/student?tab=history');
     expect(listPath(session({ status: 'CANCELLED' }))).toBe('/student?tab=history');
+});
+
+test('số trang trên URL đếm từ 1; sai hoặc thiếu thì về trang đầu', () => {
+    expect(pageFromParam('3')).toBe(2);
+    expect(pageFromParam('1')).toBe(0);
+    expect(pageFromParam(null)).toBe(0);
+    expect(pageFromParam('0')).toBe(0);
+    expect(pageFromParam('abc')).toBe(0);
+    expect(pageFromParam('1.5')).toBe(0);
+});
+
+test('quay lại từ bài làm về đúng trang lịch sử đã rời', () => {
+    expect(backToHistory({ back: '/student?tab=history&page=3' })).toBe('/student?tab=history&page=3');
+});
+
+test('không đi từ bảng lịch sử thì về trang đầu của tab lịch sử', () => {
+    expect(backToHistory(null)).toBe('/student?tab=history');
+    expect(backToHistory({ back: 'https://evil.example' })).toBe('/student?tab=history');
+    expect(backToHistory({ back: 3 })).toBe('/student?tab=history');
 });
