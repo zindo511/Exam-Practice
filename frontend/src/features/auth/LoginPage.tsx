@@ -1,6 +1,7 @@
 import { Alert, Button, Form, Input, Typography } from 'antd';
 import { useMutation } from '@tanstack/react-query';
 import { Link, Navigate } from 'react-router';
+import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { useAuth } from './AuthContext';
 import styles from './AuthPage.module.css';
 import { HOME } from './RequireRole';
@@ -8,6 +9,7 @@ import { HOME } from './RequireRole';
 type LoginForm = { username: string; password: string };
 
 export function LoginPage() {
+    useDocumentTitle('Đăng nhập');
     const { user, hasToken, login } = useAuth();
     const submit = useMutation({
         mutationFn: ({ username, password }: LoginForm) => login(username, password),

@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, App, Button, Flex, Input, InputNumber, Result, Skeleton, Typography } from 'antd';
-import { ArrowDownOutlined, ArrowUpOutlined, FileAddOutlined } from '@ant-design/icons';
+import { ArrowDownOutlined, ArrowUpOutlined, EyeOutlined, FileAddOutlined, HolderOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker, useParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
+import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { getQuestion } from '../questions/api';
 import { QuestionOptions } from '../questions/QuestionOptions';
 import { getExam, replaceExamQuestions, updateExam, type ExamDetail } from './api';
+import { ExamPreviewDialog } from './ExamPreviewDialog';
 import styles from './ExamEditorPage.module.css';
-import { addQuestion, MAX_QUESTIONS, moveQuestion, removeQuestion, sameOrder, type DraftQuestion } from './examQuestions';
+import { addQuestion, MAX_QUESTIONS, moveQuestion, moveTo, removeQuestion, sameOrder, type DraftQuestion } from './examQuestions';
 import { QuestionBankPanel } from './QuestionBankPanel';
 
 export function ExamEditorPage() {
@@ -61,6 +63,7 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
     const { message, modal } = App.useApp();
     const queryClient = useQueryClient();
     const [title, setTitle] = useState(exam.title);
+    useDocumentTitle(`${title.trim() === '' ? exam.title : title.trim()} – Soạn đề`);
     const [duration, setDuration] = useState<number | null>(exam.durationMinutes);
     const [questions, setQuestions] = useState<DraftQuestion[]>(
         exam.questions.map(({ questionId, content, imageUrl, options, correctOption }) => (
@@ -72,6 +75,17 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
         durationMinutes: exam.durationMinutes,
         questionIds: exam.questions.map((q) => q.questionId),
     });
+    /** Kéo thả: câu đang kéo và chỗ đang rê tới, để vẽ vạch chỗ sẽ thả. */
+    const [dragFrom, setDragFrom] = useState<number | null>(null);
+    const [dragOver, setDragOver] = useState<number | null>(null);
+
+    const [previewing, setPreviewing] = useState(false);
+
+    function endDrag(): void {
+        setDragFrom(null);
+        setDragOver(null);
+    }
+
     /** Câu bị xóa khỏi ngân hàng sau khi được thêm vào đề, để đánh dấu đỏ. */
     const [unavailable, setUnavailable] = useState<Set<number>>(new Set());
 
@@ -193,6 +207,15 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                     {durationError !== null && <div className={styles.fieldError}>{durationError}</div>}
                 </div>
                 <Button
+                    size="large"
+                    className={styles.saveButton}
+                    icon={<EyeOutlined />}
+                    disabled={questions.length === 0}
+                    onClick={() => setPreviewing(true)}
+                >
+                    Xem trước
+                </Button>
+                <Button
                     type="primary"
                     size="large"
                     className={styles.saveButton}
@@ -203,6 +226,15 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                     Lưu đề
                 </Button>
             </Flex>
+
+            {previewing && (
+                <ExamPreviewDialog
+                    title={title.trim() === '' ? exam.title : title.trim()}
+                    durationMinutes={duration}
+                    questions={questions}
+                    onClose={() => setPreviewing(false)}
+                />
+            )}
 
             <div role="status" className={dirty ? styles.unsaved : styles.savedNote}>
                 {dirty ? 'Có thay đổi chưa lưu.' : 'Đã lưu. Kỳ thi đã mở không bị ảnh hưởng khi sửa đề.'}
@@ -223,7 +255,10 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                         <Typography.Title level={2} id="exam-questions-title" className={styles.panelTitle}>
                             Câu trong đề
                         </Typography.Title>
-                        <Typography.Text type="secondary">{questions.length} câu, tối đa {MAX_QUESTIONS}</Typography.Text>
+                        <Typography.Text type="secondary">
+                            {questions.length} câu, tối đa {MAX_QUESTIONS}
+                            {questions.length > 1 && ' · kéo biểu tượng ⠿ để đổi thứ tự'}
+                        </Typography.Text>
                     </Flex>
                     {questions.length === 0 ? (
                         <EmptyState
@@ -234,7 +269,41 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                     ) : (
                         <ol className={styles.rows}>
                             {questions.map((question, index) => (
-                                <li key={question.id} className={styles.examRow}>
+                                <li
+                                    key={question.id}
+                                    className={[
+                                        styles.examRow,
+                                        dragFrom === index ? styles.dragging : '',
+                                        dragOver === index && dragFrom !== null && dragFrom !== index
+                                            ? (dragFrom < index ? styles.dropBelow : styles.dropAbove)
+                                            : '',
+                                    ].join(' ')}
+                                    draggable
+                                    onDragStart={(event) => {
+                                        setDragFrom(index);
+                                        event.dataTransfer.effectAllowed = 'move';
+                                        // Firefox chỉ cho kéo khi có dữ liệu.
+                                        event.dataTransfer.setData('text/plain', String(question.id));
+                                    }}
+                                    onDragOver={(event) => {
+                                        if (dragFrom === null) {
+                                            return;
+                                        }
+                                        event.preventDefault();
+                                        setDragOver(index);
+                                    }}
+                                    onDrop={(event) => {
+                                        event.preventDefault();
+                                        if (dragFrom !== null) {
+                                            setQuestions((qs) => moveTo(qs, dragFrom, index));
+                                        }
+                                        endDrag();
+                                    }}
+                                    onDragEnd={endDrag}
+                                >
+                                    <span className={styles.dragHandle} aria-hidden="true" title="Kéo để đổi thứ tự">
+                                        <HolderOutlined />
+                                    </span>
                                     <span className={styles.number}>{index + 1}</span>
                                     <div className={styles.examBody}>
                                         <div className={styles.examContent}><MathText text={question.content} /></div>

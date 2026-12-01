@@ -2,6 +2,7 @@ import { Alert, App, Button, Flex, Result, Skeleton, Typography } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
+import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { enterFullscreen, exitFullscreen } from '../attempt/fullscreen';
 import { formatDateTime, formatScore } from '../sessions/format';
 import { getMySession, startAttempt, type MySession } from './api';
@@ -54,6 +55,7 @@ export function WaitingRoomPage() {
 }
 
 function WaitingRoom({ session }: { session: MySession }) {
+    useDocumentTitle(`${session.title} – Phòng chờ`);
     const { modal } = App.useApp();
     const queryClient = useQueryClient();
     const navigate = useNavigate();

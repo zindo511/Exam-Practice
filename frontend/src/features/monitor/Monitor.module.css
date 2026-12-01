@@ -289,3 +289,26 @@ h3.logTitle {
 .table tbody tr.rowSelected {
     background: #f1effb;
 }
+
+/* Học sinh vừa có vi phạm mới: viền cam bên trái và nền nhấp nháy nhẹ vài lần, rồi giữ nền cam nhạt. */
+.table tbody tr.rowFresh {
+    background: #fff4e6;
+    box-shadow: inset 3px 0 0 #d9730d;
+    animation: freshPulse 1.2s ease-in-out 3;
+}
+
+@keyframes freshPulse {
+    50% {
+        background: #ffe2bf;
+    }
+}
+
+.freshBadge {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #d9730d;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}

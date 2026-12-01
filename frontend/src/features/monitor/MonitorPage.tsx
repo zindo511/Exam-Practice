@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, App, Button, Flex, InputNumber, Modal, Result, Skeleton } from 'antd';
 import { TeamOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
+import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { formatClock, formatTimeOfDay, remainingMs } from '../attempt/clock';
 import { SessionHeader } from '../sessions/SessionHeader';
 import { extendTime, getEvents, getMonitor, lockAttempt, type MonitorRow, type ReceivedMonitor } from './api';
 import styles from './Monitor.module.css';
-import { eventText, FILTER_LABEL, matches, STATE_LABEL, type Filter } from './monitorFilters';
+import { eventText, FILTER_LABEL, matches, newViolators, STATE_LABEL, type Filter } from './monitorFilters';
 
 /** Polling 5 giây theo ADR-0020; kỳ thi đã đóng thì chỉ xem lại, không cần tải. */
 const POLL_MS = 5_000;
@@ -59,6 +60,7 @@ function studentName(row: MonitorRow): string {
 }
 
 function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
+    useDocumentTitle(`${monitor.title} – Giám sát`);
     const [filter, setFilter] = useState<Filter>('ALL');
     const [selectedId, setSelectedId] = useState<number | null>(monitor.students[0]?.studentId ?? null);
     const [now, setNow] = useState(() => Date.now());
@@ -71,6 +73,31 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
 
     const students = monitor.students;
     const shown = students.filter((row) => matches(filter, row));
+
+    // Học sinh vừa có vi phạm mới (so với lần tải trước, 5 giây một lần): làm nổi tới khi giáo viên bấm xem.
+    const lastCounts = useRef<Map<number, number> | null>(null);
+    const [fresh, setFresh] = useState<Set<number>>(() => new Set());
+    useEffect(() => {
+        const ids = newViolators(lastCounts.current, students);
+        lastCounts.current = new Map(students.map((row) => [row.studentId, row.violationCount]));
+        if (ids.length > 0) {
+            setFresh((old) => new Set([...old, ...ids]));
+        }
+    }, [students]);
+
+    function select(studentId: number): void {
+        setSelectedId(studentId);
+        setFresh((old) => {
+            if (!old.has(studentId)) {
+                return old;
+            }
+            const next = new Set(old);
+            next.delete(studentId);
+            return next;
+        });
+    }
+
+    const freshRows = students.filter((row) => fresh.has(row.studentId));
     const selected = students.find((row) => row.studentId === selectedId) ?? students[0];
     const total = monitor.totalQuestions;
 
@@ -122,6 +149,16 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                 </div>
             </div>
 
+            {freshRows.length > 0 && (
+                <Alert
+                    type="warning"
+                    showIcon
+                    title={`${freshRows.length} học sinh vừa có vi phạm mới: ${freshRows.map(studentName).join(', ')}.`}
+                    description="Bấm tên học sinh để xem nhật ký. Dòng được đánh dấu cho tới khi bạn bấm xem."
+                    action={<Button onClick={() => setFresh(new Set())}>Đã xem hết</Button>}
+                />
+            )}
+
             <div className={styles.columns}>
                 <div className={styles.tablePanel}>
                     <table className={styles.table}>
@@ -139,13 +176,16 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                                 const here = row.studentId === selected?.studentId;
                                 const percent = total === 0 ? 0 : Math.round((row.answeredCount / total) * 100);
                                 return (
-                                    <tr key={row.studentId} className={here ? styles.rowSelected : undefined}>
+                                    <tr
+                                        key={row.studentId}
+                                        className={[here ? styles.rowSelected : '', fresh.has(row.studentId) ? styles.rowFresh : ''].join(' ')}
+                                    >
                                         <td>
                                             <button
                                                 type="button"
                                                 aria-pressed={here}
                                                 className={styles.nameButton}
-                                                onClick={() => setSelectedId(row.studentId)}
+                                                onClick={() => select(row.studentId)}
                                             >
                                                 {studentName(row)}
                                             </button>
@@ -164,6 +204,7 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                                             <span className={row.violationCount >= 3 ? styles.vioHigh : row.violationCount > 0 ? styles.vio : styles.vioNone}>
                                                 {row.violationCount}
                                             </span>
+                                            {fresh.has(row.studentId) && <span className={styles.freshBadge}>Mới</span>}
                                         </td>
                                     </tr>
                                 );

@@ -7,6 +7,7 @@ import { Link, useNavigate } from 'react-router';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
+import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { deleteExam, listExams, PAGE_SIZE, type Exam } from './api';
 import { CreateExamDialog } from './CreateExamDialog';
 import styles from './ExamListPage.module.css';
@@ -14,6 +15,7 @@ import styles from './ExamListPage.module.css';
 const DATE = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 export function ExamListPage() {
+    useDocumentTitle('Đề thi');
     const { message, modal } = App.useApp();
     const queryClient = useQueryClient();
     const navigate = useNavigate();

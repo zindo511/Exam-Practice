@@ -13,42 +13,50 @@ import { SessionDetailPage } from './features/sessions/SessionDetailPage';
 import { SessionListPage } from './features/sessions/SessionListPage';
 import { StudentLayout } from './shared/layouts/StudentLayout';
 import { TeacherLayout } from './shared/layouts/TeacherLayout';
+import { ErrorPage, HomeRedirect, NotFoundPage } from './shared/StatusPages';
 
 export const router = createBrowserRouter([
-    { path: '/login', element: <LoginPage /> },
-    { path: '/register', element: <RegisterPage /> },
     {
-        path: '/teacher',
-        element: <RequireRole role="TEACHER" />,
+        // Lỗi không lường trước ở bất kỳ trang nào hiện trang lỗi thay vì màn trắng.
+        errorElement: <ErrorPage />,
         children: [
+            { path: '/', element: <HomeRedirect /> },
+            { path: '/login', element: <LoginPage /> },
+            { path: '/register', element: <RegisterPage /> },
             {
-                element: <TeacherLayout />,
+                path: '/teacher',
+                element: <RequireRole role="TEACHER" />,
                 children: [
-                    { index: true, element: <Navigate to="sessions" replace /> },
-                    { path: 'questions', element: <QuestionListPage /> },
-                    { path: 'exams', element: <ExamListPage /> },
-                    { path: 'exams/:examId', element: <ExamEditorPage /> },
-                    { path: 'sessions', element: <SessionListPage /> },
-                    { path: 'sessions/:sessionId', element: <SessionDetailPage /> },
-                    { path: 'sessions/:sessionId/monitor', element: <MonitorPage /> },
+                    {
+                        element: <TeacherLayout />,
+                        children: [
+                            { index: true, element: <Navigate to="sessions" replace /> },
+                            { path: 'questions', element: <QuestionListPage /> },
+                            { path: 'exams', element: <ExamListPage /> },
+                            { path: 'exams/:examId', element: <ExamEditorPage /> },
+                            { path: 'sessions', element: <SessionListPage /> },
+                            { path: 'sessions/:sessionId', element: <SessionDetailPage /> },
+                            { path: 'sessions/:sessionId/monitor', element: <MonitorPage /> },
+                        ],
+                    },
                 ],
             },
-        ],
-    },
-    {
-        path: '/student',
-        element: <RequireRole role="STUDENT" />,
-        children: [
             {
-                element: <StudentLayout />,
+                path: '/student',
+                element: <RequireRole role="STUDENT" />,
                 children: [
-                    { index: true, element: <MySessionsPage /> },
-                    { path: 'sessions/:sessionId', element: <WaitingRoomPage /> },
+                    {
+                        element: <StudentLayout />,
+                        children: [
+                            { index: true, element: <MySessionsPage /> },
+                            { path: 'sessions/:sessionId', element: <WaitingRoomPage /> },
+                        ],
+                    },
+                    // Màn làm bài có thanh trên riêng, nên nằm ngoài StudentLayout.
+                    { path: 'attempts/:attemptId', element: <AttemptPage /> },
                 ],
             },
-            // Màn làm bài có thanh trên riêng, nên nằm ngoài StudentLayout.
-            { path: 'attempts/:attemptId', element: <AttemptPage /> },
+            { path: '*', element: <NotFoundPage /> },
         ],
     },
-    { path: '*', element: <Navigate to="/login" replace /> },
 ]);
