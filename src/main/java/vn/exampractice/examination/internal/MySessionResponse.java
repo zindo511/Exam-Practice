@@ -13,6 +13,7 @@ import java.time.Instant;
  * @param maxScore         thang điểm, để hiện điểm dạng "8.50 / 10"
  * @param attemptId        bài làm của học sinh trong kỳ thi; rỗng nếu chưa bắt đầu
  * @param attemptStatus    để giao diện hiện nút "Bắt đầu", "Tiếp tục" hay "Xem điểm"
+ * @param submittedAt      lúc bài kết thúc (nộp, hết giờ hoặc bị khóa); rỗng khi chưa kết thúc
  * @param correctCount     chỉ có khi bài đã kết thúc và kỳ thi không ẩn điểm
  * @param score            chỉ có khi bài đã kết thúc và kỳ thi không ẩn điểm
  */
@@ -28,6 +29,7 @@ record MySessionResponse(
         int maxScore,
         Long attemptId,
         AttemptStatus attemptStatus,
+        Instant submittedAt,
         Integer correctCount,
         BigDecimal score) {
 
@@ -40,6 +42,7 @@ record MySessionResponse(
                 session.getResultVisibility(), session.isProctored(), session.getMaxScore(),
                 attempt == null ? null : attempt.getId(),
                 attempt == null ? null : attempt.getStatus(),
+                attempt == null ? null : attempt.getSubmittedAt(),
                 showScore ? attempt.getCorrectCount() : null,
                 showScore ? attempt.getScore() : null);
     }

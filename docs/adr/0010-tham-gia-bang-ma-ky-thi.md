@@ -14,7 +14,7 @@ Cần cơ chế để học sinh vào đúng kỳ thi. Các cách thường gặ
 - Mã được sinh một lần khi tạo kỳ thi và **không đổi** tới hết kỳ thi. Mã chỉ có hiệu lực khi kỳ thi chưa đóng và còn cho tham gia.
 - Mã bị lộ thì giáo viên **khóa tham gia** khi lớp đã vào đủ; người ngoài đã lỡ bắt đầu làm bài thì giáo viên khóa bài trên màn hình giám sát.
 - **Giới hạn nhập sai:** chỉ tính là một lần sai khi mã **không khớp kỳ thi nào**. Mã đúng của kỳ thi đã khóa tham gia hoặc đã kết thúc vẫn bị từ chối với cùng thông báo (`INVALID_ACCESS_CODE`) nhưng không tính, để học sinh đến muộn bấm thử nhiều lần không bị chặn. Một tài khoản được sai tối đa 5 lần; khi 5 lần sai gần nhất nằm trong 15 phút thì bị chặn nhập mã 15 phút tính từ lần sai cuối (`ACCESS_CODE_ATTEMPTS_EXCEEDED`, `429`). Trong lúc bị chặn, mã không được kiểm tra và không ghi thêm lần sai. Lần sai được ghi trong transaction riêng để không mất khi request trả lỗi.
-- **Quay lại phòng chờ không cần mã:** học sinh đã tham gia thấy kỳ thi trong "Kỳ thi của tôi" (`GET /api/exam/my-sessions`). Nhập lại mã của kỳ thi đã tham gia vẫn được, kể cả khi giáo viên đã khóa tham gia.
+- **Quay lại phòng chờ không cần mã:** học sinh đã tham gia thấy kỳ thi trong "Kỳ thi của tôi" (`GET /api/exam/my-sessions`; `scope=UPCOMING` hoặc `scope=PAST` để chia hai tab "Sắp tới" và "Lịch sử điểm"). Nhập lại mã của kỳ thi đã tham gia vẫn được, kể cả khi giáo viên đã khóa tham gia.
 - MVP mỗi học sinh một lượt làm bài cho mỗi kỳ thi.
 
 ## Phương án đã cân nhắc

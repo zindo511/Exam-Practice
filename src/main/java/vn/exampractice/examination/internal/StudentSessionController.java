@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.exampractice.shared.security.AuthenticatedUser;
 import vn.exampractice.shared.web.PageResponse;
@@ -39,11 +40,16 @@ class StudentSessionController {
         return studentSessionService.join(user.id(), request.accessCode());
     }
 
-    /** "Kỳ thi của tôi": các kỳ thi đã tham gia, mặc định giờ bắt đầu muộn nhất trước. */
+    /**
+     * "Kỳ thi của tôi": các kỳ thi đã tham gia. {@code scope=UPCOMING} cho tab "Sắp tới" (mặc định giờ
+     * bắt đầu sớm nhất trước), {@code scope=PAST} cho tab "Lịch sử điểm"; bỏ trống là mọi kỳ thi. Hai
+     * trường hợp sau mặc định giờ bắt đầu muộn nhất trước.
+     */
     @GetMapping("/my-sessions")
     PageResponse<MySessionResponse> mySessions(@AuthenticationPrincipal AuthenticatedUser user,
+                                               @RequestParam(required = false) MySessionScope scope,
                                                @ParameterObject Pageable pageable) {
-        return studentSessionService.mySessions(user.id(), pageable);
+        return studentSessionService.mySessions(user.id(), scope, pageable);
     }
 
     /** Phòng chờ: giao diện gọi định kỳ để biết khi nào kỳ thi chuyển sang OPEN. */

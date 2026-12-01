@@ -26,3 +26,38 @@ export function nextStep(session: MySession): NextStep {
             return { label: '', to: null, primary: false, note: 'Giáo viên đã hủy kỳ thi.' };
     }
 }
+
+/** Giá trị `?tab=` của tab "Lịch sử điểm" trong "Kỳ thi của tôi". */
+export const HISTORY_TAB = 'history';
+
+/**
+ * Đường dẫn về "Kỳ thi của tôi", mở đúng tab chứa kỳ thi này. Khớp luật chia tab ở backend
+ * (`MySessionScope`): đã làm xong bài, hoặc kỳ thi đã đóng hay bị hủy thì ở tab lịch sử.
+ */
+export function listPath(session: Pick<MySession, 'status' | 'attemptStatus'>): string {
+    const past = session.status === 'CLOSED'
+        || session.status === 'CANCELLED'
+        || (session.attemptStatus !== null && session.attemptStatus !== 'IN_PROGRESS');
+    return past ? `/student?tab=${HISTORY_TAB}` : '/student';
+}
+
+/** Trang của bảng lịch sử từ `?page=` (đếm từ 1 trên URL), trả về số trang đếm từ 0. Sai hoặc thiếu thì trang đầu. */
+export function pageFromParam(value: string | null): number {
+    const page = Number(value);
+    return Number.isInteger(page) && page >= 1 ? page - 1 : 0;
+}
+
+/** `state` gửi kèm link từ bảng lịch sử tới bài làm: trang lịch sử đang xem, để nút quay lại về đúng trang. */
+export type BackState = { back: string };
+
+/**
+ * Đường dẫn quay lại từ màn kết quả: trang lịch sử học sinh vừa rời, nếu đi từ bảng lịch sử; không thì trang đầu
+ * của tab lịch sử. Chỉ nhận đường dẫn trong "Kỳ thi của tôi", phòng `state` lạ.
+ */
+export function backToHistory(state: unknown): string {
+    if (typeof state === 'object' && state !== null && 'back' in state
+        && typeof state.back === 'string' && state.back.startsWith('/student?')) {
+        return state.back;
+    }
+    return `/student?tab=${HISTORY_TAB}`;
+}

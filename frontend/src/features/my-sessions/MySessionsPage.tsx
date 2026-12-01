@@ -1,26 +1,32 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Empty, Flex, Input, Pagination, Skeleton, Typography } from 'antd';
+import { Alert, Button, Empty, Flex, Input, Pagination, Skeleton, Tabs, Typography } from 'antd';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
-import { formatScore, formatTimeRange, SESSION_STATUS_LABEL } from '../sessions/format';
+import { formatTimeRange, SESSION_STATUS_LABEL } from '../sessions/format';
 import { joinSession, listMySessions, PAGE_SIZE, type MySession } from './api';
+import { HistoryTable } from './HistoryTable';
 import { ATTEMPT_LABEL } from './labels';
 import styles from './MySessions.module.css';
-import { nextStep } from './nextStep';
+import { HISTORY_TAB, nextStep } from './nextStep';
 
 export function MySessionsPage() {
     useDocumentTitle('Kỳ thi của tôi');
-    const [page, setPage] = useState(0);
-    const sessions = useQuery({
-        queryKey: ['my-sessions', page],
-        queryFn: () => listMySessions(page),
-        placeholderData: keepPreviousData,
-        // Kỳ thi tự mở, tự đóng theo giờ; tải lại để nút đúng với trạng thái mới.
-        refetchInterval: 30_000,
-    });
-    const data = sessions.data;
+    // Tab nằm trên URL để bấm "Quay lại" từ trang bài làm về đúng tab lịch sử.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const tab = searchParams.get('tab') === HISTORY_TAB ? HISTORY_TAB : 'upcoming';
+
+    // Tải sẵn trang đầu của cả hai tab: lần đầu đổi tab hiện ngay dữ liệu, không nháy khung chờ rồi mới ra bảng.
+    const queryClient = useQueryClient();
+    useEffect(() => {
+        for (const scope of ['UPCOMING', 'PAST'] as const) {
+            void queryClient.prefetchQuery({
+                queryKey: ['my-sessions', scope, 0],
+                queryFn: () => listMySessions(scope, 0),
+            });
+        }
+    }, [queryClient]);
 
     return (
         <Flex vertical gap={28}>
@@ -28,40 +34,61 @@ export function MySessionsPage() {
 
             <JoinForm />
 
-            <section aria-labelledby="joined-title">
-                <Typography.Title level={2} id="joined-title" className={styles.sectionTitle}>
-                    Kỳ thi đã tham gia
-                </Typography.Title>
-                {sessions.isError && (
-                    <Alert
-                        type="error"
-                        showIcon
-                        title={sessions.error.message}
-                        action={<Button onClick={() => void sessions.refetch()}>Thử lại</Button>}
-                    />
-                )}
-                {sessions.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
-                {data !== undefined && data.content.length === 0 && (
-                    <Empty description="Chưa tham gia kỳ thi nào. Nhập mã giáo viên đưa để bắt đầu." />
-                )}
-                {data !== undefined && data.content.length > 0 && (
-                    <>
-                        <ul className={styles.list}>
-                            {data.content.map((session) => <SessionCard key={session.id} session={session} />)}
-                        </ul>
-                        <Pagination
-                            className={styles.pagination}
-                            current={data.page + 1}
-                            pageSize={PAGE_SIZE}
-                            total={data.totalElements}
-                            hideOnSinglePage
-                            showSizeChanger={false}
-                            onChange={(next) => setPage(next - 1)}
-                        />
-                    </>
-                )}
-            </section>
+            <Tabs
+                activeKey={tab}
+                onChange={(key) => setSearchParams(key === HISTORY_TAB ? { tab: HISTORY_TAB } : {}, { replace: true })}
+                items={[
+                    { key: 'upcoming', label: 'Sắp tới', children: <UpcomingList /> },
+                    { key: HISTORY_TAB, label: 'Lịch sử điểm', children: <HistoryTable /> },
+                ]}
+            />
         </Flex>
+    );
+}
+
+/** Tab "Sắp tới": kỳ thi chưa mở, đang mở mà chưa làm, và bài đang làm dở; việc gần nhất lên đầu. */
+function UpcomingList() {
+    const [page, setPage] = useState(0);
+    const sessions = useQuery({
+        queryKey: ['my-sessions', 'UPCOMING', page],
+        queryFn: () => listMySessions('UPCOMING', page),
+        placeholderData: keepPreviousData,
+        // Kỳ thi tự mở, tự đóng theo giờ; tải lại để nút đúng với trạng thái mới.
+        refetchInterval: 30_000,
+    });
+    const data = sessions.data;
+
+    return (
+        <section aria-label="Kỳ thi sắp tới">
+            {sessions.isError && (
+                <Alert
+                    type="error"
+                    showIcon
+                    title={sessions.error.message}
+                    action={<Button onClick={() => void sessions.refetch()}>Thử lại</Button>}
+                />
+            )}
+            {sessions.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
+            {data !== undefined && data.content.length === 0 && (
+                <Empty description="Không có kỳ thi nào sắp tới. Nhập mã giáo viên đưa để tham gia." />
+            )}
+            {data !== undefined && data.content.length > 0 && (
+                <>
+                    <ul className={styles.list}>
+                        {data.content.map((session) => <SessionCard key={session.id} session={session} />)}
+                    </ul>
+                    <Pagination
+                        className={styles.pagination}
+                        current={data.page + 1}
+                        pageSize={PAGE_SIZE}
+                        total={data.totalElements}
+                        hideOnSinglePage
+                        showSizeChanger={false}
+                        onChange={(next) => setPage(next - 1)}
+                    />
+                </>
+            )}
+        </section>
     );
 }
 
@@ -143,9 +170,9 @@ function joinErrorText(error: Error): string {
     return error.message;
 }
 
+/** Thẻ của tab "Sắp tới"; bài đã làm xong nằm ở tab lịch sử nên thẻ không hiện điểm. */
 function SessionCard({ session }: { session: MySession }) {
     const step = nextStep(session);
-    const finished = session.attemptStatus !== null && session.attemptStatus !== 'IN_PROGRESS';
 
     return (
         <li className={styles.card}>
@@ -158,10 +185,6 @@ function SessionCard({ session }: { session: MySession }) {
                     {session.attemptStatus === null
                         ? SESSION_STATUS_LABEL[session.status]
                         : ATTEMPT_LABEL[session.attemptStatus]}
-                    {finished && session.score !== null && (
-                        <> · Điểm <strong>{formatScore(session.score)}</strong>/{session.maxScore}</>
-                    )}
-                    {finished && session.score === null && ' · Giáo viên chưa công bố điểm'}
                 </div>
                 {step.note !== null && <div className={styles.muted}>{step.note}</div>}
             </div>

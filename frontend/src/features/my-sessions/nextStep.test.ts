@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { MySession } from './api';
-import { nextStep } from './nextStep';
+import { backToHistory, listPath, nextStep, pageFromParam } from './nextStep';
 
 function session(overrides: Partial<MySession>): MySession {
     return {
@@ -15,6 +15,7 @@ function session(overrides: Partial<MySession>): MySession {
         maxScore: 10,
         attemptId: null,
         attemptStatus: null,
+        submittedAt: null,
         correctCount: null,
         score: null,
         ...overrides,
@@ -42,4 +43,35 @@ test('bài đã kết thúc thì xem bài, kể cả khi kỳ thi đã đóng', 
 test('kỳ thi đã đóng hoặc bị hủy mà chưa làm thì không có nút', () => {
     expect(nextStep(session({ status: 'CLOSED' })).to).toBeNull();
     expect(nextStep(session({ status: 'CANCELLED' })).to).toBeNull();
+});
+
+test('chưa mở, đang mở hay đang làm dở thì về tab Sắp tới', () => {
+    expect(listPath(session({}))).toBe('/student');
+    expect(listPath(session({ status: 'OPEN' }))).toBe('/student');
+    expect(listPath(session({ status: 'OPEN', attemptStatus: 'IN_PROGRESS' }))).toBe('/student');
+});
+
+test('làm xong bài, kỳ thi đã đóng hay bị hủy thì về tab Lịch sử điểm', () => {
+    expect(listPath(session({ status: 'OPEN', attemptStatus: 'SUBMITTED' }))).toBe('/student?tab=history');
+    expect(listPath(session({ status: 'CLOSED' }))).toBe('/student?tab=history');
+    expect(listPath(session({ status: 'CANCELLED' }))).toBe('/student?tab=history');
+});
+
+test('số trang trên URL đếm từ 1; sai hoặc thiếu thì về trang đầu', () => {
+    expect(pageFromParam('3')).toBe(2);
+    expect(pageFromParam('1')).toBe(0);
+    expect(pageFromParam(null)).toBe(0);
+    expect(pageFromParam('0')).toBe(0);
+    expect(pageFromParam('abc')).toBe(0);
+    expect(pageFromParam('1.5')).toBe(0);
+});
+
+test('quay lại từ bài làm về đúng trang lịch sử đã rời', () => {
+    expect(backToHistory({ back: '/student?tab=history&page=3' })).toBe('/student?tab=history&page=3');
+});
+
+test('không đi từ bảng lịch sử thì về trang đầu của tab lịch sử', () => {
+    expect(backToHistory(null)).toBe('/student?tab=history');
+    expect(backToHistory({ back: 'https://evil.example' })).toBe('/student?tab=history');
+    expect(backToHistory({ back: 3 })).toBe('/student?tab=history');
 });

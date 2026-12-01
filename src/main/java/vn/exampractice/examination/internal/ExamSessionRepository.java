@@ -38,6 +38,36 @@ interface ExamSessionRepository extends JpaRepository<ExamSession, Long> {
     Page<ExamSession> findJoinedBy(@Param("studentId") Long studentId, Pageable pageable);
 
     /**
+     * Tab "Sắp tới" ({@link MySessionScope#UPCOMING}): kỳ thi đã tham gia, chưa mở hoặc đang mở, mà học
+     * sinh chưa có bài đã kết thúc. Bù đúng với {@link #findPastJoinedBy}.
+     */
+    @Query("""
+            select s from ExamSession s
+            where s.id in (select p.sessionId from SessionParticipant p where p.studentId = :studentId)
+              and s.status in (vn.exampractice.examination.internal.SessionStatus.SCHEDULED,
+                               vn.exampractice.examination.internal.SessionStatus.OPEN)
+              and not exists (
+                  select 1 from Attempt a
+                  where a.sessionId = s.id and a.studentId = :studentId
+                    and a.status <> vn.exampractice.examination.internal.AttemptStatus.IN_PROGRESS)""")
+    Page<ExamSession> findUpcomingJoinedBy(@Param("studentId") Long studentId, Pageable pageable);
+
+    /**
+     * Tab "Lịch sử" ({@link MySessionScope#PAST}): kỳ thi đã tham gia mà học sinh đã làm xong bài, hoặc
+     * kỳ thi đã đóng hay bị hủy.
+     */
+    @Query("""
+            select s from ExamSession s
+            where s.id in (select p.sessionId from SessionParticipant p where p.studentId = :studentId)
+              and (s.status in (vn.exampractice.examination.internal.SessionStatus.CLOSED,
+                                vn.exampractice.examination.internal.SessionStatus.CANCELLED)
+                   or exists (
+                       select 1 from Attempt a
+                       where a.sessionId = s.id and a.studentId = :studentId
+                         and a.status <> vn.exampractice.examination.internal.AttemptStatus.IN_PROGRESS))""")
+    Page<ExamSession> findPastJoinedBy(@Param("studentId") Long studentId, Pageable pageable);
+
+    /**
      * Kỳ thi job cần mở: đã tới giờ mở, chưa tới giờ đóng. Chỉ trả ID; mỗi kỳ thi được xử lý trong
      * transaction riêng (ADR-0013). Dùng partial index {@code ix_exam_session_scheduled_start}.
      */

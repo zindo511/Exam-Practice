@@ -106,6 +106,17 @@ h2.sectionTitle {
     margin-top: 16px;
 }
 
+/* Cột ngắn (giờ, trạng thái, điểm, link) giữ một dòng; chỉ tên kỳ thi được xuống dòng. */
+.historyTable :global(.ant-table-cell) {
+    white-space: nowrap;
+}
+
+.historyTitle {
+    font-weight: 600;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 /* Link mang dáng nút: đi tới trang khác nên dùng thẻ a, không dùng button. */
 .linkButton {
     display: inline-flex;

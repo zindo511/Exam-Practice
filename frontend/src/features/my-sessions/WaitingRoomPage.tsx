@@ -8,6 +8,7 @@ import { formatDateTime, formatScore } from '../sessions/format';
 import { getMySession, startAttempt, type MySession } from './api';
 import { ATTEMPT_LABEL } from './labels';
 import styles from './MySessions.module.css';
+import { listPath } from './nextStep';
 
 /** Tải lại mỗi 5 giây khi đang chờ mở, để nút "Bắt đầu" hiện ngay khi giáo viên mở kỳ thi. */
 const POLL_MS = 5_000;
@@ -97,7 +98,7 @@ function WaitingRoom({ session }: { session: MySession }) {
 
     return (
         <Flex vertical gap={24}>
-            <Link to="/student">Kỳ thi của tôi</Link>
+            <Link to={listPath(session)}>Kỳ thi của tôi</Link>
             <Typography.Title level={1} className={styles.heading}>{session.title}</Typography.Title>
 
             <section className={styles.roomPanel} aria-live="polite">
