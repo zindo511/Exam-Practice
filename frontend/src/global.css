@@ -18,6 +18,14 @@
     --transition-fast: 150ms ease;
 }
 
+/*
+ * Luôn chừa chỗ cho thanh cuộn dọc. Không có dòng này thì trang ngắn không có thanh cuộn, trang dài có, và
+ * trên Windows nội dung căn giữa bị đẩy ngang khoảng 8px mỗi khi chiều cao trang đổi (như khi đổi tab).
+ */
+html {
+    scrollbar-gutter: stable;
+}
+
 body {
     margin: 0;
 }

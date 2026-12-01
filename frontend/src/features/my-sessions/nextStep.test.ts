@@ -15,6 +15,7 @@ function session(overrides: Partial<MySession>): MySession {
         maxScore: 10,
         attemptId: null,
         attemptStatus: null,
+        submittedAt: null,
         correctCount: null,
         score: null,
         ...overrides,

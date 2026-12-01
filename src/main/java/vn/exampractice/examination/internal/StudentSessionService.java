@@ -31,6 +31,9 @@ class StudentSessionService {
     /** Thứ tự mặc định của "Kỳ thi của tôi": giờ bắt đầu muộn nhất trước. */
     private static final Sort LATEST_START_FIRST = Sort.by(Sort.Order.desc("startAt"), Sort.Order.desc("id"));
 
+    /** Thứ tự mặc định của tab "Sắp tới": giờ bắt đầu sớm nhất trước. */
+    private static final Sort EARLIEST_START_FIRST = Sort.by(Sort.Order.asc("startAt"), Sort.Order.asc("id"));
+
     private final ExamSessionRepository sessionRepository;
     private final SessionParticipantRepository participantRepository;
     private final AttemptRepository attemptRepository;
@@ -88,13 +91,24 @@ class StudentSessionService {
     /**
      * Các kỳ thi đã tham gia, kèm bài làm của học sinh trong từng kỳ thi, để quay lại phòng chờ, làm
      * tiếp hoặc xem điểm mà không nhập lại mã. Bài làm của cả trang lấy bằng một truy vấn.
+     *
+     * @param scope tab cần lấy; {@code null} là mọi kỳ thi. Tab "Sắp tới" mặc định giờ bắt đầu sớm
+     *              nhất trước (việc gần nhất lên đầu), còn lại mặc định giờ bắt đầu muộn nhất trước
      */
     @Transactional(readOnly = true)
-    PageResponse<MySessionResponse> mySessions(Long studentId, Pageable pageable) {
+    PageResponse<MySessionResponse> mySessions(Long studentId, MySessionScope scope, Pageable pageable) {
+        Sort defaultSort = scope == MySessionScope.UPCOMING ? EARLIEST_START_FIRST : LATEST_START_FIRST;
         Pageable sorted = pageable.getSort().isSorted()
                 ? pageable
-                : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LATEST_START_FIRST);
-        Page<ExamSession> page = sessionRepository.findJoinedBy(studentId, sorted);
+                : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), defaultSort);
+        Page<ExamSession> page;
+        if (scope == MySessionScope.UPCOMING) {
+            page = sessionRepository.findUpcomingJoinedBy(studentId, sorted);
+        } else if (scope == MySessionScope.PAST) {
+            page = sessionRepository.findPastJoinedBy(studentId, sorted);
+        } else {
+            page = sessionRepository.findJoinedBy(studentId, sorted);
+        }
         Map<Long, Attempt> attempts = page.isEmpty() ? Map.of()
                 : attemptRepository.findByStudentIdAndSessionIdIn(studentId,
                                 page.getContent().stream().map(ExamSession::getId).toList()).stream()

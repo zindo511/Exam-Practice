@@ -19,6 +19,8 @@ export type MySession = {
     maxScore: number;
     attemptId: number | null;
     attemptStatus: AttemptStatus | null;
+    /** Lúc bài kết thúc (nộp, hết giờ hoặc bị khóa); rỗng khi chưa kết thúc. */
+    submittedAt: string | null;
     correctCount: number | null;
     score: number | null;
 };
@@ -36,9 +38,15 @@ export function joinSession(accessCode: string): Promise<MySession> {
     return http.post('/api/exam/sessions/join', { accessCode });
 }
 
-/** Giờ bắt đầu muộn nhất trước. */
-export function listMySessions(page: number): Promise<PageResponse<MySession>> {
-    return http.get(`/api/exam/my-sessions?page=${page}&size=${PAGE_SIZE}`);
+/**
+ * Hai tab của "Kỳ thi của tôi"; mỗi kỳ thi nằm đúng một tab. `UPCOMING`: chưa mở hoặc đang mở mà chưa làm
+ * xong bài. `PAST`: đã làm xong bài, hoặc kỳ thi đã đóng hay bị hủy.
+ */
+export type MySessionScope = 'UPCOMING' | 'PAST';
+
+/** `UPCOMING` giờ bắt đầu sớm nhất trước; `PAST` muộn nhất trước. */
+export function listMySessions(scope: MySessionScope, page: number): Promise<PageResponse<MySession>> {
+    return http.get(`/api/exam/my-sessions?scope=${scope}&page=${page}&size=${PAGE_SIZE}`);
 }
 
 export function getMySession(id: number): Promise<MySession> {
