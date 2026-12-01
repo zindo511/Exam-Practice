@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { Alert, App, Button, Flex, Result, Skeleton, Typography } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
+import { listenEvents } from '../../shared/sse';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { enterFullscreen, exitFullscreen } from '../attempt/fullscreen';
 import { formatDateTime, formatScore } from '../sessions/format';
@@ -10,22 +12,32 @@ import { ATTEMPT_LABEL } from './labels';
 import styles from './MySessions.module.css';
 import { listPath } from './nextStep';
 
-/** Tải lại mỗi 5 giây khi đang chờ mở, để nút "Bắt đầu" hiện ngay khi giáo viên mở kỳ thi. */
-const POLL_MS = 5_000;
-
 export function WaitingRoomPage() {
     const id = Number(useParams().sessionId);
+    const queryClient = useQueryClient();
     const session = useQuery({
         queryKey: ['my-session', id],
         queryFn: () => getMySession(id),
         enabled: Number.isInteger(id),
-        refetchInterval: (query) => {
-            const data = query.state.data;
-            return data !== undefined && data.attemptId === null && (data.status === 'SCHEDULED' || data.status === 'OPEN')
-                ? POLL_MS
-                : false;
-        },
+        // Thay đổi đến qua SSE bên dưới; không cần tải lại mỗi lần quay lại tab.
+        refetchOnWindowFocus: false,
     });
+
+    // Kỳ thi chưa mở: tải một lần ở trên, rồi chỉ nghe sự kiện, không hỏi lặp lại (ADR-0024). Có sự kiện
+    // (exam_opened, exam_cancelled, exam_closed) thì tải lại một lần để có thời lượng và trạng thái mới.
+    const waiting = session.data !== undefined && session.data.attemptId === null && session.data.status === 'SCHEDULED';
+    useEffect(() => {
+        if (!waiting) {
+            return undefined;
+        }
+        const controller = new AbortController();
+        void listenEvents(`/api/exam/my-sessions/${id}/events`, () => {
+            controller.abort();
+            void queryClient.invalidateQueries({ queryKey: ['my-session', id] });
+            void queryClient.invalidateQueries({ queryKey: ['my-sessions'] });
+        }, controller.signal);
+        return () => controller.abort();
+    }, [waiting, id, queryClient]);
 
     const notFound = !Number.isInteger(id)
         || (session.error instanceof ApiError && session.error.code === 'SESSION_NOT_FOUND');
