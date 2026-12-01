@@ -15,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.web.PageResponse;
 
@@ -39,17 +40,20 @@ class StudentSessionService {
     private final AttemptRepository attemptRepository;
     private final JoinFailureRepository failureRepository;
     private final JoinFailureRecorder failureRecorder;
+    private final WaitingRoomEvents waitingRoomEvents;
 
     StudentSessionService(ExamSessionRepository sessionRepository,
                           SessionParticipantRepository participantRepository,
                           AttemptRepository attemptRepository,
                           JoinFailureRepository failureRepository,
-                          JoinFailureRecorder failureRecorder) {
+                          JoinFailureRecorder failureRecorder,
+                          WaitingRoomEvents waitingRoomEvents) {
         this.sessionRepository = sessionRepository;
         this.participantRepository = participantRepository;
         this.attemptRepository = attemptRepository;
         this.failureRepository = failureRepository;
         this.failureRecorder = failureRecorder;
+        this.waitingRoomEvents = waitingRoomEvents;
     }
 
     /**
@@ -114,6 +118,29 @@ class StudentSessionService {
                                 page.getContent().stream().map(ExamSession::getId).toList()).stream()
                         .collect(Collectors.toMap(Attempt::getSessionId, Function.identity()));
         return PageResponse.from(page.map(session -> MySessionResponse.from(session, attempts.get(session.getId()))));
+    }
+
+    /**
+     * Mở stream SSE của phòng chờ (ADR-0024): báo {@code exam_opened} hoặc {@code exam_cancelled} khi kỳ thi
+     * rời trạng thái chờ mở. Đăng ký kết nối <b>trước</b> rồi mới đọc trạng thái: kỳ thi mở trong lúc này thì
+     * hoặc đọc thấy đã mở, hoặc sự kiện gửi sau commit tới được kết nối vừa đăng ký. Kỳ thi đã không còn chờ
+     * mở thì gửi ngay sự kiện tương ứng rồi đóng stream.
+     */
+    @Transactional(readOnly = true)
+    SseEmitter waitingRoomEvents(Long studentId, Long sessionId) {
+        if (!participantRepository.existsBySessionIdAndStudentId(sessionId, studentId)) {
+            throw new BusinessException(ExaminationErrorCode.SESSION_NOT_FOUND);
+        }
+        SseEmitter emitter = new SseEmitter(WaitingRoomEvents.TIMEOUT.toMillis());
+        waitingRoomEvents.register(sessionId, emitter);
+        SessionStatus status = sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new BusinessException(ExaminationErrorCode.SESSION_NOT_FOUND))
+                .getStatus();
+        WaitingRoomEvents.Event current = WaitingRoomEvents.Event.of(status);
+        if (current != null) {
+            waitingRoomEvents.sendAndComplete(emitter, current);
+        }
+        return emitter;
     }
 
     /** Phòng chờ của một kỳ thi; chưa tham gia thì coi như không có. */

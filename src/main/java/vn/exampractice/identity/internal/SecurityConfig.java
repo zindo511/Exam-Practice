@@ -3,6 +3,7 @@ package vn.exampractice.identity.internal;
 import java.time.Duration;
 import java.util.List;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -58,6 +59,9 @@ class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Stream SSE kết thúc bằng một lượt dispatch ASYNC; bộ lọc JWT không chạy lại ở lượt này,
+                        // nên không có người dùng. Request gốc đã được xác thực và phân quyền (ADR-0024).
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(SWAGGER).permitAll()
                         // Ảnh câu hỏi: thẻ <img> không gửi được token; key không đoán được (ADR-0023).

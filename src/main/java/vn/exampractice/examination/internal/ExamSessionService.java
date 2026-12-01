@@ -50,14 +50,17 @@ class ExamSessionService {
     private final ExamDesignApi examDesignApi;
     private final AccessCodeGenerator codeGenerator;
     private final ConflictRetry retry;
+    private final WaitingRoomEvents waitingRoomEvents;
 
     ExamSessionService(ExamSessionRepository repository, AttemptRepository attemptRepository,
-                       ExamDesignApi examDesignApi, AccessCodeGenerator codeGenerator, ConflictRetry retry) {
+                       ExamDesignApi examDesignApi, AccessCodeGenerator codeGenerator, ConflictRetry retry,
+                       WaitingRoomEvents waitingRoomEvents) {
         this.repository = repository;
         this.attemptRepository = attemptRepository;
         this.examDesignApi = examDesignApi;
         this.codeGenerator = codeGenerator;
         this.retry = retry;
+        this.waitingRoomEvents = waitingRoomEvents;
     }
 
     /** Đề phải dùng được (của giáo viên này, chưa lưu trữ, có câu); tiêu đề kỳ thi sao chép từ đề. */
@@ -101,6 +104,7 @@ class ExamSessionService {
         ExamSnapshot snapshot = examDesignApi.getExamSnapshot(session.getExamId(), teacherId)
                 .orElseThrow(() -> new BusinessException(ExaminationErrorCode.EXAM_NOT_AVAILABLE));
         session.open(toSnapshotQuestions(snapshot), snapshot.durationMinutes(), now);
+        waitingRoomEvents.publishAfterCommit(sessionId, WaitingRoomEvents.Event.EXAM_OPENED);
         return respond(teacherId, session);
     }
 
@@ -137,10 +141,12 @@ class ExamSessionService {
         Optional<ExamSnapshot> snapshot = examDesignApi.getExamSnapshot(session.getExamId(), session.getTeacherId());
         if (snapshot.isEmpty()) {
             session.cancel();
+            waitingRoomEvents.publishAfterCommit(sessionId, WaitingRoomEvents.Event.EXAM_CANCELLED);
             log.info("Hủy kỳ thi {} vì tới giờ mở mà đề {} không còn dùng được", sessionId, session.getExamId());
             return true;
         }
         session.open(toSnapshotQuestions(snapshot.get()), snapshot.get().durationMinutes(), now);
+        waitingRoomEvents.publishAfterCommit(sessionId, WaitingRoomEvents.Event.EXAM_OPENED);
         return true;
     }
 
@@ -162,6 +168,7 @@ class ExamSessionService {
         }
         if (session.getStatus() == SessionStatus.SCHEDULED) {
             session.cancel();
+            waitingRoomEvents.publishAfterCommit(sessionId, WaitingRoomEvents.Event.EXAM_CANCELLED);
             log.info("Hủy kỳ thi {} vì đã quá giờ đóng mà chưa từng được mở", sessionId);
         } else {
             Instant cutoff = now.minus(Attempt.GRACE);
@@ -198,7 +205,9 @@ class ExamSessionService {
 
     @Transactional
     SessionResponse cancel(Long teacherId, Long sessionId) {
-        return change(teacherId, sessionId, ExamSession::cancel);
+        SessionResponse response = change(teacherId, sessionId, ExamSession::cancel);
+        waitingRoomEvents.publishAfterCommit(sessionId, WaitingRoomEvents.Event.EXAM_CANCELLED);
+        return response;
     }
 
     /** Đổi những gì học sinh được xem sau khi bài kết thúc; được đổi ở mọi trạng thái. */

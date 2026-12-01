@@ -132,7 +132,7 @@ Các dòng xếp theo thứ tự diễn ra của một kỳ thi:
 
 | Giáo viên | Học sinh |
 |---|---|
-| Tạo **kỳ thi** từ một đề, với giờ mở và giờ đóng, **thang điểm** (1–100, mặc định 10), **học sinh được xem gì** sau khi thi và **có giám sát hay không** (đổi được bất cứ lúc nào, [ADR-0022](docs/adr/0022-che-do-giam-sat-cua-ky-thi.md)); hệ thống sinh **mã tham gia** (6 ký tự) | Nhập mã để **tham gia** kỳ thi và vào phòng chờ |
+| Tạo **kỳ thi** từ một đề, với giờ mở và giờ đóng, **thang điểm** (1–100, mặc định 10), **học sinh được xem gì** sau khi thi và **có giám sát hay không** (đổi được bất cứ lúc nào, [ADR-0022](docs/adr/0022-che-do-giam-sat-cua-ky-thi.md)); hệ thống sinh **mã tham gia** (6 ký tự) | Nhập mã để **tham gia** kỳ thi và vào phòng chờ; phòng chờ **tự hiện nút bắt đầu ngay khi kỳ thi mở**, nhận tin qua SSE, không hỏi lặp lại ([ADR-0024](docs/adr/0024-sse-cho-phong-cho.md)) |
 | Kỳ thi **tự mở khi tới giờ mở** (giáo viên được mở sớm) và **tự đóng khi tới giờ đóng**; lúc mở hệ thống **chụp snapshot đề**, nên sửa đề gốc sau đó không ảnh hưởng bài đang thi. Kỳ thi đã lên lịch mà đề bị lưu trữ hoặc bị bỏ hết câu thì được **đánh dấu** để giáo viên sửa đề hoặc tạo lại trước giờ thi; tới giờ mở mà đề vẫn không dùng được thì kỳ thi **tự hủy** | **Bắt đầu làm bài** khi kỳ thi đã mở; mỗi học sinh một lượt làm bài |
 | Khóa không cho vào thêm khi lớp đã vào đủ | Đáp án được **tự động lưu** sau mỗi lần chọn |
 | | Đồng hồ đếm ngược theo **giờ server**: hạn chót = lúc bắt đầu + thời lượng, không vượt giờ đóng kỳ thi |
@@ -169,7 +169,7 @@ Sự kiện bất thường do **trình duyệt học sinh** tự báo khi xảy
 | Lớp học, giao bài theo danh sách, biết ai vắng thi | Thêm module `classroom` |
 | Ngân hàng câu hỏi dùng chung, gắn tag, sinh đề ngẫu nhiên | |
 | Phiên bản đề | Hiện tại dùng snapshot lúc mở kỳ thi |
-| Giám sát realtime bằng SSE/WebSocket, phát hiện học sinh mất kết nối | MVP dùng polling, không có heartbeat ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)) |
+| Giám sát realtime bằng SSE/WebSocket, phát hiện học sinh mất kết nối | MVP dùng polling, không có heartbeat ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)); SSE mới dùng cho phòng chờ ([ADR-0024](docs/adr/0024-sse-cho-phong-cho.md)) |
 | Biên dịch TikZ trên server, ảnh trong từng lựa chọn, dọn ảnh không còn dùng | Hiện giáo viên tải SVG đã biên dịch, mỗi câu một ảnh ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md)) |
 | Thống kê, báo cáo nâng cao | |
 | Vai trò quản trị (ADMIN) | |

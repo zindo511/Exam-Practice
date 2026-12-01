@@ -57,6 +57,9 @@ class ExamSessionServiceScheduleTest {
     @Mock
     private ConflictRetry retry;
 
+    @Mock
+    private WaitingRoomEvents waitingRoomEvents;
+
     @InjectMocks
     private ExamSessionService service;
 
@@ -73,6 +76,7 @@ class ExamSessionServiceScheduleTest {
         assertThat(session.getOpenedAt()).isEqualTo(START);
         assertThat(session.getDurationMinutes()).isEqualTo(15);
         assertThat(session.getQuestions().get(0).getImageKey()).isEqualTo("0123456789abcdef0123456789abcdef.svg");
+        verify(waitingRoomEvents).publishAfterCommit(SESSION, WaitingRoomEvents.Event.EXAM_OPENED);
     }
 
     /** Đề bị lưu trữ hoặc bỏ hết câu sau khi lên lịch: tới giờ mở thì hủy kỳ thi. */
@@ -86,6 +90,7 @@ class ExamSessionServiceScheduleTest {
 
         assertThat(session.getStatus()).isEqualTo(SessionStatus.CANCELLED);
         assertThat(session.isJoinOpen()).isFalse();
+        verify(waitingRoomEvents).publishAfterCommit(SESSION, WaitingRoomEvents.Event.EXAM_CANCELLED);
     }
 
     /** Trước giờ mở job không đụng tới kỳ thi, kể cả khi đề đã hỏng. */

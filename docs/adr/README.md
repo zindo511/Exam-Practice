@@ -40,3 +40,4 @@ README của dự án mô tả hệ thống **là gì** và **dùng thế nào**
 | [0021](0021-cong-thuc-toan-latex-katex.md) | Công thức toán viết bằng LaTeX trong text, hiển thị bằng KaTeX | Đã chấp nhận |
 | [0022](0022-che-do-giam-sat-cua-ky-thi.md) | Kỳ thi có chế độ giám sát bật, tắt được bất cứ lúc nào | Đã chấp nhận |
 | [0023](0023-anh-cau-hoi-luu-tren-o-dia.md) | Ảnh câu hỏi lưu thành file trên ổ đĩa, đọc qua đường dẫn không cần đăng nhập | Đã chấp nhận |
+| [0024](0024-sse-cho-phong-cho.md) | Phòng chờ nhận tin kỳ thi mở qua SSE thay cho polling | Đã chấp nhận |
