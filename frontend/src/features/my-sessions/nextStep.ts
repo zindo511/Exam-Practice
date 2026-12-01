@@ -5,7 +5,8 @@ export type NextStep = { label: string; to: string | null; primary: boolean; not
 
 /**
  * Nút hiện ở danh sách "Kỳ thi của tôi". Bắt đầu làm bài luôn đi qua phòng chờ để học sinh đọc luật thi
- * trước khi đồng hồ chạy.
+ * trước khi đồng hồ chạy, nên kỳ thi chưa mở hay đang mở đều là "Vào phòng chờ": danh sách không tự cập nhật
+ * theo giờ, tên nút vẫn đúng nơi sẽ tới khi thẻ hiện trạng thái cũ. Đang mở thì nút nổi bật hơn.
  */
 export function nextStep(session: MySession): NextStep {
     const room = `/student/sessions/${session.id}`;
@@ -19,7 +20,7 @@ export function nextStep(session: MySession): NextStep {
         case 'SCHEDULED':
             return { label: 'Vào phòng chờ', to: room, primary: false, note: null };
         case 'OPEN':
-            return { label: 'Vào làm bài', to: room, primary: true, note: 'Kỳ thi đang mở.' };
+            return { label: 'Vào phòng chờ', to: room, primary: true, note: 'Kỳ thi đang mở.' };
         case 'CLOSED':
             return { label: '', to: null, primary: false, note: 'Bạn không làm bài trong kỳ thi này.' };
         case 'CANCELLED':

@@ -53,8 +53,8 @@ function UpcomingList() {
         queryKey: ['my-sessions', 'UPCOMING', page],
         queryFn: () => listMySessions('UPCOMING', page),
         placeholderData: keepPreviousData,
-        // Kỳ thi tự mở, tự đóng theo giờ; tải lại để nút đúng với trạng thái mới.
-        refetchInterval: 30_000,
+        // Không polling (ADR-0024): tải khi vào trang, khi quay lại tab, và sau khi tham gia, bắt đầu hay nộp
+        // bài. Thẻ có cũ thì nút "Vào phòng chờ" vẫn đúng; phòng chờ nhận tin kỳ thi mở qua SSE.
     });
     const data = sessions.data;
 

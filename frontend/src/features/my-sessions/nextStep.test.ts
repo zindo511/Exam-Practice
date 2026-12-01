@@ -22,12 +22,13 @@ function session(overrides: Partial<MySession>): MySession {
     };
 }
 
-test('chưa mở thì vào phòng chờ', () => {
-    expect(nextStep(session({}))).toMatchObject({ label: 'Vào phòng chờ', to: '/student/sessions/7' });
+test('chưa mở thì vào phòng chờ, nút viền', () => {
+    expect(nextStep(session({}))).toMatchObject({ label: 'Vào phòng chờ', to: '/student/sessions/7', primary: false });
 });
 
-test('đang mở mà chưa làm thì vẫn qua phòng chờ để đọc luật thi', () => {
-    expect(nextStep(session({ status: 'OPEN' }))).toMatchObject({ to: '/student/sessions/7', primary: true });
+test('đang mở mà chưa làm thì vẫn là vào phòng chờ để đọc luật thi, nút nổi bật', () => {
+    expect(nextStep(session({ status: 'OPEN' })))
+        .toMatchObject({ label: 'Vào phòng chờ', to: '/student/sessions/7', primary: true, note: 'Kỳ thi đang mở.' });
 });
 
 test('đang làm thì tiếp tục bài làm', () => {
