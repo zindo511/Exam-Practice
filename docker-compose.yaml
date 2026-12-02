@@ -19,7 +19,9 @@ services:
       retries: 5
 
   server:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
     container_name: app-server
     restart: unless-stopped
     ports:
@@ -37,7 +39,9 @@ services:
       - ./data/uploads:/app/data/uploads
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
     container_name: app-frontend
     restart: unless-stopped
     environment:

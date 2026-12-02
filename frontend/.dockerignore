@@ -19,6 +19,6 @@ coverage/
 *.log
 npm-debug.log*
 
-# Dockerfile và chính file này không cần nằm trong context.
+# Dockerfile (mọi biến thể: Dockerfile, Dockerfile.dev…) và chính file này không cần nằm trong context.
 Dockerfile*
 .dockerignore

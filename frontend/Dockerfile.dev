@@ -1,5 +1,6 @@
-# Image giao diện, chạy Vite dev server. Build từ thư mục frontend/:
-#   docker build -t exam-practice-frontend frontend
+# Image giao diện, chạy Vite dev server. Build từ thư mục frontend/; tên file không phải Dockerfile nên phải chỉ
+# rõ bằng -f (docker-compose.yaml ghi bằng build.dockerfile):
+#   docker build -t exam-practice-frontend -f frontend/Dockerfile.dev frontend
 # Dùng để phát triển trong Docker; bản production (build ra file tĩnh) làm sau.
 
 # Khớp "engines": { "node": ">=24" } trong package.json.

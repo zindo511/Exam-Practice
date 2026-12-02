@@ -1,5 +1,6 @@
-# Image backend (Spring Boot, Java 21). Build từ thư mục gốc của repo:
-#   docker build -t exam-practice-backend .
+# Image backend (Spring Boot, Java 21). Build từ thư mục gốc của repo; tên file không phải Dockerfile nên phải chỉ
+# rõ bằng -f (docker-compose.yaml ghi bằng build.dockerfile):
+#   docker build -t exam-practice-backend -f Dockerfile.dev .
 FROM eclipse-temurin:21-jdk
 WORKDIR /app
 
