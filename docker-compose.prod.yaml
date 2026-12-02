@@ -1,0 +1,23 @@
+# Ghi đè cho production, ghép với docker-compose.yaml:
+#   docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d
+#
+# Image lấy từ Docker Hub theo DOCKERHUB_USERNAME và IMAGE_TAG (xem .env.example). Muốn tự build trên máy rồi
+# đẩy lên thì thêm "build" vào lệnh: ... -f docker-compose.prod.yaml build, rồi ... push.
+#
+# Chỉ mở cổng của frontend: nginx phục vụ giao diện và chuyển /api sang backend qua mạng chung, nên database và
+# backend không cần (và không nên) mở ra ngoài. HTTPS do lớp đứng trước lo (nginx trên máy chủ + certbot, hoặc
+# load balancer).
+services:
+  server:
+    image: ${DOCKERHUB_USERNAME}/exam-practice-server:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+
+  frontend:
+    image: ${DOCKERHUB_USERNAME}/exam-practice-frontend:${IMAGE_TAG:-latest}
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    ports:
+      - "80:80"

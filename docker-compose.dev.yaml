@@ -1,0 +1,49 @@
+# Ghi đè cho môi trường dev, ghép với docker-compose.yaml:
+#   docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d --build
+# Sửa code tự cập nhật (develop.watch) thì chạy thêm:
+#   docker compose -f docker-compose.yaml -f docker-compose.dev.yaml watch
+services:
+  postgres:
+    ports:
+      # Mở ra máy thật để xem bằng pgAdmin/DBeaver. 5432 trên máy thường đã có PostgreSQL cài sẵn, nên dùng 5433.
+      - "5433:5432"
+
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      # Mở ra máy thật để gọi API trực tiếp (Swagger, Postman).
+      - "8080:8080"
+    develop:
+      watch:
+        # Chỉ build lại khi code hoặc thư viện backend đổi. Không theo dõi cả thư mục dự án, vì data/uploads
+        # đổi mỗi lần tải ảnh lên và frontend/ không liên quan.
+        - action: rebuild
+          path: ./src
+        - action: rebuild
+          path: ./pom.xml
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    environment:
+      # Vite chuyển /api tới backend bằng tên service (xem frontend/vite.config.ts).
+      API_PROXY_TARGET: http://server:8080
+    ports:
+      - "5173:5173"
+    develop:
+      watch:
+        # Chép code vào container khi sửa; Vite trong container thấy file đổi và tải lại trang.
+        - action: sync
+          path: ./frontend
+          target: /app
+          ignore:
+            - node_modules/
+            - dist/
+        # Thư viện đổi thì phải npm ci lại, nên build lại image.
+        - action: rebuild
+          path: ./frontend/package.json
+        - action: rebuild
+          path: ./frontend/package-lock.json
