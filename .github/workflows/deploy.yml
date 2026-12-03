@@ -1,0 +1,87 @@
+name: Deploy
+
+# Mỗi lần main thay đổi: build image, đẩy lên Docker Hub, rồi cập nhật máy chủ EC2.
+# Có thể chạy tay ở tab Actions (workflow_dispatch).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Hai lần deploy không chạy chồng lên nhau; lần sau đợi lần trước xong.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Tag theo mã commit để biết máy chủ đang chạy bản nào; kèm thêm latest.
+      - name: Lấy mã commit ngắn
+        run: echo "TAG=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+      - name: Đăng nhập Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Cài Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build và đẩy image backend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.prod
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/exam-practice-server:${{ env.TAG }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/exam-practice-server:latest
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,mode=max,scope=server
+
+      - name: Build và đẩy image giao diện
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile.prod
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/exam-practice-frontend:${{ env.TAG }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/exam-practice-frontend:latest
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Chuẩn bị khóa SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+
+      # Chép file compose mới nhất lên để thay đổi trong compose cũng được áp dụng.
+      - name: Chép file compose lên EC2
+        run: |
+          scp -i ~/.ssh/ec2.pem -o StrictHostKeyChecking=accept-new \
+            docker-compose.yaml docker-compose.prod.yaml \
+            ubuntu@${{ secrets.EC2_HOST }}:~/exam-practice/
+
+      # IMAGE_TAG trên dòng lệnh được ưu tiên hơn giá trị trong .env của máy chủ.
+      - name: Cập nhật ứng dụng trên EC2
+        run: |
+          ssh -i ~/.ssh/ec2.pem -o StrictHostKeyChecking=accept-new ubuntu@${{ secrets.EC2_HOST }} bash -s <<EOF
+          set -e
+          cd ~/exam-practice
+          export IMAGE_TAG=${TAG}
+          docker compose -f docker-compose.yaml -f docker-compose.prod.yaml pull server frontend
+          docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d
+          docker image prune -f
+          EOF
