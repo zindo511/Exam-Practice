@@ -1,5 +1,9 @@
 # Exam-Practice
 
+[![CI](https://github.com/zindo511/Exam-Practice/actions/workflows/ci.yml/badge.svg)](https://github.com/zindo511/Exam-Practice/actions/workflows/ci.yml)
+[![Deploy](https://github.com/zindo511/Exam-Practice/actions/workflows/deploy.yml/badge.svg)](https://github.com/zindo511/Exam-Practice/actions/workflows/deploy.yml)
+[![Release](https://img.shields.io/github/v/release/zindo511/Exam-Practice)](https://github.com/zindo511/Exam-Practice/releases/latest)
+
 Hệ thống thi và luyện thi trực tuyến: **giáo viên** soạn đề, mở kỳ thi và giám sát học sinh làm bài; **học sinh** tham gia kỳ thi bằng mã và làm bài trong thời gian quy định.
 
 ## Mục lục
