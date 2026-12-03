@@ -1,0 +1,24 @@
+# Build context của image giao diện (Dockerfile trong frontend/, build từ thư mục frontend/).
+# Chỉ cần package.json, package-lock.json, các file cấu hình (index.html, vite.config.ts, tsconfig.json) và src/.
+
+# ---------- Phụ thuộc và kết quả build: cài và build lại trong image ----------
+# node_modules trên Windows có file nhị phân của Windows, không chạy được trong image Linux.
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# ---------- Secret ----------
+.env
+.env.*
+
+# ---------- Không cần để build ----------
+.idea/
+.vscode/
+*.log
+npm-debug.log*
+
+# Dockerfile (mọi biến thể: Dockerfile, Dockerfile.dev…) và chính file này không cần nằm trong context.
+Dockerfile*
+.dockerignore

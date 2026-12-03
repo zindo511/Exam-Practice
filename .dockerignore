@@ -1,0 +1,39 @@
+# Build context của image backend (Dockerfile ở thư mục gốc, build từ thư mục gốc).
+# Chỉ cần mvnw, .mvn/, pom.xml và src/ để build JAR. Loại mọi thứ khác để context nhỏ, build nhanh,
+# và để secret hay dữ liệu thật không lọt vào image.
+
+# ---------- Secret và dữ liệu thật ----------
+.env
+.env.*
+# Ảnh câu hỏi tải lên (STORAGE_DIR mặc định); trên server gắn làm volume, không đóng vào image.
+data/
+
+# ---------- Kết quả build cũ ----------
+target/
+build/
+**/*.log
+
+# ---------- Giao diện: image riêng, build từ thư mục frontend/ ----------
+frontend/
+
+# ---------- Không cần để build ----------
+.git/
+.github/
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+docs/
+README.md
+HELP.md
+CLAUDE.md
+qodana.yaml
+*.drawio
+.editorconfig
+.gitattributes
+.gitignore
+
+# Dockerfile (mọi biến thể: Dockerfile, Dockerfile.dev…) và chính file này không cần nằm trong context.
+Dockerfile*
+.dockerignore

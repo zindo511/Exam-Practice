@@ -1,0 +1,47 @@
+# Phần dùng chung cho mọi môi trường. Không chạy file này một mình; luôn ghép với dev hoặc prod:
+#   Dev:  docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up -d --build
+#   Prod: docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d
+#
+# File ghi đè chỉ thêm hoặc thay được, không xóa được thứ đã có ở đây; danh sách như ports, volumes còn bị nối
+# thêm. Vì vậy build, ports và container_name không đặt ở đây mà để từng môi trường tự khai báo.
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: exam_practice
+    volumes:
+      # Từ bản 18, image postgres lưu dữ liệu dưới /var/lib/postgresql (không phải /var/lib/postgresql/data).
+      - pg_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d exam_practice"]
+      start_period: 30s
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  server:
+    restart: unless-stopped
+    environment:
+      # Gọi database bằng tên service trong mạng chung của compose, không dùng localhost.
+      DB_URL: jdbc:postgresql://postgres:5432/exam_practice
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS}
+    volumes:
+      # Ảnh câu hỏi (ADR-0023) nằm ngoài container để xóa container không mất ảnh.
+      - ./data/uploads:/app/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    restart: unless-stopped
+    depends_on:
+      - server
+
+volumes:
+  pg_data:
