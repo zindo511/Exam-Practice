@@ -191,3 +191,27 @@ h3.previewTitle {
 .jump:hover {
     background: #f4f1ff;
 }
+
+/* Hình của từng câu trong phần xem trước, thẳng hàng với nội dung câu. */
+.image {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-left: 22px;
+}
+
+.imageActions {
+    display: flex;
+    gap: 4px;
+}
+
+.imageError {
+    font-size: 14px;
+    color: var(--color-warning-text);
+}
+
+/* Ô chọn file ẩn; nút "Thêm hình" mở nó. */
+.fileInput {
+    display: none;
+}

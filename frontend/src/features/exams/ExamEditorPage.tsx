@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, App, Button, Flex, Input, InputNumber, Result, Skeleton, Typography } from 'antd';
-import { ArrowDownOutlined, ArrowUpOutlined, EyeOutlined, FileAddOutlined, HolderOutlined } from '@ant-design/icons';
+import { ArrowDownOutlined, ArrowUpOutlined, EditOutlined, EyeOutlined, FileAddOutlined, HolderOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker, useParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
@@ -8,12 +8,22 @@ import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
-import { getQuestion } from '../questions/api';
+import { getQuestion, type Question } from '../questions/api';
+import { QuestionFormDialog } from '../questions/QuestionFormDialog';
 import { QuestionOptions } from '../questions/QuestionOptions';
 import { getExam, replaceExamQuestions, updateExam, type ExamDetail } from './api';
 import { ExamPreviewDialog } from './ExamPreviewDialog';
 import styles from './ExamEditorPage.module.css';
-import { addQuestion, MAX_QUESTIONS, moveQuestion, moveTo, removeQuestion, sameOrder, type DraftQuestion } from './examQuestions';
+import {
+    addQuestion,
+    MAX_QUESTIONS,
+    moveQuestion,
+    moveTo,
+    removeQuestion,
+    replaceQuestion,
+    sameOrder,
+    type DraftQuestion,
+} from './examQuestions';
 import { QuestionBankPanel } from './QuestionBankPanel';
 
 export function ExamEditorPage() {
@@ -80,6 +90,29 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
     const [dragOver, setDragOver] = useState<number | null>(null);
 
     const [previewing, setPreviewing] = useState(false);
+
+    /**
+     * Sửa câu (nội dung, hình) ngay trên màn soạn đề. Tải lại câu trước khi mở để có key ảnh và bản mới nhất.
+     * Sửa là sửa câu trong ngân hàng, nên lưu xong là xong, không tính vào thay đổi chưa lưu của đề.
+     */
+    const [editing, setEditing] = useState<Question | null>(null);
+    const openEdit = useMutation({
+        mutationFn: getQuestion,
+        onSuccess: setEditing,
+        onError: (error, id) => {
+            if (error instanceof ApiError && error.code === 'QUESTION_NOT_FOUND') {
+                setUnavailable((old) => new Set(old).add(id));
+            }
+            message.error(error.message);
+        },
+    });
+
+    function onEdited(question: Question): void {
+        setEditing(null);
+        setQuestions((qs) => replaceQuestion(qs, question));
+        void queryClient.invalidateQueries({ queryKey: ['questions'] });
+        message.success('Đã lưu câu hỏi');
+    }
 
     function endDrag(): void {
         setDragFrom(null);
@@ -315,6 +348,14 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                                     </div>
                                     <Flex gap={6}>
                                         <Button
+                                            icon={<EditOutlined />}
+                                            loading={openEdit.isPending && openEdit.variables === question.id}
+                                            disabled={openEdit.isPending}
+                                            aria-label={`Sửa câu ${index + 1}, thêm hoặc đổi hình`}
+                                            title="Sửa câu, thêm hoặc đổi hình"
+                                            onClick={() => openEdit.mutate(question.id)}
+                                        />
+                                        <Button
                                             icon={<ArrowUpOutlined />}
                                             disabled={index === 0}
                                             aria-label={`Đưa câu ${index + 1} lên`}
@@ -340,6 +381,10 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                         </ol>
                     )}
                 </section>
+
+                {editing !== null && (
+                    <QuestionFormDialog question={editing} onClose={() => setEditing(null)} onSaved={onEdited} />
+                )}
 
                 <QuestionBankPanel
                     addedIds={new Set(questionIds)}

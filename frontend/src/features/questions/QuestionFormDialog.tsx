@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type ClipboardEvent } from 'react';
+import { useRef, useState, type ClipboardEvent } from 'react';
 import { Alert, Button, Form, Input, Modal, Radio, Typography } from 'antd';
 import { useMutation } from '@tanstack/react-query';
 import { MathText } from '../../shared/math/MathText';
@@ -8,9 +8,7 @@ import {
     IMAGE_ACCEPT,
     MAX_ACCEPTED_ANSWERS,
     MAX_ANSWER_LENGTH,
-    MAX_IMAGE_BYTES,
     updateQuestion,
-    uploadImage,
     type Question,
     type QuestionInput,
     type QuestionType,
@@ -18,6 +16,7 @@ import {
 } from './api';
 import styles from './QuestionFormDialog.module.css';
 import { QuestionOptions } from './QuestionOptions';
+import { useImageUpload } from './useImageUpload';
 
 const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 6;
@@ -50,31 +49,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
     const [image, setImage] = useState<UploadedImage | null>(
         question?.imageKey != null && question.imageUrl !== null ? { key: question.imageKey, url: question.imageUrl } : null,
     );
-    const [imageError, setImageError] = useState<string | null>(null);
-    const upload = useMutation({
-        mutationFn: uploadImage,
-        onSuccess: (uploaded) => setImage(uploaded),
-        onError: (error) => setImageError(error.message),
-    });
-
-    /** Kiểm tra dung lượng trước để khỏi gửi file lớn; loại ảnh thì backend xét theo nội dung file. */
-    function uploadFile(file: File): void {
-        setImageError(null);
-        if (file.size > MAX_IMAGE_BYTES) {
-            setImageError('Ảnh tối đa 2 MB. Hãy giảm kích thước ảnh rồi thử lại.');
-            return;
-        }
-        upload.mutate(file);
-    }
-
-    function onPickImage(event: ChangeEvent<HTMLInputElement>): void {
-        const file = event.target.files?.[0];
-        // Xóa giá trị để chọn lại đúng file vừa chọn vẫn chạy onChange.
-        event.target.value = '';
-        if (file !== undefined) {
-            uploadFile(file);
-        }
-    }
+    const upload = useImageUpload(setImage);
 
     /**
      * Dán ảnh (Ctrl+V) ở bất cứ đâu trong form, ví dụ ảnh chụp màn hình hay hình copy từ Overleaf. Clipboard có
@@ -88,7 +63,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         const file = Array.from(data.files).find((f) => f.type.startsWith('image/'));
         if (file !== undefined) {
             event.preventDefault();
-            uploadFile(file);
+            upload.uploadFile(file);
         }
     }
 
@@ -206,9 +181,9 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                             accept={IMAGE_ACCEPT}
                             className={styles.fileInput}
                             aria-label="Chọn file hình"
-                            onChange={onPickImage}
+                            onChange={upload.onPick}
                         />
-                        {imageError !== null && <Alert type="error" showIcon title={imageError} />}
+                        {upload.error !== null && <Alert type="error" showIcon title={upload.error} />}
                     </div>
 
                     {shortAnswer ? (
