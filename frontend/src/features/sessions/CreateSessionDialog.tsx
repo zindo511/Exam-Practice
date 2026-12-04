@@ -1,14 +1,25 @@
-import { useState } from 'react';
-import { Alert, Form, Input, InputNumber, Modal, Radio, Select, TreeSelect } from 'antd';
+import { useState, type ReactNode } from 'react';
+import { Alert, Form, Input, InputNumber, Modal, Select, TreeSelect } from 'antd';
+import {
+    ClockCircleOutlined,
+    EyeOutlined,
+    FileTextOutlined,
+    InfoCircleOutlined,
+    SafetyOutlined,
+    TrophyOutlined,
+    WarningOutlined,
+} from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
-import { listExams } from '../exams/api';
+import { listExams, type Exam } from '../exams/api';
 import { folderOptions, FOLDERS_KEY, listFolders, pathLabel } from '../exams/folders';
 import { createSession, type ResultVisibility, type Session } from './api';
-import { fromLocalInput, PROCTORED_OPTIONS, suggestedStart, toLocalInput, VISIBILITY_OPTIONS } from './format';
+import { ChoiceCards, type Choice } from './ChoiceCards';
+import { fromLocalInput, suggestedStart, toLocalInput } from './format';
 import { MaxAttemptsInput } from './MaxAttemptsInput';
-import styles from './Sessions.module.css';
+import { timingNote } from './sessionTiming';
+import styles from './CreateSessionDialog.module.css';
 
 type Props = {
     onClose: () => void;
@@ -17,6 +28,21 @@ type Props = {
 
 /** Số đề tối đa hiện trong một thư mục; nhiều hơn thì gõ tên để tìm. */
 const EXAMS_PER_FOLDER = 50;
+
+const VISIBILITY_CHOICES: Choice<ResultVisibility>[] = [
+    { value: 'HIDDEN', title: 'Ẩn điểm', description: 'Học sinh chỉ biết đã nộp bài.' },
+    { value: 'SCORE', title: 'Xem điểm', description: 'Thấy điểm ngay khi nộp bài.' },
+    {
+        value: 'SCORE_AND_ANSWERS',
+        title: 'Điểm và đáp án',
+        description: 'Thấy điểm khi nộp, xem đáp án sau khi kỳ thi kết thúc.',
+    },
+];
+
+const PROCTORED_CHOICES: Choice<boolean>[] = [
+    { value: true, title: 'Có giám sát', description: 'Làm bài toàn màn hình; rời trang, thoát toàn màn hình bị ghi lại.' },
+    { value: false, title: 'Không giám sát', description: 'Học sinh làm bài tự do, phù hợp khi luyện tập.' },
+];
 
 type Values = {
     folderId?: number;
@@ -41,21 +67,53 @@ function initialValues(): Partial<Values> {
     };
 }
 
-/** Tên kỳ thi lấy theo tên đề; mã tham gia do hệ thống sinh. */
+function toDate(value: string | undefined): Date | null {
+    const iso = value === undefined ? null : fromLocalInput(value);
+    return iso === null ? null : new Date(iso);
+}
+
+type SectionProps = { icon: ReactNode; title: string; hint?: string; children: ReactNode };
+
+function Section({ icon, title, hint, children }: SectionProps) {
+    return (
+        <section className={styles.section}>
+            <div className={styles.sectionHeader}>
+                <h3 className={styles.sectionTitle}>
+                    <span aria-hidden="true" className={styles.sectionIcon}>{icon}</span>
+                    {title}
+                </h3>
+                {hint !== undefined && <span className={styles.sectionHint}>{hint}</span>}
+            </div>
+            {children}
+        </section>
+    );
+}
+
+/**
+ * Tạo kỳ thi theo bốn phần: đề, thời gian, chấm điểm, sau khi thi và giám sát. Tên kỳ thi lấy theo tên đề; mã
+ * tham gia do hệ thống sinh.
+ */
 export function CreateSessionDialog({ onClose, onCreated }: Props) {
     const [form] = Form.useForm<Values>();
     const [keyword, setKeyword] = useState('');
+    // Giữ đề đã chọn riêng: tìm tên khác thì đề đó có thể không còn trong danh sách, nhưng thẻ tóm tắt vẫn cần.
+    const [picked, setPicked] = useState<Exam | null>(null);
     const search = useDebouncedValue(keyword.trim(), 300);
     const folderId = Form.useWatch('folderId', form);
+    const startAt = Form.useWatch('startAt', form);
+    const endAt = Form.useWatch('endAt', form);
 
     const folders = useQuery({ queryKey: FOLDERS_KEY, queryFn: listFolders });
+    const folderList = folders.data ?? [];
 
     // Chọn thư mục thì hiện đề trong thư mục đó; gõ tên thì tìm trong mọi thư mục (ADR-0028).
+    const listing = search !== '' || folderId !== undefined;
     const exams = useQuery({
         queryKey: ['exams', search === '' ? folderId ?? null : null, 0, search, EXAMS_PER_FOLDER],
         queryFn: () => listExams(0, search, folderId, EXAMS_PER_FOLDER),
-        enabled: search !== '' || folderId !== undefined,
+        enabled: listing,
     });
+    const examList = listing ? exams.data?.content ?? [] : [];
 
     const create = useMutation({
         mutationFn: (values: Values) => createSession({
@@ -75,9 +133,14 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
         ? error.errors.map((e) => e.message).join('. ')
         : error?.message;
 
+    const timing = timingNote(toDate(startAt), toDate(endAt), picked?.durationMinutes ?? null);
+    const tooMany = listing && search === '' && exams.data !== undefined
+        && exams.data.totalElements > EXAMS_PER_FOLDER;
+
     return (
         <Modal
             open
+            width={720}
             title="Tạo kỳ thi"
             okText="Tạo kỳ thi"
             cancelText="Hủy"
@@ -92,119 +155,153 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
                 requiredMark={false}
                 initialValues={initialValues()}
                 onFinish={(values) => create.mutate(values)}
+                className={styles.body}
             >
-                <Form.Item name="folderId" label="Thư mục">
-                    <TreeSelect
-                        placeholder="Chọn thư mục chứa đề"
-                        allowClear
-                        treeDefaultExpandAll
-                        treeData={folderOptions(folders.data ?? [])}
-                        showSearch
-                        treeNodeFilterProp="title"
-                        loading={folders.isPending}
-                        onChange={() => {
-                            form.setFieldValue('examId', undefined);
-                            setKeyword('');
-                        }}
-                    />
-                </Form.Item>
-                <Form.Item
-                    name="examId"
-                    label="Đề"
-                    rules={[{ required: true, message: 'Chọn đề' }]}
-                    extra={exams.data !== undefined && search === '' && exams.data.totalElements > EXAMS_PER_FOLDER
-                        ? `Thư mục có ${exams.data.totalElements} đề, đang hiện ${EXAMS_PER_FOLDER} đề mới nhất. Gõ tên để tìm đề khác.`
-                        : undefined}
-                >
-                    <Select
-                        showSearch={{ filterOption: false, onSearch: setKeyword }}
-                        placeholder={folderId === undefined
-                            ? 'Chọn thư mục ở trên, hoặc gõ tên để tìm trong mọi thư mục'
-                            : 'Chọn đề, hoặc gõ tên để tìm trong mọi thư mục'}
-                        loading={exams.isFetching}
-                        notFoundContent={exams.isFetching
-                            ? 'Đang tải…'
-                            : search === '' && folderId === undefined
-                                ? 'Chọn thư mục để xem đề'
-                                : 'Không có đề nào'}
-                        options={(search !== '' || folderId !== undefined ? exams.data?.content : [])?.map((exam) => {
-                            // Đề tìm được ở thư mục khác thì ghi kèm đường dẫn.
-                            const folder = exam.folderId === folderId ? '' : pathLabel(folders.data ?? [], exam.folderId);
-                            const detail = exam.questionCount === 0
-                                ? '(chưa có câu)'
-                                : `· ${exam.questionCount} câu · ${exam.durationMinutes} phút`;
-                            return {
-                                value: exam.id,
-                                disabled: exam.questionCount === 0,
-                                label: `${exam.title} ${detail}${folder === '' ? '' : ` · ${folder}`}`,
-                            };
-                        })}
-                    />
-                </Form.Item>
-                <div className={styles.timeFields}>
-                    <Form.Item
-                        name="startAt"
-                        label="Giờ mở"
-                        rules={[{ required: true, message: 'Chọn giờ mở' }]}
-                    >
-                        <Input type="datetime-local" />
-                    </Form.Item>
-                    <Form.Item
-                        name="endAt"
-                        label="Giờ đóng"
-                        dependencies={['startAt']}
-                        rules={[
-                            { required: true, message: 'Chọn giờ đóng' },
-                            ({ getFieldValue }) => ({
-                                validator(_, value: string) {
-                                    const end = fromLocalInput(value);
-                                    const start = fromLocalInput(getFieldValue('startAt') as string);
-                                    if (end === null) {
+                <Section icon={<FileTextOutlined />} title="Đề thi" hint="Tên kỳ thi lấy theo tên đề">
+                    <div className={styles.examRow}>
+                        <Form.Item name="folderId" label="Thư mục">
+                            <TreeSelect
+                                placeholder="Chọn thư mục"
+                                allowClear
+                                treeDefaultExpandAll
+                                treeData={folderOptions(folderList)}
+                                showSearch
+                                treeNodeFilterProp="title"
+                                loading={folders.isPending}
+                                onChange={() => {
+                                    form.setFieldValue('examId', undefined);
+                                    setPicked(null);
+                                    setKeyword('');
+                                }}
+                            />
+                        </Form.Item>
+                        <Form.Item
+                            name="examId"
+                            label="Đề"
+                            rules={[{ required: true, message: 'Chọn đề' }]}
+                            extra={tooMany
+                                ? `Thư mục có ${exams.data!.totalElements} đề, đang hiện ${EXAMS_PER_FOLDER} đề mới nhất. Gõ tên để tìm đề khác.`
+                                : undefined}
+                        >
+                            <Select
+                                showSearch={{ filterOption: false, onSearch: setKeyword }}
+                                placeholder={folderId === undefined ? 'Chọn thư mục, hoặc gõ tên đề' : 'Chọn đề, hoặc gõ tên'}
+                                loading={exams.isFetching}
+                                notFoundContent={exams.isFetching
+                                    ? 'Đang tải…'
+                                    : listing ? 'Không có đề nào' : 'Chọn thư mục để xem đề'}
+                                optionLabelProp="title"
+                                options={examList.map((exam) => {
+                                    // Đề tìm được ở thư mục khác thì ghi kèm đường dẫn.
+                                    const folder = exam.folderId === folderId ? '' : pathLabel(folderList, exam.folderId);
+                                    const detail = exam.questionCount === 0
+                                        ? 'chưa có câu'
+                                        : `${exam.questionCount} câu · ${exam.durationMinutes} phút`;
+                                    return {
+                                        value: exam.id,
+                                        title: exam.title,
+                                        disabled: exam.questionCount === 0,
+                                        label: `${exam.title} · ${detail}${folder === '' ? '' : ` · ${folder}`}`,
+                                    };
+                                })}
+                                onChange={(id: number) => {
+                                    setPicked(examList.find((exam) => exam.id === id) ?? null);
+                                }}
+                            />
+                        </Form.Item>
+                    </div>
+                    {picked !== null && (
+                        <div className={styles.examCard}>
+                            <span aria-hidden="true" className={styles.examIcon}><FileTextOutlined /></span>
+                            <span className={styles.examText}>
+                                <span className={styles.examTitle}>{picked.title}</span>
+                                <span className={styles.examMeta}>
+                                    {picked.questionCount} câu · {picked.durationMinutes} phút
+                                    {' · '}{pathLabel(folderList, picked.folderId)}
+                                </span>
+                            </span>
+                        </div>
+                    )}
+                </Section>
+
+                <Section icon={<ClockCircleOutlined />} title="Thời gian">
+                    <div className={styles.row}>
+                        <Form.Item
+                            name="startAt"
+                            label="Giờ mở"
+                            rules={[{ required: true, message: 'Chọn giờ mở' }]}
+                        >
+                            <Input type="datetime-local" />
+                        </Form.Item>
+                        <Form.Item
+                            name="endAt"
+                            label="Giờ đóng"
+                            dependencies={['startAt']}
+                            rules={[
+                                { required: true, message: 'Chọn giờ đóng' },
+                                ({ getFieldValue }) => ({
+                                    validator(_, value: string) {
+                                        const end = fromLocalInput(value);
+                                        const start = fromLocalInput(getFieldValue('startAt') as string);
+                                        if (end === null) {
+                                            return Promise.resolve();
+                                        }
+                                        if (new Date(end) <= new Date()) {
+                                            return Promise.reject(new Error('Giờ đóng phải ở tương lai'));
+                                        }
+                                        if (start !== null && end <= start) {
+                                            return Promise.reject(new Error('Giờ đóng phải sau giờ mở'));
+                                        }
                                         return Promise.resolve();
-                                    }
-                                    if (new Date(end) <= new Date()) {
-                                        return Promise.reject(new Error('Giờ đóng phải ở tương lai'));
-                                    }
-                                    if (start !== null && end <= start) {
-                                        return Promise.reject(new Error('Giờ đóng phải sau giờ mở'));
-                                    }
-                                    return Promise.resolve();
-                                },
-                            }),
-                        ]}
-                    >
-                        <Input type="datetime-local" />
+                                    },
+                                }),
+                            ]}
+                        >
+                            <Input type="datetime-local" />
+                        </Form.Item>
+                    </div>
+                    {timing !== null && (
+                        <p className={`${styles.timing} ${timing.warning ? styles.timingWarning : ''}`}>
+                            {timing.warning
+                                ? <WarningOutlined aria-hidden="true" />
+                                : <InfoCircleOutlined aria-hidden="true" />}
+                            <span>{timing.text}</span>
+                        </p>
+                    )}
+                </Section>
+
+                <Section icon={<TrophyOutlined />} title="Chấm điểm">
+                    <div className={styles.row}>
+                        <Form.Item
+                            name="maxScore"
+                            label="Thang điểm"
+                            extra="Không đổi được sau khi tạo."
+                            rules={[{ required: true, message: 'Nhập thang điểm' }]}
+                        >
+                            <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} />
+                        </Form.Item>
+                        <Form.Item
+                            name="maxAttempts"
+                            label="Số lần làm bài"
+                            extra="Làm nhiều lần thì điểm tính là lần cao nhất."
+                        >
+                            <MaxAttemptsInput />
+                        </Form.Item>
+                    </div>
+                </Section>
+
+                <Section icon={<EyeOutlined />} title="Sau khi nộp bài" hint="Đổi được bất cứ lúc nào">
+                    <Form.Item name="resultVisibility" label="Học sinh được xem">
+                        <ChoiceCards options={VISIBILITY_CHOICES} />
                     </Form.Item>
-                </div>
-                <Form.Item
-                    name="maxScore"
-                    label="Thang điểm"
-                    extra="Không đổi được sau khi tạo."
-                    rules={[{ required: true, message: 'Nhập thang điểm' }]}
-                >
-                    <InputNumber min={1} max={100} precision={0} />
-                </Form.Item>
-                <Form.Item
-                    name="maxAttempts"
-                    label="Số lần làm bài"
-                    extra="Làm nhiều lần để luyện tập; điểm tính là lần cao nhất. Đổi được bất cứ lúc nào."
-                >
-                    <MaxAttemptsInput />
-                </Form.Item>
-                <Form.Item
-                    name="resultVisibility"
-                    label="Học sinh được xem sau khi thi"
-                    extra="Đổi được bất cứ lúc nào, ví dụ công bố điểm sau khi thi."
-                >
-                    <Radio.Group vertical options={VISIBILITY_OPTIONS} />
-                </Form.Item>
-                <Form.Item
-                    name="proctored"
-                    label="Giám sát"
-                    extra="Đổi được bất cứ lúc nào, kể cả khi học sinh đang làm bài."
-                >
-                    <Radio.Group vertical options={PROCTORED_OPTIONS} />
-                </Form.Item>
+                </Section>
+
+                <Section icon={<SafetyOutlined />} title="Giám sát" hint="Đổi được cả khi học sinh đang làm bài">
+                    <Form.Item name="proctored" label="Chế độ làm bài">
+                        <ChoiceCards options={PROCTORED_CHOICES} />
+                    </Form.Item>
+                </Section>
+
                 {errorText !== undefined && <Alert type="error" showIcon title={errorText} />}
             </Form>
         </Modal>

@@ -47,12 +47,6 @@ h2.panelTitle {
     font-variant-numeric: slashed-zero;
 }
 
-.timeFields {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 0 16px;
-}
-
 .overview {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
