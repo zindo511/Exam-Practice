@@ -44,7 +44,11 @@ export function FolderNameDialog({ folders, target, onClose, onDone }: Props) {
                 layout="vertical"
                 requiredMark={false}
                 initialValues={{ name: creating ? '' : target.folder.name }}
-                onFinish={(values) => save.mutate(values)}
+                onFinish={(values) => {
+                    if (!save.isPending) {
+                        save.mutate(values);
+                    }
+                }}
             >
                 <Form.Item
                     name="name"
@@ -55,7 +59,8 @@ export function FolderNameDialog({ folders, target, onClose, onDone }: Props) {
                         { max: 100, message: 'Tối đa 100 ký tự' },
                     ]}
                 >
-                    <Input autoFocus placeholder="Ví dụ: Lớp 10A1, Học kỳ 1" onPressEnter={() => form.submit()} />
+                    {/* Form chỉ có một ô nên Enter đã tự gửi form; thêm onPressEnter sẽ gửi hai lần. */}
+                    <Input autoFocus placeholder="Ví dụ: Lớp 10A1, Học kỳ 1" />
                 </Form.Item>
                 {save.error !== null && <Alert type="error" showIcon title={save.error.message} />}
             </Form>
