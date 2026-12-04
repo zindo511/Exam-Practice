@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Empty, Flex, Segmented, Skeleton, Table, Typography } from 'antd';
+import { Button, Flex, Segmented, Skeleton, Table, Typography } from 'antd';
+import { FilterOutlined, TeamOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { EmptyState } from '../../shared/EmptyState';
+import { QueryError } from '../../shared/QueryError';
 import { getResults, PAGE_SIZE, type ResultFilter, type Session, type StudentResultRow } from './api';
 import { AttemptDialog } from './AttemptDialog';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
@@ -99,7 +102,7 @@ export function SessionResults({ session }: { session: Session }) {
     return (
         <section className={styles.panel} aria-labelledby="results-title">
             <Flex wrap justify="space-between" align="baseline" gap={8}>
-                <Typography.Title level={2} id="results-title" className={styles.panelTitle}>Học sinh và điểm</Typography.Title>
+                <h2 id="results-title" className={styles.panelTitle}>Học sinh và điểm</h2>
                 {data !== undefined && (
                     <Typography.Text type="secondary">
                         Thang điểm {data.maxScore}{data.totalQuestions > 0 && `, ${data.totalQuestions} câu`}
@@ -127,14 +130,7 @@ export function SessionResults({ session }: { session: Session }) {
                 onChange={setFilter}
             />
 
-            {results.isError && (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={results.error.message}
-                    action={<Button onClick={() => void results.refetch()}>Thử lại</Button>}
-                />
-            )}
+            {results.isError && <QueryError error={results.error} onRetry={() => void results.refetch()} />}
 
             {results.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
 
@@ -159,9 +155,12 @@ export function SessionResults({ session }: { session: Session }) {
                     } : undefined}
                     locale={{
                         emptyText: (
-                            <Empty description={filter === 'ALL'
-                                ? 'Chưa có học sinh nào nhập mã.'
-                                : 'Không có học sinh nào ở trạng thái này.'}
+                            <EmptyState
+                                compact
+                                icon={filter === 'ALL' ? <TeamOutlined /> : <FilterOutlined />}
+                                title={filter === 'ALL'
+                                    ? 'Chưa có học sinh nào nhập mã.'
+                                    : 'Không có học sinh nào ở trạng thái này.'}
                             />
                         ),
                     }}

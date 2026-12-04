@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { InputNumber, Select, Space } from 'antd';
 import { UNLIMITED_ATTEMPTS } from './format';
+import styles from './Sessions.module.css';
 
 type Mode = 'one' | 'custom' | 'unlimited';
 
@@ -46,12 +47,12 @@ export function MaxAttemptsInput({ id, value = 1, onChange, disabled }: Props) {
 
     return (
         // Hai ô ghép thành một khối, cùng bề rộng tối đa với các ô chọn khác trong phần cài đặt.
-        <Space.Compact block style={{ maxWidth: 420 }}>
+        <Space.Compact block className={styles.attemptsCompact}>
             <Select<Mode>
                 id={id}
                 value={mode}
                 options={MODE_OPTIONS}
-                style={{ flex: 1, minWidth: 0 }}
+                className={styles.attemptsSelect}
                 disabled={disabled}
                 onChange={changeMode}
             />
@@ -65,7 +66,7 @@ export function MaxAttemptsInput({ id, value = 1, onChange, disabled }: Props) {
                     suffix="lần"
                     // Không có nút tăng giảm: hiện ra khi rê chuột thì chiếm chỗ, đẩy số và chữ "lần" sát vào nhau.
                     controls={false}
-                    style={{ width: 96 }}
+                    className={styles.attemptsCount}
                     disabled={disabled}
                     // Xóa trắng ô thì giữ số cũ; số ngoài 2–100 được kéo về khi rời ô.
                     onChange={(next) => {

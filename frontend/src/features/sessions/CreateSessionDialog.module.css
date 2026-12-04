@@ -2,17 +2,17 @@
     max-height: calc(100vh - 220px);
     overflow-y: auto;
     /* Chừa chỗ cho thanh cuộn, nội dung không dính sát mép. */
-    margin-right: -12px;
-    padding-right: 12px;
+    margin-right: calc(-1 * var(--space-3));
+    padding-right: var(--space-3);
 }
 
 .section {
-    padding: 4px 0 8px;
+    padding: var(--space-1) 0 var(--space-2);
 }
 
 .section + .section {
-    margin-top: 8px;
-    padding-top: 20px;
+    margin-top: var(--space-2);
+    padding-top: var(--space-5);
     border-top: 1px solid var(--color-divider);
 }
 
@@ -20,16 +20,16 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
 }
 
 .sectionTitle {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     margin: 0;
-    font-size: 15px;
+    font-size: var(--font-size-md);
     font-weight: 600;
     color: var(--color-text);
 }
@@ -37,16 +37,16 @@
 .sectionIcon {
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 7px;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-control);
     background: var(--color-primary-soft);
     color: var(--color-primary);
-    font-size: 14px;
+    font-size: var(--font-size-sm);
 }
 
 .sectionHint {
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
     text-align: right;
 }
@@ -54,13 +54,17 @@
 .row {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 0 16px;
+    gap: 0 var(--space-4);
 }
 
 .examRow {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: 0 16px;
+    gap: 0 var(--space-4);
+}
+
+.fullWidth {
+    width: 100%;
 }
 
 /* ---------- đề đã chọn ---------- */
@@ -68,10 +72,10 @@
 .examCard {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-top: -8px;
-    padding: 12px 14px;
-    border: 1px solid var(--color-border);
+    gap: var(--space-3);
+    margin-top: calc(-1 * var(--space-2));
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-primary-border);
     border-radius: var(--radius-control);
     background: var(--color-primary-soft);
 }
@@ -82,10 +86,10 @@
     place-items: center;
     width: 36px;
     height: 36px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     background: var(--color-surface);
     color: var(--color-primary);
-    font-size: 18px;
+    font-size: var(--font-size-lg);
 }
 
 .examText {
@@ -102,7 +106,7 @@
 }
 
 .examMeta {
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 
@@ -111,9 +115,9 @@
 .timing {
     display: flex;
     align-items: flex-start;
-    gap: 8px;
-    margin-top: -8px;
-    font-size: 13px;
+    gap: var(--space-2);
+    margin-top: calc(-1 * var(--space-2));
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 
@@ -125,8 +129,14 @@
 
 .choices {
     display: grid;
-    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-3);
     width: 100%;
+}
+
+.choicesCompact {
+    composes: choices;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 }
 
 .choice {
@@ -134,15 +144,18 @@
     align-items: flex-start;
     height: 100%;
     margin: 0;
-    padding: 12px 14px;
-    border: 1px solid var(--color-border);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-control);
     background: var(--color-surface);
-    transition: border-color var(--transition-fast), background var(--transition-fast);
+    transition:
+        border-color var(--transition-fast),
+        background-color var(--transition-fast);
 }
 
 .choice:hover {
     border-color: var(--color-primary);
+    background: var(--color-primary-subtle);
 }
 
 .choice:global(.ant-radio-wrapper-checked) {
@@ -153,7 +166,7 @@
 
 .choice :global(.ant-radio) {
     align-self: flex-start;
-    margin-top: 3px;
+    margin-top: var(--space-1);
 }
 
 .choiceTitle {
@@ -163,20 +176,20 @@
 
 .choiceDescription {
     display: block;
-    margin-top: 2px;
-    font-size: 13px;
-    line-height: 1.45;
+    margin-top: var(--space-1);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-normal);
     color: var(--color-text-secondary);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
     .examRow {
         grid-template-columns: minmax(0, 1fr);
     }
 
     .sectionHeader {
         flex-direction: column;
-        gap: 2px;
+        gap: var(--space-1);
     }
 
     .sectionHint {

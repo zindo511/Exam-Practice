@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Empty, Flex, Segmented, Skeleton, Table, Tag, Typography } from 'antd';
-import { CalendarOutlined } from '@ant-design/icons';
+import { Button, Flex, Segmented, Skeleton, Table, Tag } from 'antd';
+import { CalendarOutlined, FilterOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
+import { PageHeader } from '../../shared/PageHeader';
+import { QueryError } from '../../shared/QueryError';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { listSessions, PAGE_SIZE, type Session, type SessionStatus } from './api';
 import { CreateSessionDialog } from './CreateSessionDialog';
@@ -97,10 +99,10 @@ export function SessionListPage() {
 
     return (
         <Flex vertical gap={24}>
-            <Flex wrap justify="space-between" align="center" gap={16}>
-                <Typography.Title level={1} className={styles.heading}>Kỳ thi</Typography.Title>
-                <Button type="primary" size="large" onClick={() => setCreating(true)}>Tạo kỳ thi</Button>
-            </Flex>
+            <PageHeader
+                title="Kỳ thi"
+                extra={<Button type="primary" size="large" onClick={() => setCreating(true)}>Tạo kỳ thi</Button>}
+            />
 
             <Segmented<Filter>
                 className={styles.filter}
@@ -110,14 +112,7 @@ export function SessionListPage() {
                 onChange={setFilter}
             />
 
-            {sessions.isError && (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={sessions.error.message}
-                    action={<Button onClick={() => void sessions.refetch()}>Thử lại</Button>}
-                />
-            )}
+            {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
 
             {sessions.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
 
@@ -139,7 +134,11 @@ export function SessionListPage() {
                                     actions={<Button type="primary" onClick={() => setCreating(true)}>Tạo kỳ thi</Button>}
                                 />
                             ) : (
-                                <Empty description="Không có kỳ thi nào ở trạng thái này." />
+                                <EmptyState
+                                    compact
+                                    icon={<FilterOutlined />}
+                                    title="Không có kỳ thi nào ở trạng thái này."
+                                />
                             )
                         ),
                     }}

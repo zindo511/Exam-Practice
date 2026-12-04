@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Alert, App, Button, Flex, Result, Skeleton, Tag, Typography } from 'antd';
+import { App, Button, Flex, Result, Skeleton, Tag, Typography } from 'antd';
 import { FileSearchOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
+import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { QuestionOptions } from '../questions/QuestionOptions';
@@ -46,14 +47,7 @@ export function SessionQuestionsPage() {
     }
     if (session.data === undefined) {
         if (session.isError) {
-            return (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={session.error.message}
-                    action={<Button onClick={() => void session.refetch()}>Thử lại</Button>}
-                />
-            );
+            return <QueryError error={session.error} onRetry={() => void session.refetch()} />;
         }
         return <Skeleton active paragraph={{ rows: 8 }} />;
     }
@@ -124,22 +118,15 @@ function SessionQuestions({ session }: { session: Session }) {
                 />
             ) : (
                 <section className={sessionStyles.panel} aria-labelledby="session-questions-title">
-                    <Typography.Title level={2} id="session-questions-title" className={sessionStyles.panelTitle}>
+                    <h2 id="session-questions-title" className={sessionStyles.panelTitle}>
                         Đề của kỳ thi
-                    </Typography.Title>
+                    </h2>
                     <Typography.Text type="secondary">
                         Phát hiện câu sai đáp án thì sửa đáp án; câu sai đề hoặc không có đáp án đúng thì hủy câu (tính đúng
                         cho mọi bài). Các bài đã nộp được chấm lại ngay. Nội dung câu không sửa được ở đây.
                     </Typography.Text>
 
-                    {questions.isError && (
-                        <Alert
-                            type="error"
-                            showIcon
-                            title={questions.error.message}
-                            action={<Button onClick={() => void questions.refetch()}>Thử lại</Button>}
-                        />
-                    )}
+                    {questions.isError && <QueryError error={questions.error} onRetry={() => void questions.refetch()} />}
                     {questions.isPending && <Skeleton active />}
                     {questions.data !== undefined && (
                         <ol className={styles.rows}>
@@ -151,7 +138,7 @@ function SessionQuestions({ session }: { session: Session }) {
                                         <QuestionImage url={question.imageUrl} alt={`Hình của câu ${question.position}`} thumbnail />
                                         <QuestionOptions question={question} />
                                         <div>
-                                            {question.voided && <Tag color="red">Đã hủy, tính đúng cho mọi bài</Tag>}
+                                            {question.voided && <Tag color="error" variant="filled">Đã hủy, tính đúng cho mọi bài</Tag>}
                                             {question.adjusted && question.adjustedAt !== null && (
                                                 <span className={styles.note}>
                                                     Điều chỉnh lúc {formatDateTime(question.adjustedAt)}
