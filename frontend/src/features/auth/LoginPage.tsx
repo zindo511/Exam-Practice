@@ -1,9 +1,10 @@
 import { Alert, Button, Form, Input, Typography } from 'antd';
 import { useMutation } from '@tanstack/react-query';
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { useAuth } from './AuthContext';
 import styles from './AuthPage.module.css';
+import { safeNext, withNext } from './nextPath';
 import { HOME } from './RequireRole';
 
 type LoginForm = { username: string; password: string };
@@ -11,16 +12,19 @@ type LoginForm = { username: string; password: string };
 export function LoginPage() {
     useDocumentTitle('Đăng nhập');
     const { user, hasToken, login } = useAuth();
+    // Mở từ link tham gia kỳ thi thì đăng nhập xong quay lại link đó.
+    const [searchParams] = useSearchParams();
+    const next = safeNext(searchParams.get('next'));
     const submit = useMutation({
         mutationFn: ({ username, password }: LoginForm) => login(username, password),
     });
 
     if (user !== null) {
-        return <Navigate to={HOME[user.role]} replace />;
+        return <Navigate to={next ?? HOME[user.role]} replace />;
     }
     // Mở lại trang khi còn token: để RequireRole tải người dùng hoặc báo lỗi.
     if (hasToken) {
-        return <Navigate to={HOME.STUDENT} replace />;
+        return <Navigate to={next ?? HOME.STUDENT} replace />;
     }
 
     return (
@@ -46,7 +50,7 @@ export function LoginPage() {
                     )}
                     <Button type="primary" htmlType="submit" block loading={submit.isPending}>Đăng nhập</Button>
                 </Form>
-                <p className={styles.switch}>Chưa có tài khoản? <Link to="/register">Đăng ký</Link></p>
+                <p className={styles.switch}>Chưa có tài khoản? <Link to={withNext('/register', next)}>Đăng ký</Link></p>
             </main>
         </div>
     );

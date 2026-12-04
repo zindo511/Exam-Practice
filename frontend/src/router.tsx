@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router';
 import { AttemptPage } from './features/attempt/AttemptPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { MonitorPage } from './features/monitor/MonitorPage';
+import { JoinByLinkPage } from './features/my-sessions/JoinByLinkPage';
 import { MySessionsPage } from './features/my-sessions/MySessionsPage';
 import { WaitingRoomPage } from './features/my-sessions/WaitingRoomPage';
 import { RegisterPage } from './features/auth/RegisterPage';
@@ -54,6 +55,17 @@ export const router = createBrowserRouter([
                     },
                     // Màn làm bài có thanh trên riêng, nên nằm ngoài StudentLayout.
                     { path: 'attempts/:attemptId', element: <AttemptPage /> },
+                ],
+            },
+            {
+                // Link tham gia giáo viên gửi; đường dẫn ngắn, không nằm dưới /student.
+                path: '/join/:code',
+                element: <RequireRole role="STUDENT" />,
+                children: [
+                    {
+                        element: <StudentLayout />,
+                        children: [{ index: true, element: <JoinByLinkPage /> }],
+                    },
                 ],
             },
             { path: '*', element: <NotFoundPage /> },

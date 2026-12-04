@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, App, Button, Flex, Result, Select, Skeleton } from 'antd';
-import { CheckOutlined, CopyOutlined } from '@ant-design/icons';
+import { CheckOutlined, CopyOutlined, LinkOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
@@ -100,22 +100,27 @@ function SessionDetail({ session }: { session: Session }) {
         });
     }
 
-    // Nút đổi thành "Đã chép" trong 2 giây, để thấy ngay ở chỗ vừa bấm thay vì chỉ có thông báo góc trên.
-    const [copied, setCopied] = useState(false);
+    // Nút vừa bấm đổi thành "Đã chép" trong 2 giây, để thấy ngay ở chỗ vừa bấm thay vì chỉ có thông báo góc trên.
+    const [copied, setCopied] = useState<'code' | 'link' | null>(null);
     useEffect(() => {
-        if (!copied) {
+        if (copied === null) {
             return undefined;
         }
-        const timer = setTimeout(() => setCopied(false), 2000);
+        const timer = setTimeout(() => setCopied(null), 2000);
         return () => clearTimeout(timer);
     }, [copied]);
 
-    async function copyCode(): Promise<void> {
+    // Link lấy theo địa chỉ đang mở, nên chạy trên máy hay trên server đều đúng.
+    const joinLink = `${window.location.origin}/join/${session.accessCode}`;
+
+    async function copy(kind: 'code' | 'link'): Promise<void> {
         try {
-            await navigator.clipboard.writeText(session.accessCode);
-            setCopied(true);
+            await navigator.clipboard.writeText(kind === 'code' ? session.accessCode : joinLink);
+            setCopied(kind);
         } catch {
-            message.error('Không sao chép được, hãy chép tay mã trên màn hình.');
+            message.error(kind === 'code'
+                ? 'Không sao chép được, hãy chép tay mã trên màn hình.'
+                : `Không sao chép được, hãy chép tay link: ${joinLink}`);
         }
     }
 
@@ -188,21 +193,30 @@ function SessionDetail({ session }: { session: Session }) {
             <div className={styles.overview}>
                 <section className={styles.codePanel} aria-labelledby="access-code-label">
                     <div id="access-code-label" className={styles.label}>Mã tham gia</div>
-                    <Flex align="center" gap={12}>
+                    <Flex wrap align="center" gap={12}>
                         <span className={styles.bigCode}>{session.accessCode}</span>
                         <Button
-                            icon={copied ? <CheckOutlined /> : <CopyOutlined />}
+                            icon={copied === 'code' ? <CheckOutlined /> : <CopyOutlined />}
                             aria-label="Sao chép mã tham gia"
-                            className={copied ? styles.copied : undefined}
-                            onClick={() => void copyCode()}
+                            className={copied === 'code' ? styles.copied : undefined}
+                            onClick={() => void copy('code')}
                         >
-                            {copied ? 'Đã chép' : 'Chép mã'}
+                            {copied === 'code' ? 'Đã chép' : 'Chép mã'}
+                        </Button>
+                        <Button
+                            icon={copied === 'link' ? <CheckOutlined /> : <LinkOutlined />}
+                            aria-label="Sao chép link tham gia"
+                            title={joinLink}
+                            className={copied === 'link' ? styles.copied : undefined}
+                            onClick={() => void copy('link')}
+                        >
+                            {copied === 'link' ? 'Đã chép' : 'Chép link'}
                         </Button>
                     </Flex>
                     {active ? (
                         <Flex wrap align="center" gap={12}>
                             <span className={session.joinOpen ? styles.muted : styles.warning}>
-                                {session.joinOpen ? 'Học sinh đang nhập mã được.' : 'Đã khóa: học sinh mới không vào được.'}
+                                {session.joinOpen ? 'Học sinh đang vào được bằng mã hoặc link.' : 'Đã khóa: học sinh mới không vào được.'}
                             </span>
                             <Button
                                 disabled={action.isPending}

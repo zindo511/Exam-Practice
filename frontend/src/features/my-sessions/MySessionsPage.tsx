@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Flex, Input, Pagination, Skeleton, Tabs, Typography } from 'antd';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ApiError } from '../../shared/http';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { formatTimeRange, SESSION_STATUS_LABEL } from '../sessions/format';
 import { joinSession, listMySessions, PAGE_SIZE, type MySession } from './api';
 import { HistoryTable } from './HistoryTable';
-import { ATTEMPT_LABEL } from './labels';
+import { ATTEMPT_LABEL, joinErrorText } from './labels';
 import styles from './MySessions.module.css';
 import { HISTORY_TAB, nextStep } from './nextStep';
 
@@ -160,14 +159,6 @@ function JoinForm() {
             </form>
         </section>
     );
-}
-
-function joinErrorText(error: Error): string {
-    if (error instanceof ApiError && error.code === 'INVALID_ACCESS_CODE') {
-        return 'Mã không đúng, hoặc kỳ thi đã khóa tham gia hay đã kết thúc. Kiểm tra lại mã với giáo viên.';
-    }
-    // Thông báo chặn của backend có kèm thời gian chờ, nên dùng nguyên văn.
-    return error.message;
 }
 
 /** Thẻ của tab "Sắp tới"; bài đã làm xong nằm ở tab lịch sử nên thẻ không hiện điểm. */

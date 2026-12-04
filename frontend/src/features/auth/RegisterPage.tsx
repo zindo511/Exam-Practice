@@ -1,11 +1,12 @@
 import { Alert, Button, Form, Input, Radio, Typography } from 'antd';
 import { useMutation } from '@tanstack/react-query';
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { register, type RegisterForm } from './api';
 import { useAuth } from './AuthContext';
 import styles from './AuthPage.module.css';
+import { safeNext, withNext } from './nextPath';
 import { HOME } from './RequireRole';
 
 type Fields = RegisterForm & { confirmPassword: string };
@@ -15,6 +16,9 @@ const FIELDS: (keyof RegisterForm)[] = ['role', 'fullName', 'username', 'passwor
 export function RegisterPage() {
     useDocumentTitle('Đăng ký');
     const { user, hasToken, login } = useAuth();
+    // Mở từ link tham gia kỳ thi thì đăng nhập xong quay lại link đó.
+    const [searchParams] = useSearchParams();
+    const next = safeNext(searchParams.get('next'));
     const [form] = Form.useForm<Fields>();
 
     /** Tạo tài khoản rồi đăng nhập luôn, để người dùng không phải gõ lại. */
@@ -50,10 +54,10 @@ export function RegisterPage() {
             && (submit.error.code === 'USERNAME_TAKEN' || submit.error.code === 'VALIDATION_FAILED'));
 
     if (user !== null) {
-        return <Navigate to={HOME[user.role]} replace />;
+        return <Navigate to={next ?? HOME[user.role]} replace />;
     }
     if (hasToken) {
-        return <Navigate to={HOME.STUDENT} replace />;
+        return <Navigate to={next ?? HOME.STUDENT} replace />;
     }
 
     return (
@@ -136,7 +140,7 @@ export function RegisterPage() {
                     )}
                     <Button type="primary" htmlType="submit" block loading={submit.isPending}>Đăng ký</Button>
                 </Form>
-                <p className={styles.switch}>Đã có tài khoản? <Link to="/login">Đăng nhập</Link></p>
+                <p className={styles.switch}>Đã có tài khoản? <Link to={withNext('/login', next)}>Đăng nhập</Link></p>
             </main>
         </div>
     );
