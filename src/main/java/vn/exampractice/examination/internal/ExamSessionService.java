@@ -282,8 +282,9 @@ class ExamSessionService {
     /** Chuyển DTO công khai của examdesign sang kiểu của examination (README 4.3). */
     private static List<ExamSession.SnapshotQuestion> toSnapshotQuestions(ExamSnapshot snapshot) {
         return snapshot.questions().stream()
-                .map(q -> new ExamSession.SnapshotQuestion(q.position(), q.sourceQuestionId(), q.content(),
-                        q.options(), q.correctOption(), q.imageKey()))
+                .map(q -> new ExamSession.SnapshotQuestion(q.position(), q.sourceQuestionId(),
+                        QuestionType.valueOf(q.type().name()), q.content(), q.options(), q.correctOption(),
+                        q.acceptedAnswers(), q.imageKey()))
                 .toList();
     }
 }

@@ -21,9 +21,9 @@ class ExamSessionTest {
     private static final Instant START = NOW.plus(Duration.ofHours(1));
     private static final Instant END = NOW.plus(Duration.ofHours(3));
     private static final List<ExamSession.SnapshotQuestion> SNAPSHOT = List.of(
-            new ExamSession.SnapshotQuestion(1, 9L, "Thủ đô Pháp?", List.of("Paris", "Lyon"), 0,
+            new ExamSession.SnapshotQuestion(1, 9L, QuestionType.SINGLE_CHOICE, "Thủ đô Pháp?", List.of("Paris", "Lyon"), 0, null,
                     "0123456789abcdef0123456789abcdef.svg"),
-            new ExamSession.SnapshotQuestion(2, 2L, "2 + 2 = ?", List.of("3", "4", "5"), 1, null));
+            new ExamSession.SnapshotQuestion(2, 2L, QuestionType.SINGLE_CHOICE, "2 + 2 = ?", List.of("3", "4", "5"), 1, null, null));
 
     @Test
     void schedule_creates_scheduled_session_open_for_joining() {
@@ -106,6 +106,21 @@ class ExamSessionTest {
     }
 
     /** Giáo viên được mở sớm trước giờ bắt đầu, chỉ cần chưa quá giờ đóng. */
+    /** ADR-0025: câu trả lời ngắn chụp đáp án chấp nhận được, không có lựa chọn. */
+    @Test
+    void snapshot_of_short_answer_question_grades_by_accepted_answers() {
+        SessionQuestion question = new SessionQuestion(new ExamSession.SnapshotQuestion(1, 9L,
+                QuestionType.SHORT_ANSWER, "Thủ đô?", List.of(), null, List.of("Hà Nội"), null));
+
+        assertThat(question.isShortAnswer()).isTrue();
+        assertThat(question.getOptions()).isEmpty();
+        assertThat(question.getCorrectOption()).isNull();
+        assertThat(question.answerKey()).isEqualTo(Grading.AnswerKey.text(List.of("Hà Nội")));
+        assertThatThrownBy(() -> new SessionQuestion(new ExamSession.SnapshotQuestion(1, 9L,
+                QuestionType.SHORT_ANSWER, "Thủ đô?", List.of(), null, List.of(), null)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     @Test
     void open_is_allowed_before_start_but_not_after_end() {
         ExamSession early = scheduled();

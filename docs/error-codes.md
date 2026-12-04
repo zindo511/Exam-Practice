@@ -58,6 +58,7 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 | `ATTEMPT_ALREADY_SUBMITTED` | 409 | Bài thi đã nộp |
 | `ATTEMPT_LOCKED` | 409 | Bài thi bị giáo viên khóa |
 | `SESSION_QUESTION_NOT_FOUND` | 404 | Lưu đáp án cho câu không thuộc bản chụp đề của kỳ thi |
+| `ANSWER_TYPE_MISMATCH` | 400 | Gửi lựa chọn cho câu trả lời ngắn, hoặc gửi text cho câu trắc nghiệm ([ADR-0025](adr/0025-cau-hoi-tra-loi-ngan.md)) |
 
 ### proctoring
 

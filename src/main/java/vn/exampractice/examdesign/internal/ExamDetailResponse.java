@@ -4,9 +4,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import vn.exampractice.examdesign.dto.QuestionType;
+
 /**
  * Chi tiết đề trả cho giáo viên: thông tin đề và danh sách câu theo thứ tự, mỗi câu kèm nội dung,
- * các lựa chọn và đáp án đúng.
+ * các lựa chọn và đáp án đúng (vị trí lựa chọn, hoặc các đáp án chấp nhận được của câu trả lời ngắn).
  */
 record ExamDetailResponse(
         Long id,
@@ -21,10 +23,12 @@ record ExamDetailResponse(
     record Item(
             int position,
             Long questionId,
+            QuestionType type,
             String content,
             String imageUrl,
             List<String> options,
-            int correctOption) {
+            Integer correctOption,
+            List<String> acceptedAnswers) {
     }
 
     /**
@@ -35,9 +39,9 @@ record ExamDetailResponse(
         List<Item> items = exam.getQuestions().stream()
                 .map(entry -> {
                     Question question = questionsById.get(entry.getQuestionId());
-                    return new Item(entry.getPosition(), question.getId(), question.getContent(),
-                            QuestionResponse.imageUrl(question.getImageKey()), question.getOptions(),
-                            question.getCorrectOption());
+                    return new Item(entry.getPosition(), question.getId(), question.getType(),
+                            question.getContent(), QuestionResponse.imageUrl(question.getImageKey()),
+                            question.getOptions(), question.getCorrectOption(), question.getAcceptedAnswers());
                 })
                 .toList();
         return new ExamDetailResponse(exam.getId(), exam.getTitle(), exam.getDurationMinutes(), items.size(),

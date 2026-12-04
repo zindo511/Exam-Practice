@@ -50,8 +50,9 @@ class ExamSession {
     static final int DEFAULT_MAX_SCORE = 10;
 
     /** Một câu trong snapshot đề, đã chuyển từ DTO của examdesign sang kiểu của examination. */
-    record SnapshotQuestion(int position, Long sourceQuestionId, String content, List<String> options,
-                            int correctOption, String imageKey) {
+    record SnapshotQuestion(int position, Long sourceQuestionId, QuestionType type, String content,
+                            List<String> options, Integer correctOption, List<String> acceptedAnswers,
+                            String imageKey) {
     }
 
     @Id
@@ -292,7 +293,7 @@ class ExamSession {
             throw new IllegalStateException("Session " + id + " has not been opened");
         }
         return new Grading(questions.stream()
-                .collect(Collectors.toMap(SessionQuestion::getId, SessionQuestion::getCorrectOption)), maxScore);
+                .collect(Collectors.toMap(SessionQuestion::getId, SessionQuestion::answerKey)), maxScore);
     }
 
     /**

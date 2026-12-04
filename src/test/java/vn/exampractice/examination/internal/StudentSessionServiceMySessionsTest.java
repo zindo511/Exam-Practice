@@ -25,6 +25,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
+import static vn.exampractice.examination.internal.Grading.AnswerKey.choice;
 
 /** Unit test cho hai tab của "Kỳ thi của tôi" ({@link StudentSessionService#mySessions}). */
 @ExtendWith(MockitoExtension.class)
@@ -33,7 +34,7 @@ class StudentSessionServiceMySessionsTest {
     private static final long STUDENT = 11L;
     private static final long SESSION = 7L;
     private static final Instant START = Instant.parse("2026-11-25T08:00:00Z");
-    private static final Grading GRADING = new Grading(Map.of(1L, 0, 2L, 1), 10);
+    private static final Grading GRADING = new Grading(Map.of(1L, choice(0), 2L, choice(1)), 10);
     private static final Pageable FIRST_PAGE = PageRequest.of(0, 20);
     private static final Pageable EARLIEST_FIRST = PageRequest.of(0, 20,
             Sort.by(Sort.Order.asc("startAt"), Sort.Order.asc("id")));

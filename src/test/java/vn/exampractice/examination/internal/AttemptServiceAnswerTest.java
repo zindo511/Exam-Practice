@@ -1,0 +1,116 @@
+package vn.exampractice.examination.internal;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import vn.exampractice.shared.error.BusinessException;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/** Unit test cho {@link AttemptService#saveAnswer}: đáp án phải đúng loại câu (ADR-0025). */
+@ExtendWith(MockitoExtension.class)
+class AttemptServiceAnswerTest {
+
+    private static final long SESSION = 7L;
+    private static final long STUDENT = 9L;
+    private static final long ATTEMPT = 20L;
+    private static final long CHOICE_QUESTION = 1L;
+    private static final long SHORT_QUESTION = 2L;
+
+    @Mock
+    private AttemptRepository attemptRepository;
+
+    @Mock
+    private ExamSessionRepository sessionRepository;
+
+    @Mock
+    private SessionParticipantRepository participantRepository;
+
+    @Mock
+    private ConflictRetry retry;
+
+    @InjectMocks
+    private AttemptService service;
+
+    private Attempt attempt;
+
+    @BeforeEach
+    void setUp() {
+        Instant now = Instant.now();
+        attempt = Attempt.start(SESSION, STUDENT, 30, now.plus(Duration.ofHours(1)), now);
+        doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(0).run();
+            return null;
+        }).when(retry).run(any(Runnable.class));
+        when(attemptRepository.findForWrite(ATTEMPT, STUDENT)).thenReturn(Optional.of(attempt));
+
+        ExamSession session = mock(ExamSession.class);
+        SessionQuestion choice = question(false, 2);
+        SessionQuestion shortAnswer = question(true, 0);
+        lenient().when(session.question(CHOICE_QUESTION)).thenReturn(Optional.of(choice));
+        lenient().when(session.question(SHORT_QUESTION)).thenReturn(Optional.of(shortAnswer));
+        when(sessionRepository.findById(SESSION)).thenReturn(Optional.of(session));
+    }
+
+    @Test
+    void saves_text_for_short_answer_question() {
+        service.saveAnswer(STUDENT, ATTEMPT, SHORT_QUESTION, new AnswerRequest(null, "  Hà Nội "));
+
+        assertThat(attempt.answerTo(SHORT_QUESTION)).hasValueSatisfying(answer -> {
+            assertThat(answer.getTextAnswer()).isEqualTo("Hà Nội");
+            assertThat(answer.getSelectedOption()).isNull();
+        });
+    }
+
+    @Test
+    void blank_text_clears_the_answer() {
+        service.saveAnswer(STUDENT, ATTEMPT, SHORT_QUESTION, new AnswerRequest(null, "Hà Nội"));
+        service.saveAnswer(STUDENT, ATTEMPT, SHORT_QUESTION, new AnswerRequest(null, "   "));
+
+        assertThat(attempt.answerTo(SHORT_QUESTION)).isEmpty();
+        assertThat(attempt.answeredCount()).isZero();
+    }
+
+    @Test
+    void text_for_choice_question_is_rejected() {
+        assertThatThrownBy(() -> service.saveAnswer(STUDENT, ATTEMPT, CHOICE_QUESTION, new AnswerRequest(null, "A")))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ExaminationErrorCode.ANSWER_TYPE_MISMATCH));
+    }
+
+    @Test
+    void option_for_short_answer_question_is_rejected() {
+        assertThatThrownBy(() -> service.saveAnswer(STUDENT, ATTEMPT, SHORT_QUESTION, new AnswerRequest(0, null)))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ExaminationErrorCode.ANSWER_TYPE_MISMATCH));
+    }
+
+    @Test
+    void option_for_choice_question_is_saved() {
+        service.saveAnswer(STUDENT, ATTEMPT, CHOICE_QUESTION, new AnswerRequest(1, null));
+
+        assertThat(attempt.answerTo(CHOICE_QUESTION)).hasValueSatisfying(
+                answer -> assertThat(answer.getSelectedOption()).isEqualTo(1));
+    }
+
+    private static SessionQuestion question(boolean shortAnswer, int optionCount) {
+        SessionQuestion question = mock(SessionQuestion.class);
+        lenient().when(question.isShortAnswer()).thenReturn(shortAnswer);
+        lenient().when(question.getOptions()).thenReturn(List.of("A", "B", "C").subList(0, optionCount));
+        return question;
+    }
+}

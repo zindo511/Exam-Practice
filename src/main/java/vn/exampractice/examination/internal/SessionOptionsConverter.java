@@ -9,7 +9,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Chuyển danh sách lựa chọn của câu trong kỳ thi sang chuỗi JSON trong cột {@code options_json} và
- * ngược lại (database.md mục 5).
+ * ngược lại (database.md mục 5). Cũng dùng cho cột {@code accepted_answers_json} (ADR-0025); cột rỗng
+ * là {@code null}.
  *
  * <p>Giống converter của examdesign nhưng viết riêng: hai module không dùng chung class nội bộ
  * (ADR-0004), và định dạng lưu của mỗi module do chính nó quyết định.
@@ -23,11 +24,11 @@ class SessionOptionsConverter implements AttributeConverter<List<String>, String
 
     @Override
     public String convertToDatabaseColumn(List<String> options) {
-        return JSON.writeValueAsString(options);
+        return options == null ? null : JSON.writeValueAsString(options);
     }
 
     @Override
     public List<String> convertToEntityAttribute(String json) {
-        return List.copyOf(JSON.readValue(json, STRING_LIST));
+        return json == null ? null : List.copyOf(JSON.readValue(json, STRING_LIST));
     }
 }

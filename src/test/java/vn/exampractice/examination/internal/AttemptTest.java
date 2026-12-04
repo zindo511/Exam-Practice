@@ -3,6 +3,7 @@ package vn.exampractice.examination.internal;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,7 @@ import vn.exampractice.shared.error.BusinessException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static vn.exampractice.examination.internal.Grading.AnswerKey.choice;
 
 /**
  * Unit test cho {@link Attempt} (state-machines.md mục 2, ADR-0013) và {@link Grading} (ADR-0016).
@@ -21,7 +23,7 @@ class AttemptTest {
     private static final Instant NOW = Instant.parse("2026-11-18T08:00:00Z");
     private static final Instant SESSION_END = NOW.plus(Duration.ofHours(2));
     /** Ba câu, đáp án đúng lần lượt 0, 1, 0; thang 20. */
-    private static final Grading GRADING = new Grading(Map.of(1L, 0, 2L, 1, 3L, 0), 20);
+    private static final Grading GRADING = new Grading(Map.of(1L, choice(0), 2L, choice(1), 3L, choice(0)), 20);
 
     @Test
     void deadline_is_start_plus_duration_but_never_after_session_end() {
@@ -189,14 +191,67 @@ class AttemptTest {
 
     @Test
     void grading_rounds_half_up_to_2_decimals() {
-        Map<Long, Integer> thirty = new java.util.HashMap<>();
+        Map<Long, Grading.AnswerKey> thirty = new java.util.HashMap<>();
         for (long id = 1; id <= 30; id++) {
-            thirty.put(id, 0);
+            thirty.put(id, choice(0));
         }
         assertThat(new Grading(thirty, 10).score(7)).isEqualTo(new BigDecimal("2.33"));
-        assertThat(new Grading(Map.of(1L, 0, 2L, 0, 3L, 0), 10).score(2)).isEqualTo(new BigDecimal("6.67"));
-        assertThat(new Grading(Map.of(1L, 0), 100).score(1)).isEqualTo(new BigDecimal("100.00"));
-        assertThat(new Grading(Map.of(1L, 0), 10).score(0)).isEqualTo(new BigDecimal("0.00"));
+        assertThat(new Grading(Map.of(1L, choice(0), 2L, choice(0), 3L, choice(0)), 10).score(2)).isEqualTo(new BigDecimal("6.67"));
+        assertThat(new Grading(Map.of(1L, choice(0)), 100).score(1)).isEqualTo(new BigDecimal("100.00"));
+        assertThat(new Grading(Map.of(1L, choice(0)), 10).score(0)).isEqualTo(new BigDecimal("0.00"));
+    }
+
+    /** ADR-0025: câu trả lời ngắn đúng khi khớp một đáp án chấp nhận được sau khi chuẩn hóa. */
+    @Test
+    void short_answers_are_graded_by_normalized_match() {
+        Grading grading = new Grading(Map.of(
+                1L, choice(0),
+                2L, Grading.AnswerKey.text(List.of("Hà Nội", "Thủ đô Hà Nội")),
+                3L, Grading.AnswerKey.text(List.of("0.5")),
+                4L, Grading.AnswerKey.text(List.of("Huế"))), 10);
+        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        attempt.saveAnswer(1L, 0, NOW);
+        attempt.saveTextAnswer(2L, "  hà   nội. ", NOW);
+        attempt.saveTextAnswer(3L, "0,50", NOW);
+        attempt.saveTextAnswer(4L, "Hue", NOW);
+
+        attempt.submit(grading, NOW.plusSeconds(60));
+
+        assertThat(attempt.getCorrectCount()).isEqualTo(3);
+        assertThat(attempt.getScore()).isEqualByComparingTo(new BigDecimal("7.50"));
+    }
+
+    @Test
+    void answer_of_the_wrong_kind_is_wrong() {
+        Grading grading = new Grading(Map.of(1L, choice(0), 2L, Grading.AnswerKey.text(List.of("0"))), 10);
+        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        attempt.saveTextAnswer(1L, "0", NOW);
+        attempt.saveAnswer(2L, 0, NOW);
+
+        attempt.submit(grading, NOW.plusSeconds(60));
+
+        assertThat(attempt.getCorrectCount()).isZero();
+    }
+
+    @Test
+    void blank_text_removes_the_answer() {
+        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        attempt.saveTextAnswer(1L, "Hà Nội", NOW);
+        attempt.saveTextAnswer(1L, "Huế", NOW.plusSeconds(5));
+        assertThat(attempt.answerTo(1L)).hasValueSatisfying(a -> assertThat(a.getTextAnswer()).isEqualTo("Huế"));
+
+        attempt.saveTextAnswer(1L, " ", NOW.plusSeconds(10));
+        attempt.saveTextAnswer(2L, "", NOW.plusSeconds(10));
+
+        assertThat(attempt.answeredCount()).isZero();
+    }
+
+    @Test
+    void text_answer_is_limited_to_200_characters() {
+        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+
+        assertThatThrownBy(() -> attempt.saveTextAnswer(1L, "x".repeat(201), NOW))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     private static void expect(ExaminationErrorCode code, Executable action) {

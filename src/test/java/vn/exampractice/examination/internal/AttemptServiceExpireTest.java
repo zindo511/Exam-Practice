@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static vn.exampractice.examination.internal.Grading.AnswerKey.choice;
 
 /** Unit test cho {@link AttemptService#expireOverdue}: job chốt bài sau khi hết ân hạn (ADR-0013). */
 @ExtendWith(MockitoExtension.class)
@@ -47,7 +48,7 @@ class AttemptServiceExpireTest {
         attempt.saveAnswer(1L, 0, START);
         when(attemptRepository.findById(ATTEMPT)).thenReturn(Optional.of(attempt));
         ExamSession session = mock(ExamSession.class);
-        when(session.grading()).thenReturn(new Grading(Map.of(1L, 0, 2L, 1), 10));
+        when(session.grading()).thenReturn(new Grading(Map.of(1L, choice(0), 2L, choice(1)), 10));
         when(sessionRepository.findById(SESSION)).thenReturn(Optional.of(session));
 
         assertThat(service.expireOverdue(ATTEMPT, attempt.getDeadline().plusSeconds(6))).isTrue();
@@ -73,7 +74,7 @@ class AttemptServiceExpireTest {
     @Test
     void leaves_submitted_attempt_alone() {
         Attempt attempt = Attempt.start(SESSION, 9L, 15, SESSION_END, START);
-        attempt.submit(new Grading(Map.of(1L, 0), 10), START.plusSeconds(60));
+        attempt.submit(new Grading(Map.of(1L, choice(0)), 10), START.plusSeconds(60));
         when(attemptRepository.findById(ATTEMPT)).thenReturn(Optional.of(attempt));
 
         assertThat(service.expireOverdue(ATTEMPT, attempt.getDeadline().plusSeconds(60))).isFalse();

@@ -27,6 +27,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static vn.exampractice.examination.internal.Grading.AnswerKey.choice;
 
 /**
  * Unit test cho phần của {@link ExamSessionService} mà job gọi ({@code openOnSchedule},
@@ -68,7 +69,7 @@ class ExamSessionServiceScheduleTest {
         ExamSession session = scheduled(EXAM);
         when(repository.findById(SESSION)).thenReturn(Optional.of(session));
         when(examDesignApi.getExamSnapshot(EXAM, TEACHER)).thenReturn(Optional.of(new ExamSnapshot(EXAM, "Kiểm tra", 15,
-                List.of(new ExamSnapshotQuestion(1, 9L, "2 + 2 = ?", List.of("3", "4"), 1, "0123456789abcdef0123456789abcdef.svg")))));
+                List.of(new ExamSnapshotQuestion(1, 9L, vn.exampractice.examdesign.dto.QuestionType.SINGLE_CHOICE, "2 + 2 = ?", List.of("3", "4"), 1, null, "0123456789abcdef0123456789abcdef.svg")))));
 
         assertThat(service.openOnSchedule(SESSION, START)).isTrue();
 
@@ -140,7 +141,7 @@ class ExamSessionServiceScheduleTest {
         when(session.getStatus()).thenReturn(SessionStatus.OPEN);
         when(session.getEndAt()).thenReturn(END);
         when(session.getId()).thenReturn(SESSION);
-        when(session.grading()).thenReturn(new Grading(Map.of(1L, 0), 10));
+        when(session.grading()).thenReturn(new Grading(Map.of(1L, choice(0)), 10));
         Attempt attempt = Attempt.start(SESSION, 9L, 300, END, START);
         attempt.saveAnswer(1L, 0, START);
         when(attemptRepository.findBySessionIdAndStatus(SESSION, AttemptStatus.IN_PROGRESS)).thenReturn(List.of(attempt));
@@ -157,7 +158,7 @@ class ExamSessionServiceScheduleTest {
     @Test
     void close_on_schedule_waits_for_an_extended_attempt() {
         ExamSession session = scheduled(EXAM);
-        session.open(List.of(new ExamSession.SnapshotQuestion(1, 9L, "Câu", List.of("A", "B"), 0, null)), 15, START);
+        session.open(List.of(new ExamSession.SnapshotQuestion(1, 9L, QuestionType.SINGLE_CHOICE, "Câu", List.of("A", "B"), 0, null, null)), 15, START);
         Instant now = END.plusSeconds(60);
         when(repository.findById(SESSION)).thenReturn(Optional.of(session));
         when(attemptRepository.existsBySessionIdAndStatusAndDeadlineGreaterThanEqual(
@@ -178,7 +179,7 @@ class ExamSessionServiceScheduleTest {
         when(session.getStatus()).thenReturn(SessionStatus.OPEN);
         when(session.getEndAt()).thenReturn(END);
         when(session.getId()).thenReturn(SESSION);
-        when(session.grading()).thenReturn(new Grading(Map.of(1L, 0), 10));
+        when(session.grading()).thenReturn(new Grading(Map.of(1L, choice(0)), 10));
         Attempt extended = Attempt.start(SESSION, 9L, 300, END, START);
         extended.extendTime(10, START);
         when(attemptRepository.findLatestDeadline(SESSION)).thenReturn(Optional.of(extended.getDeadline()));
@@ -194,7 +195,7 @@ class ExamSessionServiceScheduleTest {
     @Test
     void close_on_schedule_waits_for_grace_period() {
         ExamSession session = scheduled(EXAM);
-        session.open(List.of(new ExamSession.SnapshotQuestion(1, 9L, "Câu", List.of("A", "B"), 0, null)), 15, START);
+        session.open(List.of(new ExamSession.SnapshotQuestion(1, 9L, QuestionType.SINGLE_CHOICE, "Câu", List.of("A", "B"), 0, null, null)), 15, START);
         when(repository.findById(SESSION)).thenReturn(Optional.of(session));
 
         assertThat(service.closeOnSchedule(SESSION, END.plus(Attempt.GRACE))).isFalse();
@@ -207,7 +208,7 @@ class ExamSessionServiceScheduleTest {
         ExamSession usable = scheduled(EXAM);
         ExamSession broken = scheduled(6L);
         ExamSession open = scheduled(8L);
-        open.open(List.of(new ExamSession.SnapshotQuestion(1, 9L, "Câu", List.of("A", "B"), 0, null)), 15, START);
+        open.open(List.of(new ExamSession.SnapshotQuestion(1, 9L, QuestionType.SINGLE_CHOICE, "Câu", List.of("A", "B"), 0, null, null)), 15, START);
         when(repository.findByTeacherId(eq(TEACHER), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(usable, broken, open)));
         when(examDesignApi.findUsableExamIds(Set.of(EXAM, 6L), TEACHER)).thenReturn(Set.of(EXAM));
