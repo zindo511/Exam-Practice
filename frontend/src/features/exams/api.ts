@@ -5,6 +5,8 @@ import type { QuestionType } from '../questions/api';
 /** Thông tin tóm tắt của đề, dùng ở danh sách. */
 export type Exam = {
     id: number;
+    /** Thư mục chứa đề (ADR-0028). */
+    folderId: number;
     title: string;
     durationMinutes: number;
     questionCount: number;
@@ -30,13 +32,25 @@ export type ExamDetail = Exam & { questions: ExamQuestionItem[] };
 
 export type ExamInput = { title: string; durationMinutes: number };
 
+export type NewExamInput = ExamInput & { folderId: number };
+
 export const PAGE_SIZE = 20;
 
-/** Đề của giáo viên, mới nhất trước. `keyword` rỗng thì không lọc. */
-export function listExams(page: number, keyword: string): Promise<PageResponse<Exam>> {
-    const params = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) });
+/**
+ * Đề của giáo viên, mới nhất trước. Có `keyword` thì tìm trong mọi thư mục; không thì lấy đề nằm trực
+ * tiếp trong `folderId`, hoặc mọi đề nếu không truyền thư mục.
+ */
+export function listExams(
+    page: number,
+    keyword: string,
+    folderId?: number,
+    size: number = PAGE_SIZE,
+): Promise<PageResponse<Exam>> {
+    const params = new URLSearchParams({ page: String(page), size: String(size) });
     if (keyword !== '') {
         params.set('keyword', keyword);
+    } else if (folderId !== undefined) {
+        params.set('folderId', String(folderId));
     }
     return http.get(`/api/design/exams?${params}`);
 }
@@ -46,12 +60,16 @@ export function getExam(id: number): Promise<ExamDetail> {
 }
 
 /** Đề mới chưa có câu nào; thêm câu bằng `replaceExamQuestions`. */
-export function createExam(input: ExamInput): Promise<Exam> {
+export function createExam(input: NewExamInput): Promise<Exam> {
     return http.post('/api/design/exams', input);
 }
 
 export function updateExam(id: number, input: ExamInput): Promise<Exam> {
     return http.put(`/api/design/exams/${id}`, input);
+}
+
+export function moveExam(id: number, folderId: number): Promise<Exam> {
+    return http.put(`/api/design/exams/${id}/folder`, { folderId });
 }
 
 /** Thay toàn bộ danh sách câu; thứ tự trong mảng là thứ tự câu. Câu không dùng được báo `QUESTION_NOT_AVAILABLE`. */

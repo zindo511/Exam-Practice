@@ -60,6 +60,9 @@ class QuestionControllerTest {
     @Autowired
     private ExamRepository examRepository;
 
+    @Autowired
+    private ExamFolderRepository folderRepository;
+
     @Test
     void create_returns_201_with_location_and_question() throws Exception {
         var response = perform(post(URL), teacher(TEACHER_ID), body(" Thủ đô của Việt Nam? ", List.of("Hà Nội", "Huế"), 0))
@@ -218,7 +221,9 @@ class QuestionControllerTest {
     }
 
     private Exam exam(String title, long... questionIds) {
-        Exam exam = Exam.create(TEACHER_ID, title, 15, Instant.now());
+        Long folderId = folderRepository.save(
+                ExamFolder.create(TEACHER_ID, null, "Lớp " + System.nanoTime(), Instant.now())).getId();
+        Exam exam = Exam.create(TEACHER_ID, folderId, title, 15, Instant.now());
         exam.replaceQuestions(Arrays.stream(questionIds).boxed().toList(), Instant.now());
         return examRepository.save(exam);
     }

@@ -39,6 +39,9 @@ class ExamDesignApiImplTest {
     private QuestionRepository questionRepository;
 
     @Autowired
+    private ExamFolderRepository folderRepository;
+
+    @Autowired
     private EntityManager entityManager;
 
     @Test
@@ -131,7 +134,9 @@ class ExamDesignApiImplTest {
     }
 
     private Exam exam(Long teacherId, Long... questionIds) {
-        Exam exam = Exam.create(teacherId, "Kiểm tra", 45, NOW);
+        Long folderId = folderRepository.save(
+                ExamFolder.create(teacherId, null, "Lớp " + System.nanoTime(), NOW)).getId();
+        Exam exam = Exam.create(teacherId, folderId, "Kiểm tra", 45, NOW);
         exam.replaceQuestions(Arrays.asList(questionIds), NOW);
         return examRepository.save(exam);
     }

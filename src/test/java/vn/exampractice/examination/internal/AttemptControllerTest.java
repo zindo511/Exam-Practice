@@ -405,7 +405,7 @@ class AttemptControllerTest {
     private long scheduledSession(String visibility, int maxScore) throws Exception {
         List<Long> questions = List.of(question(0), question(1), question(0));
         long exam = idOf(perform(post("/api/design/exams"), teacher(TEACHER_ID),
-                Map.of("title", "Kiểm tra", "durationMinutes", 15)));
+                Map.of("title", "Kiểm tra", "durationMinutes", 15, "folderId", folder(TEACHER_ID))));
         perform(put("/api/design/exams/" + exam + "/questions"), teacher(TEACHER_ID),
                 Map.of("questionIds", questions)).andExpect(status().isOk());
         Map<String, Object> body = new LinkedHashMap<>();
@@ -446,5 +446,11 @@ class AttemptControllerTest {
             request.contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body));
         }
         return mockMvc.perform(request);
+    }
+
+    /** Đề phải nằm trong một thư mục (ADR-0028); tên khác nhau để không trùng giữa các lần gọi. */
+    private long folder(long teacherId) throws Exception {
+        return idOf(perform(post("/api/design/exam-folders"), teacher(teacherId),
+                Map.of("name", "Lớp " + System.nanoTime())));
     }
 }

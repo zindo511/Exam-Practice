@@ -127,6 +127,7 @@ Giáo viên soạn đề ─▶ mở kỳ thi (sinh mã) ─▶ học sinh nhậ
 - Tìm kiếm và phân trang ngân hàng câu hỏi của mình
 - **Nhập nhiều câu** bằng cách dán text theo định dạng quy ước (khối không có dòng `A.`, `B.` là câu trả lời ngắn, nhiều đáp án cách nhau bằng `|`); câu đã có trong ngân hàng hoặc lặp lại trong đoạn dán (cùng nội dung và cùng các lựa chọn, backend so) được **đánh dấu trùng** và mặc định bỏ qua (nhập từ màn soạn đề thì dùng câu có sẵn)
 - Ghép câu hỏi thành **đề thi**: chọn câu, sắp thứ tự, đặt thời lượng làm bài (1–300 phút); tối đa 100 câu một đề
+- Xếp đề vào **thư mục** lồng nhau (khối › lớp › học kỳ, tối đa 5 cấp); mỗi đề thuộc một thư mục, tìm đề trong mọi thư mục ([ADR-0028](docs/adr/0028-thu-muc-de-thi.md))
 - **Mỗi câu 1 điểm**; điểm bài quy về thang điểm giáo viên chọn khi tạo kỳ thi: số câu đúng / tổng số câu × thang điểm, làm tròn 2 chữ số ([ADR-0016](docs/adr/0016-moi-cau-mot-diem-quy-ve-thang-10.md))
 - Một đề có thể dùng lại cho nhiều kỳ thi
 

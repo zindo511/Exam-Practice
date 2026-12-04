@@ -42,19 +42,23 @@ class ExamController {
      */
     @PostMapping
     ResponseEntity<ExamResponse> create(@AuthenticationPrincipal AuthenticatedUser user,
-                                        @Valid @RequestBody ExamRequest request) {
+                                        @Valid @RequestBody CreateExamRequest request) {
         ExamResponse created = examService.create(user.id(), request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(created.id()).toUri();
         return ResponseEntity.created(location).body(created);
     }
 
-    /** Mặc định mới nhất trước; {@code ?keyword=} lọc theo tiêu đề. */
+    /**
+     * Mặc định mới nhất trước. {@code ?folderId=} lấy đề trong một thư mục; {@code ?keyword=} tìm theo
+     * tiêu đề trong mọi thư mục (ADR-0028).
+     */
     @GetMapping
     PageResponse<ExamResponse> list(@AuthenticationPrincipal AuthenticatedUser user,
+                                    @RequestParam(required = false) Long folderId,
                                     @RequestParam(required = false) String keyword,
                                     @ParameterObject Pageable pageable) {
-        return examService.list(user.id(), keyword, pageable);
+        return examService.list(user.id(), folderId, keyword, pageable);
     }
 
     @GetMapping("/{id}")
@@ -67,6 +71,13 @@ class ExamController {
     ExamResponse update(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
                         @Valid @RequestBody ExamRequest request) {
         return examService.update(user.id(), id, request);
+    }
+
+    /** Chuyển đề sang thư mục khác. */
+    @PutMapping("/{id}/folder")
+    ExamResponse move(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
+                      @Valid @RequestBody MoveExamRequest request) {
+        return examService.move(user.id(), id, request);
     }
 
     /** Thay toàn bộ danh sách câu; thứ tự trong mảng là thứ tự câu trong đề. */

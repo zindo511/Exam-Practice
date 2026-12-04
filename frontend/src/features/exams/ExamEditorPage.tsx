@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, App, Button, Flex, Input, InputNumber, Result, Skeleton, Typography } from 'antd';
+import { Alert, App, Breadcrumb, Button, Flex, Input, InputNumber, Result, Skeleton, Typography } from 'antd';
 import { ArrowDownOutlined, ArrowUpOutlined, EditOutlined, EyeOutlined, FileAddOutlined, HolderOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker, useParams } from 'react-router';
@@ -13,6 +13,7 @@ import { QuestionFormDialog } from '../questions/QuestionFormDialog';
 import { QuestionOptions } from '../questions/QuestionOptions';
 import { getExam, replaceExamQuestions, updateExam, type ExamDetail } from './api';
 import { ExamPreviewDialog } from './ExamPreviewDialog';
+import { FOLDERS_KEY, listFolders, pathOf } from './folders';
 import styles from './ExamEditorPage.module.css';
 import {
     addQuestion,
@@ -73,6 +74,7 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
     const { message, modal } = App.useApp();
     const queryClient = useQueryClient();
     const [title, setTitle] = useState(exam.title);
+    const folders = useQuery({ queryKey: FOLDERS_KEY, queryFn: listFolders });
     useDocumentTitle(`${title.trim() === '' ? exam.title : title.trim()} – Soạn đề`);
     const [duration, setDuration] = useState<number | null>(exam.durationMinutes);
     const [questions, setQuestions] = useState<DraftQuestion[]>(
@@ -210,7 +212,15 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
 
     return (
         <Flex vertical gap={20}>
-            <Link to="/teacher/exams">Tất cả đề</Link>
+            <Breadcrumb
+                items={[
+                    { title: <Link to="/teacher/exams">Đề thi</Link> },
+                    ...pathOf(folders.data ?? [], exam.folderId).map((folder) => ({
+                        title: <Link to={`/teacher/exams?folder=${folder.id}`}>{folder.name}</Link>,
+                    })),
+                    { title: exam.title },
+                ]}
+            />
 
             <Flex wrap align="flex-start" gap={16}>
                 <div className={`${styles.field} ${styles.titleField}`}>

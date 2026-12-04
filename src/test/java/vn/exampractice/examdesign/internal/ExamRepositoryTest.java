@@ -32,6 +32,9 @@ class ExamRepositoryTest {
     private QuestionRepository questionRepository;
 
     @Autowired
+    private ExamFolderRepository folderRepository;
+
+    @Autowired
     private EntityManager entityManager;
 
     @Autowired
@@ -41,7 +44,7 @@ class ExamRepositoryTest {
     void saves_exam_with_questions_and_reads_them_back_in_order() {
         Long q1 = question("Câu 1");
         Long q2 = question("Câu 2");
-        Exam exam = Exam.create(7L, "Kiểm tra giữa kỳ", 45, NOW);
+        Exam exam = Exam.create(7L, folder(), "Kiểm tra giữa kỳ", 45, NOW);
         exam.replaceQuestions(List.of(q2, q1), NOW);
         Long id = examRepository.saveAndFlush(exam).getId();
         entityManager.clear();
@@ -65,7 +68,7 @@ class ExamRepositoryTest {
         Long q1 = question("Câu 1");
         Long q2 = question("Câu 2");
         Long q3 = question("Câu 3");
-        Exam exam = Exam.create(7L, "Đề", 15, NOW);
+        Exam exam = Exam.create(7L, folder(), "Đề", 15, NOW);
         exam.replaceQuestions(List.of(q1, q2, q3), NOW);
         Long id = examRepository.saveAndFlush(exam).getId();
 
@@ -85,7 +88,7 @@ class ExamRepositoryTest {
     @Test
     void database_still_rejects_the_same_question_twice_in_one_exam() {
         Long q1 = question("Câu 1");
-        Exam exam = Exam.create(7L, "Đề", 15, NOW);
+        Exam exam = Exam.create(7L, folder(), "Đề", 15, NOW);
         exam.replaceQuestions(List.of(q1), NOW);
         Long id = examRepository.saveAndFlush(exam).getId();
 
@@ -100,7 +103,7 @@ class ExamRepositoryTest {
     @Test
     void archive_is_persisted_and_questions_are_kept() {
         Long q1 = question("Câu 1");
-        Exam exam = Exam.create(7L, "Đề", 15, NOW);
+        Exam exam = Exam.create(7L, folder(), "Đề", 15, NOW);
         exam.replaceQuestions(List.of(q1), NOW);
         examRepository.saveAndFlush(exam);
 
@@ -115,5 +118,9 @@ class ExamRepositoryTest {
 
     private Long question(String content) {
         return questionRepository.saveAndFlush(Question.create(7L, content, List.of("A", "B"), 0, NOW)).getId();
+    }
+
+    private Long folder() {
+        return folderRepository.save(ExamFolder.create(7L, null, "Lớp " + System.nanoTime(), NOW)).getId();
     }
 }

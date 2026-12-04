@@ -31,36 +31,57 @@ class ExamService {
 
     private final ExamRepository examRepository;
     private final QuestionRepository questionRepository;
+    private final ExamFolderService folderService;
 
-    ExamService(ExamRepository examRepository, QuestionRepository questionRepository) {
+    ExamService(ExamRepository examRepository, QuestionRepository questionRepository,
+                ExamFolderService folderService) {
         this.examRepository = examRepository;
         this.questionRepository = questionRepository;
+        this.folderService = folderService;
     }
 
     /**
-     * Đề mới chưa có câu nào nên chỉ trả thông tin tóm tắt; thêm câu bằng {@link #replaceQuestions}.
+     * Đề mới trong thư mục của giáo viên (ADR-0028). Chưa có câu nào nên chỉ trả thông tin tóm tắt;
+     * thêm câu bằng {@link #replaceQuestions}.
      */
     @Transactional
-    ExamResponse create(Long teacherId, ExamRequest request) {
-        Exam exam = Exam.create(teacherId, request.title(), request.durationMinutes(), Instant.now());
+    ExamResponse create(Long teacherId, CreateExamRequest request) {
+        Long folderId = folderService.findOwned(teacherId, request.folderId()).getId();
+        Exam exam = Exam.create(teacherId, folderId, request.title(), request.durationMinutes(), Instant.now());
         return ExamResponse.from(examRepository.save(exam), 0);
+    }
+
+    /** Chuyển đề sang thư mục khác của cùng giáo viên. */
+    @Transactional
+    ExamResponse move(Long teacherId, Long examId, MoveExamRequest request) {
+        Exam exam = findActiveOwned(teacherId, examId);
+        Long folderId = folderService.findOwned(teacherId, request.folderId()).getId();
+        exam.moveTo(folderId, Instant.now());
+        return ExamResponse.from(exam, exam.questionCount());
     }
 
     /**
      * Một trang đề, kèm số câu của từng đề. Số câu lấy bằng một truy vấn đếm cho cả trang, không tải
      * danh sách câu của từng đề.
      *
-     * @param keyword lọc theo tiêu đề; rỗng hoặc toàn khoảng trắng thì không lọc
+     * @param folderId chỉ lấy đề nằm trực tiếp trong thư mục này; rỗng thì lấy mọi đề
+     * @param keyword  lọc theo tiêu đề trong <b>mọi thư mục</b> (bỏ qua {@code folderId}); rỗng hoặc
+     *                 toàn khoảng trắng thì không lọc
      */
     @Transactional(readOnly = true)
-    PageResponse<ExamResponse> list(Long teacherId, String keyword, Pageable pageable) {
+    PageResponse<ExamResponse> list(Long teacherId, Long folderId, String keyword, Pageable pageable) {
         Pageable sorted = pageable.getSort().isSorted()
                 ? pageable
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), NEWEST_FIRST);
-        Page<Exam> page = (keyword == null || keyword.isBlank())
-                ? examRepository.findByTeacherIdAndArchivedAtIsNull(teacherId, sorted)
-                : examRepository.findByTeacherIdAndArchivedAtIsNullAndTitleContainingIgnoreCase(
-                        teacherId, keyword.trim(), sorted);
+        Page<Exam> page;
+        if (keyword != null && !keyword.isBlank()) {
+            page = examRepository.findByTeacherIdAndArchivedAtIsNullAndTitleContainingIgnoreCase(
+                    teacherId, keyword.trim(), sorted);
+        } else if (folderId != null) {
+            page = examRepository.findByTeacherIdAndFolderIdAndArchivedAtIsNull(teacherId, folderId, sorted);
+        } else {
+            page = examRepository.findByTeacherIdAndArchivedAtIsNull(teacherId, sorted);
+        }
         Map<Long, Integer> counts = countQuestions(page.getContent());
         return PageResponse.from(page.map(exam -> ExamResponse.from(exam, counts.getOrDefault(exam.getId(), 0))));
     }

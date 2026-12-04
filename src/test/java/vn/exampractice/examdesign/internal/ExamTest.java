@@ -16,12 +16,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ExamTest {
 
     private static final Long TEACHER = 7L;
+    private static final Long FOLDER = 3L;
     private static final Instant NOW = Instant.parse("2026-11-17T08:00:00Z");
     private static final Instant LATER = NOW.plusSeconds(60);
 
     @Test
     void create_keeps_info_trims_title_and_starts_empty() {
-        Exam exam = Exam.create(TEACHER, "  Kiểm tra 15 phút  ", 15, NOW);
+        Exam exam = Exam.create(TEACHER, FOLDER, "  Kiểm tra 15 phút  ", 15, NOW);
 
         assertThat(exam.getTitle()).isEqualTo("Kiểm tra 15 phút");
         assertThat(exam.getDurationMinutes()).isEqualTo(15);
@@ -35,19 +36,19 @@ class ExamTest {
 
     @Test
     void title_and_duration_must_be_valid() {
-        assertThatThrownBy(() -> Exam.create(TEACHER, " ", 15, NOW))
+        assertThatThrownBy(() -> Exam.create(TEACHER, FOLDER, " ", 15, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Exam.create(TEACHER, "x".repeat(Exam.MAX_TITLE_LENGTH + 1), 15, NOW))
+        assertThatThrownBy(() -> Exam.create(TEACHER, FOLDER, "x".repeat(Exam.MAX_TITLE_LENGTH + 1), 15, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Exam.create(TEACHER, "Đề", 0, NOW))
+        assertThatThrownBy(() -> Exam.create(TEACHER, FOLDER, "Đề", 0, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Exam.create(TEACHER, "Đề", Exam.MAX_DURATION_MINUTES + 1, NOW))
+        assertThatThrownBy(() -> Exam.create(TEACHER, FOLDER, "Đề", Exam.MAX_DURATION_MINUTES + 1, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void update_changes_info_and_keeps_created_at() {
-        Exam exam = Exam.create(TEACHER, "Đề cũ", 15, NOW);
+        Exam exam = Exam.create(TEACHER, FOLDER, "Đề cũ", 15, NOW);
 
         exam.update("Đề mới", 45, LATER);
 
@@ -59,7 +60,7 @@ class ExamTest {
 
     @Test
     void replace_questions_numbers_positions_from_1_in_given_order() {
-        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
 
         exam.replaceQuestions(List.of(30L, 10L, 20L), LATER);
 
@@ -71,7 +72,7 @@ class ExamTest {
 
     @Test
     void replace_questions_overwrites_previous_list() {
-        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
         exam.replaceQuestions(List.of(1L, 2L), NOW);
 
         exam.replaceQuestions(List.of(2L), LATER);
@@ -93,7 +94,7 @@ class ExamTest {
 
     @Test
     void adding_a_question_at_the_end_keeps_existing_rows() {
-        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
         exam.replaceQuestions(List.of(1L, 2L), NOW);
         List<ExamQuestion> before = exam.getQuestions();
 
@@ -109,7 +110,7 @@ class ExamTest {
 
     @Test
     void removing_a_question_shifts_later_questions_up() {
-        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
         exam.replaceQuestions(List.of(1L, 2L, 3L), NOW);
         List<ExamQuestion> before = exam.getQuestions();
 
@@ -125,7 +126,7 @@ class ExamTest {
 
     @Test
     void swapping_two_questions_only_changes_their_positions() {
-        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
         exam.replaceQuestions(List.of(1L, 2L, 3L), NOW);
         List<ExamQuestion> before = exam.getQuestions();
 
@@ -139,7 +140,7 @@ class ExamTest {
 
     @Test
     void removing_adding_and_reordering_at_once() {
-        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
         exam.replaceQuestions(List.of(1L, 2L, 3L), NOW);
         List<ExamQuestion> before = exam.getQuestions();
 
@@ -156,7 +157,7 @@ class ExamTest {
 
     @Test
     void duplicate_question_is_rejected_and_exam_stays_unchanged() {
-        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
         exam.replaceQuestions(List.of(1L), NOW);
 
         assertThatThrownBy(() -> exam.replaceQuestions(List.of(2L, 2L), LATER))
@@ -168,7 +169,7 @@ class ExamTest {
 
     @Test
     void number_of_questions_is_limited() {
-        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
         List<Long> tooMany = new ArrayList<>();
         for (long id = 1; id <= Exam.MAX_QUESTIONS + 1; id++) {
             tooMany.add(id);
@@ -182,7 +183,7 @@ class ExamTest {
 
     @Test
     void questions_cannot_be_changed_from_outside() {
-        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
 
         assertThatThrownBy(() -> exam.getQuestions().add(new ExamQuestion(1, 1L)))
                 .isInstanceOf(UnsupportedOperationException.class);
@@ -190,7 +191,7 @@ class ExamTest {
 
     @Test
     void archived_exam_cannot_be_changed_or_archived_again() {
-        Exam exam = Exam.create(TEACHER, "Đề", 15, NOW);
+        Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
 
         exam.archive(LATER);
 

@@ -27,7 +27,22 @@ enum ExamDesignErrorCode implements ErrorCode {
     IMAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy ảnh, hãy tải ảnh lên lại"),
 
     /** File tải lên không phải ảnh PNG, JPEG, WebP hay SVG (xét theo nội dung file, ADR-0023). */
-    IMAGE_TYPE_NOT_SUPPORTED(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Chỉ nhận ảnh PNG, JPEG, WebP hoặc SVG");
+    IMAGE_TYPE_NOT_SUPPORTED(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Chỉ nhận ảnh PNG, JPEG, WebP hoặc SVG"),
+
+    /** Thư mục không tồn tại hoặc của giáo viên khác (ADR-0028). */
+    EXAM_FOLDER_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy thư mục"),
+
+    /** Thư mục cùng cha đã có tên này, không phân biệt hoa thường. */
+    EXAM_FOLDER_NAME_TAKEN(HttpStatus.CONFLICT, "Đã có thư mục cùng tên ở đây"),
+
+    /** Tạo hoặc chuyển thư mục làm cây sâu quá {@link ExamFolder#MAX_DEPTH} cấp. */
+    EXAM_FOLDER_TOO_DEEP(HttpStatus.CONFLICT, "Thư mục chỉ lồng được tối đa 5 cấp"),
+
+    /** Chuyển thư mục vào chính nó hoặc thư mục con của nó. */
+    EXAM_FOLDER_INVALID_PARENT(HttpStatus.CONFLICT, "Không thể chuyển thư mục vào chính nó hoặc thư mục con của nó"),
+
+    /** Xóa thư mục còn thư mục con hoặc đề chưa lưu trữ. */
+    EXAM_FOLDER_NOT_EMPTY(HttpStatus.CONFLICT, "Thư mục còn thư mục con hoặc đề, hãy chuyển hoặc xóa chúng trước");
 
     private final HttpStatus status;
     private final String defaultMessage;

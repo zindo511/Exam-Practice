@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -23,11 +24,35 @@ interface ExamRepository extends JpaRepository<Exam, Long> {
         int getCount();
     }
 
+    /** Số đề chưa lưu trữ trong một thư mục, dùng cho cây thư mục. */
+    interface FolderCount {
+        Long getFolderId();
+
+        long getCount();
+    }
+
     /** Đề đang dùng của một giáo viên; không có thì rỗng (không phân biệt "không có" và "của người khác"). */
     Optional<Exam> findByIdAndTeacherIdAndArchivedAtIsNull(Long id, Long teacherId);
 
     /** Danh sách đề của giáo viên, không lọc tiêu đề. */
     Page<Exam> findByTeacherIdAndArchivedAtIsNull(Long teacherId, Pageable pageable);
+
+    /** Đề nằm trực tiếp trong một thư mục (ADR-0028). */
+    Page<Exam> findByTeacherIdAndFolderIdAndArchivedAtIsNull(Long teacherId, Long folderId, Pageable pageable);
+
+    long countByFolderIdAndArchivedAtIsNull(Long folderId);
+
+    /** Số đề chưa lưu trữ của từng thư mục của giáo viên, một truy vấn cho cả cây. */
+    @Query("""
+            select e.folderId as folderId, count(e) as count from Exam e
+            where e.teacherId = :teacherId and e.archivedAt is null
+            group by e.folderId""")
+    List<FolderCount> countByFolder(@Param("teacherId") Long teacherId);
+
+    /** Bỏ thư mục khỏi các đề đã lưu trữ trước khi xóa thư mục (ADR-0028). */
+    @Modifying
+    @Query("update Exam e set e.folderId = null where e.folderId = :folderId and e.archivedAt is not null")
+    int detachArchivedFromFolder(@Param("folderId") Long folderId);
 
     /** Danh sách đề có tiêu đề chứa {@code keyword}, không phân biệt hoa thường. */
     Page<Exam> findByTeacherIdAndArchivedAtIsNullAndTitleContainingIgnoreCase(

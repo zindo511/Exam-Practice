@@ -1,0 +1,66 @@
+import { useState } from 'react';
+import { Alert, Modal, TreeSelect, Typography } from 'antd';
+import { useMutation } from '@tanstack/react-query';
+import { folderOptions, type ExamFolder } from './folders';
+
+/** Giá trị đại diện cho thư mục gốc trong ô chọn (TreeSelect không nhận `null` làm giá trị). */
+const ROOT = 0;
+
+type Props = {
+    folders: ExamFolder[];
+    /** Ví dụ: Chuyển đề "Kiểm tra 15 phút". */
+    title: string;
+    /** Thư mục đang chứa; chọn lại nó thì không có gì để chuyển. */
+    currentId: number | null;
+    /** Thư mục được chuyển vào gốc; đề thì không (đề luôn thuộc một thư mục). */
+    allowRoot: boolean;
+    isDisabled?: (id: number) => boolean;
+    onClose: () => void;
+    onMove: (targetId: number | null) => Promise<unknown>;
+};
+
+/** Chọn thư mục đích trên cây rồi chuyển đề hoặc thư mục. */
+export function MoveDialog({ folders, title, currentId, allowRoot, isDisabled, onClose, onMove }: Props) {
+    const [target, setTarget] = useState<number | undefined>(undefined);
+    const move = useMutation({ mutationFn: onMove, onSuccess: onClose });
+
+    const options = folderOptions(folders, isDisabled);
+    const treeData = allowRoot
+        ? [{ value: ROOT, title: 'Thư mục gốc', children: options }]
+        : options;
+    const targetId = target === undefined || target === ROOT ? null : target;
+    const unchanged = target === undefined || targetId === currentId;
+
+    return (
+        <Modal
+            open
+            title={title}
+            okText="Chuyển"
+            cancelText="Hủy"
+            okButtonProps={{ disabled: unchanged }}
+            confirmLoading={move.isPending}
+            onOk={() => move.mutate(targetId)}
+            onCancel={onClose}
+            mask={{ closable: false }}
+        >
+            <Typography.Paragraph>
+                <label htmlFor="move-target">Chuyển tới thư mục</label>
+            </Typography.Paragraph>
+            <TreeSelect
+                id="move-target"
+                style={{ width: '100%' }}
+                size="large"
+                placeholder="Chọn thư mục"
+                treeDefaultExpandAll
+                treeData={treeData}
+                value={target}
+                onChange={(value: number) => setTarget(value)}
+                showSearch
+                treeNodeFilterProp="title"
+            />
+            {move.error !== null && (
+                <Alert type="error" showIcon title={move.error.message} style={{ marginTop: 16 }} />
+            )}
+        </Modal>
+    );
+}

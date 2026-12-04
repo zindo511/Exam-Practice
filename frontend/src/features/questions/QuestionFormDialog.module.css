@@ -1,49 +1,250 @@
-.options {
+/* Nội dung cuộn bên trong hộp thoại, nút lưu luôn ở đáy. */
+.body {
+    max-height: calc(100vh - 220px);
+    overflow-y: auto;
+    margin-right: -12px;
+    padding-right: 12px;
+}
+
+.notice {
+    margin-bottom: 20px;
+}
+
+/* ---------- nhãn ---------- */
+
+.label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
     width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.row {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-}
-
-/* Nút tròn và chữ cái thẳng hàng với ô nhập cao 44px. */
-.row > :first-child,
-.letter {
-    margin-top: 11px;
-}
-
-/* Radio.Group của Ant Design đặt font-size: 0, nên phải đặt lại. */
-.letter {
-    width: 16px;
-    font-size: 16px;
     font-weight: 600;
 }
 
-.row .input {
+/* Nhãn của Form.Item không chiếm hết chiều ngang nếu không đặt. */
+.body :global(.ant-form-item-label > label) {
+    width: 100%;
+}
+
+.labelAside {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
+.help {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: help;
+    border-bottom: 1px dashed currentColor;
+}
+
+.rules {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.type {
+    max-width: 360px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 24px;
+}
+
+/* ---------- hình ---------- */
+
+.dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 18px 16px;
+    border: 1.5px dashed var(--color-border);
+    border-radius: var(--radius-control);
+    background: #fafafd;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.dropzone:hover,
+.dropzoneActive {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+}
+
+.dropzone:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.dropzoneIcon {
+    font-size: 24px;
+    color: var(--color-primary);
+}
+
+.dropzoneText {
+    font-weight: 500;
+}
+
+.dropzoneText u {
+    color: var(--color-primary);
+}
+
+.dropzoneHint {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+}
+
+.imagePreview {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: #fafafd;
+}
+
+.imagePreview img {
+    max-width: min(100%, 320px);
+    max-height: 200px;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.imageActions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* ---------- lựa chọn và đáp án ---------- */
+
+.choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    /* Radio.Group của Ant Design đặt font-size: 0. */
+    font-size: 15px;
+}
+
+.choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px 4px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.choice:focus-within {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px var(--color-primary-soft);
+}
+
+.choiceCorrect,
+.choiceCorrect:focus-within {
+    border-color: #8cc58c;
+    background: #f1f9f1;
+}
+
+/* Chữ cái là nút chọn đáp án đúng: ẩn vòng tròn, hiện chữ trong ô tròn. */
+.letter {
+    flex: none;
+    margin: 0;
+}
+
+.letter :global(.ant-radio) {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.letter :global(.ant-radio-label) {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+    font-weight: 600;
+    transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.letter:hover :global(.ant-radio-label) {
+    border-color: var(--color-success-text);
+    color: var(--color-success-text);
+}
+
+.letter:global(.ant-radio-wrapper-checked) :global(.ant-radio-label) {
+    border-color: var(--color-success-text);
+    background: var(--color-success-text);
+    color: #fff;
+    font-size: 16px;
+}
+
+.letter:has(:focus-visible) :global(.ant-radio-label) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.answerIcon {
+    flex: none;
+    width: 30px;
+    font-size: 18px;
+    color: var(--color-success-text);
+    text-align: center;
+}
+
+.choiceInput {
     flex: 1 1 auto;
     min-width: 0;
     margin-bottom: 0;
 }
 
-.add {
-    align-self: flex-start;
+.correctTag {
+    flex: none;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: #dcefdc;
+    color: var(--color-success-text);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 22px;
 }
 
+.remove {
+    flex: none;
+    color: var(--color-text-secondary);
+}
+
+/* ---------- xem trước ---------- */
+
 .preview {
-    margin-bottom: 24px;
-    padding: 12px 16px;
+    margin-bottom: 8px;
+    padding: 14px 16px;
     border: 1px solid #e3e1ef;
     border-radius: var(--radius-control);
     background: #faf9fe;
 }
 
 .previewTitle {
-    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
     font-size: 13px;
     font-weight: 600;
     color: var(--color-text-secondary);
@@ -51,28 +252,22 @@
 
 .previewContent {
     margin-bottom: 8px;
+    font-weight: 500;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
-.imageField {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    margin-bottom: 24px;
-}
+@media (max-width: 640px) {
+    .correctTag {
+        display: none;
+    }
 
-.imageLabel {
-    font-weight: 500;
-}
+    .imagePreview {
+        flex-direction: column;
+        align-items: flex-start;
+    }
 
-.imageActions {
-    display: flex;
-    gap: 8px;
-}
-
-/* Ô chọn file ẩn; nút "Thêm hình" mở nó. */
-.fileInput {
-    display: none;
+    .imageActions {
+        flex-direction: row;
+    }
 }

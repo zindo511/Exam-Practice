@@ -5,6 +5,11 @@ import { MAX_IMAGE_BYTES, uploadImage, type UploadedImage } from './api';
 /** Dùng với `useIsMutating` để biết còn ảnh nào đang tải lên, ví dụ để khóa nút lưu cả lô. */
 export const IMAGE_UPLOAD_KEY = ['question-image-upload'];
 
+/** File ảnh đầu tiên trong clipboard (Ctrl+V) hoặc trong các file kéo thả vào. */
+export function firstImage(files: FileList): File | undefined {
+    return Array.from(files).find((file) => file.type.startsWith('image/'));
+}
+
 export type ImageUpload = {
     uploadFile: (file: File) => void;
     /** Gắn vào `onChange` của ô chọn file. */

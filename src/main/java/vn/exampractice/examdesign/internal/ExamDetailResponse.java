@@ -12,6 +12,7 @@ import vn.exampractice.examdesign.dto.QuestionType;
  */
 record ExamDetailResponse(
         Long id,
+        Long folderId,
         String title,
         int durationMinutes,
         int questionCount,
@@ -44,7 +45,7 @@ record ExamDetailResponse(
                             question.getOptions(), question.getCorrectOption(), question.getAcceptedAnswers());
                 })
                 .toList();
-        return new ExamDetailResponse(exam.getId(), exam.getTitle(), exam.getDurationMinutes(), items.size(),
+        return new ExamDetailResponse(exam.getId(), exam.getFolderId(), exam.getTitle(), exam.getDurationMinutes(), items.size(),
                 items, exam.getCreatedAt(), exam.getUpdatedAt());
     }
 }

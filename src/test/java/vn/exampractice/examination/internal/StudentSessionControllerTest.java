@@ -236,7 +236,7 @@ class StudentSessionControllerTest {
         long question = idOf(perform(post("/api/design/questions"), teacher(TEACHER_ID),
                 Map.of("content", "Câu hỏi", "options", List.of("A", "B"), "correctOption", 0)));
         long exam = idOf(perform(post("/api/design/exams"), teacher(TEACHER_ID),
-                Map.of("title", "Kiểm tra", "durationMinutes", 15)));
+                Map.of("title", "Kiểm tra", "durationMinutes", 15, "folderId", folder(TEACHER_ID))));
         perform(put("/api/design/exams/" + exam + "/questions"), teacher(TEACHER_ID),
                 Map.of("questionIds", List.of(question))).andExpect(status().isOk());
         String json = perform(post("/api/exam/sessions"), teacher(TEACHER_ID), Map.of("examId", exam,
@@ -273,5 +273,11 @@ class StudentSessionControllerTest {
             request.contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body));
         }
         return mockMvc.perform(request);
+    }
+
+    /** Đề phải nằm trong một thư mục (ADR-0028); tên khác nhau để không trùng giữa các lần gọi. */
+    private long folder(long teacherId) throws Exception {
+        return idOf(perform(post("/api/design/exam-folders"), teacher(teacherId),
+                Map.of("name", "Lớp " + System.nanoTime())));
     }
 }
