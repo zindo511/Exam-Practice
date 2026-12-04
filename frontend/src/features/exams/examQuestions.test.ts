@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addQuestion, MAX_QUESTIONS, moveQuestion, moveTo, removeQuestion, sameOrder, type DraftQuestion } from './examQuestions';
+import { addQuestion, MAX_QUESTIONS, moveQuestion, moveTo, removeQuestion, replaceQuestion, sameOrder, type DraftQuestion } from './examQuestions';
 
 function question(id: number): DraftQuestion {
     return { id, type: 'SINGLE_CHOICE', content: `Câu ${id}`, imageUrl: null, options: ['A', 'B'], correctOption: 0, acceptedAnswers: null };
@@ -63,4 +63,13 @@ test('so thứ tự câu', () => {
     expect(sameOrder([1, 2, 3], [1, 2, 3])).toBe(true);
     expect(sameOrder([1, 2, 3], [1, 3, 2])).toBe(false);
     expect(sameOrder([1, 2], [1, 2, 3])).toBe(false);
+});
+
+test('thay câu vừa sửa, giữ nguyên vị trí', () => {
+    const edited = { ...question(2), content: 'Câu 2 đã sửa', imageUrl: '/files/a.png' };
+
+    const result = replaceQuestion([question(1), question(2), question(3)], edited);
+
+    expect(ids(result)).toEqual([1, 2, 3]);
+    expect(result[1]).toBe(edited);
 });

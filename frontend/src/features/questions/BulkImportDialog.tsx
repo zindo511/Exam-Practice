@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Alert, Button, Checkbox, Input, Modal } from 'antd';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
 import { MathText } from '../../shared/math/MathText';
+import { QuestionImage } from '../../shared/QuestionImage';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
-import { createQuestions, findDuplicates, type Question, type QuestionInput } from './api';
+import { createQuestions, findDuplicates, IMAGE_ACCEPT, type Question, type QuestionInput, type UploadedImage } from './api';
 import styles from './BulkImportDialog.module.css';
 import { toMarks } from './duplicates';
 import { parseQuestions, type ParsedQuestion } from './parseQuestions';
 import { AcceptedAnswers } from './QuestionOptions';
+import { IMAGE_UPLOAD_KEY, useImageUpload } from './useImageUpload';
 
 const LETTERS = 'ABCDEF';
 
@@ -31,10 +33,57 @@ Câu 3: Thủ đô của Việt Nam là thành phố nào?
 Đáp án: Hà Nội | Ha Noi`;
 
 /** Câu đã đọc được, không còn lỗi, thành dữ liệu gửi lên. */
-function toInput(q: ParsedQuestion): QuestionInput {
+function toInput(q: ParsedQuestion, image: UploadedImage | undefined): QuestionInput {
+    const imageKey = image?.key ?? null;
     return q.type === 'SHORT_ANSWER'
-        ? { type: 'SHORT_ANSWER', content: q.content, acceptedAnswers: q.acceptedAnswers }
-        : { type: 'SINGLE_CHOICE', content: q.content, options: q.options, correctOption: q.correctOption! };
+        ? { type: 'SHORT_ANSWER', content: q.content, acceptedAnswers: q.acceptedAnswers, imageKey }
+        : { type: 'SINGLE_CHOICE', content: q.content, options: q.options, correctOption: q.correctOption!, imageKey };
+}
+
+/** Nút thêm, đổi, bỏ hình của một câu trong danh sách xem trước. */
+function ImageCell({ number, image, onChange }: {
+    number: number;
+    image: UploadedImage | undefined;
+    onChange: (image: UploadedImage | null) => void;
+}) {
+    const fileRef = useRef<HTMLInputElement>(null);
+    const upload = useImageUpload(onChange);
+    return (
+        <div className={styles.image}>
+            <QuestionImage url={image?.url ?? null} alt={`Hình của câu ${number}`} thumbnail />
+            <div className={styles.imageActions}>
+                <Button
+                    size="small"
+                    loading={upload.isPending}
+                    aria-label={`${image === undefined ? 'Thêm' : 'Đổi'} hình cho câu ${number}`}
+                    onClick={() => fileRef.current?.click()}
+                >
+                    {image === undefined ? 'Thêm hình' : 'Đổi hình'}
+                </Button>
+                {image !== undefined && (
+                    <Button
+                        size="small"
+                        type="text"
+                        danger
+                        disabled={upload.isPending}
+                        aria-label={`Bỏ hình của câu ${number}`}
+                        onClick={() => onChange(null)}
+                    >
+                        Bỏ hình
+                    </Button>
+                )}
+            </div>
+            <input
+                ref={fileRef}
+                type="file"
+                accept={IMAGE_ACCEPT}
+                className={styles.fileInput}
+                aria-label={`Chọn file hình cho câu ${number}`}
+                onChange={upload.onPick}
+            />
+            {upload.error !== null && <div className={styles.imageError}>{upload.error}</div>}
+        </div>
+    );
 }
 
 type Props = {
@@ -59,6 +108,24 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
     const settled = useDebouncedValue(text, 250);
     const parsed = useMemo(() => parseQuestions(settled), [settled]);
     const invalid = parsed.filter((q) => q.errors.length > 0);
+    /**
+     * Hình gắn theo nội dung câu chứ không theo vị trí: thêm hay bớt câu phía trên thì hình không nhảy sang câu
+     * khác. Sửa nội dung câu thì phải gắn lại hình.
+     */
+    const [images, setImages] = useState<Map<string, UploadedImage>>(new Map());
+    const uploading = useIsMutating({ mutationKey: IMAGE_UPLOAD_KEY }) > 0;
+
+    function setImage(content: string, image: UploadedImage | null): void {
+        setImages((old) => {
+            const next = new Map(old);
+            if (image === null) {
+                next.delete(content);
+            } else {
+                next.set(content, image);
+            }
+            return next;
+        });
+    }
     const forExam = examRemaining !== undefined;
     const max = forExam ? Math.min(examRemaining, MAX_IMPORT) : MAX_IMPORT;
     const tooMany = parsed.length > max;
@@ -97,7 +164,10 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
 
     const save = useMutation({
         mutationFn: async () => {
-            const created = toCreate.length === 0 ? [] : await createQuestions(toCreate.map((index) => toInput(parsed[index]!)));
+            const created = toCreate.length === 0 ? [] : await createQuestions(toCreate.map((index) => {
+                const q = parsed[index]!;
+                return toInput(q, images.get(q.content));
+            }));
             // Giữ thứ tự đoạn dán: câu tạo mới, hoặc câu có sẵn trong ngân hàng; câu lặp lại trong đoạn dán thì bỏ.
             const byIndex = new Map(toCreate.map((index, i) => [index, created[i]!]));
             return parsed.flatMap((_, index) => {
@@ -114,7 +184,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
 
     const checked = settled === text && !duplicates.isFetching;
     const hasWork = toCreate.length > 0 || (forExam && reused > 0);
-    const canSave = parsed.length > 0 && invalid.length === 0 && !tooMany && checked && hasWork;
+    const canSave = parsed.length > 0 && invalid.length === 0 && !tooMany && checked && hasWork && !uploading;
     const saveText = forExam && reused > 0
         ? `Lưu ${toCreate.length} câu mới, thêm ${toCreate.length + reused} câu vào đề`
         : `Lưu ${toCreate.length} câu${saveSuffix === undefined ? '' : ` ${saveSuffix}`}`;
@@ -157,6 +227,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                             Câu <b>trả lời ngắn</b>: không ghi lựa chọn, ghi đáp án sau <code>Đáp án:</code>; nhiều đáp án
                             cách nhau bằng <code>|</code>, ví dụ <code>Đáp án: Hà Nội | Ha Noi</code>.
                         </li>
+                        <li>Câu cần hình: bấm <b>Thêm hình</b> ở câu đó trong phần xem trước.</li>
                         <li>{limitText}</li>
                     </ul>
                 </div>
@@ -234,6 +305,13 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                                                     </span>
                                                 ))}
                                             </div>
+                                        )}
+                                        {q.content !== '' && toCreate.includes(index) && (
+                                            <ImageCell
+                                                number={index + 1}
+                                                image={images.get(q.content)}
+                                                onChange={(image) => setImage(q.content, image)}
+                                            />
                                         )}
                                         {mark?.kind === 'bank' && (
                                             <div className={styles.duplicate}>

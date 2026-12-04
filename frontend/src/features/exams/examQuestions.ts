@@ -26,6 +26,11 @@ export function removeQuestion(questions: DraftQuestion[], id: number): DraftQue
     return questions.filter((q) => q.id !== id);
 }
 
+/** Thay câu cùng ID bằng bản vừa sửa, giữ nguyên vị trí. Câu không có trong đề thì giữ nguyên danh sách. */
+export function replaceQuestion(questions: DraftQuestion[], question: DraftQuestion): DraftQuestion[] {
+    return questions.map((q) => (q.id === question.id ? question : q));
+}
+
 /** Đổi chỗ câu ở `index` với câu kề trên (`-1`) hoặc kề dưới (`1`). Ra ngoài danh sách thì giữ nguyên. */
 export function moveQuestion(questions: DraftQuestion[], index: number, direction: -1 | 1): DraftQuestion[] {
     const target = index + direction;
