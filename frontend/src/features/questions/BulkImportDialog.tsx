@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
+import { PictureOutlined } from '@ant-design/icons';
 import { Alert, Button, Checkbox, Input, Modal } from 'antd';
 import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
 import { MathText } from '../../shared/math/MathText';
@@ -9,7 +10,7 @@ import styles from './BulkImportDialog.module.css';
 import { toMarks } from './duplicates';
 import { parseQuestions, type ParsedQuestion } from './parseQuestions';
 import { AcceptedAnswers } from './QuestionOptions';
-import { IMAGE_UPLOAD_KEY, useImageUpload } from './useImageUpload';
+import { firstImage, IMAGE_UPLOAD_KEY, useImageUpload } from './useImageUpload';
 
 const LETTERS = 'ABCDEF';
 
@@ -40,38 +41,83 @@ function toInput(q: ParsedQuestion, image: UploadedImage | undefined): QuestionI
         : { type: 'SINGLE_CHOICE', content: q.content, options: q.options, correctOption: q.correctOption!, imageKey };
 }
 
-/** Nút thêm, đổi, bỏ hình của một câu trong danh sách xem trước. */
+/**
+ * Ô hình của một câu trong danh sách xem trước. Dán ảnh (Ctrl+V) cần biết dán vào câu nào, nên bấm vào ô của câu
+ * đó trước rồi mới dán; cũng kéo thả hoặc chọn file được.
+ */
 function ImageCell({ number, image, onChange }: {
     number: number;
     image: UploadedImage | undefined;
     onChange: (image: UploadedImage | null) => void;
 }) {
     const fileRef = useRef<HTMLInputElement>(null);
+    const [dragging, setDragging] = useState(false);
     const upload = useImageUpload(onChange);
+
+    function take(files: FileList): boolean {
+        const file = firstImage(files);
+        if (file === undefined || upload.isPending) {
+            return false;
+        }
+        upload.uploadFile(file);
+        return true;
+    }
+
     return (
         <div className={styles.image}>
-            <QuestionImage url={image?.url ?? null} alt={`Hình của câu ${number}`} thumbnail />
-            <div className={styles.imageActions}>
-                <Button
-                    size="small"
-                    loading={upload.isPending}
-                    aria-label={`${image === undefined ? 'Thêm' : 'Đổi'} hình cho câu ${number}`}
-                    onClick={() => fileRef.current?.click()}
-                >
-                    {image === undefined ? 'Thêm hình' : 'Đổi hình'}
-                </Button>
-                {image !== undefined && (
+            <div
+                role="group"
+                tabIndex={0}
+                aria-label={`Hình của câu ${number}: bấm vào rồi nhấn Ctrl+V để dán ảnh, hoặc kéo thả ảnh vào`}
+                className={`${styles.imageDrop} ${dragging ? styles.imageDropActive : ''}`}
+                onPaste={(event: ClipboardEvent<HTMLDivElement>) => {
+                    if (take(event.clipboardData.files)) {
+                        event.preventDefault();
+                    }
+                }}
+                onDragOver={(event) => {
+                    event.preventDefault();
+                    setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(event: DragEvent<HTMLDivElement>) => {
+                    event.preventDefault();
+                    setDragging(false);
+                    take(event.dataTransfer.files);
+                }}
+            >
+                {image === undefined
+                    ? <PictureOutlined aria-hidden="true" className={styles.imageIcon} />
+                    : <QuestionImage url={image.url} alt={`Hình của câu ${number}`} thumbnail />}
+                <span className={styles.imageHint}>
+                    {upload.isPending
+                        ? 'Đang tải ảnh lên…'
+                        : image === undefined
+                            ? 'Bấm vào đây rồi Ctrl+V để dán ảnh, hoặc kéo thả ảnh vào'
+                            : 'Bấm vào đây rồi Ctrl+V, hoặc kéo thả để thay hình'}
+                </span>
+                <span className={styles.imageActions}>
                     <Button
                         size="small"
-                        type="text"
-                        danger
-                        disabled={upload.isPending}
-                        aria-label={`Bỏ hình của câu ${number}`}
-                        onClick={() => onChange(null)}
+                        loading={upload.isPending}
+                        aria-label={`${image === undefined ? 'Chọn file' : 'Đổi'} hình cho câu ${number}`}
+                        onClick={() => fileRef.current?.click()}
                     >
-                        Bỏ hình
+                        {image === undefined ? 'Chọn file' : 'Đổi hình'}
                     </Button>
-                )}
+                    {image !== undefined && (
+                        <Button
+                            size="small"
+                            type="text"
+                            danger
+                            disabled={upload.isPending}
+                            aria-label={`Bỏ hình của câu ${number}`}
+                            onClick={() => onChange(null)}
+                        >
+                            Bỏ hình
+                        </Button>
+                    )}
+                </span>
             </div>
             <input
                 ref={fileRef}
@@ -227,7 +273,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                             Câu <b>trả lời ngắn</b>: không ghi lựa chọn, ghi đáp án sau <code>Đáp án:</code>; nhiều đáp án
                             cách nhau bằng <code>|</code>, ví dụ <code>Đáp án: Hà Nội | Ha Noi</code>.
                         </li>
-                        <li>Câu cần hình: bấm <b>Thêm hình</b> ở câu đó trong phần xem trước.</li>
+                        <li>Câu cần hình: ở phần xem trước, bấm vào ô hình của câu đó rồi dán (Ctrl+V), kéo thả ảnh vào, hoặc bấm <b>Chọn file</b>.</li>
                         <li>{limitText}</li>
                     </ul>
                 </div>

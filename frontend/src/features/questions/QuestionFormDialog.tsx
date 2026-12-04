@@ -26,7 +26,7 @@ import {
 } from './api';
 import styles from './QuestionFormDialog.module.css';
 import { QuestionOptions } from './QuestionOptions';
-import { useImageUpload } from './useImageUpload';
+import { firstImage, useImageUpload } from './useImageUpload';
 
 const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 6;
@@ -96,7 +96,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         if (data.getData('text/plain') !== '' || upload.isPending) {
             return;
         }
-        const file = Array.from(data.files).find((f) => f.type.startsWith('image/'));
+        const file = firstImage(data.files);
         if (file !== undefined) {
             event.preventDefault();
             upload.uploadFile(file);
@@ -107,7 +107,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
     function onDrop(event: DragEvent<HTMLDivElement>): void {
         event.preventDefault();
         setDragging(false);
-        const file = Array.from(event.dataTransfer.files).find((f) => f.type.startsWith('image/'));
+        const file = firstImage(event.dataTransfer.files);
         if (file !== undefined && !upload.isPending) {
             upload.uploadFile(file);
         }

@@ -196,9 +196,46 @@ h3.previewTitle {
 .image {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     gap: 4px;
+    margin-top: 4px;
     padding-left: 22px;
+}
+
+/* Bấm vào ô để chọn câu nhận ảnh dán (Ctrl+V); viền đậm cho biết ô đang được chọn. */
+.imageDrop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 6px 10px;
+    border: 1.5px dashed var(--color-border);
+    border-radius: var(--radius-control);
+    background: #fafafd;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.imageDrop:hover {
+    border-color: var(--color-primary);
+}
+
+.imageDrop:focus,
+.imageDropActive {
+    outline: none;
+    border-style: solid;
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+}
+
+.imageIcon {
+    font-size: 18px;
+    color: var(--color-primary);
+}
+
+.imageHint {
+    flex: 1 1 200px;
+    font-size: 13px;
+    color: var(--color-text-secondary);
 }
 
 .imageActions {
