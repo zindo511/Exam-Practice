@@ -83,6 +83,12 @@ function historyColumns(back: string): ColumnsType<MySession> {
 }
 
 /**
+ * Lịch sử điểm ít khi đổi: nộp bài thì màn làm bài đã tự làm mới; còn lại chỉ đổi khi giáo viên công bố điểm hay
+ * chấm lại. Nên coi là còn mới trong một phút, và không tải lại mỗi lần cửa sổ được focus.
+ */
+export const HISTORY_STALE_MS = 60_000;
+
+/**
  * Tab "Lịch sử điểm": bài đã làm xong, cùng kỳ thi đã đóng hay bị hủy mà học sinh không làm bài. Số trang nằm
  * trên URL (`?page=`, đếm từ 1), để mở bài làm rồi quay lại vẫn đúng trang.
  */
@@ -107,6 +113,8 @@ export function HistoryTable() {
         queryKey: ['my-sessions', 'PAST', page],
         queryFn: () => listMySessions('PAST', page),
         placeholderData: keepPreviousData,
+        staleTime: HISTORY_STALE_MS,
+        refetchOnWindowFocus: false,
     });
     const data = sessions.data;
 
