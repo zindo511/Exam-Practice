@@ -15,7 +15,8 @@ import vn.exampractice.shared.storage.FileKey;
  * @param correctOption    rỗng với câu trả lời ngắn
  * @param acceptedAnswers  rỗng với câu trắc nghiệm
  * @param voided           câu đã hủy, được tính đúng cho mọi bài
- * @param adjustedAt       lần cuối sửa đáp án, hủy hoặc bỏ hủy; rỗng nếu chưa điều chỉnh
+ * @param adjusted         câu đang khác bản chụp đề (đã hủy, hoặc đáp án khác đáp án gốc)
+ * @param adjustedAt       lần cuối sửa đáp án, hủy hoặc bỏ hủy; rỗng nếu chưa đụng tới
  */
 record SessionQuestionResponse(
         Long id,
@@ -28,12 +29,13 @@ record SessionQuestionResponse(
         Integer correctOption,
         List<String> acceptedAnswers,
         boolean voided,
+        boolean adjusted,
         Instant adjustedAt) {
 
     static SessionQuestionResponse from(SessionQuestion question) {
         return new SessionQuestionResponse(question.getId(), question.getPosition(), question.getSourceQuestionId(),
                 question.getType(), question.getContent(), FileKey.urlOf(question.getImageKey()), question.getOptions(),
                 question.getCorrectOption(), question.getAcceptedAnswers(), question.isVoided(),
-                question.getAdjustedAt());
+                question.isAdjusted(), question.getAdjustedAt());
     }
 }

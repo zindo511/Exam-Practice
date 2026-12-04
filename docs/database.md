@@ -121,8 +121,10 @@ erDiagram
         smallint correct_option "chỉ dùng để chấm, không gửi xuống trình duyệt"
         text accepted_answers_json "trả lời ngắn; chỉ dùng để chấm như correct_option"
         varchar image_key "chép từ câu gốc lúc mở"
+        smallint original_correct_option "đáp án lúc mở kỳ thi, không đổi"
+        text original_accepted_answers_json "đáp án trả lời ngắn lúc mở kỳ thi, không đổi"
         boolean voided "câu đã hủy, tính đúng cho mọi bài"
-        timestamptz adjusted_at "lần cuối sửa đáp án hoặc hủy, rỗng nếu chưa"
+        timestamptz adjusted_at "lần cuối sửa đáp án, hủy hoặc bỏ hủy, rỗng nếu chưa"
     }
     exam_participant {
         bigint id PK
@@ -164,7 +166,7 @@ erDiagram
     exam_session_question ||--o{ exam_answer : "được trả lời"
 ```
 
-- **`exam_session_question`** là bản sao đề chụp lúc mở kỳ thi ([ADR-0003](adr/0003-snapshot-de-khi-mo-ky-thi.md)). Sau khi mở, kỳ thi không cần `exam_id` nữa. Nội dung, lựa chọn, hình không bao giờ đổi; chỉ đáp án (`correct_option`, `accepted_answers_json`) và `voided` đổi được khi giáo viên sửa đáp án hoặc hủy câu, kèm chấm lại các bài đã kết thúc ([ADR-0027](adr/0027-sua-dap-an-va-huy-cau-trong-ky-thi.md)).
+- **`exam_session_question`** là bản sao đề chụp lúc mở kỳ thi ([ADR-0003](adr/0003-snapshot-de-khi-mo-ky-thi.md)). Sau khi mở, kỳ thi không cần `exam_id` nữa. Nội dung, lựa chọn, hình không bao giờ đổi; chỉ đáp án (`correct_option`, `accepted_answers_json`) và `voided` đổi được khi giáo viên sửa đáp án hoặc hủy câu, kèm chấm lại các bài đã kết thúc ([ADR-0027](adr/0027-sua-dap-an-va-huy-cau-trong-ky-thi.md)). Đáp án lúc mở giữ ở hai cột `original_*` để biết câu có đang khác đề gốc không.
 - **`image_key`** ở `design_question` và `exam_session_question` là tên file ảnh trong thư mục `STORAGE_DIR`, không phải dữ liệu trong database ([ADR-0023](adr/0023-anh-cau-hoi-luu-tren-o-dia.md)). File không bao giờ bị sửa, nên bản chụp đề chỉ chép key. **Sao lưu database thì sao lưu cả thư mục ảnh.**
 - **`access_code` duy nhất trên toàn bảng**, không chỉ trong các kỳ thi đang hoạt động: đơn giản hơn unique index có điều kiện, và 6 ký tự cho khoảng 2 tỷ tổ hợp nên không lo hết mã.
 - **`exam_attempt`** mỗi lần làm một dòng ([ADR-0026](adr/0026-cho-lam-bai-nhieu-lan.md)): `UNIQUE (session_id, student_id, attempt_number)` và unique index một phần `(session_id, student_id) WHERE latest` chặn hai lần bắt đầu cùng lúc ngay ở tầng database; `CHECK (latest OR status <> 'IN_PROGRESS')` giữ cho bài đang làm luôn là lần mới nhất. Truy vấn theo trạng thái của học sinh (bảng điểm, hai tab "Kỳ thi của tôi", giám sát) lọc `latest`; điểm đại diện là điểm cao nhất trong các lần.

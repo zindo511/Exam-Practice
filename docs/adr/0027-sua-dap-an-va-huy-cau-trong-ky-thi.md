@@ -1,7 +1,7 @@
 # ADR-0027: Sửa đáp án và hủy câu trong kỳ thi đã mở, chấm lại từ đáp án đã lưu
 
 - **Trạng thái:** Đã chấp nhận
-- **Ngày:** 2026-12-04
+- **Ngày:** 2026-12-04 (cập nhật 2026-12-04: lưu đáp án lúc mở để câu hủy rồi bỏ hủy, hoặc sửa rồi trả về đáp án cũ, không còn bị báo là đã điều chỉnh)
 - **Liên quan:** [ADR-0003](0003-snapshot-de-khi-mo-ky-thi.md) (làm phần "sau MVP" ghi ở Hệ quả), [ADR-0016](0016-moi-cau-mot-diem-quy-ve-thang-10.md) (cách tính điểm), [ADR-0017](0017-thu-lai-khi-xung-dot-optimistic-locking.md) (xung đột khi ghi bài làm), [ADR-0026](0026-cho-lam-bai-nhieu-lan.md) (nhiều lần làm bài)
 
 ## Bối cảnh
@@ -48,10 +48,11 @@ Migration `examination` cho `exam_session_question`:
 - `correct_option`, `accepted_answers_json`: entity bỏ `updatable = false`; các `CHECK` theo loại câu giữ nguyên.
 - Thêm `voided BOOLEAN NOT NULL DEFAULT FALSE`.
 - Thêm `adjusted_at TIMESTAMPTZ` (rỗng nếu chưa điều chỉnh): lần cuối sửa đáp án, hủy hoặc bỏ hủy.
+- Thêm `original_correct_option`, `original_accepted_answers_json`: đáp án lúc mở kỳ thi, ghi một lần và không đổi. Câu **đang được điều chỉnh** khi đã hủy hoặc đáp án khác đáp án lúc mở; hủy rồi bỏ hủy, hay sửa rồi trả về đáp án cũ, thì câu không còn tính là điều chỉnh. Các câu đã có trước migration lấy đáp án hiện tại làm đáp án lúc mở.
 
 `SessionQuestion` có hàm hành vi `changeAnswerKey(...)` và `changeVoided(...)`, kiểm tra loại câu và phạm vi lựa chọn. `Grading.AnswerKey` thêm cờ `voided`: câu đã hủy thì mọi bài đều đúng câu đó, kể cả khi không có dòng `exam_answer`, nên chấm theo **danh sách câu của kỳ thi** chứ không chỉ theo các câu học sinh đã trả lời.
 
-Không lưu lịch sử đáp án cũ: chỉ giáo viên của kỳ thi sửa được, và `adjusted_at` đủ để báo cho học sinh. Ghi log ứng dụng khi điều chỉnh (kỳ thi, câu, đáp án cũ và mới).
+Không lưu lịch sử từng lần sửa, chỉ lưu đáp án lúc mở để so sánh: chỉ giáo viên của kỳ thi sửa được. Ghi log ứng dụng khi điều chỉnh (kỳ thi, câu, đáp án cũ và mới).
 
 ### Sửa luôn câu gốc trong ngân hàng
 
@@ -66,7 +67,7 @@ Bản đề của kỳ thi và câu trong ngân hàng là hai việc riêng: s�
 ### Học sinh thấy gì
 
 - Điểm mới hiện theo cài đặt xem kết quả của kỳ thi như mọi điểm khác.
-- Trang kết quả ghi "Điểm đã được chấm lại do điều chỉnh câu X" khi kỳ thi có câu được điều chỉnh. Khi kỳ thi cho xem đáp án, câu đã hủy ghi "Câu đã hủy, tính đúng cho mọi bài".
+- Trang kết quả ghi "Điểm đã được chấm lại do điều chỉnh câu X" khi kỳ thi có câu đang được điều chỉnh (đã hủy hoặc đáp án khác lúc mở). Khi kỳ thi cho xem đáp án, câu đã hủy ghi "Câu đã hủy, tính đúng cho mọi bài".
 - Câu đã hủy vẫn hiện trong lúc làm bài; trả lời hay không đều không ảnh hưởng.
 
 ## Phương án đã cân nhắc

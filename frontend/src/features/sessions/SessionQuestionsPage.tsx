@@ -152,7 +152,7 @@ function SessionQuestions({ session }: { session: Session }) {
                                         <QuestionOptions question={question} />
                                         <div>
                                             {question.voided && <Tag color="red">Đã hủy, tính đúng cho mọi bài</Tag>}
-                                            {question.adjustedAt !== null && (
+                                            {question.adjusted && question.adjustedAt !== null && (
                                                 <span className={styles.note}>
                                                     Điều chỉnh lúc {formatDateTime(question.adjustedAt)}
                                                 </span>

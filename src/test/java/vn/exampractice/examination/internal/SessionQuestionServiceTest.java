@@ -79,6 +79,7 @@ class SessionQuestionServiceTest {
 
         assertThat(response.regradedCount()).isEqualTo(2);
         assertThat(response.question().correctOption()).isEqualTo(1);
+        assertThat(response.question().adjusted()).isTrue();
         assertThat(response.question().adjustedAt()).isNotNull();
         assertThat(chosenB.getScore()).isEqualByComparingTo(new BigDecimal("10.00"));
         assertThat(chosenA.getScore()).isEqualByComparingTo(new BigDecimal("0.00"));

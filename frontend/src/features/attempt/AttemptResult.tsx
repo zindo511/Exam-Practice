@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
-import { Alert } from 'antd';
+import { useState, type ReactNode } from 'react';
+import { Alert, Segmented } from 'antd';
+import { CheckOutlined, CloseOutlined, MinusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router';
 import { MathText } from '../../shared/math/MathText';
@@ -7,33 +8,15 @@ import { QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { getMySession } from '../my-sessions/api';
 import { backToHistory, canRetake, retakeLabel } from '../my-sessions/nextStep';
+import { scoreLevel, scorePercent } from '../my-sessions/scoreLevel';
 import { formatDateTime, formatScore } from '../sessions/format';
 import type { Attempt, AttemptQuestion } from './api';
-import styles from './Attempt.module.css';
+import styles from './AttemptResult.module.css';
+import { countVerdicts, needsReview, VERDICT_LABEL, verdictOf, type Verdict } from './resultView';
 
 const LETTERS = 'ABCDEF';
 
-function choice(question: AttemptQuestion, option: number | null): ReactNode {
-    return option === null ? 'Bỏ trống' : <>{LETTERS[option]}. <MathText text={question.options[option]!} /></>;
-}
-
-/** Học sinh trả lời gì: lựa chọn của câu trắc nghiệm, hoặc text đã gõ của câu trả lời ngắn. */
-function picked(question: AttemptQuestion): ReactNode {
-    if (question.type === 'SHORT_ANSWER') {
-        return question.textAnswer === null ? 'Bỏ trống' : question.textAnswer;
-    }
-    return choice(question, question.selectedOption);
-}
-
-/** Đáp án đúng; câu trả lời ngắn liệt kê mọi đáp án chấp nhận được. */
-function correctAnswer(question: AttemptQuestion): ReactNode {
-    if (question.type === 'SHORT_ANSWER') {
-        return (question.acceptedAnswers ?? []).map((answer, index) => (
-            <span key={index}>{index > 0 && ' / '}<MathText text={answer} /></span>
-        ));
-    }
-    return choice(question, question.correctOption);
-}
+type Filter = 'review' | 'all';
 
 /** Bài kết thúc bằng cách nào; cả ba cách đều đã được chấm. */
 function finishedLine(attempt: Attempt): string {
@@ -56,18 +39,23 @@ function adjustedText(attempt: Attempt): string {
         + (voided.length === 0 ? '' : ` Câu ${voided.join(', ')} bị hủy và được tính đúng cho mọi bài.`);
 }
 
+const VERDICT_ICON: Record<Verdict, ReactNode> = {
+    correct: <CheckOutlined />,
+    voided: <CheckOutlined />,
+    wrong: <CloseOutlined />,
+    blank: <MinusOutlined />,
+};
+
 /** Điểm và đáp án hiện tùy cài đặt của kỳ thi; backend đã ẩn những gì học sinh chưa được xem. */
 export function AttemptResult({ attempt }: { attempt: Attempt }) {
     useDocumentTitle(`${attempt.title} – Kết quả`);
     const location = useLocation();
-    // Chỉ để chọn câu thông báo khi chưa có đáp án; lỗi thì bỏ qua câu đó.
+    // Chỉ để chọn câu thông báo khi chưa có đáp án và nút làm lại; lỗi thì bỏ qua.
     const session = useQuery({
         queryKey: ['my-session', attempt.sessionId],
         queryFn: () => getMySession(attempt.sessionId),
     });
     const visibility = session.data?.resultVisibility;
-
-    const wrong = attempt.questions.filter((q) => q.correct !== true);
     const noAnswersText = visibility === 'HIDDEN'
         ? 'Bài của bạn đã được nộp và chấm. Điểm sẽ hiện ở đây khi giáo viên cho xem.'
         : visibility === 'SCORE'
@@ -77,91 +65,196 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
                 : null;
 
     return (
-        <div className={styles.resultPage}>
+        <div className={styles.page}>
             {/* Bài đã kết thúc luôn nằm ở tab lịch sử; đi từ bảng lịch sử thì về đúng trang đã rời. */}
-            <Link to={backToHistory(location.state)}>Lịch sử điểm</Link>
+            <Link to={backToHistory(location.state)}>← Lịch sử điểm</Link>
 
-            <section className={styles.resultHero}>
-                <div className={styles.resultHeading}>
-                    <h1 className={styles.resultTitle}>{attempt.title}</h1>
-                    <div className={styles.resultLine}>
+            <section className={styles.hero}>
+                <div className={styles.heading}>
+                    <h1 className={styles.title}>{attempt.title}</h1>
+                    <div className={styles.line}>
                         {attempt.attemptNumber > 1 && `Lần ${attempt.attemptNumber}. `}{finishedLine(attempt)}
                     </div>
                     {/* Làm lại đi qua phòng chờ như lần đầu; ở đó cũng có danh sách các lần (ADR-0026). */}
                     {session.data !== undefined && canRetake(session.data) && (
-                        <Link to={`/student/sessions/${attempt.sessionId}`}>{retakeLabel(session.data)}</Link>
+                        <Link className={styles.retake} to={`/student/sessions/${attempt.sessionId}`}>
+                            {retakeLabel(session.data)}
+                        </Link>
                     )}
                 </div>
-                {attempt.score === null ? (
-                    <div className={styles.resultHidden}>Giáo viên chưa cho xem điểm</div>
-                ) : (
-                    <div className={styles.scoreBox}>
-                        <div className={styles.bigScore}>{formatScore(attempt.score)}</div>
-                        <div className={styles.scoreNote}>
-                            trên {attempt.maxScore}
-                            <br />
-                            Đúng {attempt.correctCount}/{attempt.totalQuestions} câu
-                        </div>
-                    </div>
-                )}
+                <ScoreSummary attempt={attempt} />
             </section>
 
             {attempt.score !== null && attempt.adjustedPositions.length > 0 && (
-                <Alert
-                    type="info"
-                    showIcon
-                    title={adjustedText(attempt)}
-                />
+                <Alert type="info" showIcon title={adjustedText(attempt)} />
             )}
 
-            {attempt.answersRevealed ? (
-                <div className={styles.resultColumns}>
-                    <section className={styles.wrongPanel} aria-labelledby="wrong-title">
-                        <h2 id="wrong-title" className={styles.panelTitle}>Câu chưa đúng</h2>
-                        {wrong.length === 0 ? (
-                            <p className={styles.muted}>Bạn trả lời đúng tất cả các câu.</p>
-                        ) : (
-                            <ol className={styles.wrongList}>
-                                {wrong.map((q) => (
-                                    <li key={q.questionId} className={styles.wrongItem}>
-                                        <div className={styles.wrongContent}>
-                                            <span className={styles.wrongNumber}>Câu {q.position}. </span><MathText text={q.content} />
-                                        </div>
-                                        <QuestionImage url={q.imageUrl} alt={`Hình của câu ${q.position}`} />
-                                        <dl className={styles.wrongFacts}>
-                                            <dt>{q.type === 'SHORT_ANSWER' ? 'Bạn trả lời' : 'Bạn chọn'}</dt>
-                                            <dd className={styles.picked}>{picked(q)}</dd>
-                                            <dt>{q.type === 'SHORT_ANSWER' ? 'Đáp án chấp nhận' : 'Đáp án đúng'}</dt>
-                                            <dd>{correctAnswer(q)}</dd>
-                                        </dl>
-                                    </li>
-                                ))}
-                            </ol>
-                        )}
-                    </section>
-                    <aside className={styles.palettePanel}>
-                        <h2 className={styles.paletteTitle}>Tất cả {attempt.totalQuestions} câu</h2>
-                        <div className={styles.palette}>
-                            {attempt.questions.map((q) => (
-                                <div
-                                    key={q.questionId}
-                                    role="img"
-                                    aria-label={`Câu ${q.position}: ${q.voided ? 'đã hủy, tính đúng' : q.correct === true ? 'đúng' : 'chưa đúng'}`}
-                                    className={q.correct === true ? styles.cell : styles.cellWrong}
-                                >
-                                    {q.position}
-                                </div>
-                            ))}
-                        </div>
-                        <div className={styles.legend}>
-                            <div><span aria-hidden="true" className={styles.swatch} />Đúng</div>
-                            <div><span aria-hidden="true" className={styles.swatchWrong} />Sai hoặc bỏ trống</div>
-                        </div>
-                    </aside>
-                </div>
-            ) : noAnswersText !== null && (
-                <section className={styles.noteBox}>{noAnswersText}</section>
+            {attempt.answersRevealed ? <Review attempt={attempt} /> : noAnswersText !== null && (
+                <section className={styles.note}>{noAnswersText}</section>
             )}
         </div>
+    );
+}
+
+/** Điểm lớn tô màu theo mức, thanh tỉ lệ, và số câu đúng, sai, bỏ trống khi đã có đáp án. */
+function ScoreSummary({ attempt }: { attempt: Attempt }) {
+    if (attempt.score === null) {
+        return <div className={styles.scoreHidden}>Giáo viên chưa cho xem điểm</div>;
+    }
+    const level = scoreLevel(attempt.score, attempt.maxScore);
+    const counts = attempt.answersRevealed ? countVerdicts(attempt.questions) : null;
+    return (
+        <div className={`${styles.score} ${styles[`level_${level}`]}`}>
+            <div className={styles.scoreValue}>
+                <span className={styles.bigScore}>{formatScore(attempt.score)}</span>
+                <span className={styles.scoreMax}>/{attempt.maxScore}</span>
+            </div>
+            <div className={styles.scoreBar} aria-hidden="true">
+                <span style={{ width: `${scorePercent(attempt.score, attempt.maxScore)}%` }} />
+            </div>
+            {counts === null ? (
+                <div className={styles.counts}>Đúng {attempt.correctCount}/{attempt.totalQuestions} câu</div>
+            ) : (
+                <div className={styles.counts}>
+                    <span className={styles.countCorrect}><CheckOutlined /> {counts.correct + counts.voided} đúng</span>
+                    <span className={styles.countWrong}><CloseOutlined /> {counts.wrong} sai</span>
+                    <span className={styles.countBlank}><MinusOutlined /> {counts.blank} bỏ trống</span>
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** Xem lại từng câu: mặc định chỉ câu sai và bỏ trống; bảng câu bên phải bấm để nhảy tới câu. */
+function Review({ attempt }: { attempt: Attempt }) {
+    const toReview = attempt.questions.filter(needsReview);
+    const [filter, setFilter] = useState<Filter>(toReview.length > 0 ? 'review' : 'all');
+    const [focused, setFocused] = useState<number | null>(null);
+    const shown = filter === 'review' ? toReview : attempt.questions;
+
+    function jumpTo(question: AttemptQuestion): void {
+        if (filter === 'review' && !needsReview(question)) {
+            setFilter('all');
+        }
+        setFocused(question.questionId);
+        // Chờ danh sách vẽ lại khi vừa đổi bộ lọc.
+        setTimeout(() => {
+            document.getElementById(`result-q-${question.questionId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+    }
+
+    return (
+        <div className={styles.columns}>
+            <section className={styles.reviewPanel} aria-labelledby="review-title">
+                <div className={styles.reviewHead}>
+                    <h2 id="review-title" className={styles.panelTitle}>Xem lại bài làm</h2>
+                    <Segmented<Filter>
+                        value={filter}
+                        onChange={setFilter}
+                        options={[
+                            { value: 'review', label: `Câu sai, bỏ trống (${toReview.length})` },
+                            { value: 'all', label: `Tất cả (${attempt.questions.length})` },
+                        ]}
+                    />
+                </div>
+                {shown.length === 0 ? (
+                    <p className={styles.allCorrect}>Bạn trả lời đúng tất cả các câu.</p>
+                ) : (
+                    <ol className={styles.questionList}>
+                        {shown.map((q) => (
+                            <QuestionReview key={q.questionId} question={q} focused={focused === q.questionId} />
+                        ))}
+                    </ol>
+                )}
+            </section>
+
+            <aside className={styles.palettePanel} aria-labelledby="palette-title">
+                <h2 id="palette-title" className={styles.paletteTitle}>Tất cả {attempt.totalQuestions} câu</h2>
+                <div className={styles.palette}>
+                    {attempt.questions.map((q) => {
+                        const verdict = verdictOf(q);
+                        return (
+                            <button
+                                key={q.questionId}
+                                type="button"
+                                className={styles[`cell_${verdict}`]}
+                                aria-label={`Câu ${q.position}: ${VERDICT_LABEL[verdict].toLowerCase()}. Bấm để xem.`}
+                                onClick={() => jumpTo(q)}
+                            >
+                                {q.position}
+                            </button>
+                        );
+                    })}
+                </div>
+                <div className={styles.legend}>
+                    <div><span aria-hidden="true" className={styles.swatch_correct} />Đúng</div>
+                    <div><span aria-hidden="true" className={styles.swatch_wrong} />Sai</div>
+                    <div><span aria-hidden="true" className={styles.swatch_blank} />Bỏ trống</div>
+                    {attempt.questions.some((q) => q.voided) && (
+                        <div><span aria-hidden="true" className={styles.swatch_voided} />Câu đã hủy, tính đúng</div>
+                    )}
+                </div>
+            </aside>
+        </div>
+    );
+}
+
+/** Một câu: nội dung, hình, các lựa chọn với lựa chọn của học sinh và đáp án đúng được đánh dấu. */
+function QuestionReview({ question, focused }: { question: AttemptQuestion; focused: boolean }) {
+    const verdict = verdictOf(question);
+    return (
+        <li
+            id={`result-q-${question.questionId}`}
+            className={`${styles.questionCard} ${focused ? styles.questionFocused : ''}`}
+        >
+            <div className={styles.questionTop}>
+                <span className={styles.questionNumber}>Câu {question.position}</span>
+                <span className={styles[`badge_${verdict}`]}>{VERDICT_ICON[verdict]} {VERDICT_LABEL[verdict]}</span>
+            </div>
+            <div className={styles.questionContent}><MathText text={question.content} /></div>
+            <QuestionImage url={question.imageUrl} alt={`Hình của câu ${question.position}`} />
+            {question.type === 'SHORT_ANSWER' ? <ShortAnswerReview question={question} /> : <ChoiceReview question={question} />}
+        </li>
+    );
+}
+
+function ChoiceReview({ question }: { question: AttemptQuestion }) {
+    return (
+        <ul className={styles.options}>
+            {question.options.map((option, index) => {
+                const correct = index === question.correctOption;
+                const chosen = index === question.selectedOption;
+                const className = correct ? styles.optionCorrect : chosen ? styles.optionWrong : styles.option;
+                return (
+                    <li key={index} className={className}>
+                        <span className={styles.letter}>{LETTERS[index]}</span>
+                        <span className={styles.optionText}><MathText text={option} /></span>
+                        {(chosen || correct) && (
+                            <span className={styles.optionNote}>
+                                {chosen && correct ? 'Bạn chọn, đúng' : chosen ? 'Bạn chọn' : 'Đáp án đúng'}
+                            </span>
+                        )}
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
+function ShortAnswerReview({ question }: { question: AttemptQuestion }) {
+    const verdict = verdictOf(question);
+    return (
+        <dl className={styles.facts}>
+            <dt>Bạn trả lời</dt>
+            <dd className={verdict === 'wrong' ? styles.factWrong : verdict === 'blank' ? styles.factBlank : styles.factCorrect}>
+                {question.textAnswer ?? 'Bỏ trống'}
+            </dd>
+            <dt>Đáp án chấp nhận</dt>
+            <dd>
+                {(question.acceptedAnswers ?? []).map((answer, index) => (
+                    <span key={index}>{index > 0 && ' / '}<MathText text={answer} /></span>
+                ))}
+            </dd>
+        </dl>
     );
 }
