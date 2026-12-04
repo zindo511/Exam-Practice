@@ -104,7 +104,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
     }
 
     /** Kéo thả file ảnh vào ô hình. */
-    function onDrop(event: DragEvent<HTMLDivElement>): void {
+    function onDrop(event: DragEvent<HTMLElement>): void {
         event.preventDefault();
         setDragging(false);
         const file = firstImage(event.dataTransfer.files);
@@ -241,18 +241,11 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                     <div className={styles.field}>
                         <FieldLabel aside="Không bắt buộc">Hình</FieldLabel>
                         {image === null ? (
-                            <div
-                                role="button"
-                                tabIndex={0}
+                            <button
+                                type="button"
                                 aria-label="Chọn file hình"
                                 className={`${styles.dropzone} ${dragging ? styles.dropzoneActive : ''}`}
                                 onClick={() => fileRef.current?.click()}
-                                onKeyDown={(event) => {
-                                    if (event.key === 'Enter' || event.key === ' ') {
-                                        event.preventDefault();
-                                        fileRef.current?.click();
-                                    }
-                                }}
                                 onDragOver={(event) => {
                                     event.preventDefault();
                                     setDragging(true);
@@ -267,7 +260,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                                 <span className={styles.dropzoneHint}>
                                     PNG, JPEG, WebP, SVG · tối đa 2 MB · hình TikZ: xuất SVG trên Overleaf rồi tải lên
                                 </span>
-                            </div>
+                            </button>
                         ) : (
                             <div className={styles.imagePreview}>
                                 <img src={image.url} alt="Hình của câu hỏi" />

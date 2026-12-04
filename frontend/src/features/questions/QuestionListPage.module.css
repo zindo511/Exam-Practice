@@ -1,45 +1,44 @@
-h1.title {
-    margin: 0;
-}
-
 .search {
     max-width: 460px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
 }
 
 .label {
-    font-weight: 500;
+    composes: label from '../../shared/surface.module.css';
 }
 
 .empty {
-    padding: 40px 0;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
+    composes: card from '../../shared/surface.module.css';
+    padding: 0;
 }
 
 .list {
+    composes: card from '../../shared/surface.module.css';
     list-style: none;
     margin: 0;
     padding: 0;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
+    overflow: hidden;
 }
 
+/* Rê chuột lên câu thì nền sáng nhẹ, để biết nút Sửa, Xóa thuộc câu nào. */
 .item {
-    padding: 18px 24px;
+    padding: var(--space-5) var(--space-6);
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px 24px;
+    gap: var(--space-3) var(--space-6);
+    transition: background-color var(--transition-fast);
 }
 
 .item + .item {
     border-top: 1px solid var(--color-divider);
+}
+
+.item:hover {
+    background: var(--color-primary-subtle);
 }
 
 .body {
@@ -47,27 +46,26 @@ h1.title {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .content {
     composes: math-scroll from global;
-    font-size: 17px;
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-normal);
     font-weight: 600;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
 .error {
+    font-size: var(--font-size-sm);
     font-weight: 500;
-    color: var(--color-warning-text);
+    color: var(--color-danger-text);
 }
 
-/* Rê chuột lên câu thì nền sáng nhẹ, để biết nút Sửa, Xóa thuộc câu nào. */
-.item {
-    transition: background-color var(--transition-fast);
-}
-
-.item:hover {
-    background: #fbfbfe;
+@media (max-width: 480px) {
+    .item {
+        padding: var(--space-4);
+    }
 }

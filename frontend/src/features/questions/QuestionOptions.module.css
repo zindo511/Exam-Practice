@@ -1,12 +1,12 @@
 .options {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 24px;
+    gap: var(--space-1) var(--space-6);
 }
 
 .option {
     composes: math-scroll from global;
-    color: #4a4a66;
+    color: var(--color-text-secondary);
     overflow-wrap: anywhere;
 }
 

@@ -2,12 +2,12 @@
 .body {
     max-height: calc(100vh - 220px);
     overflow-y: auto;
-    margin-right: -12px;
-    padding-right: 12px;
+    margin-right: calc(-1 * var(--space-3));
+    padding-right: var(--space-3);
 }
 
 .notice {
-    margin-bottom: 20px;
+    margin-bottom: var(--space-5);
 }
 
 /* ---------- nhãn ---------- */
@@ -16,7 +16,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--space-3);
     width: 100%;
     font-weight: 600;
 }
@@ -27,7 +27,7 @@
 }
 
 .labelAside {
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     font-weight: 400;
     color: var(--color-text-secondary);
 }
@@ -35,14 +35,14 @@
 .help {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     cursor: help;
     border-bottom: 1px dashed currentColor;
 }
 
 .rules {
     margin: 0;
-    padding-left: 18px;
+    padding-left: var(--space-5);
 }
 
 .type {
@@ -52,24 +52,27 @@
 .field {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    margin-bottom: 24px;
+    gap: var(--space-2);
+    margin-bottom: var(--space-6);
 }
 
 /* ---------- hình ---------- */
 
 .dropzone {
+    width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    padding: 18px 16px;
-    border: 1.5px dashed var(--color-border);
+    gap: var(--space-1);
+    padding: var(--space-5) var(--space-4);
+    border: 1.5px dashed var(--color-border-strong);
     border-radius: var(--radius-control);
-    background: #fafafd;
+    background: var(--color-surface-subtle);
+    color: inherit;
+    font: inherit;
     text-align: center;
     cursor: pointer;
-    transition: border-color var(--transition-fast), background var(--transition-fast);
+    transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .dropzone:hover,
@@ -78,13 +81,8 @@
     background: var(--color-primary-soft);
 }
 
-.dropzone:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-}
-
 .dropzoneIcon {
-    font-size: 24px;
+    font-size: var(--font-size-2xl);
     color: var(--color-primary);
 }
 
@@ -97,31 +95,31 @@
 }
 
 .dropzoneHint {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
 }
 
 .imagePreview {
     display: flex;
     align-items: flex-end;
-    gap: 12px;
-    padding: 10px;
+    gap: var(--space-3);
+    padding: var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-control);
-    background: #fafafd;
+    background: var(--color-surface-subtle);
 }
 
 .imagePreview img {
     max-width: min(100%, 320px);
     max-height: 200px;
-    border-radius: 6px;
-    background: #fff;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
 }
 
 .imageActions {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
 }
 
 /* ---------- lựa chọn và đáp án ---------- */
@@ -129,21 +127,21 @@
 .choices {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
     width: 100%;
     /* Radio.Group của Ant Design đặt font-size: 0. */
-    font-size: 15px;
+    font-size: var(--font-size-md);
 }
 
 .choice {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 4px 6px 4px 8px;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-control);
     background: var(--color-surface);
-    transition: border-color var(--transition-fast), background var(--transition-fast);
+    transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .choice:focus-within {
@@ -153,8 +151,8 @@
 
 .choiceCorrect,
 .choiceCorrect:focus-within {
-    border-color: #8cc58c;
-    background: #f1f9f1;
+    border-color: var(--color-success-border);
+    background: var(--color-success-bg);
 }
 
 /* Chữ cái là nút chọn đáp án đúng: ẩn vòng tròn, hiện chữ trong ô tròn. */
@@ -175,7 +173,7 @@
     width: 30px;
     height: 30px;
     padding: 0;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-border-strong);
     border-radius: 50%;
     background: var(--color-surface);
     color: var(--color-text-secondary);
@@ -184,15 +182,15 @@
 }
 
 .letter:hover :global(.ant-radio-label) {
-    border-color: var(--color-success-text);
+    border-color: var(--color-success);
     color: var(--color-success-text);
 }
 
 .letter:global(.ant-radio-wrapper-checked) :global(.ant-radio-label) {
-    border-color: var(--color-success-text);
-    background: var(--color-success-text);
-    color: #fff;
-    font-size: 16px;
+    border-color: var(--color-success);
+    background: var(--color-success);
+    color: var(--color-text-on-primary);
+    font-size: var(--font-size-md);
 }
 
 .letter:has(:focus-visible) :global(.ant-radio-label) {
@@ -203,7 +201,7 @@
 .answerIcon {
     flex: none;
     width: 30px;
-    font-size: 18px;
+    font-size: var(--font-size-lg);
     color: var(--color-success-text);
     text-align: center;
 }
@@ -216,11 +214,11 @@
 
 .correctTag {
     flex: none;
-    padding: 0 8px;
-    border-radius: 999px;
-    background: #dcefdc;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-success-bg-strong);
     color: var(--color-success-text);
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     line-height: 22px;
 }
@@ -233,32 +231,32 @@
 /* ---------- xem trước ---------- */
 
 .preview {
-    margin-bottom: 8px;
-    padding: 14px 16px;
-    border: 1px solid #e3e1ef;
+    margin-bottom: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--color-primary-border);
     border-radius: var(--radius-control);
-    background: #faf9fe;
+    background: var(--color-primary-subtle);
 }
 
 .previewTitle {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-bottom: 8px;
-    font-size: 13px;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+    font-size: var(--font-size-sm);
     font-weight: 600;
     color: var(--color-text-secondary);
 }
 
 .previewContent {
     composes: math-scroll from global;
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
     font-weight: 500;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
     .correctTag {
         display: none;
     }
