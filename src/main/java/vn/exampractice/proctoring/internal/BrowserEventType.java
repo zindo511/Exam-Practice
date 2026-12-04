@@ -13,7 +13,13 @@ enum BrowserEventType {
     TAB_VISIBLE(ProctorEventType.TAB_VISIBLE),
 
     /** Thoát toàn màn hình. */
-    FULLSCREEN_EXIT(ProctorEventType.FULLSCREEN_EXIT);
+    FULLSCREEN_EXIT(ProctorEventType.FULLSCREEN_EXIT),
+
+    /** Trang vẫn hiển thị nhưng trình duyệt mất focus (dùng ứng dụng khác). */
+    FOCUS_LOST(ProctorEventType.FOCUS_LOST),
+
+    /** Trình duyệt có lại focus sau {@link #FOCUS_LOST}. */
+    FOCUS_RETURNED(ProctorEventType.FOCUS_RETURNED);
 
     private final ProctorEventType eventType;
 

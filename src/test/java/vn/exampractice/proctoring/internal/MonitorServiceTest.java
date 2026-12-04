@@ -94,14 +94,15 @@ class MonitorServiceTest {
     }
 
     @Test
-    void only_leaving_tab_and_fullscreen_are_counted() {
+    void only_violations_are_counted() {
         givenSession(inProgress(AN, AN_ATTEMPT));
 
         service.monitor(TEACHER, SESSION);
 
         verify(eventRepository).countBySession(eq(SESSION), types.capture());
         assertThat(types.getValue())
-                .containsExactlyInAnyOrder(ProctorEventType.TAB_HIDDEN, ProctorEventType.FULLSCREEN_EXIT);
+                .containsExactlyInAnyOrder(ProctorEventType.TAB_HIDDEN, ProctorEventType.FULLSCREEN_EXIT,
+                        ProctorEventType.FOCUS_LOST);
     }
 
     @Test

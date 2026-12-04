@@ -39,6 +39,10 @@ export function eventText(type: EventType, detail: string | null): string {
             return 'Quay lại tab';
         case 'FULLSCREEN_EXIT':
             return 'Thoát toàn màn hình';
+        case 'FOCUS_LOST':
+            return 'Mở ứng dụng khác';
+        case 'FOCUS_RETURNED':
+            return 'Quay lại bài làm';
         case 'TEACHER_EXTENDED_TIME':
             // Backend ghi "Cộng 10 phút"; ghép thành "Giáo viên cộng 10 phút" như bản thiết kế.
             return detail === null ? 'Giáo viên cộng giờ' : `Giáo viên ${detail.charAt(0).toLowerCase()}${detail.slice(1)}`;

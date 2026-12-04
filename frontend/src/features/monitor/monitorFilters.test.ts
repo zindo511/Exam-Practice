@@ -35,6 +35,11 @@ test('nhật ký cộng giờ kèm ghi chú của backend', () => {
     expect(eventText('TEACHER_EXTENDED_TIME', null)).toBe('Giáo viên cộng giờ');
 });
 
+test('nhật ký mất focus', () => {
+    expect(eventText('FOCUS_LOST', null)).toBe('Mở ứng dụng khác');
+    expect(eventText('FOCUS_RETURNED', null)).toBe('Quay lại bài làm');
+});
+
 test('vi phạm mới là số vi phạm tăng so với lần tải trước', () => {
     const rows = [
         row({ studentId: 1, violationCount: 2 }),

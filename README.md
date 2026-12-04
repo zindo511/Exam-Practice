@@ -159,7 +159,7 @@ Màn hình giám sát của giáo viên, cập nhật định kỳ bằng pollin
 |---|---|
 | Ai đang ở phòng chờ, đang làm, đã nộp | **Cộng thêm giờ** cho một học sinh |
 | Tiến độ từng học sinh (đã trả lời bao nhiêu câu) và thời gian còn lại | **Khóa bài** của học sinh vi phạm |
-| **Sự kiện bất thường** (rời tab, thoát toàn màn hình) và nhật ký chi tiết của từng học sinh | |
+| **Sự kiện bất thường** (rời tab, thoát toàn màn hình, mở ứng dụng khác) và nhật ký chi tiết của từng học sinh | |
 
 Sự kiện bất thường do **trình duyệt học sinh** tự báo khi xảy ra, và chỉ khi kỳ thi đang **bật giám sát**: kỳ thi tắt giám sát thì học sinh làm bài không cần toàn màn hình và không bị ghi rời tab; vi phạm đã ghi trước khi tắt vẫn còn ([ADR-0022](docs/adr/0022-che-do-giam-sat-cua-ky-thi.md)). MVP không có heartbeat nên chưa biết ai mất kết nối ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)).
 

@@ -23,6 +23,9 @@ const MAX_TEXT_ANSWER = 200;
 /** Còn dưới 5 phút thì đồng hồ đổi màu cam. */
 const WARN_MS = 5 * 60_000;
 
+/** Mất focus quá bao lâu thì mới báo giáo viên (giám sát), để lỡ bấm ra ngoài một chút không bị tính. */
+const FOCUS_GRACE_MS = 2000;
+
 type SaveState =
     | { kind: 'idle' }
     | { kind: 'saving' }
@@ -196,6 +199,41 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         }
         document.addEventListener('visibilitychange', onVisibility);
         return () => document.removeEventListener('visibilitychange', onVisibility);
+    }, [attempt.id, proctored]);
+
+    // Mất focus mà trang vẫn hiển thị: học sinh dùng ứng dụng khác (máy tính, nhắn tin) đè lên trang mà không rời tab.
+    // Chỉ báo khi mất quá FOCUS_GRACE_MS, để thông báo hệ thống hay lỡ bấm ra taskbar không bị tính. Rời tab cũng
+    // làm mất focus nhưng đã có TAB_HIDDEN, nên lúc hết hạn mà trang bị ẩn thì bỏ qua để không báo hai lần.
+    useEffect(() => {
+        if (!proctored) {
+            return undefined;
+        }
+        let timer: number | undefined;
+        let reported = false;
+        function onBlur(): void {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => {
+                if (document.visibilityState === 'visible' && !document.hasFocus()) {
+                    reported = true;
+                    reportEvent(attempt.id, 'FOCUS_LOST').catch(() => undefined);
+                    setWarning(true);
+                }
+            }, FOCUS_GRACE_MS);
+        }
+        function onFocus(): void {
+            window.clearTimeout(timer);
+            if (reported) {
+                reported = false;
+                reportEvent(attempt.id, 'FOCUS_RETURNED').catch(() => undefined);
+            }
+        }
+        window.addEventListener('blur', onBlur);
+        window.addEventListener('focus', onFocus);
+        return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener('blur', onBlur);
+            window.removeEventListener('focus', onFocus);
+        };
     }, [attempt.id, proctored]);
 
     // Thoát toàn màn hình thì báo giáo viên và hiện nút vào lại. Chỉ báo lúc thoát, không báo khi mở trang

@@ -37,7 +37,14 @@ export type Monitor = {
 
 export type ReceivedMonitor = Monitor & { receivedAt: number };
 
-export type EventType = 'TAB_HIDDEN' | 'TAB_VISIBLE' | 'FULLSCREEN_EXIT' | 'TEACHER_EXTENDED_TIME' | 'TEACHER_LOCKED';
+export type EventType =
+    | 'TAB_HIDDEN'
+    | 'TAB_VISIBLE'
+    | 'FULLSCREEN_EXIT'
+    | 'FOCUS_LOST'
+    | 'FOCUS_RETURNED'
+    | 'TEACHER_EXTENDED_TIME'
+    | 'TEACHER_LOCKED';
 
 /** Một dòng nhật ký; hiển thị `receivedAt` (giờ server), vì `occurredAt` là giờ máy học sinh. */
 export type AttemptEvent = {

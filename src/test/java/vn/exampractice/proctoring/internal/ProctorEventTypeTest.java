@@ -10,8 +10,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ProctorEventTypeTest {
 
     @Test
-    void only_leaving_tab_and_fullscreen_are_violations() {
+    void leaving_tab_fullscreen_and_focus_are_violations() {
         assertThat(Arrays.stream(ProctorEventType.values()).filter(ProctorEventType::isViolation))
-                .containsExactlyInAnyOrder(ProctorEventType.TAB_HIDDEN, ProctorEventType.FULLSCREEN_EXIT);
+                .containsExactlyInAnyOrder(ProctorEventType.TAB_HIDDEN, ProctorEventType.FULLSCREEN_EXIT,
+                        ProctorEventType.FOCUS_LOST);
     }
 }
