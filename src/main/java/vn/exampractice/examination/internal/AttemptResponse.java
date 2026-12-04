@@ -21,8 +21,8 @@ import vn.exampractice.shared.storage.FileKey;
  * @param attemptNumber lần thứ mấy của học sinh trong kỳ thi, từ 1 (ADR-0026)
  * @param proctored  có giám sát không; màn làm bài đọc lại mỗi lần tải để theo kịp khi giáo viên đổi (ADR-0022)
  * @param serverTime giờ server lúc trả response, để giao diện tính thời gian còn lại theo giờ server
- * @param adjustedPositions số thứ tự các câu giáo viên đã sửa đáp án hoặc hủy (ADR-0027), để báo điểm đã được chấm
- *                          lại; rỗng khi bài còn đang làm
+ * @param adjustedPositions số thứ tự các câu đang khác bản chụp đề vì giáo viên sửa đáp án hoặc hủy (ADR-0027), để
+ *                          báo điểm đã được chấm lại; rỗng khi bài còn đang làm
  */
 record AttemptResponse(
         Long id,
@@ -95,7 +95,7 @@ record AttemptResponse(
 
         List<Integer> adjustedPositions = finished
                 ? session.getQuestions().stream()
-                        .filter(question -> question.getAdjustedAt() != null)
+                        .filter(SessionQuestion::isAdjusted)
                         .map(SessionQuestion::getPosition)
                         .toList()
                 : List.of();

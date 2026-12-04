@@ -14,6 +14,7 @@ const sessionQuestion: SessionQuestion = {
     correctOption: 0,
     acceptedAnswers: null,
     voided: false,
+    adjusted: false,
     adjustedAt: null,
 };
 

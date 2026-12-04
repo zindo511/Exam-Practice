@@ -160,7 +160,9 @@ export type SessionQuestion = {
     acceptedAnswers: string[] | null;
     /** Câu đã hủy, tính đúng cho mọi bài. */
     voided: boolean;
-    /** Lần cuối sửa đáp án, hủy hoặc bỏ hủy; `null` nếu chưa điều chỉnh. */
+    /** Câu đang khác bản chụp đề: đã hủy, hoặc đáp án khác đáp án gốc. Hủy rồi bỏ hủy thì lại là `false`. */
+    adjusted: boolean;
+    /** Lần cuối sửa đáp án, hủy hoặc bỏ hủy; `null` nếu chưa đụng tới. */
     adjustedAt: string | null;
 };
 

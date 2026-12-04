@@ -295,11 +295,13 @@ class ExamSessionTest {
         session.open(SNAPSHOT, 45, NOW);
         SessionQuestion question = session.getQuestions().get(1);
         Instant later = NOW.plusSeconds(600);
+        assertThat(question.isAdjusted()).isFalse();
 
         question.changeCorrectOption(2, later);
 
         assertThat(question.answerKey()).isEqualTo(Grading.AnswerKey.choice(2));
         assertThat(question.getAdjustedAt()).isEqualTo(later);
+        assertThat(question.isAdjusted()).isTrue();
         assertThatThrownBy(() -> question.changeCorrectOption(3, later)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> question.changeAcceptedAnswers(List.of("4"), later))
                 .isInstanceOf(IllegalStateException.class);
@@ -312,5 +314,24 @@ class ExamSessionTest {
         question.changeVoided(false, later);
 
         assertThat(question.answerKey()).isEqualTo(Grading.AnswerKey.choice(2));
+        assertThat(question.isAdjusted()).isTrue();
+    }
+
+    @Test
+    void session_question_is_no_longer_adjusted_after_reverting_to_original_key() {
+        ExamSession session = scheduled();
+        session.open(SNAPSHOT, 45, NOW);
+        SessionQuestion question = session.getQuestions().get(1);
+        Instant later = NOW.plusSeconds(600);
+
+        question.changeVoided(true, later);
+        assertThat(question.isAdjusted()).isTrue();
+        question.changeVoided(false, later);
+        assertThat(question.isAdjusted()).isFalse();
+
+        question.changeCorrectOption(2, later);
+        question.changeCorrectOption(1, later);
+        assertThat(question.isAdjusted()).isFalse();
+        assertThat(question.getAdjustedAt()).isEqualTo(later);
     }
 }

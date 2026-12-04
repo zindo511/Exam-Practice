@@ -64,11 +64,23 @@ class SessionQuestion {
     @Column(name = "image_key", updatable = false, length = 64)
     private String imageKey;
 
+    /** Đáp án đúng lúc chụp đề, để biết câu còn khác bản gốc không (ADR-0027); rỗng với câu trả lời ngắn. */
+    @Column(name = "original_correct_option", updatable = false)
+    private Short originalCorrectOption;
+
+    /** Các đáp án chấp nhận được lúc chụp đề; rỗng với câu trắc nghiệm. */
+    @Convert(converter = SessionOptionsConverter.class)
+    @Column(name = "original_accepted_answers_json", updatable = false, columnDefinition = "TEXT")
+    private List<String> originalAcceptedAnswers;
+
     /** Câu đã hủy được tính đúng cho mọi bài (ADR-0027). */
     @Column(nullable = false)
     private boolean voided;
 
-    /** Lần cuối giáo viên sửa đáp án, hủy hoặc bỏ hủy câu; rỗng nếu chưa điều chỉnh. */
+    /**
+     * Lần cuối giáo viên sửa đáp án, hủy hoặc bỏ hủy câu; rỗng nếu chưa đụng tới. Câu có đang khác bản gốc không thì
+     * xem {@link #isAdjusted()}: hủy rồi bỏ hủy vẫn có giờ ở đây nhưng không còn là đã điều chỉnh.
+     */
     @Column(name = "adjusted_at")
     private Instant adjustedAt;
 
@@ -88,6 +100,7 @@ class SessionQuestion {
             }
             this.options = List.of();
             this.acceptedAnswers = List.copyOf(snapshot.acceptedAnswers());
+            this.originalAcceptedAnswers = acceptedAnswers;
         } else {
             List<String> options = List.copyOf(snapshot.options());
             Integer correct = snapshot.correctOption();
@@ -96,6 +109,7 @@ class SessionQuestion {
             }
             this.options = options;
             this.correctOption = correct.shortValue();
+            this.originalCorrectOption = correctOption;
         }
         this.position = snapshot.position();
         this.sourceQuestionId = Objects.requireNonNull(snapshot.sourceQuestionId(), "sourceQuestionId");
@@ -185,6 +199,16 @@ class SessionQuestion {
 
     boolean isVoided() {
         return voided;
+    }
+
+    /**
+     * Câu đang khác bản chụp đề: bị hủy, hoặc đáp án khác đáp án gốc. Dùng để báo học sinh điểm đã được chấm lại;
+     * hủy rồi bỏ hủy, hay đổi đáp án rồi đổi lại như cũ, thì không còn là đã điều chỉnh.
+     */
+    boolean isAdjusted() {
+        return voided
+                || !Objects.equals(correctOption, originalCorrectOption)
+                || !Objects.equals(acceptedAnswers, originalAcceptedAnswers);
     }
 
     /** Rỗng nếu chưa điều chỉnh. */
