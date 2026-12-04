@@ -1,69 +1,79 @@
-h1.heading {
-    margin: 0;
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
 }
 
-h2.sectionTitle {
-    margin: 0 0 14px;
-    font-size: 20px;
+.sectionTitle {
+    composes: sectionTitle from '../../shared/surface.module.css';
+    margin-bottom: var(--space-4);
+}
+
+.subSectionTitle {
+    composes: groupTitle from '../../shared/surface.module.css';
+    margin: var(--space-5) 0 var(--space-2);
 }
 
 .label {
-    font-weight: 500;
+    composes: label from '../../shared/surface.module.css';
 }
 
 .muted {
-    color: var(--color-text-secondary);
+    composes: muted from '../../shared/surface.module.css';
 }
 
 .fieldError {
-    font-size: 15px;
+    font-size: var(--font-size-sm);
     font-weight: 500;
-    color: var(--color-warning-text);
+    color: var(--color-danger-text);
 }
 
 .panel {
+    composes: card from '../../shared/surface.module.css';
     min-width: 0;
-    padding: 24px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
 }
 
-/* Ô nhập mã trên nền ô ly như bản phác thảo. */
+/* Ô nhập mã trên nền ô ly như bản phác thảo. Không compose .panel để shorthand background không xóa lưới. */
 .joinPanel {
-    composes: panel;
-    background-color: #fbfbfe;
-    background-image:
-        linear-gradient(#e9e7f6 1px, transparent 1px),
-        linear-gradient(90deg, #e9e7f6 1px, transparent 1px);
-    background-size: 20px 20px;
+    composes: bg-grid from global;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: var(--space-6);
+    border: 1px solid var(--color-primary-border);
+    border-radius: var(--radius-card);
 }
 
 .joinForm {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 12px 16px;
+    gap: var(--space-3) var(--space-4);
 }
 
 .joinField {
     flex: 0 1 340px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
 }
 
 .codeInput {
     font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-    font-size: 24px;
+    font-size: var(--font-size-2xl);
     font-weight: 700;
     letter-spacing: 0.14em;
     font-variant-numeric: slashed-zero;
 }
 
-/* Thẳng hàng với ô nhập, bỏ qua dòng nhãn phía trên. */
+/* Thẳng hàng với ô nhập, bỏ qua dòng nhãn và khoảng cách phía trên. */
 .joinButton {
-    margin-top: 30px;
+    margin-top: calc(var(--font-size-sm) * var(--line-height-normal) + var(--space-2));
+}
+
+.joinLoading {
+    min-height: 50vh;
+    display: grid;
+    place-items: center;
 }
 
 .list {
@@ -72,28 +82,29 @@ h2.sectionTitle {
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
 }
 
 .card {
-    composes: panel;
-    padding: 18px 22px;
+    composes: cardInteractive from '../../shared/surface.module.css';
+    min-width: 0;
+    padding: var(--space-5) var(--space-6);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px 20px;
+    gap: var(--space-3) var(--space-5);
 }
 
 .cardBody {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
 }
 
 .cardTitle {
-    font-size: 18px;
+    font-size: var(--font-size-lg);
     font-weight: 600;
     overflow-wrap: anywhere;
 }
@@ -103,23 +114,18 @@ h2.sectionTitle {
 }
 
 .pagination {
-    margin-top: 16px;
+    margin-top: var(--space-4);
 }
 
 /* Lịch sử điểm: mỗi kỳ thi một thẻ, ô điểm lớn bên trái để lướt nhanh. */
 .historyCard {
-    composes: panel;
-    padding: 16px 20px;
+    composes: cardInteractive from '../../shared/surface.module.css';
+    min-width: 0;
+    padding: var(--space-4) var(--space-5);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px 20px;
-    transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
-}
-
-.historyCard:hover {
-    border-color: #c9c4ea;
-    box-shadow: var(--shadow-hover);
+    gap: var(--space-3) var(--space-5);
 }
 
 .historyCard > .cardBody {
@@ -130,7 +136,7 @@ h2.sectionTitle {
 /* Kỳ thi không làm bài hay bị hủy: nhạt hơn, không có nút. */
 .historyCardMuted {
     composes: historyCard;
-    background: #fafafc;
+    background: var(--color-surface-subtle);
 }
 
 .historyCardMuted .cardTitle {
@@ -141,15 +147,15 @@ h2.sectionTitle {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 0;
+    gap: var(--space-1) 0;
     color: var(--color-text-secondary);
 }
 
 /* Các ý cách nhau bằng dấu chấm giữa. */
 .historyMeta > * + *::before {
     content: '·';
-    margin: 0 8px;
-    color: #a4a6ba;
+    margin: 0 var(--space-2);
+    color: var(--color-text-muted);
 }
 
 .historyMeta :global(.ant-tag) {
@@ -159,7 +165,7 @@ h2.sectionTitle {
 .historyActions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .scoreBox {
@@ -167,32 +173,32 @@ h2.sectionTitle {
     box-sizing: border-box;
     flex: none;
     width: 120px;
-    padding: 10px 8px 12px;
+    padding: var(--space-3) var(--space-2);
     white-space: nowrap;
     border-radius: var(--radius-control);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
     text-align: center;
     font-variant-numeric: tabular-nums;
 }
 
 .scoreValue {
-    font-size: 24px;
+    font-size: var(--font-size-2xl);
     font-weight: 700;
-    line-height: 1.1;
+    line-height: var(--line-height-tight);
 }
 
 .scoreMax {
     margin-left: 2px;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 
 .scoreBar {
     height: 4px;
-    border-radius: 2px;
-    background: rgba(28, 27, 51, 0.1);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-text) 10%, transparent);
     overflow: hidden;
 }
 
@@ -205,7 +211,7 @@ h2.sectionTitle {
 
 /* Mức điểm (scoreLevel.ts): xanh khi tốt, tím khi khá, xám khi dưới một nửa thang điểm. */
 .score_high {
-    background: #edf6ed;
+    background: var(--color-success-bg);
     color: var(--color-success-text);
 }
 
@@ -215,51 +221,18 @@ h2.sectionTitle {
 }
 
 .score_low {
-    background: #f1f1f5;
-    color: #4a4b63;
+    background: var(--color-surface-muted);
+    color: var(--color-text-secondary);
 }
 
 .scoreBoxEmpty {
     composes: scoreBox;
     justify-content: center;
     min-height: 62px;
-    background: #f1f1f5;
+    background: var(--color-surface-muted);
     color: var(--color-text-secondary);
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     font-weight: 500;
-}
-
-/* Điện thoại: ô điểm và tên vẫn cùng hàng, nút xuống dòng dưới. */
-@media (max-width: 480px) {
-    .historyCard {
-        padding: 14px 16px;
-        gap: 12px 14px;
-    }
-
-    .scoreBox {
-        width: 92px;
-    }
-
-    .scoreValue {
-        font-size: 20px;
-    }
-
-    .historyCard {
-        align-items: flex-start;
-    }
-
-    .historyMeta {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .historyMeta > * + *::before {
-        content: none;
-    }
-
-    .historyActions {
-        flex-basis: 100%;
-    }
 }
 
 /* Link mang dáng nút: đi tới trang khác nên dùng thẻ a, không dùng button. */
@@ -268,28 +241,32 @@ h2.sectionTitle {
     align-items: center;
     justify-content: center;
     min-height: 44px;
-    padding: 0 20px;
+    padding: 0 var(--space-5);
     border-radius: var(--radius-control);
     font-weight: 500;
     white-space: nowrap;
     text-decoration: none;
+    transition:
+        background-color var(--transition-fast),
+        border-color var(--transition-fast),
+        color var(--transition-fast);
 }
 
 .primaryLink {
     composes: linkButton;
     background: var(--color-primary);
-    color: var(--color-surface);
+    color: var(--color-text-on-primary);
 }
 
 .primaryLink:hover,
 .primaryLink:focus-visible {
-    background: #362a80;
-    color: var(--color-surface);
+    background: var(--color-primary-hover);
+    color: var(--color-text-on-primary);
 }
 
 .secondaryLink {
     composes: linkButton;
-    border: 1px solid #8f93ab;
+    border: 1px solid var(--color-border-control);
     background: var(--color-surface);
     color: var(--color-text);
 }
@@ -305,13 +282,13 @@ h2.sectionTitle {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 16px;
-    border-color: #c9c3ec;
-    background: #f6f5fd;
+    gap: var(--space-4);
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-subtle);
 }
 
 .roomTitle {
-    font-size: 20px;
+    font-size: var(--font-size-xl);
     font-weight: 700;
     color: var(--color-primary);
 }
@@ -320,14 +297,14 @@ h2.sectionTitle {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     align-items: start;
-    gap: 24px;
+    gap: var(--space-6);
 }
 
 .facts {
     margin: 0;
     display: grid;
     grid-template-columns: max-content 1fr;
-    gap: 8px 20px;
+    gap: var(--space-2) var(--space-5);
 }
 
 .facts dt {
@@ -341,12 +318,21 @@ h2.sectionTitle {
 
 .rules {
     margin: 0;
-    padding-left: 20px;
+    padding-left: var(--space-5);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
 }
 
+.attemptList {
+    margin: 0;
+    padding-left: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+/* Điện thoại: ô điểm và tên vẫn cùng hàng, nút xuống dòng dưới; form nhập mã xếp dọc. */
 @media (max-width: 480px) {
     .joinField {
         flex-basis: 100%;
@@ -356,22 +342,31 @@ h2.sectionTitle {
         margin-top: 0;
         width: 100%;
     }
-}
 
-/* Thẻ kỳ thi của học sinh nổi nhẹ khi rê chuột. */
-.card {
-    transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
-}
+    .historyCard {
+        padding: var(--space-3) var(--space-4);
+        gap: var(--space-3);
+        align-items: flex-start;
+    }
 
-.card:hover {
-    border-color: #c9c4ea;
-    box-shadow: var(--shadow-hover);
-}
+    .scoreBox {
+        width: 92px;
+    }
 
-.attemptList {
-    margin: 0;
-    padding-left: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    .scoreValue {
+        font-size: var(--font-size-xl);
+    }
+
+    .historyMeta {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .historyMeta > * + *::before {
+        content: none;
+    }
+
+    .historyActions {
+        flex-basis: 100%;
+    }
 }

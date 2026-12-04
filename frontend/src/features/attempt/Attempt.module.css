@@ -1,19 +1,19 @@
 /* Theo bản thiết kế LamBai và KetQua trên canvas phác thảo. */
 
 .muted {
-    color: var(--color-text-secondary);
+    composes: muted from '../../shared/surface.module.css';
 }
 
 .saveError {
     font-weight: 500;
-    color: var(--color-warning-text);
+    color: var(--color-danger-text);
 }
 
 /* ---------- Làm bài ---------- */
 
 .examPage {
     min-height: 100vh;
-    background: #f5f6fa;
+    background: var(--color-bg-layout);
 }
 
 .examHeader {
@@ -27,23 +27,24 @@
 .examHeaderInner {
     max-width: 1180px;
     margin: 0 auto;
-    padding: 14px 24px;
+    padding: var(--space-3) var(--space-6);
     box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px 32px;
+    gap: var(--space-3) var(--space-8);
 }
 
 .examTitleBox {
     flex: 1 1 300px;
     min-width: 0;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
 }
 
 h1.examTitle {
     margin: 0;
-    font-size: 18px;
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-tight);
     font-weight: 600;
     overflow-wrap: anywhere;
 }
@@ -51,12 +52,12 @@ h1.examTitle {
 .timer {
     display: flex;
     align-items: baseline;
-    gap: 10px;
-    font-size: 14px;
+    gap: var(--space-3);
+    font-size: var(--font-size-sm);
 }
 
 .time {
-    font-size: 36px;
+    font-size: var(--font-size-display);
     line-height: 1;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -65,7 +66,7 @@ h1.examTitle {
 
 .timeWarn {
     composes: time;
-    color: #9a3b00;
+    color: var(--color-warning-text);
 }
 
 .submitButton {
@@ -73,44 +74,49 @@ h1.examTitle {
 }
 
 .warning {
-    background: #fff0df;
-    border-bottom: 1px solid #f0c79a;
-    color: #7a3200;
+    background: var(--color-warning-bg);
+    border-bottom: 1px solid var(--color-warning-border);
+    color: var(--color-warning-text);
 }
 
 .warningInner {
     max-width: 1180px;
     margin: 0 auto;
-    padding: 10px 24px;
+    padding: var(--space-3) var(--space-6);
     box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px 16px;
+    gap: var(--space-2) var(--space-4);
 }
 
 .warningButton {
     min-height: 44px;
-    padding: 0 16px;
-    border: 1px solid #c98a4b;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--color-warning-accent);
     border-radius: var(--radius-control);
     background: transparent;
-    color: #7a3200;
+    color: var(--color-warning-text);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.warningButton:hover {
+    background: var(--color-warning-bg-strong);
 }
 
 .examBody {
     max-width: 1180px;
     margin: 0 auto;
-    padding: 32px 24px 48px;
+    padding: var(--space-8) var(--space-6) var(--space-12);
     box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 32px;
+    gap: var(--space-8);
 }
 
 .questionColumn {
@@ -118,23 +124,21 @@ h1.examTitle {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: var(--space-6);
 }
 
 .questionCard {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    padding: 36px;
+    composes: card from '../../shared/surface.module.css';
+    padding: var(--space-8);
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: var(--space-6);
 }
 
 .questionHead {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .questionNumber {
@@ -145,8 +149,8 @@ h1.examTitle {
 .questionContent {
     composes: math-scroll from global;
     margin: 0;
-    font-size: 24px;
-    line-height: 1.4;
+    font-size: var(--font-size-2xl);
+    line-height: var(--line-height-normal);
     font-weight: 500;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -155,29 +159,33 @@ h1.examTitle {
 .options {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
 }
 
 .option {
     min-height: 60px;
     box-sizing: border-box;
-    padding: 12px 20px;
-    border: 2px solid #d3d6e3;
+    padding: var(--space-3) var(--space-5);
+    border: 2px solid var(--color-border-strong);
     border-radius: var(--radius-control);
     background: var(--color-surface);
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: var(--space-4);
     cursor: pointer;
-    font-size: 18px;
+    font-size: var(--font-size-lg);
+    transition:
+        border-color var(--transition-fast),
+        background-color var(--transition-fast);
 }
 
 .option:hover {
-    border-color: #8f93ab;
+    border-color: var(--color-border-control);
+    background: var(--color-primary-subtle);
 }
 
 .option:focus-within {
-    outline: 3px solid #b9b2ea;
+    outline: 3px solid var(--color-focus-ring);
     outline-offset: 2px;
 }
 
@@ -192,11 +200,12 @@ h1.examTitle {
 .optionChecked {
     composes: option;
     border-color: var(--color-primary);
-    background: #f1effa;
+    background: var(--color-primary-soft);
 }
 
 .optionChecked:hover {
     border-color: var(--color-primary);
+    background: var(--color-primary-soft);
 }
 
 .optionLetter {
@@ -210,50 +219,44 @@ h1.examTitle {
     overflow-wrap: anywhere;
 }
 
-
 .navButtons {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--space-3);
 }
 
 .palettePanel {
+    composes: card from '../../shared/surface.module.css';
     flex: 1 1 290px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    padding: 24px;
-    box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--space-4);
 }
 
 .paletteHead {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--space-3);
     font-variant-numeric: tabular-nums;
 }
 
-h2.paletteTitle {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 600;
+.paletteTitle {
+    composes: sectionTitle from '../../shared/surface.module.css';
+    font-size: var(--font-size-lg);
 }
 
 .palette {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .cell {
     height: 46px;
     padding: 0;
     box-sizing: border-box;
-    border: 2px solid #c6cadb;
+    border: 2px solid var(--color-border-strong);
     border-radius: var(--radius-control);
     background: var(--color-surface);
     color: var(--color-text);
@@ -263,6 +266,9 @@ h2.paletteTitle {
     display: flex;
     align-items: center;
     justify-content: center;
+    transition:
+        border-color var(--transition-fast),
+        background-color var(--transition-fast);
 }
 
 button.cell,
@@ -270,39 +276,44 @@ button.cellAnswered {
     cursor: pointer;
 }
 
+button.cell:hover {
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-subtle);
+}
+
 .cellAnswered {
     composes: cell;
     border-color: var(--color-primary);
     background: var(--color-primary);
-    color: var(--color-surface);
+    color: var(--color-text-on-primary);
 }
 
 /* Viền cam vẫn thấy được trên ô đã trả lời màu tím. */
 .cellCurrent {
-    border-color: #d9730d;
+    border-color: var(--color-warning-accent);
     box-shadow: inset 0 0 0 2px var(--color-surface);
 }
 
 .legend {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    font-size: 14px;
-    color: #4a4a66;
+    gap: var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
 }
 
 .legend > div {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-2);
 }
 
 .swatch {
     width: 18px;
     height: 18px;
     box-sizing: border-box;
-    border-radius: 4px;
-    border: 2px solid #c6cadb;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--color-border-strong);
     background: var(--color-surface);
 }
 
@@ -314,55 +325,24 @@ button.cellAnswered {
 
 .swatchCurrent {
     composes: swatch;
-    border-color: #d9730d;
+    border-color: var(--color-warning-accent);
 }
 
 .dialogTitle {
-    font-size: 24px;
+    font-size: var(--font-size-2xl);
     font-weight: 700;
 }
 
 .dialogLead {
-    margin: 8px 0;
-    font-size: 18px;
+    margin: var(--space-2) 0;
+    font-size: var(--font-size-lg);
 }
 
 .dialogButtons {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 12px;
-}
-
-@media (max-width: 600px) {
-    .examHeaderInner,
-    .examBody,
-    .warningInner {
-        padding-left: 16px;
-        padding-right: 16px;
-    }
-
-    .examBody {
-        padding-top: 20px;
-        gap: 20px;
-    }
-
-    .time {
-        font-size: 28px;
-    }
-
-    .questionCard {
-        padding: 20px;
-    }
-
-    .questionContent {
-        font-size: 20px;
-    }
-
-    .option {
-        font-size: 16px;
-        padding: 10px 14px;
-    }
+    gap: var(--space-3);
 }
 
 /* ---------- Đánh dấu xem lại, phím tắt, danh sách câu trong hộp nộp bài ---------- */
@@ -372,7 +352,7 @@ button.cellAnswered {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 4px 12px;
+    gap: var(--space-1) var(--space-3);
 }
 
 .flagOff {
@@ -380,7 +360,7 @@ button.cellAnswered {
 }
 
 .flagOn {
-    color: #b35c00 !important;
+    color: var(--color-warning-text) !important;
     font-weight: 600;
 }
 
@@ -398,7 +378,7 @@ button.cellAnswered {
     height: 12px;
     border: 2px solid var(--color-surface);
     border-radius: 50%;
-    background: #d9730d;
+    background: var(--color-warning-accent);
 }
 
 .swatchFlagged {
@@ -414,64 +394,98 @@ button.cellAnswered {
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    background: #d9730d;
+    background: var(--color-warning-accent);
 }
 
 /* Gợi ý phím tắt: chỉ hiện trên máy có chuột và bàn phím. */
 .keyHint {
-    margin: 4px 0 0;
-    font-size: 14px;
+    margin: var(--space-1) 0 0;
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 
 .keyHint kbd {
     display: inline-block;
     min-width: 22px;
-    padding: 0 5px;
+    padding: 0 var(--space-1);
     border: 1px solid var(--color-border);
     border-bottom-width: 2px;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     background: var(--color-surface);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--font-size-xs);
     text-align: center;
 }
 
-@media (hover: none), (max-width: 600px) {
-    .keyHint {
-        display: none;
-    }
-}
-
 .jumpList {
-    margin: 12px 0;
+    margin: var(--space-3) 0;
 }
 
 .jumpTitle {
-    margin-bottom: 6px;
+    margin-bottom: var(--space-2);
     font-weight: 600;
 }
 
 .jumpCells {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--space-2);
 }
 
 .jumpCell {
     min-width: 44px;
     height: 40px;
-    padding: 0 8px;
-    border: 2px solid #c6cadb;
+    padding: 0 var(--space-2);
+    border: 2px solid var(--color-border-strong);
     border-radius: var(--radius-control);
     background: var(--color-surface);
     color: var(--color-text);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+    transition:
+        border-color var(--transition-fast),
+        color var(--transition-fast);
 }
 
 .jumpCell:hover {
     border-color: var(--color-primary);
     color: var(--color-primary);
+}
+
+@media (max-width: 768px) {
+    .examHeaderInner,
+    .examBody,
+    .warningInner {
+        padding-left: var(--space-4);
+        padding-right: var(--space-4);
+    }
+
+    .examBody {
+        padding-top: var(--space-5);
+        gap: var(--space-5);
+    }
+
+    .time {
+        font-size: var(--font-size-3xl);
+    }
+
+    .questionCard {
+        padding: var(--space-5);
+    }
+
+    .questionContent {
+        font-size: var(--font-size-xl);
+    }
+
+    .option {
+        font-size: var(--font-size-md);
+        padding: var(--space-3) var(--space-4);
+    }
+}
+
+@media (hover: none), (max-width: 768px) {
+    .keyHint {
+        display: none;
+    }
 }

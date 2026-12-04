@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Alert, Segmented } from 'antd';
-import { CheckOutlined, CloseOutlined, MinusOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, CheckOutlined, CloseOutlined, MinusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router';
 import { MathText } from '../../shared/math/MathText';
@@ -67,7 +67,9 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
     return (
         <div className={styles.page}>
             {/* Bài đã kết thúc luôn nằm ở tab lịch sử; đi từ bảng lịch sử thì về đúng trang đã rời. */}
-            <Link to={backToHistory(location.state)}>← Lịch sử điểm</Link>
+            <Link to={backToHistory(location.state)} className={styles.backLink}>
+                <ArrowLeftOutlined aria-hidden="true" /> Lịch sử điểm
+            </Link>
 
             <section className={styles.hero}>
                 <div className={styles.heading}>
