@@ -252,9 +252,25 @@ class Attempt {
 
     private void finish(AttemptStatus finalStatus, Grading grading, Instant endedAt) {
         Objects.requireNonNull(grading, "grading");
-        int correct = (int) answers.stream().filter(grading::isCorrect).count();
         this.status = finalStatus;
         this.submittedAt = Objects.requireNonNull(endedAt, "endedAt");
+        grade(grading);
+    }
+
+    /**
+     * Chấm lại bài đã kết thúc từ đáp án đã lưu, sau khi giáo viên sửa đáp án hoặc hủy câu (ADR-0027). Trạng
+     * thái và lúc kết thúc giữ nguyên. Bài đang làm thì không cần: lúc kết thúc tự chấm theo đáp án mới.
+     */
+    void regrade(Grading grading) {
+        if (!status.isFinished()) {
+            throw new IllegalStateException("Attempt " + id + " is still in progress");
+        }
+        grade(grading);
+    }
+
+    private void grade(Grading grading) {
+        Objects.requireNonNull(grading, "grading");
+        int correct = grading.countCorrect(answers);
         this.correctCount = correct;
         this.score = grading.score(correct);
     }

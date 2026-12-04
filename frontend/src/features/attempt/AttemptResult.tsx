@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Alert } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router';
 import { MathText } from '../../shared/math/MathText';
@@ -45,6 +46,14 @@ function finishedLine(attempt: Attempt): string {
         default:
             return `Nộp${at}`;
     }
+}
+
+/** Giáo viên sửa đáp án hoặc hủy câu sau khi ra đề nên điểm đã được chấm lại (ADR-0027). */
+function adjustedText(attempt: Attempt): string {
+    const adjusted = attempt.adjustedPositions.join(', ');
+    const voided = attempt.questions.filter((q) => q.voided).map((q) => q.position);
+    return `Giáo viên đã điều chỉnh câu ${adjusted} sau khi ra đề, điểm của bạn đã được chấm lại.`
+        + (voided.length === 0 ? '' : ` Câu ${voided.join(', ')} bị hủy và được tính đúng cho mọi bài.`);
 }
 
 /** Điểm và đáp án hiện tùy cài đặt của kỳ thi; backend đã ẩn những gì học sinh chưa được xem. */
@@ -97,6 +106,14 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
                 )}
             </section>
 
+            {attempt.score !== null && attempt.adjustedPositions.length > 0 && (
+                <Alert
+                    type="info"
+                    showIcon
+                    title={adjustedText(attempt)}
+                />
+            )}
+
             {attempt.answersRevealed ? (
                 <div className={styles.resultColumns}>
                     <section className={styles.wrongPanel} aria-labelledby="wrong-title">
@@ -129,7 +146,7 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
                                 <div
                                     key={q.questionId}
                                     role="img"
-                                    aria-label={`Câu ${q.position}: ${q.correct === true ? 'đúng' : 'chưa đúng'}`}
+                                    aria-label={`Câu ${q.position}: ${q.voided ? 'đã hủy, tính đúng' : q.correct === true ? 'đúng' : 'chưa đúng'}`}
                                     className={q.correct === true ? styles.cell : styles.cellWrong}
                                 >
                                     {q.position}

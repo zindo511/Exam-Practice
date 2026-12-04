@@ -12,6 +12,7 @@ import { ExamListPage } from './features/exams/ExamListPage';
 import { QuestionListPage } from './features/questions/QuestionListPage';
 import { SessionDetailPage } from './features/sessions/SessionDetailPage';
 import { SessionListPage } from './features/sessions/SessionListPage';
+import { SessionQuestionsPage } from './features/sessions/SessionQuestionsPage';
 import { StudentLayout } from './shared/layouts/StudentLayout';
 import { TeacherLayout } from './shared/layouts/TeacherLayout';
 import { ErrorPage, HomeRedirect, NotFoundPage } from './shared/StatusPages';
@@ -37,6 +38,7 @@ export const router = createBrowserRouter([
                             { path: 'exams/:examId', element: <ExamEditorPage /> },
                             { path: 'sessions', element: <SessionListPage /> },
                             { path: 'sessions/:sessionId', element: <SessionDetailPage /> },
+                            { path: 'sessions/:sessionId/questions', element: <SessionQuestionsPage /> },
                             { path: 'sessions/:sessionId/monitor', element: <MonitorPage /> },
                         ],
                     },

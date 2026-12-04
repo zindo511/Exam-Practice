@@ -274,4 +274,42 @@ class AttemptTest {
                 .isInstanceOf(BusinessException.class)
                 .satisfies(e -> assertThat(((BusinessException) e).getErrorCode()).isEqualTo(code));
     }
+
+    /** ADR-0027: câu đã hủy tính đúng cho mọi bài, kể cả bài bỏ trống câu đó. */
+    @Test
+    void voided_question_counts_as_correct_even_when_blank() {
+        Grading grading = new Grading(Map.of(1L, choice(0), 2L, choice(1).asVoided()), 10);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
+        attempt.saveAnswer(1L, 0, NOW);
+
+        attempt.submit(grading, NOW.plusSeconds(60));
+
+        assertThat(attempt.getCorrectCount()).isEqualTo(2);
+        assertThat(attempt.getScore()).isEqualByComparingTo(new BigDecimal("10.00"));
+    }
+
+    /** ADR-0027: chấm lại theo đáp án mới, giữ nguyên trạng thái và lúc kết thúc. */
+    @Test
+    void regrade_recomputes_score_and_keeps_status_and_end_time() {
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
+        attempt.saveAnswer(1L, 1, NOW);
+        attempt.saveAnswer(2L, 1, NOW);
+        attempt.saveAnswer(3L, 0, NOW);
+        attempt.submit(GRADING, NOW.plusSeconds(60));
+        assertThat(attempt.getCorrectCount()).isEqualTo(2);
+
+        attempt.regrade(new Grading(Map.of(1L, choice(1), 2L, choice(1), 3L, choice(0)), 20));
+
+        assertThat(attempt.getCorrectCount()).isEqualTo(3);
+        assertThat(attempt.getScore()).isEqualByComparingTo(new BigDecimal("20.00"));
+        assertThat(attempt.getStatus()).isEqualTo(AttemptStatus.SUBMITTED);
+        assertThat(attempt.getSubmittedAt()).isEqualTo(NOW.plusSeconds(60));
+    }
+
+    @Test
+    void attempt_in_progress_is_not_regraded() {
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
+
+        assertThatThrownBy(() -> attempt.regrade(GRADING)).isInstanceOf(IllegalStateException.class);
+    }
 }

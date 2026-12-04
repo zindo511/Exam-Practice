@@ -9,6 +9,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -58,6 +59,15 @@ interface AttemptRepository extends JpaRepository<Attempt, Long> {
 
     /** Các bài còn đang làm của kỳ thi, để chốt khi kỳ thi đóng. */
     List<Attempt> findBySessionIdAndStatus(Long sessionId, AttemptStatus status);
+
+    /** Các bài đã kết thúc của kỳ thi, tải sẵn đáp án, để chấm lại (ADR-0027). */
+    @EntityGraph(attributePaths = "answers")
+    @Query("""
+            select a from Attempt a
+            where a.sessionId = :sessionId
+              and a.status <> vn.exampractice.examination.internal.AttemptStatus.IN_PROGRESS
+            """)
+    List<Attempt> findFinishedWithAnswers(@Param("sessionId") Long sessionId);
 
     /**
      * Kỳ thi còn bài đang làm mà chưa hết ân hạn không: hạn chót từ {@code cutoff} trở đi

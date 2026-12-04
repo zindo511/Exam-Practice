@@ -19,6 +19,8 @@ export type AttemptQuestion = {
     correctOption: number | null;
     acceptedAnswers: string[] | null;
     correct: boolean | null;
+    /** Câu đã hủy, tính đúng cho mọi bài (ADR-0027); luôn `false` khi bài còn đang làm. */
+    voided: boolean;
 };
 
 /**
@@ -44,6 +46,8 @@ export type Attempt = {
     correctCount: number | null;
     score: number | null;
     answersRevealed: boolean;
+    /** Số thứ tự các câu giáo viên đã sửa đáp án hoặc hủy, nên điểm đã được chấm lại; rỗng khi đang làm. */
+    adjustedPositions: number[];
     questions: AttemptQuestion[];
 };
 

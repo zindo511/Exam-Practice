@@ -1,5 +1,6 @@
 package vn.exampractice.examination.internal;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
@@ -15,7 +16,8 @@ import jakarta.persistence.Table;
 
 /**
  * Một câu trong bản chụp đề của kỳ thi (bảng {@code exam_session_question}, ADR-0003). Chụp một lần
- * lúc mở kỳ thi và không đổi sau đó; sửa câu hỏi gốc bên examdesign không ảnh hưởng tới bản này.
+ * lúc mở kỳ thi; sửa câu hỏi gốc bên examdesign không ảnh hưởng tới bản này. Nội dung, lựa chọn và hình
+ * không bao giờ đổi; chỉ đáp án đúng và cờ hủy câu đổi được, khi giáo viên điều chỉnh (ADR-0027).
  *
  * <p>Là thực thể con của {@link ExamSession} (README 6.8): chỉ được tạo trong
  * {@link ExamSession#open}. Đáp án đúng ({@code correctOption} của câu trắc nghiệm, {@code acceptedAnswers}
@@ -50,17 +52,25 @@ class SessionQuestion {
     private List<String> options;
 
     /** Vị trí đáp án đúng trong {@link #options}, bắt đầu từ 0; rỗng với câu trả lời ngắn. */
-    @Column(name = "correct_option", updatable = false)
+    @Column(name = "correct_option")
     private Short correctOption;
 
     /** Các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm. */
     @Convert(converter = SessionOptionsConverter.class)
-    @Column(name = "accepted_answers_json", updatable = false, columnDefinition = "TEXT")
+    @Column(name = "accepted_answers_json", columnDefinition = "TEXT")
     private List<String> acceptedAnswers;
 
     /** Key ảnh chép từ câu gốc (ADR-0023); rỗng nếu không có ảnh. */
     @Column(name = "image_key", updatable = false, length = 64)
     private String imageKey;
+
+    /** Câu đã hủy được tính đúng cho mọi bài (ADR-0027). */
+    @Column(nullable = false)
+    private boolean voided;
+
+    /** Lần cuối giáo viên sửa đáp án, hủy hoặc bỏ hủy câu; rỗng nếu chưa điều chỉnh. */
+    @Column(name = "adjusted_at")
+    private Instant adjustedAt;
 
     /** Chỉ dành cho JPA. */
     protected SessionQuestion() {
@@ -93,11 +103,42 @@ class SessionQuestion {
         this.imageKey = snapshot.imageKey();
     }
 
-    /** Đáp án đúng của câu, để chấm và để so khi trả kết quả. */
+    /** Đáp án đúng của câu, để chấm và để so khi trả kết quả. Câu đã hủy thì mọi đáp án đều đúng. */
     Grading.AnswerKey answerKey() {
-        return type == QuestionType.SHORT_ANSWER
+        Grading.AnswerKey key = type == QuestionType.SHORT_ANSWER
                 ? Grading.AnswerKey.text(acceptedAnswers)
                 : Grading.AnswerKey.choice(correctOption);
+        return voided ? key.asVoided() : key;
+    }
+
+    /** Đổi đáp án đúng của câu trắc nghiệm (ADR-0027). Loại câu và phạm vi lựa chọn do service kiểm tra trước. */
+    void changeCorrectOption(int correctOption, Instant now) {
+        if (type != QuestionType.SINGLE_CHOICE) {
+            throw new IllegalStateException("Question " + id + " is not a single choice question");
+        }
+        if (correctOption < 0 || correctOption >= options.size()) {
+            throw new IllegalArgumentException("correctOption must point to an option");
+        }
+        this.correctOption = (short) correctOption;
+        this.adjustedAt = Objects.requireNonNull(now, "now");
+    }
+
+    /** Đổi các đáp án chấp nhận được của câu trả lời ngắn (ADR-0027). */
+    void changeAcceptedAnswers(List<String> acceptedAnswers, Instant now) {
+        if (type != QuestionType.SHORT_ANSWER) {
+            throw new IllegalStateException("Question " + id + " is not a short answer question");
+        }
+        if (acceptedAnswers == null || acceptedAnswers.isEmpty()) {
+            throw new IllegalArgumentException("a short answer question needs accepted answers");
+        }
+        this.acceptedAnswers = acceptedAnswers.stream().map(String::strip).toList();
+        this.adjustedAt = Objects.requireNonNull(now, "now");
+    }
+
+    /** Hủy câu, hoặc bỏ hủy khi bấm nhầm (ADR-0027). */
+    void changeVoided(boolean voided, Instant now) {
+        this.voided = voided;
+        this.adjustedAt = Objects.requireNonNull(now, "now");
     }
 
     boolean isShortAnswer() {
@@ -140,5 +181,14 @@ class SessionQuestion {
     /** Rỗng với câu trắc nghiệm. */
     List<String> getAcceptedAnswers() {
         return acceptedAnswers;
+    }
+
+    boolean isVoided() {
+        return voided;
+    }
+
+    /** Rỗng nếu chưa điều chỉnh. */
+    Instant getAdjustedAt() {
+        return adjustedAt;
     }
 }

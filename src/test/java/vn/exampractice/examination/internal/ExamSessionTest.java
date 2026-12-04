@@ -276,4 +276,41 @@ class ExamSessionTest {
             assertThatThrownBy(() -> session.changeMaxAttempts(invalid)).isInstanceOf(IllegalArgumentException.class);
         }
     }
+
+    /** ADR-0027: chỉ điều chỉnh câu khi kỳ thi đã có bản chụp đề và còn bài để chấm. */
+    @Test
+    void questions_can_be_adjusted_only_when_open_or_closed() {
+        ExamSession scheduled = scheduled();
+        expectInvalidState(() -> scheduled.adjustableQuestion(1L));
+
+        ExamSession cancelled = scheduled();
+        cancelled.cancel();
+        expectInvalidState(() -> cancelled.adjustableQuestion(1L));
+    }
+
+    /** ADR-0027: đổi đáp án đúng trong phạm vi lựa chọn, hủy câu thì mọi đáp án đều đúng. */
+    @Test
+    void session_question_answer_key_can_change_and_question_can_be_voided() {
+        ExamSession session = scheduled();
+        session.open(SNAPSHOT, 45, NOW);
+        SessionQuestion question = session.getQuestions().get(1);
+        Instant later = NOW.plusSeconds(600);
+
+        question.changeCorrectOption(2, later);
+
+        assertThat(question.answerKey()).isEqualTo(Grading.AnswerKey.choice(2));
+        assertThat(question.getAdjustedAt()).isEqualTo(later);
+        assertThatThrownBy(() -> question.changeCorrectOption(3, later)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> question.changeAcceptedAnswers(List.of("4"), later))
+                .isInstanceOf(IllegalStateException.class);
+
+        question.changeVoided(true, later);
+
+        assertThat(question.isVoided()).isTrue();
+        assertThat(question.answerKey().matches(null)).isTrue();
+
+        question.changeVoided(false, later);
+
+        assertThat(question.answerKey()).isEqualTo(Grading.AnswerKey.choice(2));
+    }
 }
