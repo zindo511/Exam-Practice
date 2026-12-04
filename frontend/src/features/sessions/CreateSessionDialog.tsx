@@ -6,6 +6,7 @@ import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { listExams } from '../exams/api';
 import { createSession, type ResultVisibility, type Session } from './api';
 import { fromLocalInput, PROCTORED_OPTIONS, suggestedStart, toLocalInput, VISIBILITY_OPTIONS } from './format';
+import { MaxAttemptsInput } from './MaxAttemptsInput';
 import styles from './Sessions.module.css';
 
 type Props = {
@@ -18,6 +19,7 @@ type Values = {
     startAt: string;
     endAt: string;
     maxScore: number;
+    maxAttempts: number;
     resultVisibility: ResultVisibility;
     proctored: boolean;
 };
@@ -28,6 +30,7 @@ function initialValues(): Partial<Values> {
         startAt: toLocalInput(start),
         endAt: toLocalInput(new Date(start.getTime() + 60 * 60_000)),
         maxScore: 10,
+        maxAttempts: 1,
         resultVisibility: 'SCORE',
         proctored: true,
     };
@@ -51,6 +54,7 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
             startAt: fromLocalInput(values.startAt)!,
             endAt: fromLocalInput(values.endAt)!,
             maxScore: values.maxScore,
+            maxAttempts: values.maxAttempts,
             resultVisibility: values.resultVisibility,
             proctored: values.proctored,
         }),
@@ -137,6 +141,13 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
                     rules={[{ required: true, message: 'Nhập thang điểm' }]}
                 >
                     <InputNumber min={1} max={100} precision={0} />
+                </Form.Item>
+                <Form.Item
+                    name="maxAttempts"
+                    label="Số lần làm bài"
+                    extra="Làm nhiều lần để luyện tập; điểm tính là lần cao nhất. Đổi được bất cứ lúc nào."
+                >
+                    <MaxAttemptsInput />
                 </Form.Item>
                 <Form.Item
                     name="resultVisibility"

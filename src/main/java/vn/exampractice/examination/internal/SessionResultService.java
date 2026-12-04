@@ -1,6 +1,5 @@
 package vn.exampractice.examination.internal;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -63,24 +62,39 @@ class SessionResultService {
                 participantRepository.findResultPage(sessionId, notStarted, status, unsorted);
         List<Long> studentIds = participants.getContent().stream().map(SessionParticipant::getStudentId).toList();
 
-        Map<Long, Attempt> attemptByStudent = new HashMap<>();
+        Map<Long, StudentAttempts> attemptByStudent = Map.of();
         Map<Long, UserSummary> users = Map.of();
         if (!studentIds.isEmpty()) {
-            for (Attempt attempt : attemptRepository.findBySessionIdAndStudentIdIn(sessionId, studentIds)) {
-                attemptByStudent.put(attempt.getStudentId(), attempt);
-            }
+            attemptByStudent = StudentAttempts.byStudent(
+                    attemptRepository.findBySessionIdAndStudentIdIn(sessionId, studentIds));
             users = identityApi.findUsers(studentIds);
         }
 
+        Map<Long, StudentAttempts> attemptsById = attemptByStudent;
+
         Map<Long, UserSummary> usersById = users;
         Page<StudentResultRow> rows = participants.map(participant -> StudentResultRow.from(participant,
-                usersById.get(participant.getStudentId()), attemptByStudent.get(participant.getStudentId())));
+                usersById.get(participant.getStudentId()), attemptsById.get(participant.getStudentId())));
 
         ResultSummary summary = ResultSummary.of(participantRepository.countBySessionId(sessionId),
                 attemptRepository.findBySessionId(sessionId));
 
         return new SessionResultsResponse(session.getId(), session.getTitle(), session.getStatus(),
                 session.getMaxScore(), session.getQuestions().size(), summary, PageResponse.from(rows));
+    }
+
+    /**
+     * Các lần làm trong kỳ thi (ADR-0026), theo học sinh rồi theo thứ tự lần làm; bấm vào một dòng của bảng điểm
+     * thì lấy các lần của học sinh đó.
+     *
+     * @param studentId chỉ lấy các lần của học sinh này; rỗng thì lấy của mọi học sinh
+     */
+    List<AttemptListItem> attempts(Long teacherId, Long sessionId, Long studentId) {
+        findOwned(teacherId, sessionId);
+        List<Attempt> attempts = studentId == null
+                ? attemptRepository.findBySessionIdOrderByStudentIdAscAttemptNumberAsc(sessionId)
+                : attemptRepository.findBySessionIdAndStudentIdOrderByAttemptNumberAsc(sessionId, studentId);
+        return attempts.stream().map(AttemptListItem::forTeacher).toList();
     }
 
     /** Chi tiết một bài làm: từng câu, học sinh chọn gì, đáp án đúng. */

@@ -42,3 +42,4 @@ README của dự án mô tả hệ thống **là gì** và **dùng thế nào**
 | [0023](0023-anh-cau-hoi-luu-tren-o-dia.md) | Ảnh câu hỏi lưu thành file trên ổ đĩa, đọc qua đường dẫn không cần đăng nhập | Đã chấp nhận |
 | [0024](0024-sse-cho-phong-cho.md) | Phòng chờ nhận tin kỳ thi mở qua SSE thay cho polling | Đã chấp nhận |
 | [0025](0025-cau-hoi-tra-loi-ngan.md) | Câu hỏi trả lời ngắn, chấm tự động bằng so khớp đã chuẩn hóa | Đã chấp nhận |
+| [0026](0026-cho-lam-bai-nhieu-lan.md) | Cho làm bài nhiều lần trong một kỳ thi, điểm tính là lần cao nhất | Đã chấp nhận |

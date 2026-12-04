@@ -17,6 +17,8 @@ import jakarta.validation.constraints.NotNull;
  * @param resultVisibility học sinh được xem gì sau khi bài kết thúc; đổi được sau
  * @param proctored        có giám sát không (ADR-0022); bỏ trống là có. Đổi được sau
  * @param maxScore         thang điểm 1–100; bỏ trống là 10. Không đổi được sau khi tạo
+ * @param maxAttempts      số lần mỗi học sinh được làm bài, 1–100, 0 là không giới hạn; bỏ trống là 1 (ADR-0026).
+ *                         Đổi được sau
  */
 record SessionRequest(
         @NotNull(message = "Không được để trống")
@@ -36,11 +38,20 @@ record SessionRequest(
 
         @Min(value = ExamSession.MIN_MAX_SCORE, message = "Thang điểm từ 1 đến 100")
         @Max(value = ExamSession.MAX_MAX_SCORE, message = "Thang điểm từ 1 đến 100")
-        Integer maxScore) {
+        Integer maxScore,
+
+        @Min(value = ExamSession.UNLIMITED_ATTEMPTS, message = "Số lần làm bài từ 1 đến 100, hoặc 0 là không giới hạn")
+        @Max(value = ExamSession.MAX_ATTEMPTS_LIMIT, message = "Số lần làm bài từ 1 đến 100, hoặc 0 là không giới hạn")
+        Integer maxAttempts) {
 
     /** Thang điểm thật sự dùng: giá trị gửi lên, hoặc 10 nếu bỏ trống. */
     int maxScoreOrDefault() {
         return maxScore == null ? ExamSession.DEFAULT_MAX_SCORE : maxScore;
+    }
+
+    /** Số lần được làm bài: giá trị gửi lên, hoặc 1 nếu bỏ trống. */
+    int maxAttemptsOrDefault() {
+        return maxAttempts == null ? ExamSession.DEFAULT_MAX_ATTEMPTS : maxAttempts;
     }
 
     /** Có giám sát không: giá trị gửi lên, hoặc có nếu bỏ trống. */

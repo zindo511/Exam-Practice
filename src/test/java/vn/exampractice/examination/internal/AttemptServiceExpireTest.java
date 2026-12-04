@@ -44,7 +44,7 @@ class AttemptServiceExpireTest {
 
     @Test
     void expires_after_grace_period_at_deadline_and_grades_saved_answers() {
-        Attempt attempt = Attempt.start(SESSION, 9L, 15, SESSION_END, START);
+        Attempt attempt = Attempt.start(SESSION, 9L, 1, 15, SESSION_END, START);
         attempt.saveAnswer(1L, 0, START);
         when(attemptRepository.findById(ATTEMPT)).thenReturn(Optional.of(attempt));
         ExamSession session = mock(ExamSession.class);
@@ -61,7 +61,7 @@ class AttemptServiceExpireTest {
     /** Trong 5 giây ân hạn học sinh vẫn còn nộp được, nên job chưa chốt. */
     @Test
     void leaves_attempt_alone_during_grace_period() {
-        Attempt attempt = Attempt.start(SESSION, 9L, 15, SESSION_END, START);
+        Attempt attempt = Attempt.start(SESSION, 9L, 1, 15, SESSION_END, START);
         when(attemptRepository.findById(ATTEMPT)).thenReturn(Optional.of(attempt));
 
         assertThat(service.expireOverdue(ATTEMPT, attempt.getDeadline().plus(Attempt.GRACE))).isFalse();
@@ -73,7 +73,7 @@ class AttemptServiceExpireTest {
     /** Học sinh nộp sau khi job lấy danh sách: bài đã kết thúc thì bỏ qua. */
     @Test
     void leaves_submitted_attempt_alone() {
-        Attempt attempt = Attempt.start(SESSION, 9L, 15, SESSION_END, START);
+        Attempt attempt = Attempt.start(SESSION, 9L, 1, 15, SESSION_END, START);
         attempt.submit(new Grading(Map.of(1L, choice(0)), 10), START.plusSeconds(60));
         when(attemptRepository.findById(ATTEMPT)).thenReturn(Optional.of(attempt));
 

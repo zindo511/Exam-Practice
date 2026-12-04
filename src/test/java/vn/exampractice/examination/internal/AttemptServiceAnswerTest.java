@@ -51,7 +51,7 @@ class AttemptServiceAnswerTest {
     @BeforeEach
     void setUp() {
         Instant now = Instant.now();
-        attempt = Attempt.start(SESSION, STUDENT, 30, now.plus(Duration.ofHours(1)), now);
+        attempt = Attempt.start(SESSION, STUDENT, 1, 30, now.plus(Duration.ofHours(1)), now);
         doAnswer(invocation -> {
             invocation.<Runnable>getArgument(0).run();
             return null;

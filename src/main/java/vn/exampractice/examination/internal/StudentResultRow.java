@@ -6,14 +6,19 @@ import java.time.Instant;
 import vn.exampractice.identity.dto.UserSummary;
 
 /**
- * Một dòng trên bảng điểm của giáo viên: một học sinh đã tham gia kỳ thi và bài làm của học sinh đó.
- * Giáo viên luôn thấy điểm, không phụ thuộc {@link ResultVisibility}.
+ * Một dòng trên bảng điểm của giáo viên: một học sinh đã tham gia kỳ thi. Học sinh làm nhiều lần thì vẫn một
+ * dòng; các lần xem ở {@code GET /api/exam/sessions/{id}/attempts?studentId=} (ADR-0026). Giáo viên luôn thấy
+ * điểm, không phụ thuộc {@link ResultVisibility}.
  *
- * @param username     rỗng nếu không tìm thấy tài khoản
- * @param fullName     rỗng nếu không tìm thấy tài khoản
- * @param attemptId    rỗng nếu học sinh chưa bắt đầu làm bài; có thì bấm vào để xem chi tiết
- * @param correctCount rỗng khi chưa làm hoặc đang làm
- * @param score        rỗng khi chưa làm hoặc đang làm
+ * @param username      rỗng nếu không tìm thấy tài khoản
+ * @param fullName      rỗng nếu không tìm thấy tài khoản
+ * @param attemptId     lần làm mới nhất; rỗng nếu học sinh chưa làm lần nào
+ * @param attemptStatus trạng thái của lần mới nhất
+ * @param startedAt     lúc bắt đầu lần mới nhất
+ * @param submittedAt   lúc lần mới nhất kết thúc; rỗng khi đang làm
+ * @param attemptCount  số lần đã bắt đầu, kể cả lần đang làm
+ * @param correctCount  của lần đại diện (điểm cao nhất); rỗng khi chưa có lần nào kết thúc
+ * @param score         điểm đại diện: cao nhất trong các lần đã kết thúc; rỗng khi chưa có lần nào kết thúc
  */
 record StudentResultRow(
         Long studentId,
@@ -24,22 +29,25 @@ record StudentResultRow(
         AttemptStatus attemptStatus,
         Instant startedAt,
         Instant submittedAt,
+        int attemptCount,
         Integer correctCount,
         BigDecimal score) {
 
     /**
-     * @param user    {@code null} nếu không tìm thấy tài khoản
-     * @param attempt {@code null} nếu học sinh chưa bắt đầu làm bài
+     * @param user     {@code null} nếu không tìm thấy tài khoản
+     * @param attempts {@code null} nếu học sinh chưa làm lần nào
      */
-    static StudentResultRow from(SessionParticipant participant, UserSummary user, Attempt attempt) {
+    static StudentResultRow from(SessionParticipant participant, UserSummary user, StudentAttempts attempts) {
         String username = user == null ? null : user.username();
         String fullName = user == null ? null : user.fullName();
-        if (attempt == null) {
+        if (attempts == null) {
             return new StudentResultRow(participant.getStudentId(), username, fullName, participant.getJoinedAt(),
-                    null, null, null, null, null, null);
+                    null, null, null, null, 0, null, null);
         }
+        Attempt latest = attempts.latest();
+        Attempt best = attempts.best();
         return new StudentResultRow(participant.getStudentId(), username, fullName, participant.getJoinedAt(),
-                attempt.getId(), attempt.getStatus(), attempt.getStartedAt(), attempt.getSubmittedAt(),
-                attempt.getCorrectCount(), attempt.getScore());
+                latest.getId(), latest.getStatus(), latest.getStartedAt(), latest.getSubmittedAt(), attempts.count(),
+                best == null ? null : best.getCorrectCount(), best == null ? null : best.getScore());
     }
 }

@@ -25,6 +25,19 @@ export const PROCTORED_OPTIONS: { value: boolean; label: string }[] = [
     { value: false, label: 'Không giám sát' },
 ];
 
+/** Giá trị `maxAttempts` nghĩa là không giới hạn số lần làm bài (ADR-0026). */
+export const UNLIMITED_ATTEMPTS = 0;
+
+/** "1 lần", "3 lần" hoặc "Không giới hạn". */
+export function formatMaxAttempts(maxAttempts: number): string {
+    return maxAttempts === UNLIMITED_ATTEMPTS ? 'Không giới hạn' : `${maxAttempts} lần`;
+}
+
+/** Còn được bắt đầu thêm lần nữa không, khi đã làm `used` lần. */
+export function hasAttemptsLeft(maxAttempts: number, used: number): boolean {
+    return maxAttempts === UNLIMITED_ATTEMPTS || used < maxAttempts;
+}
+
 const DATE_TIME = new Intl.DateTimeFormat('vi-VN', {
     hour: '2-digit',
     minute: '2-digit',

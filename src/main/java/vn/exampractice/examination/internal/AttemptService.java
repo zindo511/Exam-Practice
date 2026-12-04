@@ -1,6 +1,7 @@
 package vn.exampractice.examination.internal;
 
 import java.time.Instant;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,9 +34,17 @@ class AttemptService {
     }
 
     /**
-     * Bắt đầu làm bài: phải đã tham gia ({@code NOT_A_PARTICIPANT}), chưa có bài làm
-     * ({@code ATTEMPT_ALREADY_STARTED}), kỳ thi đang mở và chưa tới giờ đóng ({@code SESSION_NOT_OPEN}).
-     * Bấm hai lần cùng lúc: lần thứ hai đụng UNIQUE, thử lại và nhận {@code ATTEMPT_ALREADY_STARTED}.
+     * Bắt đầu một lần làm bài (ADR-0026):
+     *
+     * <ol>
+     *   <li>Phải đã tham gia ({@code NOT_A_PARTICIPANT}).</li>
+     *   <li>Lần trước, nếu có, phải đã kết thúc ({@code ATTEMPT_ALREADY_STARTED}).</li>
+     *   <li>Kỳ thi đang mở và chưa tới giờ đóng ({@code SESSION_NOT_OPEN}).</li>
+     *   <li>Còn lượt theo cài đặt của kỳ thi ({@code ATTEMPT_LIMIT_REACHED}).</li>
+     * </ol>
+     *
+     * <p>Lần mới lấy số thứ tự kế tiếp và thành lần mới nhất. Bấm hai lần cùng lúc: lần thứ hai đụng ràng buộc
+     * UNIQUE hoặc version của lần trước, thử lại và nhận {@code ATTEMPT_ALREADY_STARTED}.
      */
     AttemptResponse start(Long studentId, Long sessionId) {
         return retry.run(() -> {
@@ -43,13 +52,24 @@ class AttemptService {
             if (!participantRepository.existsBySessionIdAndStudentId(sessionId, studentId)) {
                 throw new BusinessException(ExaminationErrorCode.NOT_A_PARTICIPANT);
             }
-            if (attemptRepository.existsBySessionIdAndStudentId(sessionId, studentId)) {
+            Optional<Attempt> previous = attemptRepository.findBySessionIdAndStudentIdAndLatestTrue(sessionId, studentId);
+            if (previous.isPresent() && previous.get().getStatus() == AttemptStatus.IN_PROGRESS) {
                 throw new BusinessException(ExaminationErrorCode.ATTEMPT_ALREADY_STARTED);
             }
             ExamSession session = sessionRepository.findById(sessionId)
                     .orElseThrow(() -> new BusinessException(ExaminationErrorCode.NOT_A_PARTICIPANT));
             session.ensureAcceptsAttempts(now);
-            Attempt attempt = attemptRepository.saveAndFlush(Attempt.start(sessionId, studentId,
+            int used = previous.map(Attempt::getAttemptNumber).orElse(0);
+            if (!session.allowsAnotherAttempt(used)) {
+                throw new BusinessException(ExaminationErrorCode.ATTEMPT_LIMIT_REACHED);
+            }
+            if (previous.isPresent()) {
+                previous.get().supersede();
+                // Ghi lần trước trước khi thêm lần mới: Hibernate mặc định thêm dòng trước khi sửa dòng, khi đó
+                // cả hai lần cùng là lần mới nhất và đụng index uq_exam_attempt_latest.
+                attemptRepository.flush();
+            }
+            Attempt attempt = attemptRepository.saveAndFlush(Attempt.start(sessionId, studentId, used + 1,
                     session.getDurationMinutes(), session.getEndAt(), now));
             return AttemptResponse.of(attempt, session, now);
         });

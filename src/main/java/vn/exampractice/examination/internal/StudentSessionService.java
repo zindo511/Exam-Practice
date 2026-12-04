@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -113,10 +111,9 @@ class StudentSessionService {
         } else {
             page = sessionRepository.findJoinedBy(studentId, sorted);
         }
-        Map<Long, Attempt> attempts = page.isEmpty() ? Map.of()
-                : attemptRepository.findByStudentIdAndSessionIdIn(studentId,
-                                page.getContent().stream().map(ExamSession::getId).toList()).stream()
-                        .collect(Collectors.toMap(Attempt::getSessionId, Function.identity()));
+        Map<Long, StudentAttempts> attempts = page.isEmpty() ? Map.of()
+                : StudentAttempts.bySession(attemptRepository.findByStudentIdAndSessionIdIn(studentId,
+                        page.getContent().stream().map(ExamSession::getId).toList()));
         return PageResponse.from(page.map(session -> MySessionResponse.from(session, attempts.get(session.getId()))));
     }
 
@@ -154,9 +151,23 @@ class StudentSessionService {
                 .orElseThrow(() -> new BusinessException(ExaminationErrorCode.SESSION_NOT_FOUND));
     }
 
+    /** Các lần làm của học sinh trong kỳ thi, lần đầu trước, để xem tiến bộ (ADR-0026). */
+    @Transactional(readOnly = true)
+    List<AttemptListItem> myAttempts(Long studentId, Long sessionId) {
+        if (!participantRepository.existsBySessionIdAndStudentId(sessionId, studentId)) {
+            throw new BusinessException(ExaminationErrorCode.SESSION_NOT_FOUND);
+        }
+        ExamSession session = sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new BusinessException(ExaminationErrorCode.SESSION_NOT_FOUND));
+        return attemptRepository.findBySessionIdAndStudentIdOrderByAttemptNumberAsc(sessionId, studentId).stream()
+                .map(attempt -> AttemptListItem.forStudent(attempt, session))
+                .toList();
+    }
+
     private MySessionResponse withAttempt(ExamSession session, Long studentId) {
-        return MySessionResponse.from(session,
-                attemptRepository.findBySessionIdAndStudentId(session.getId(), studentId).orElse(null));
+        List<Attempt> attempts =
+                attemptRepository.findBySessionIdAndStudentIdOrderByAttemptNumberAsc(session.getId(), studentId);
+        return MySessionResponse.from(session, attempts.isEmpty() ? null : StudentAttempts.of(attempts));
     }
 
     private void requireNotBlocked(Long studentId, Instant now) {

@@ -1,6 +1,7 @@
 package vn.exampractice.examination.internal;
 
 import java.net.URI;
+import java.util.List;
 
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
@@ -96,6 +97,13 @@ class ExamSessionController {
         return sessionService.changeProctored(user.id(), id, request.proctored());
     }
 
+    /** Đổi số lần mỗi học sinh được làm bài (ADR-0026); được đổi ở mọi trạng thái. */
+    @PutMapping("/{id}/max-attempts")
+    SessionResponse changeMaxAttempts(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
+                                      @Valid @RequestBody MaxAttemptsRequest request) {
+        return sessionService.changeMaxAttempts(user.id(), id, request.maxAttempts());
+    }
+
     @PostMapping("/{id}/lock-join")
     SessionResponse lockJoin(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
         return sessionService.lockJoin(user.id(), id);
@@ -116,6 +124,16 @@ class ExamSessionController {
                                    @RequestParam(required = false) ResultFilter status,
                                    @ParameterObject Pageable pageable) {
         return resultService.results(user.id(), id, status, pageable);
+    }
+
+    /**
+     * Các lần làm trong kỳ thi (ADR-0026), theo học sinh rồi theo thứ tự lần làm. {@code ?studentId=} chỉ lấy
+     * các lần của một học sinh, khi bấm vào dòng của học sinh đó trên bảng điểm.
+     */
+    @GetMapping("/{id}/attempts")
+    List<AttemptListItem> attempts(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
+                                   @RequestParam(required = false) Long studentId) {
+        return resultService.attempts(user.id(), id, studentId);
     }
 
     /** Chi tiết một bài làm: từng câu học sinh chọn gì và đáp án đúng. */

@@ -1,5 +1,7 @@
 package vn.exampractice.examination.internal;
 
+import java.util.List;
+
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -62,6 +64,12 @@ class StudentSessionController {
     @GetMapping(path = "/my-sessions/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     SseEmitter waitingRoomEvents(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
         return studentSessionService.waitingRoomEvents(user.id(), id);
+    }
+
+    /** Các lần làm của học sinh trong kỳ thi, lần đầu trước (ADR-0026). */
+    @GetMapping("/my-sessions/{id}/attempts")
+    List<AttemptListItem> myAttempts(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
+        return studentSessionService.myAttempts(user.id(), id);
     }
 
     /** Phòng chờ: tải một lần, rồi chờ sự kiện ở {@code /my-sessions/{id}/events}. */

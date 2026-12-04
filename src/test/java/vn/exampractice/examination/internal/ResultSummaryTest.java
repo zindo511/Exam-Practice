@@ -21,7 +21,7 @@ class ResultSummaryTest {
 
     @Test
     void counts_each_group_and_computes_scores_from_finished_attempts_only() {
-        Attempt inProgress = Attempt.start(7L, 1L, 30, SESSION_END, START);
+        Attempt inProgress = Attempt.start(7L, 1L, 1, 30, SESSION_END, START);
         Attempt halfRight = submitted(2L, 0, 0);
         Attempt allRight = submitted(3L, 0, 1);
 
@@ -38,7 +38,7 @@ class ResultSummaryTest {
 
     @Test
     void scores_are_empty_when_no_attempt_has_finished() {
-        Attempt inProgress = Attempt.start(7L, 1L, 30, SESSION_END, START);
+        Attempt inProgress = Attempt.start(7L, 1L, 1, 30, SESSION_END, START);
 
         ResultSummary summary = ResultSummary.of(3, List.of(inProgress));
 
@@ -66,8 +66,31 @@ class ResultSummaryTest {
         assertThat(summary.averageScore()).isEqualByComparingTo(new BigDecimal("6.67"));
     }
 
+    @Test
+    void student_with_several_attempts_counts_once_with_the_best_score_and_the_latest_status() {
+        // Học sinh 1: lần 1 được 10, lần 2 được 5, lần 3 đang làm.
+        Attempt first = submitted(1L, 1, 0, 1);
+        Attempt second = submitted(1L, 2, 0, 0);
+        Attempt third = Attempt.start(7L, 1L, 3, 30, SESSION_END, START);
+        // Học sinh 2: một lần được 5.
+        Attempt other = submitted(2L, 0, 0);
+
+        ResultSummary summary = ResultSummary.of(3, List.of(first, second, third, other));
+
+        assertThat(summary.notStartedCount()).isEqualTo(1);
+        assertThat(summary.inProgressCount()).isEqualTo(1);
+        assertThat(summary.finishedCount()).isEqualTo(1);
+        assertThat(summary.averageScore()).isEqualByComparingTo(new BigDecimal("7.50"));
+        assertThat(summary.highestScore()).isEqualByComparingTo(new BigDecimal("10.00"));
+        assertThat(summary.lowestScore()).isEqualByComparingTo(new BigDecimal("5.00"));
+    }
+
     private static Attempt submitted(Long studentId, int answer1, int answer2) {
-        Attempt attempt = Attempt.start(7L, studentId, 30, SESSION_END, START);
+        return submitted(studentId, 1, answer1, answer2);
+    }
+
+    private static Attempt submitted(Long studentId, int attemptNumber, int answer1, int answer2) {
+        Attempt attempt = Attempt.start(7L, studentId, attemptNumber, 30, SESSION_END, START);
         attempt.saveAnswer(1L, answer1, START.plusSeconds(60));
         attempt.saveAnswer(2L, answer2, START.plusSeconds(60));
         attempt.submit(GRADING, START.plusSeconds(120));

@@ -5,6 +5,7 @@ import java.time.Instant;
 /**
  * Kỳ thi trả cho giáo viên, dùng cho cả danh sách và chi tiết.
  *
+ * @param maxAttempts     số lần mỗi học sinh được làm bài; 0 là không giới hạn (ADR-0026)
  * @param durationMinutes rỗng tới khi mở kỳ thi
  * @param examUsable chỉ có ở kỳ thi {@code SCHEDULED}: đề còn mở được không (tồn tại, chưa lưu trữ, có
  *                   câu). {@code false} nghĩa là tới giờ job sẽ không mở được, giáo viên nên hủy và tạo kỳ
@@ -20,6 +21,7 @@ record SessionResponse(
         ResultVisibility resultVisibility,
         boolean proctored,
         int maxScore,
+        int maxAttempts,
         Instant startAt,
         Instant endAt,
         Integer durationMinutes,
@@ -31,7 +33,7 @@ record SessionResponse(
     static SessionResponse from(ExamSession session, Boolean examUsable) {
         return new SessionResponse(session.getId(), session.getExamId(), session.getTitle(),
                 session.getAccessCode(), session.isJoinOpen(), session.getStatus(), session.getResultVisibility(),
-                session.isProctored(), session.getMaxScore(), session.getStartAt(),
+                session.isProctored(), session.getMaxScore(), session.getMaxAttempts(), session.getStartAt(),
                 session.getEndAt(), session.getDurationMinutes(), session.getOpenedAt(), session.getClosedAt(),
                 session.getCreatedAt(), examUsable);
     }

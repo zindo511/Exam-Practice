@@ -7,6 +7,7 @@ import { ApiError } from '../../shared/http';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import {
     cancelSession,
+    changeMaxAttempts,
     changeProctored,
     changeResultVisibility,
     closeSession,
@@ -16,7 +17,8 @@ import {
     type ResultVisibility,
     type Session,
 } from './api';
-import { formatDateTime, PROCTORED_OPTIONS, VISIBILITY_OPTIONS } from './format';
+import { formatDateTime, formatMaxAttempts, PROCTORED_OPTIONS, VISIBILITY_OPTIONS } from './format';
+import { MaxAttemptsInput } from './MaxAttemptsInput';
 import { SessionResults } from './SessionResults';
 import styles from './Sessions.module.css';
 import { SessionHeader } from './SessionHeader';
@@ -72,6 +74,9 @@ function SessionDetail({ session }: { session: Session }) {
     useDocumentTitle(`${session.title} – Tổng quan`);
     const { message, modal } = App.useApp();
     const queryClient = useQueryClient();
+    /** Bản nháp số lần làm bài; chỉ gửi khi bấm "Lưu", vì ô nhập số đổi theo từng phím. */
+    const [maxAttempts, setMaxAttempts] = useState(session.maxAttempts);
+    useEffect(() => setMaxAttempts(session.maxAttempts), [session.maxAttempts]);
 
     /** Mọi thao tác trả về kỳ thi mới; sai trạng thái (ví dụ job vừa mở kỳ thi) thì tải lại để thấy trạng thái thật. */
     const action = useMutation({
@@ -259,6 +264,8 @@ function SessionDetail({ session }: { session: Session }) {
                         <dd><Link to={`/teacher/exams/${session.examId}`}>Xem đề gốc</Link></dd>
                         <dt>Thang điểm</dt>
                         <dd>{session.maxScore}</dd>
+                        <dt>Số lần làm bài</dt>
+                        <dd>{formatMaxAttempts(session.maxAttempts)}</dd>
                     </dl>
 
                     <h2 className={styles.groupTitle}>Cài đặt</h2>
@@ -287,6 +294,29 @@ function SessionDetail({ session }: { session: Session }) {
                             onChange={(value) => action.mutate(() => changeProctored(session.id, value === 'on'))}
                         />
                         <span className={styles.help}>Đổi được cả khi học sinh đang làm bài; màn của học sinh theo sau tối đa 15 giây.</span>
+                    </div>
+                    <div className={styles.field}>
+                        <label htmlFor="max-attempts" className={styles.label}>Số lần làm bài</label>
+                        <Flex gap={8} align="center" className={styles.visibility}>
+                            <MaxAttemptsInput
+                                id="max-attempts"
+                                value={maxAttempts}
+                                disabled={action.isPending}
+                                onChange={setMaxAttempts}
+                            />
+                            {maxAttempts !== session.maxAttempts && (
+                                <Button
+                                    type="primary"
+                                    loading={action.isPending}
+                                    onClick={() => action.mutate(() => changeMaxAttempts(session.id, maxAttempts))}
+                                >
+                                    Lưu
+                                </Button>
+                            )}
+                        </Flex>
+                        <span className={styles.help}>
+                            Học sinh làm lại được khi kỳ thi còn mở; điểm tính là lần cao nhất. Giảm số lần không xóa các lần đã làm.
+                        </span>
                     </div>
                 </section>
             </div>

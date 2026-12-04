@@ -16,6 +16,7 @@ import vn.exampractice.shared.storage.FileKey;
  *
  * @param username     rỗng nếu không tìm thấy tài khoản
  * @param fullName     rỗng nếu không tìm thấy tài khoản
+ * @param attemptNumber lần thứ mấy của học sinh trong kỳ thi, từ 1 (ADR-0026)
  * @param correctCount rỗng khi bài còn đang làm
  * @param score        rỗng khi bài còn đang làm
  */
@@ -25,6 +26,7 @@ record TeacherAttemptResponse(
         Long studentId,
         String username,
         String fullName,
+        int attemptNumber,
         AttemptStatus status,
         Instant startedAt,
         Instant deadline,
@@ -77,7 +79,7 @@ record TeacherAttemptResponse(
 
         return new TeacherAttemptResponse(attempt.getId(), attempt.getSessionId(), attempt.getStudentId(),
                 user == null ? null : user.username(), user == null ? null : user.fullName(),
-                attempt.getStatus(), attempt.getStartedAt(), attempt.getDeadline(), attempt.getSubmittedAt(),
+                attempt.getAttemptNumber(), attempt.getStatus(), attempt.getStartedAt(), attempt.getDeadline(), attempt.getSubmittedAt(),
                 session.getMaxScore(), attempt.getCorrectCount(), attempt.getScore(),
                 attempt.answeredCount(), items.size(), items);
     }

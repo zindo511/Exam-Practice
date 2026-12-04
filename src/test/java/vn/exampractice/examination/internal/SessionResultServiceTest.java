@@ -194,7 +194,7 @@ class SessionResultServiceTest {
 
     /** Học sinh trả lời đúng câu 1, bỏ trống câu 2, rồi nộp: 1/2 câu, 5 điểm. */
     private static Attempt submittedAttempt(Long studentId) {
-        Attempt attempt = Attempt.start(SESSION, studentId, 30, SESSION_END, START);
+        Attempt attempt = Attempt.start(SESSION, studentId, 1, 30, SESSION_END, START);
         attempt.saveAnswer(1L, 0, START.plusSeconds(60));
         attempt.submit(GRADING, START.plusSeconds(120));
         return attempt;

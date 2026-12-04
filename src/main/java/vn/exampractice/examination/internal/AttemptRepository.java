@@ -35,17 +35,25 @@ interface AttemptRepository extends JpaRepository<Attempt, Long> {
     @Query("select a from Attempt a where a.id = :id")
     Optional<Attempt> findForTeacherWrite(@Param("id") Long id);
 
-    boolean existsBySessionIdAndStudentId(Long sessionId, Long studentId);
+    /** Lần mới nhất của học sinh trong kỳ thi (ADR-0026); rỗng nếu chưa làm lần nào. */
+    Optional<Attempt> findBySessionIdAndStudentIdAndLatestTrue(Long sessionId, Long studentId);
 
-    Optional<Attempt> findBySessionIdAndStudentId(Long sessionId, Long studentId);
+    /** Mọi lần làm của học sinh trong kỳ thi, lần đầu trước. */
+    List<Attempt> findBySessionIdAndStudentIdOrderByAttemptNumberAsc(Long sessionId, Long studentId);
+
+    /** Mọi lần làm trong kỳ thi, theo học sinh rồi theo thứ tự lần làm; cho giáo viên xem các lần. */
+    List<Attempt> findBySessionIdOrderByStudentIdAscAttemptNumberAsc(Long sessionId);
 
     /** Bài làm của kỳ thi theo ID; bài của kỳ thi khác thì rỗng. Dùng cho giáo viên xem chi tiết. */
     Optional<Attempt> findByIdAndSessionId(Long id, Long sessionId);
 
-    /** Mọi bài làm của kỳ thi, để tính phần tóm tắt của bảng điểm. */
+    /** Mọi lần làm của kỳ thi, để tính phần tóm tắt của bảng điểm. */
     List<Attempt> findBySessionId(Long sessionId);
 
-    /** Bài làm của nhiều học sinh trong một kỳ thi, cho một trang bảng điểm (một truy vấn). */
+    /** Lần mới nhất của mỗi học sinh trong kỳ thi, cho màn hình giám sát (ADR-0026). */
+    List<Attempt> findBySessionIdAndLatestTrue(Long sessionId);
+
+    /** Mọi lần làm của nhiều học sinh trong một kỳ thi, cho một trang bảng điểm (một truy vấn). */
     List<Attempt> findBySessionIdAndStudentIdIn(Long sessionId, Collection<Long> studentIds);
 
     /** Các bài còn đang làm của kỳ thi, để chốt khi kỳ thi đóng. */
@@ -77,7 +85,7 @@ interface AttemptRepository extends JpaRepository<Attempt, Long> {
         long getAnswered();
     }
 
-    /** Bài làm của một học sinh trong nhiều kỳ thi, cho một trang "Kỳ thi của tôi" (một truy vấn). */
+    /** Mọi lần làm của một học sinh trong nhiều kỳ thi, cho một trang "Kỳ thi của tôi" (một truy vấn). */
     List<Attempt> findByStudentIdAndSessionIdIn(Long studentId, Collection<Long> sessionIds);
 
     /**

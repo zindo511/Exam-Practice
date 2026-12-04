@@ -32,8 +32,11 @@ enum ExaminationErrorCode implements ErrorCode {
     /** Bắt đầu làm bài khi chưa nhập mã tham gia kỳ thi. */
     NOT_A_PARTICIPANT(HttpStatus.CONFLICT, "Bạn chưa tham gia kỳ thi này"),
 
-    /** Học sinh đã có bài làm trong kỳ thi (mỗi kỳ thi một lượt, ADR-0010). */
-    ATTEMPT_ALREADY_STARTED(HttpStatus.CONFLICT, "Bạn đã bắt đầu làm bài trong kỳ thi này"),
+    /** Học sinh còn một lần làm dở trong kỳ thi; phải làm xong lần đó mới bắt đầu lần mới (ADR-0026). */
+    ATTEMPT_ALREADY_STARTED(HttpStatus.CONFLICT, "Bạn đang có bài làm dở trong kỳ thi này"),
+
+    /** Học sinh đã dùng hết số lần làm bài giáo viên cho (ADR-0026). */
+    ATTEMPT_LIMIT_REACHED(HttpStatus.CONFLICT, "Bạn đã dùng hết số lần làm bài của kỳ thi này"),
 
     /** Bài làm không tồn tại hoặc không thuộc về người gọi. */
     ATTEMPT_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy bài làm"),

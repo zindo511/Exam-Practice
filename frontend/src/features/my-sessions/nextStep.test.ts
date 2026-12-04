@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { MySession } from './api';
-import { backToHistory, listPath, nextStep, pageFromParam } from './nextStep';
+import { backToHistory, canRetake, listPath, nextStep, pageFromParam } from './nextStep';
 
 function session(overrides: Partial<MySession>): MySession {
     return {
@@ -13,6 +13,8 @@ function session(overrides: Partial<MySession>): MySession {
         resultVisibility: 'SCORE',
         proctored: true,
         maxScore: 10,
+        maxAttempts: 1,
+        attemptCount: 0,
         attemptId: null,
         attemptStatus: null,
         submittedAt: null,
@@ -75,4 +77,23 @@ test('không đi từ bảng lịch sử thì về trang đầu của tab lịch
     expect(backToHistory(null)).toBe('/student?tab=history');
     expect(backToHistory({ back: 'https://evil.example' })).toBe('/student?tab=history');
     expect(backToHistory({ back: 3 })).toBe('/student?tab=history');
+});
+
+const DURING = new Date('2026-11-26T08:30:00Z');
+
+test('kỳ thi cho làm nhiều lần, còn lượt và còn giờ thì làm lại qua phòng chờ', () => {
+    const finished = session({ status: 'OPEN', maxAttempts: 3, attemptCount: 1, attemptId: 3, attemptStatus: 'SUBMITTED' });
+    expect(nextStep(finished, DURING))
+        .toMatchObject({ label: 'Làm lại (còn 2 lần)', to: '/student/sessions/7', primary: true });
+    expect(nextStep({ ...finished, maxAttempts: 0 }, DURING)).toMatchObject({ label: 'Làm lại' });
+});
+
+test('hết lượt, đã quá giờ đóng hoặc còn bài đang làm thì không làm lại', () => {
+    const finished = session({ status: 'OPEN', maxAttempts: 2, attemptCount: 1, attemptId: 3, attemptStatus: 'SUBMITTED' });
+    expect(canRetake(finished, DURING)).toBe(true);
+    expect(canRetake({ ...finished, attemptCount: 2 }, DURING)).toBe(false);
+    expect(canRetake(finished, new Date('2026-11-26T09:00:00Z'))).toBe(false);
+    expect(canRetake({ ...finished, status: 'CLOSED' }, DURING)).toBe(false);
+    expect(canRetake({ ...finished, attemptStatus: 'IN_PROGRESS' }, DURING)).toBe(false);
+    expect(nextStep({ ...finished, attemptCount: 2 }, DURING)).toMatchObject({ label: 'Xem bài làm' });
 });

@@ -27,15 +27,15 @@ class AttemptTest {
 
     @Test
     void deadline_is_start_plus_duration_but_never_after_session_end() {
-        assertThat(Attempt.start(5L, 9L, 45, SESSION_END, NOW).getDeadline()).isEqualTo(NOW.plus(Duration.ofMinutes(45)));
+        assertThat(Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW).getDeadline()).isEqualTo(NOW.plus(Duration.ofMinutes(45)));
 
         Instant lateStart = SESSION_END.minus(Duration.ofMinutes(10));
-        assertThat(Attempt.start(5L, 9L, 45, SESSION_END, lateStart).getDeadline()).isEqualTo(SESSION_END);
+        assertThat(Attempt.start(5L, 9L, 1, 45, SESSION_END, lateStart).getDeadline()).isEqualTo(SESSION_END);
     }
 
     @Test
     void new_attempt_is_in_progress_without_result() {
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
 
         assertThat(attempt.getStatus()).isEqualTo(AttemptStatus.IN_PROGRESS);
         assertThat(attempt.getSubmittedAt()).isNull();
@@ -45,7 +45,7 @@ class AttemptTest {
 
     @Test
     void saving_an_answer_twice_changes_it_instead_of_adding() {
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
 
         attempt.saveAnswer(1L, 2, NOW.plusSeconds(10));
         attempt.saveAnswer(1L, 0, NOW.plusSeconds(20));
@@ -60,7 +60,7 @@ class AttemptTest {
     /** ADR-0013: ân hạn 5 giây sau hạn chót cho độ trễ mạng. */
     @Test
     void writes_are_accepted_up_to_5_seconds_after_deadline() {
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
         Instant deadline = attempt.getDeadline();
 
         attempt.saveAnswer(1L, 0, deadline.plusSeconds(5));
@@ -74,7 +74,7 @@ class AttemptTest {
      */
     @Test
     void job_may_expire_only_after_the_grace_period_ends() {
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
         Instant deadline = attempt.getDeadline();
 
         assertThat(attempt.isOverdue(deadline)).isFalse();
@@ -87,7 +87,7 @@ class AttemptTest {
 
     @Test
     void submit_grades_on_the_session_scale() {
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
         attempt.saveAnswer(1L, 0, NOW);
         attempt.saveAnswer(2L, 1, NOW);
         attempt.saveAnswer(3L, 1, NOW);
@@ -102,7 +102,7 @@ class AttemptTest {
 
     @Test
     void nothing_can_be_written_after_submit() {
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
         attempt.submit(GRADING, NOW);
 
         expect(ExaminationErrorCode.ATTEMPT_ALREADY_SUBMITTED, () -> attempt.saveAnswer(1L, 0, NOW));
@@ -112,7 +112,7 @@ class AttemptTest {
     /** Câu bỏ trống tính là sai (ADR-0016). */
     @Test
     void expire_grades_saved_answers_and_counts_blank_as_wrong() {
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
         attempt.saveAnswer(2L, 1, NOW);
 
         attempt.expire(GRADING, attempt.getDeadline());
@@ -128,7 +128,7 @@ class AttemptTest {
     /** ADR-0018: cộng giờ dời hạn chót, được phép vượt giờ đóng kỳ thi. */
     @Test
     void extend_time_moves_the_deadline_even_past_session_end() {
-        Attempt attempt = Attempt.start(5L, 9L, 120, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 120, SESSION_END, NOW);
         assertThat(attempt.getDeadline()).isEqualTo(SESSION_END);
 
         attempt.extendTime(10, SESSION_END.minusSeconds(60));
@@ -141,7 +141,7 @@ class AttemptTest {
     /** Sau hạn chót (kể cả trong ân hạn) không cộng giờ được: trình duyệt đã tự nộp khi đồng hồ về 0. */
     @Test
     void extend_time_is_refused_after_the_deadline_or_when_finished() {
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
         Instant deadline = attempt.getDeadline();
 
         attempt.extendTime(1, deadline);
@@ -154,7 +154,7 @@ class AttemptTest {
 
     @Test
     void lock_ends_the_attempt_now_and_grades_saved_answers() {
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
         attempt.saveAnswer(1L, 0, NOW);
 
         attempt.lock(GRADING, NOW.plusSeconds(90));
@@ -170,19 +170,34 @@ class AttemptTest {
     /** Khóa bài đã quá hạn mà job chưa chốt: ghi nhận kết thúc lúc hạn chót, không phải lúc khóa. */
     @Test
     void lock_after_deadline_records_the_deadline() {
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
 
         attempt.lock(GRADING, attempt.getDeadline().plusSeconds(20));
 
         assertThat(attempt.getSubmittedAt()).isEqualTo(attempt.getDeadline());
     }
 
+    @Test
+    void new_attempt_is_latest_and_only_a_finished_one_can_be_superseded() {
+        Attempt attempt = Attempt.start(5L, 9L, 2, 45, SESSION_END, NOW);
+        assertThat(attempt.getAttemptNumber()).isEqualTo(2);
+        assertThat(attempt.isLatest()).isTrue();
+
+        assertThatThrownBy(attempt::supersede).isInstanceOf(IllegalStateException.class);
+
+        attempt.submit(GRADING, NOW);
+        attempt.supersede();
+        assertThat(attempt.isLatest()).isFalse();
+        assertThatThrownBy(() -> Attempt.start(5L, 9L, 0, 45, SESSION_END, NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     /** MVP: chỉ khóa được bài đang làm, bài đã kết thúc giữ nguyên. */
     @Test
     void finished_attempts_cannot_be_locked() {
-        Attempt submitted = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt submitted = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
         submitted.submit(GRADING, NOW);
-        Attempt expired = Attempt.start(5L, 10L, 45, SESSION_END, NOW);
+        Attempt expired = Attempt.start(5L, 10L, 1, 45, SESSION_END, NOW);
         expired.expire(GRADING, expired.getDeadline());
 
         expect(ExaminationErrorCode.ATTEMPT_ALREADY_SUBMITTED, () -> submitted.lock(GRADING, NOW));
@@ -209,7 +224,7 @@ class AttemptTest {
                 2L, Grading.AnswerKey.text(List.of("Hà Nội", "Thủ đô Hà Nội")),
                 3L, Grading.AnswerKey.text(List.of("0.5")),
                 4L, Grading.AnswerKey.text(List.of("Huế"))), 10);
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
         attempt.saveAnswer(1L, 0, NOW);
         attempt.saveTextAnswer(2L, "  hà   nội. ", NOW);
         attempt.saveTextAnswer(3L, "0,50", NOW);
@@ -224,7 +239,7 @@ class AttemptTest {
     @Test
     void answer_of_the_wrong_kind_is_wrong() {
         Grading grading = new Grading(Map.of(1L, choice(0), 2L, Grading.AnswerKey.text(List.of("0"))), 10);
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
         attempt.saveTextAnswer(1L, "0", NOW);
         attempt.saveAnswer(2L, 0, NOW);
 
@@ -235,7 +250,7 @@ class AttemptTest {
 
     @Test
     void blank_text_removes_the_answer() {
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
         attempt.saveTextAnswer(1L, "Hà Nội", NOW);
         attempt.saveTextAnswer(1L, "Huế", NOW.plusSeconds(5));
         assertThat(attempt.answerTo(1L)).hasValueSatisfying(a -> assertThat(a.getTextAnswer()).isEqualTo("Huế"));
@@ -248,7 +263,7 @@ class AttemptTest {
 
     @Test
     void text_answer_is_limited_to_200_characters() {
-        Attempt attempt = Attempt.start(5L, 9L, 45, SESSION_END, NOW);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
 
         assertThatThrownBy(() -> attempt.saveTextAnswer(1L, "x".repeat(201), NOW))
                 .isInstanceOf(IllegalArgumentException.class);
