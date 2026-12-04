@@ -1,0 +1,530 @@
+/*
+ * Màn kết quả bài làm của học sinh. Màu theo kết quả từng câu: xanh là đúng, đỏ nhạt là sai, xám nét đứt là bỏ
+ * trống, tím là câu đã hủy (ADR-0027). Mỗi trạng thái còn có biểu tượng và chữ, không chỉ dựa vào màu.
+ */
+.page {
+    --correct-text: #2f6b2f;
+    --correct-bg: #edf6ed;
+    --correct-border: #b7d9b7;
+    --wrong-text: #a1311f;
+    --wrong-bg: #fdf1ef;
+    --wrong-border: #efc3ba;
+    --blank-text: #55566f;
+    --blank-bg: #f3f3f7;
+    --blank-border: #c9cad8;
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* ---------- Phần đầu: tên kỳ thi và điểm ---------- */
+
+.hero {
+    border: 1px solid #d6d2ec;
+    border-radius: var(--radius-card);
+    padding: 28px 32px;
+    background-color: var(--color-surface);
+    background-image:
+        linear-gradient(#eceaf8 1px, transparent 1px),
+        linear-gradient(90deg, #eceaf8 1px, transparent 1px);
+    background-size: 24px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 40px;
+}
+
+.heading {
+    flex: 1 1 320px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+h1.title {
+    margin: 0;
+    font-size: 28px;
+    line-height: 1.25;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.line {
+    color: #4a4a66;
+}
+
+.retake {
+    margin-top: 6px;
+    font-weight: 600;
+}
+
+/* Ô điểm: nền trắng đè lên nền ô ly để số điểm nổi rõ. */
+.score {
+    flex: 0 0 auto;
+    min-width: 240px;
+    padding: 18px 22px;
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.scoreValue {
+    font-variant-numeric: tabular-nums;
+}
+
+.bigScore {
+    font-size: 56px;
+    line-height: 1;
+    font-weight: 700;
+}
+
+.scoreMax {
+    margin-left: 4px;
+    font-size: 20px;
+    color: var(--color-text-secondary);
+}
+
+.scoreBar {
+    height: 6px;
+    border-radius: 3px;
+    background: #ececf3;
+    overflow: hidden;
+}
+
+.scoreBar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: currentColor;
+}
+
+/* Mức điểm, giống ô điểm ở lịch sử điểm (scoreLevel.ts). */
+.level_high {
+    color: var(--color-success-text);
+}
+
+.level_mid {
+    color: var(--color-primary);
+}
+
+.level_low {
+    color: #4a4b63;
+}
+
+.counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--color-text);
+}
+
+.countCorrect {
+    color: var(--correct-text);
+}
+
+.countWrong {
+    color: var(--wrong-text);
+}
+
+.countBlank {
+    color: var(--blank-text);
+}
+
+.scoreHidden {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.note {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    padding: 24px 28px;
+    color: #4a4a66;
+}
+
+/* ---------- Xem lại từng câu ---------- */
+
+.columns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 24px;
+}
+
+.reviewPanel {
+    flex: 999 1 560px;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 24px 28px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.reviewHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+h2.panelTitle,
+h2.paletteTitle {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.allCorrect {
+    margin: 0;
+    color: var(--correct-text);
+    font-weight: 500;
+}
+
+.questionList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.questionCard {
+    padding: 18px 20px;
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-control);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scroll-margin: 80px;
+    transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+/* Câu vừa bấm ở bảng câu. */
+.questionFocused {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.questionTop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+}
+
+.questionNumber {
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.badge_correct {
+    composes: badge;
+    background: var(--correct-bg);
+    color: var(--correct-text);
+}
+
+.badge_wrong {
+    composes: badge;
+    background: var(--wrong-bg);
+    color: var(--wrong-text);
+}
+
+.badge_blank {
+    composes: badge;
+    background: var(--blank-bg);
+    color: var(--blank-text);
+}
+
+.badge_voided {
+    composes: badge;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+}
+
+.questionContent {
+    font-size: 17px;
+    font-weight: 500;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.options {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.option {
+    padding: 9px 12px;
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-control);
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    overflow-wrap: anywhere;
+}
+
+.optionCorrect {
+    composes: option;
+    border-color: var(--correct-border);
+    background: var(--correct-bg);
+}
+
+.optionWrong {
+    composes: option;
+    border-color: var(--wrong-border);
+    background: var(--wrong-bg);
+}
+
+.letter {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    background: #f0f0f5;
+    color: var(--color-text-secondary);
+}
+
+.optionCorrect .letter {
+    background: var(--correct-text);
+    color: var(--color-surface);
+}
+
+.optionWrong .letter {
+    background: var(--wrong-text);
+    color: var(--color-surface);
+}
+
+.optionText {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.optionNote {
+    flex: none;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.optionCorrect .optionNote {
+    color: var(--correct-text);
+}
+
+.optionWrong .optionNote {
+    color: var(--wrong-text);
+}
+
+.facts {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 6px 16px;
+}
+
+.facts dt {
+    color: var(--color-text-secondary);
+}
+
+.facts dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.facts dd.factCorrect {
+    color: var(--correct-text);
+}
+
+.facts dd.factWrong {
+    color: var(--wrong-text);
+}
+
+.facts dd.factBlank {
+    color: var(--blank-text);
+}
+
+/* ---------- Bảng câu bên phải ---------- */
+
+.palettePanel {
+    flex: 1 1 260px;
+    box-sizing: border-box;
+    position: sticky;
+    top: 20px;
+    padding: 20px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+h2.paletteTitle {
+    font-size: 16px;
+}
+
+.palette {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+    gap: 8px;
+}
+
+.cell {
+    height: 40px;
+    border-radius: var(--radius-control);
+    border: 1px solid transparent;
+    font: inherit;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.cell:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-hover);
+}
+
+.cell:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.cell_correct {
+    composes: cell;
+    background: var(--correct-bg);
+    border-color: var(--correct-border);
+    color: var(--correct-text);
+}
+
+.cell_wrong {
+    composes: cell;
+    background: var(--wrong-bg);
+    border-color: var(--wrong-border);
+    color: var(--wrong-text);
+}
+
+.cell_blank {
+    composes: cell;
+    background: var(--blank-bg);
+    border: 1px dashed var(--blank-border);
+    color: var(--blank-text);
+}
+
+.cell_voided {
+    composes: cell;
+    background: var(--color-primary-soft);
+    border-color: #c9c3ec;
+    color: var(--color-primary);
+}
+
+.legend {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--color-text-secondary);
+}
+
+.legend > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+}
+
+.swatch_correct {
+    composes: swatch;
+    background: var(--correct-bg);
+    border-color: var(--correct-border);
+}
+
+.swatch_wrong {
+    composes: swatch;
+    background: var(--wrong-bg);
+    border-color: var(--wrong-border);
+}
+
+.swatch_blank {
+    composes: swatch;
+    background: var(--blank-bg);
+    border: 1px dashed var(--blank-border);
+}
+
+.swatch_voided {
+    composes: swatch;
+    background: var(--color-primary-soft);
+    border-color: #c9c3ec;
+}
+
+@media (max-width: 600px) {
+    .hero,
+    .reviewPanel,
+    .note {
+        padding: 20px 16px;
+    }
+
+    .score {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .bigScore {
+        font-size: 44px;
+    }
+
+    .questionCard {
+        padding: 14px;
+    }
+
+    .facts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Màn hẹp: bảng câu lên trước danh sách để bấm nhảy tới câu, không dính khi cuộn. */
+    .palettePanel {
+        position: static;
+        order: -1;
+    }
+}
