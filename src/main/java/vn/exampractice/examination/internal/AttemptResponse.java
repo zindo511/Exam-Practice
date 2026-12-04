@@ -21,6 +21,8 @@ import vn.exampractice.shared.storage.FileKey;
  * @param attemptNumber lần thứ mấy của học sinh trong kỳ thi, từ 1 (ADR-0026)
  * @param proctored  có giám sát không; màn làm bài đọc lại mỗi lần tải để theo kịp khi giáo viên đổi (ADR-0022)
  * @param serverTime giờ server lúc trả response, để giao diện tính thời gian còn lại theo giờ server
+ * @param adjustedPositions số thứ tự các câu giáo viên đã sửa đáp án hoặc hủy (ADR-0027), để báo điểm đã được chấm
+ *                          lại; rỗng khi bài còn đang làm
  */
 record AttemptResponse(
         Long id,
@@ -39,6 +41,7 @@ record AttemptResponse(
         Integer correctCount,
         BigDecimal score,
         boolean answersRevealed,
+        List<Integer> adjustedPositions,
         List<Item> questions) {
 
     /**
@@ -53,6 +56,7 @@ record AttemptResponse(
      * @param correctOption   rỗng trừ khi {@code answersRevealed} và là câu trắc nghiệm
      * @param acceptedAnswers rỗng trừ khi {@code answersRevealed} và là câu trả lời ngắn
      * @param correct         rỗng trừ khi {@code answersRevealed}
+     * @param voided          câu đã hủy, tính đúng cho mọi bài (ADR-0027); luôn {@code false} khi bài còn đang làm
      */
     record Item(
             Long questionId,
@@ -65,7 +69,8 @@ record AttemptResponse(
             String textAnswer,
             Integer correctOption,
             List<String> acceptedAnswers,
-            Boolean correct) {
+            Boolean correct,
+            boolean voided) {
     }
 
     static AttemptResponse of(Attempt attempt, ExamSession session, Instant now) {
@@ -83,9 +88,17 @@ record AttemptResponse(
                             answer == null ? null : answer.getTextAnswer(),
                             showAnswers ? question.getCorrectOption() : null,
                             showAnswers ? question.getAcceptedAnswers() : null,
-                            showAnswers ? question.answerKey().matches(answer) : null);
+                            showAnswers ? question.answerKey().matches(answer) : null,
+                            finished && question.isVoided());
                 })
                 .toList();
+
+        List<Integer> adjustedPositions = finished
+                ? session.getQuestions().stream()
+                        .filter(question -> question.getAdjustedAt() != null)
+                        .map(SessionQuestion::getPosition)
+                        .toList()
+                : List.of();
 
         return new AttemptResponse(attempt.getId(), attempt.getSessionId(), attempt.getAttemptNumber(),
                 session.getTitle(), session.isProctored(),
@@ -93,6 +106,6 @@ record AttemptResponse(
                 attempt.getStartedAt(), attempt.getDeadline(), attempt.getSubmittedAt(), now,
                 attempt.answeredCount(), items.size(), session.getMaxScore(),
                 showScore ? attempt.getCorrectCount() : null, showScore ? attempt.getScore() : null,
-                showAnswers, items);
+                showAnswers, adjustedPositions, items);
     }
 }

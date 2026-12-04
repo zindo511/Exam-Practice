@@ -121,7 +121,10 @@ export type AttemptItem = {
     correctOption: number | null;
     /** `null` với câu trắc nghiệm. */
     acceptedAnswers: string[] | null;
+    /** Câu đã hủy luôn `true`. */
     correct: boolean;
+    /** Câu đã hủy, tính đúng cho mọi bài (ADR-0027). */
+    voided: boolean;
 };
 
 export type TeacherAttempt = {
@@ -142,6 +145,30 @@ export type TeacherAttempt = {
     totalQuestions: number;
     questions: AttemptItem[];
 };
+
+/** Một câu trong bản chụp đề của kỳ thi, cho giáo viên: luôn kèm đáp án (ADR-0027). */
+export type SessionQuestion = {
+    id: number;
+    position: number;
+    /** ID câu gốc trong ngân hàng, để sửa luôn câu gốc. */
+    sourceQuestionId: number;
+    type: QuestionType;
+    content: string;
+    imageUrl: string | null;
+    options: string[];
+    correctOption: number | null;
+    acceptedAnswers: string[] | null;
+    /** Câu đã hủy, tính đúng cho mọi bài. */
+    voided: boolean;
+    /** Lần cuối sửa đáp án, hủy hoặc bỏ hủy; `null` nếu chưa điều chỉnh. */
+    adjustedAt: string | null;
+};
+
+/** Đáp án mới: lựa chọn đúng của câu trắc nghiệm, hoặc các đáp án chấp nhận được của câu trả lời ngắn. */
+export type AnswerKeyInput = { correctOption: number } | { acceptedAnswers: string[] };
+
+/** Kết quả sửa đáp án hoặc hủy câu: câu sau khi đổi và số bài đã kết thúc được chấm lại. */
+export type Adjustment = { question: SessionQuestion; regradedCount: number };
 
 export const PAGE_SIZE = 20;
 
@@ -211,4 +238,22 @@ export function listStudentAttempts(sessionId: number, studentId: number): Promi
 
 export function getAttempt(sessionId: number, attemptId: number): Promise<TeacherAttempt> {
     return http.get(`/api/exam/sessions/${sessionId}/attempts/${attemptId}`);
+}
+
+/** Các câu của kỳ thi theo thứ tự; rỗng nếu kỳ thi chưa mở. */
+export function listSessionQuestions(sessionId: number): Promise<SessionQuestion[]> {
+    return http.get(`/api/exam/sessions/${sessionId}/questions`);
+}
+
+/**
+ * Sửa đáp án đúng trong kỳ thi rồi chấm lại mọi bài đã kết thúc (ADR-0027). Bài đang làm tự chấm theo đáp án mới
+ * lúc nộp. Kỳ thi chưa mở hoặc đã hủy báo `INVALID_SESSION_STATE`.
+ */
+export function changeAnswerKey(sessionId: number, questionId: number, key: AnswerKeyInput): Promise<Adjustment> {
+    return http.put(`/api/exam/sessions/${sessionId}/questions/${questionId}/answer-key`, key);
+}
+
+/** Hủy câu (tính đúng cho mọi bài) hoặc bỏ hủy, rồi chấm lại mọi bài đã kết thúc. */
+export function changeVoided(sessionId: number, questionId: number, voided: boolean): Promise<Adjustment> {
+    return http.put(`/api/exam/sessions/${sessionId}/questions/${questionId}/voided`, { voided });
 }

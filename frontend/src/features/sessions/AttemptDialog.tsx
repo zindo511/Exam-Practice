@@ -80,11 +80,18 @@ function countCorrect(questions: AttemptItem[]): number {
     return questions.filter((q) => q.correct).length;
 }
 
-/** Bài đang làm thì câu chưa chọn là "Chưa trả lời" (chưa tính sai); bài đã kết thúc mới là "Bỏ trống". */
+/**
+ * Bài đang làm thì câu chưa chọn là "Chưa trả lời" (chưa tính sai); bài đã kết thúc mới là "Bỏ trống". Câu đã hủy
+ * tính đúng cho mọi bài (ADR-0027).
+ */
 function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolean }) {
     const unanswered = item.selectedOption === null && item.textAnswer === null;
-    const verdict = unanswered ? (inProgress ? 'Chưa trả lời' : 'Bỏ trống') : item.correct ? 'Đúng' : 'Sai';
-    const verdictClass = unanswered && inProgress ? styles.muted : item.correct ? styles.right : styles.wrong;
+    const verdict = item.voided
+        ? 'Câu đã hủy, tính đúng'
+        : unanswered ? (inProgress ? 'Chưa trả lời' : 'Bỏ trống') : item.correct ? 'Đúng' : 'Sai';
+    const verdictClass = item.voided
+        ? styles.right
+        : unanswered && inProgress ? styles.muted : item.correct ? styles.right : styles.wrong;
     return (
         <li className={styles.answerRow}>
             <div className={styles.answerHead}>

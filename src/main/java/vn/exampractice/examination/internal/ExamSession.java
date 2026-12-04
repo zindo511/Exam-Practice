@@ -312,6 +312,16 @@ class ExamSession {
         }
     }
 
+    /**
+     * Câu để giáo viên sửa đáp án hoặc hủy (ADR-0027): chỉ khi kỳ thi đã có bản chụp đề và còn bài để chấm, tức
+     * {@code OPEN} hoặc {@code CLOSED}. Kỳ thi {@code SCHEDULED} thì sửa thẳng câu trong ngân hàng.
+     */
+    SessionQuestion adjustableQuestion(Long sessionQuestionId) {
+        requireStatus(Set.of(SessionStatus.OPEN, SessionStatus.CLOSED), "điều chỉnh câu hỏi của");
+        return question(sessionQuestionId)
+                .orElseThrow(() -> new BusinessException(ExaminationErrorCode.SESSION_QUESTION_NOT_FOUND));
+    }
+
     /** Câu trong bản chụp đề theo ID; rỗng nếu không thuộc kỳ thi này. */
     Optional<SessionQuestion> question(Long sessionQuestionId) {
         return questions.stream().filter(q -> q.getId().equals(sessionQuestionId)).findFirst();

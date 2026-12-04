@@ -4,13 +4,13 @@ import { Link } from 'react-router';
 import type { SessionStatus } from './api';
 import styles from './Sessions.module.css';
 import { SessionStatusTag } from './SessionStatusTag';
-import { SessionTabs } from './SessionTabs';
+import { SessionTabs, type SessionTab } from './SessionTabs';
 
 type Props = {
     sessionId: number;
     title: string;
     status: SessionStatus;
-    current: 'overview' | 'monitor';
+    current: SessionTab;
     /** `false` thì hiện nhãn "Không giám sát". */
     proctored: boolean;
     /** Nút thao tác bên phải tiêu đề; trang không có nút thì bỏ trống. */
@@ -18,7 +18,7 @@ type Props = {
 };
 
 /**
- * Phần đầu chung của trang Tổng quan và Giám sát: link quay lại, tiêu đề, trạng thái, nút thao tác, tab.
+ * Phần đầu chung của trang Tổng quan, Đề thi và Giám sát: link quay lại, tiêu đề, trạng thái, nút thao tác, tab.
  * Dùng chung để chuyển tab không làm tiêu đề và thanh tab nhảy vị trí. Hàng tiêu đề luôn cao ít nhất
  * bằng một nút, nên có nút hay không thì thanh tab vẫn ở cùng chỗ.
  */

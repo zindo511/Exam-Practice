@@ -88,7 +88,7 @@ Lý do của các quyết định kỹ thuật (bối cảnh, phương án đã 
 | Đáp án đúng bị lộ qua API khi đang làm bài | Dữ liệu gửi xuống trình duyệt **không chứa đáp án đúng**; chỉ server chấm |
 | Học sinh sửa đáp án sau khi đã nộp | Bài làm có **vòng đời trạng thái**; luật nằm trong entity nên không có đường tắt |
 | Người ngoài vào thi, mã kỳ thi bị lộ | Bắt buộc đăng nhập; giáo viên **khóa tham gia** khi lớp đã vào đủ ([ADR-0010](docs/adr/0010-tham-gia-bang-ma-ky-thi.md)); giới hạn số lần nhập sai |
-| Phát hiện đề sai đáp án khi đang thi | MVP: giữ nguyên kỳ thi, sửa đề gốc cho lần sau. Sau MVP: chấm lại hoặc hủy câu cho cả kỳ thi |
+| Phát hiện đề sai đáp án khi đang thi | Giáo viên **sửa đáp án** hoặc **hủy câu** (tính đúng cho mọi bài) trên bản đề của kỳ thi; bài đã nộp được chấm lại ngay, bài đang làm tự chấm theo đáp án mới lúc nộp ([ADR-0027](docs/adr/0027-sua-dap-an-va-huy-cau-trong-ky-thi.md)) |
 
 ### 2.3. Vấn đề kỹ thuật
 
@@ -142,6 +142,7 @@ Các dòng xếp theo thứ tự diễn ra của một kỳ thi:
 | | Đồng hồ đếm ngược theo **giờ server**: hạn chót = lúc bắt đầu + thời lượng, không vượt giờ đóng kỳ thi |
 | | **Nộp bài**, hoặc hệ thống **tự nộp khi hết giờ** |
 | Xem kết quả và điểm của từng học sinh (làm nhiều lần thì mỗi học sinh một dòng với điểm cao nhất, mở ra xem **từng lần**), kể cả **bài đang làm** (từng câu đã chọn, đúng hay sai, số câu đúng tạm tính; chưa có điểm vì chỉ chấm khi chốt bài); đổi cài đặt xem kết quả bất cứ lúc nào (ví dụ công bố điểm sau khi thi) | Tùy cài đặt của kỳ thi: không thấy điểm, thấy điểm ngay khi bài kết thúc, hoặc thấy điểm và **đáp án sau khi kỳ thi đóng** |
+| Tab **Đề thi** của kỳ thi đã mở: **sửa đáp án** của câu đánh nhầm hoặc **hủy câu** sai đề (tính đúng cho mọi bài), kể cả khi học sinh đang làm; mọi bài đã nộp được **chấm lại** ngay, kèm lựa chọn sửa luôn câu gốc trong ngân hàng ([ADR-0027](docs/adr/0027-sua-dap-an-va-huy-cau-trong-ky-thi.md)) | Trang kết quả báo điểm **đã được chấm lại** và câu nào bị hủy |
 | | "Kỳ thi của tôi" có hai tab: **Sắp tới** (kỳ thi chưa mở, đang mở mà chưa làm, bài đang làm dở) và **Lịch sử điểm** (bảng bài đã làm xong với lúc kết thúc, số câu đúng, điểm; cả kỳ thi đã đóng hay bị hủy mà không làm bài) |
 
 **Hệ thống tự đảm bảo:**

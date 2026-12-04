@@ -175,9 +175,9 @@ class SessionResultServiceTest {
         assertThat(response.answeredCount()).isEqualTo(1);
         assertThat(response.questions()).containsExactly(
                 new TeacherAttemptResponse.Item(1L, 1, QuestionType.SINGLE_CHOICE, "Câu 1", "/api/files/" + IMAGE,
-                        List.of("A", "B"), 0, null, 0, null, true),
+                        List.of("A", "B"), 0, null, 0, null, true, false),
                 new TeacherAttemptResponse.Item(2L, 2, QuestionType.SINGLE_CHOICE, "Câu 2", null, List.of("A", "B"),
-                        null, null, 1, null, false));
+                        null, null, 1, null, false, false));
     }
 
     @Test

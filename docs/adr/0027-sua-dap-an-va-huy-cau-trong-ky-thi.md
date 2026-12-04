@@ -1,6 +1,6 @@
 # ADR-0027: Sửa đáp án và hủy câu trong kỳ thi đã mở, chấm lại từ đáp án đã lưu
 
-- **Trạng thái:** Đề xuất
+- **Trạng thái:** Đã chấp nhận
 - **Ngày:** 2026-12-04
 - **Liên quan:** [ADR-0003](0003-snapshot-de-khi-mo-ky-thi.md) (làm phần "sau MVP" ghi ở Hệ quả), [ADR-0016](0016-moi-cau-mot-diem-quy-ve-thang-10.md) (cách tính điểm), [ADR-0017](0017-thu-lai-khi-xung-dot-optimistic-locking.md) (xung đột khi ghi bài làm), [ADR-0026](0026-cho-lam-bai-nhieu-lan.md) (nhiều lần làm bài)
 

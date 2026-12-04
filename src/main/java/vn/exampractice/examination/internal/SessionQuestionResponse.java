@@ -1,0 +1,39 @@
+package vn.exampractice.examination.internal;
+
+import java.time.Instant;
+import java.util.List;
+
+import vn.exampractice.shared.storage.FileKey;
+
+/**
+ * Một câu trong bản chụp đề của kỳ thi, cho giáo viên: luôn kèm đáp án đúng, để sửa đáp án hoặc hủy câu
+ * (ADR-0027).
+ *
+ * @param sourceQuestionId ID câu gốc trong ngân hàng, để giao diện sửa luôn câu gốc
+ * @param imageUrl         đường dẫn ảnh của câu; rỗng nếu không có ảnh
+ * @param options          các lựa chọn; rỗng với câu trả lời ngắn
+ * @param correctOption    rỗng với câu trả lời ngắn
+ * @param acceptedAnswers  rỗng với câu trắc nghiệm
+ * @param voided           câu đã hủy, được tính đúng cho mọi bài
+ * @param adjustedAt       lần cuối sửa đáp án, hủy hoặc bỏ hủy; rỗng nếu chưa điều chỉnh
+ */
+record SessionQuestionResponse(
+        Long id,
+        int position,
+        Long sourceQuestionId,
+        QuestionType type,
+        String content,
+        String imageUrl,
+        List<String> options,
+        Integer correctOption,
+        List<String> acceptedAnswers,
+        boolean voided,
+        Instant adjustedAt) {
+
+    static SessionQuestionResponse from(SessionQuestion question) {
+        return new SessionQuestionResponse(question.getId(), question.getPosition(), question.getSourceQuestionId(),
+                question.getType(), question.getContent(), FileKey.urlOf(question.getImageKey()), question.getOptions(),
+                question.getCorrectOption(), question.getAcceptedAnswers(), question.isVoided(),
+                question.getAdjustedAt());
+    }
+}

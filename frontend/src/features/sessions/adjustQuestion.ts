@@ -1,0 +1,27 @@
+import type { Question, QuestionInput } from '../questions/api';
+import type { AnswerKeyInput, SessionQuestion } from './api';
+
+/**
+ * Câu gốc trong ngân hàng còn giống bản trong kỳ thi không: cùng loại, nội dung và lựa chọn. Chỉ khi giống mới
+ * sửa luôn câu gốc, để không gán đáp án vào lựa chọn đã bị sửa hay đổi chỗ (ADR-0027).
+ */
+export function sameAsBank(question: SessionQuestion, bank: Question): boolean {
+    return bank.type === question.type
+        && bank.content === question.content
+        && bank.options.length === question.options.length
+        && bank.options.every((option, index) => option === question.options[index]);
+}
+
+/** Câu gốc với đáp án mới, các phần khác (nội dung, lựa chọn, hình) giữ nguyên. */
+export function bankInput(bank: Question, key: AnswerKeyInput): QuestionInput {
+    if ('acceptedAnswers' in key) {
+        return { type: 'SHORT_ANSWER', content: bank.content, acceptedAnswers: key.acceptedAnswers, imageKey: bank.imageKey };
+    }
+    return {
+        type: 'SINGLE_CHOICE',
+        content: bank.content,
+        options: bank.options,
+        correctOption: key.correctOption,
+        imageKey: bank.imageKey,
+    };
+}

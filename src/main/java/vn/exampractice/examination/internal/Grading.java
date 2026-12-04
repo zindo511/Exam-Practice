@@ -2,9 +2,12 @@ package vn.exampractice.examination.internal;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import vn.exampractice.shared.text.ShortAnswer;
 
@@ -30,9 +33,16 @@ record Grading(Map<Long, AnswerKey> answerKeys, int maxScore) {
         return answerKeys.size();
     }
 
-    boolean isCorrect(Answer answer) {
-        AnswerKey key = answerKeys.get(answer.getSessionQuestionId());
-        return key != null && key.matches(answer);
+    /**
+     * Số câu đúng của một bài, tính trên mọi câu của kỳ thi chứ không chỉ các câu đã trả lời: câu đã hủy được
+     * tính đúng cả khi học sinh bỏ trống (ADR-0027).
+     */
+    int countCorrect(Collection<Answer> answers) {
+        Map<Long, Answer> byQuestion = answers.stream()
+                .collect(Collectors.toMap(Answer::getSessionQuestionId, Function.identity()));
+        return (int) answerKeys.entrySet().stream()
+                .filter(entry -> entry.getValue().matches(byQuestion.get(entry.getKey())))
+                .count();
     }
 
     /** Ví dụ thang 10, đúng 7/30 câu: 7 × 10 / 30 = 2.333… → 2.33. */
@@ -44,8 +54,10 @@ record Grading(Map<Long, AnswerKey> answerKeys, int maxScore) {
     /**
      * Đáp án đúng của một câu: vị trí lựa chọn (trắc nghiệm) hoặc các đáp án chấp nhận được (trả lời ngắn,
      * ADR-0025). Đúng một trong hai có giá trị.
+     *
+     * @param voided câu đã hủy: mọi bài đều đúng câu này, kể cả bỏ trống (ADR-0027)
      */
-    record AnswerKey(Integer correctOption, List<String> acceptedAnswers) {
+    record AnswerKey(Integer correctOption, List<String> acceptedAnswers, boolean voided) {
 
         AnswerKey {
             if ((correctOption == null) == (acceptedAnswers == null)) {
@@ -55,11 +67,15 @@ record Grading(Map<Long, AnswerKey> answerKeys, int maxScore) {
         }
 
         static AnswerKey choice(int correctOption) {
-            return new AnswerKey(correctOption, null);
+            return new AnswerKey(correctOption, null, false);
         }
 
         static AnswerKey text(List<String> acceptedAnswers) {
-            return new AnswerKey(null, acceptedAnswers);
+            return new AnswerKey(null, acceptedAnswers, false);
+        }
+
+        AnswerKey asVoided() {
+            return new AnswerKey(correctOption, acceptedAnswers, true);
         }
 
         /**
@@ -67,6 +83,9 @@ record Grading(Map<Long, AnswerKey> answerKeys, int maxScore) {
          * ngược lại) đều sai.
          */
         boolean matches(Answer answer) {
+            if (voided) {
+                return true;
+            }
             if (answer == null) {
                 return false;
             }
