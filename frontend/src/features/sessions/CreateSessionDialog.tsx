@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Alert, Form, Input, InputNumber, Modal, Radio, Select } from 'antd';
+import { Alert, Form, Input, InputNumber, Modal, Radio, Select, TreeSelect } from 'antd';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { listExams } from '../exams/api';
-import { FOLDERS_KEY, listFolders, pathLabel } from '../exams/folders';
+import { folderOptions, FOLDERS_KEY, listFolders, pathLabel } from '../exams/folders';
 import { createSession, type ResultVisibility, type Session } from './api';
 import { fromLocalInput, PROCTORED_OPTIONS, suggestedStart, toLocalInput, VISIBILITY_OPTIONS } from './format';
 import { MaxAttemptsInput } from './MaxAttemptsInput';
@@ -15,7 +15,11 @@ type Props = {
     onCreated: (session: Session) => void;
 };
 
+/** Số đề tối đa hiện trong một thư mục; nhiều hơn thì gõ tên để tìm. */
+const EXAMS_PER_FOLDER = 50;
+
 type Values = {
+    folderId?: number;
     examId: number;
     startAt: string;
     endAt: string;
@@ -42,14 +46,16 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
     const [form] = Form.useForm<Values>();
     const [keyword, setKeyword] = useState('');
     const search = useDebouncedValue(keyword.trim(), 300);
-
-    // Chỉ hiện trang đầu; giáo viên có nhiều đề thì gõ tên để tìm.
-    const exams = useQuery({
-        queryKey: ['exams', 0, search],
-        queryFn: () => listExams(0, search),
-    });
+    const folderId = Form.useWatch('folderId', form);
 
     const folders = useQuery({ queryKey: FOLDERS_KEY, queryFn: listFolders });
+
+    // Chọn thư mục thì hiện đề trong thư mục đó; gõ tên thì tìm trong mọi thư mục (ADR-0028).
+    const exams = useQuery({
+        queryKey: ['exams', search === '' ? folderId ?? null : null, 0, search, EXAMS_PER_FOLDER],
+        queryFn: () => listExams(0, search, folderId, EXAMS_PER_FOLDER),
+        enabled: search !== '' || folderId !== undefined,
+    });
 
     const create = useMutation({
         mutationFn: (values: Values) => createSession({
@@ -87,14 +93,43 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
                 initialValues={initialValues()}
                 onFinish={(values) => create.mutate(values)}
             >
-                <Form.Item name="examId" label="Đề" rules={[{ required: true, message: 'Chọn đề' }]}>
+                <Form.Item name="folderId" label="Thư mục">
+                    <TreeSelect
+                        placeholder="Chọn thư mục chứa đề"
+                        allowClear
+                        treeDefaultExpandAll
+                        treeData={folderOptions(folders.data ?? [])}
+                        showSearch
+                        treeNodeFilterProp="title"
+                        loading={folders.isPending}
+                        onChange={() => {
+                            form.setFieldValue('examId', undefined);
+                            setKeyword('');
+                        }}
+                    />
+                </Form.Item>
+                <Form.Item
+                    name="examId"
+                    label="Đề"
+                    rules={[{ required: true, message: 'Chọn đề' }]}
+                    extra={exams.data !== undefined && search === '' && exams.data.totalElements > EXAMS_PER_FOLDER
+                        ? `Thư mục có ${exams.data.totalElements} đề, đang hiện ${EXAMS_PER_FOLDER} đề mới nhất. Gõ tên để tìm đề khác.`
+                        : undefined}
+                >
                     <Select
                         showSearch={{ filterOption: false, onSearch: setKeyword }}
-                        placeholder="Gõ tên đề để tìm"
+                        placeholder={folderId === undefined
+                            ? 'Chọn thư mục ở trên, hoặc gõ tên để tìm trong mọi thư mục'
+                            : 'Chọn đề, hoặc gõ tên để tìm trong mọi thư mục'}
                         loading={exams.isFetching}
-                        notFoundContent={exams.isPending ? 'Đang tải…' : 'Không có đề nào'}
-                        options={exams.data?.content.map((exam) => {
-                            const folder = pathLabel(folders.data ?? [], exam.folderId);
+                        notFoundContent={exams.isFetching
+                            ? 'Đang tải…'
+                            : search === '' && folderId === undefined
+                                ? 'Chọn thư mục để xem đề'
+                                : 'Không có đề nào'}
+                        options={(search !== '' || folderId !== undefined ? exams.data?.content : [])?.map((exam) => {
+                            // Đề tìm được ở thư mục khác thì ghi kèm đường dẫn.
+                            const folder = exam.folderId === folderId ? '' : pathLabel(folders.data ?? [], exam.folderId);
                             const detail = exam.questionCount === 0
                                 ? '(chưa có câu)'
                                 : `· ${exam.questionCount} câu · ${exam.durationMinutes} phút`;

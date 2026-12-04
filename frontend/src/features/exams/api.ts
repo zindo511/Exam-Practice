@@ -40,8 +40,13 @@ export const PAGE_SIZE = 20;
  * Đề của giáo viên, mới nhất trước. Có `keyword` thì tìm trong mọi thư mục; không thì lấy đề nằm trực
  * tiếp trong `folderId`, hoặc mọi đề nếu không truyền thư mục.
  */
-export function listExams(page: number, keyword: string, folderId?: number): Promise<PageResponse<Exam>> {
-    const params = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) });
+export function listExams(
+    page: number,
+    keyword: string,
+    folderId?: number,
+    size: number = PAGE_SIZE,
+): Promise<PageResponse<Exam>> {
+    const params = new URLSearchParams({ page: String(page), size: String(size) });
     if (keyword !== '') {
         params.set('keyword', keyword);
     } else if (folderId !== undefined) {
