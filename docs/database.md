@@ -191,9 +191,9 @@ erDiagram
 - Trạng thái bài làm luôn hỏi qua `ExaminationApi` ([ADR-0011](adr/0011-giam-sat-hoi-qua-examination-api.md)). Mỗi sự kiện từ trình duyệt đều được xác nhận bài làm thuộc về học sinh đang gửi.
 - MVP không có heartbeat, không có bảng tình trạng kết nối ([ADR-0019](adr/0019-mvp-khong-co-heartbeat.md)).
 - **`proctor_event.type`**:
-  - Từ trình duyệt: `TAB_HIDDEN`, `TAB_VISIBLE`, `FULLSCREEN_EXIT`.
+  - Từ trình duyệt: `TAB_HIDDEN`, `TAB_VISIBLE`, `FULLSCREEN_EXIT`, `FOCUS_LOST`, `FOCUS_RETURNED`. `FOCUS_LOST` là trang vẫn hiển thị nhưng trình duyệt mất focus quá 2 giây (học sinh dùng ứng dụng khác đè lên); rời tab không ghi thêm `FOCUS_LOST` vì đã có `TAB_HIDDEN`.
   - Thao tác của giáo viên: `TEACHER_EXTENDED_TIME`, `TEACHER_LOCKED`, ghi sau khi lời gọi `ExaminationApi` thành công, để có nhật ký kiểm tra.
-- **Số vi phạm** không lưu riêng: đếm các dòng `TAB_HIDDEN` và `FULLSCREEN_EXIT` của bài làm.
+- **Số vi phạm** không lưu riêng: đếm các dòng `TAB_HIDDEN`, `FULLSCREEN_EXIT` và `FOCUS_LOST` của bài làm.
 - Sự kiện từ trình duyệt chỉ được ghi khi kỳ thi đang bật giám sát (`exam_session.proctored`, hỏi qua `ExaminationApi`). Tắt giám sát không xóa các dòng đã ghi ([ADR-0022](adr/0022-che-do-giam-sat-cua-ky-thi.md)).
 - `occurred_at` do trình duyệt gửi nên chỉ để tham khảo; mọi so sánh thời gian dùng `received_at`.
 

@@ -68,7 +68,7 @@ export function submitAttempt(attemptId: number): Promise<Attempt> {
     return http.post(`/api/exam/attempts/${attemptId}/submit`);
 }
 
-export type BrowserEvent = 'TAB_HIDDEN' | 'TAB_VISIBLE' | 'FULLSCREEN_EXIT';
+export type BrowserEvent = 'TAB_HIDDEN' | 'TAB_VISIBLE' | 'FULLSCREEN_EXIT' | 'FOCUS_LOST' | 'FOCUS_RETURNED';
 
 /** Báo cho giáo viên; bài đã kết thúc thì backend bỏ qua. */
 export function reportEvent(attemptId: number, type: BrowserEvent): Promise<void> {
