@@ -196,6 +196,7 @@ h3.previewTitle {
 .image {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 4px;
     margin-top: 4px;
     padding-left: 22px;
@@ -219,12 +220,58 @@ h3.previewTitle {
     border-color: var(--color-primary);
 }
 
-.imageDrop:focus,
+.imageDrop:focus-within,
 .imageDropActive {
     outline: none;
     border-style: solid;
     border-color: var(--color-primary);
     background: var(--color-primary-soft);
+}
+
+/* Câu chưa có hình: chỉ là một nút nhỏ, bấm vào thì mở rộng ra hiện cách thêm hình. */
+.imageDropEmpty {
+    gap: 6px;
+    padding: 1px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+.imageDropEmpty .imageIcon {
+    font-size: 14px;
+}
+
+.imageAdd {
+    font-weight: 500;
+}
+
+.imageDropEmpty:hover .imageAdd,
+.imageDropEmpty:focus-within .imageAdd {
+    color: var(--color-primary);
+}
+
+.imageHintFocus {
+    display: none;
+}
+
+.imageDropEmpty:focus-within .imageHintFocus,
+.imageDropActive .imageHintFocus {
+    display: inline;
+}
+
+.imageDropEmpty:focus-within,
+.imageDropEmpty.imageDropActive {
+    border-radius: var(--radius-control);
+}
+
+.pickLink {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-primary);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
 }
 
 .imageIcon {

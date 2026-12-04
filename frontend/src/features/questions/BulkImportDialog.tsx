@@ -69,7 +69,11 @@ function ImageCell({ number, image, onChange }: {
                 role="group"
                 tabIndex={0}
                 aria-label={`Hình của câu ${number}: bấm vào rồi nhấn Ctrl+V để dán ảnh, hoặc kéo thả ảnh vào`}
-                className={`${styles.imageDrop} ${dragging ? styles.imageDropActive : ''}`}
+                className={[
+                    styles.imageDrop,
+                    image === undefined ? styles.imageDropEmpty : '',
+                    dragging ? styles.imageDropActive : '',
+                ].join(' ')}
                 onPaste={(event: ClipboardEvent<HTMLDivElement>) => {
                     if (take(event.clipboardData.files)) {
                         event.preventDefault();
@@ -86,45 +90,63 @@ function ImageCell({ number, image, onChange }: {
                     take(event.dataTransfer.files);
                 }}
             >
-                {image === undefined
-                    ? <PictureOutlined aria-hidden="true" className={styles.imageIcon} />
-                    : <QuestionImage url={image.url} alt={`Hình của câu ${number}`} thumbnail />}
-                <span className={styles.imageHint}>
-                    {upload.isPending
-                        ? 'Đang tải ảnh lên…'
-                        : image === undefined
-                            ? 'Bấm vào đây rồi Ctrl+V để dán ảnh, hoặc kéo thả ảnh vào'
-                            : 'Bấm vào đây rồi Ctrl+V, hoặc kéo thả để thay hình'}
-                </span>
-                <span className={styles.imageActions}>
-                    <Button
-                        size="small"
-                        loading={upload.isPending}
-                        aria-label={`${image === undefined ? 'Chọn file' : 'Đổi'} hình cho câu ${number}`}
-                        onClick={() => fileRef.current?.click()}
-                    >
-                        {image === undefined ? 'Chọn file' : 'Đổi hình'}
-                    </Button>
-                    {image !== undefined && (
-                        <Button
-                            size="small"
-                            type="text"
-                            danger
-                            disabled={upload.isPending}
-                            aria-label={`Bỏ hình của câu ${number}`}
-                            onClick={() => onChange(null)}
-                        >
-                            Bỏ hình
-                        </Button>
-                    )}
-                </span>
+                {image === undefined ? (
+                    <>
+                        <PictureOutlined aria-hidden="true" className={styles.imageIcon} />
+                        <span className={styles.imageAdd}>{upload.isPending ? 'Đang tải ảnh lên…' : 'Thêm hình'}</span>
+                        {/* Chỉ hiện khi bấm vào ô hoặc đang kéo ảnh tới, để câu không có hình chỉ chiếm một dòng nhỏ. */}
+                        <span className={styles.imageHintFocus}>
+                            {dragging ? 'Thả ảnh vào đây' : (
+                                <>
+                                    Ctrl+V để dán, kéo thả ảnh vào, hoặc{' '}
+                                    <button
+                                        type="button"
+                                        className={styles.pickLink}
+                                        aria-label={`Chọn file hình cho câu ${number}`}
+                                        onClick={() => fileRef.current?.click()}
+                                    >
+                                        chọn file
+                                    </button>
+                                </>
+                            )}
+                        </span>
+                    </>
+                ) : (
+                    <>
+                        <QuestionImage url={image.url} alt={`Hình của câu ${number}`} thumbnail />
+                        <span className={styles.imageHint}>
+                            {upload.isPending ? 'Đang tải ảnh lên…' : 'Ctrl+V hoặc kéo thả để thay hình'}
+                        </span>
+                        <span className={styles.imageActions}>
+                            <Button
+                                size="small"
+                                loading={upload.isPending}
+                                aria-label={`Đổi hình cho câu ${number}`}
+                                onClick={() => fileRef.current?.click()}
+                            >
+                                Đổi hình
+                            </Button>
+                            <Button
+                                size="small"
+                                type="text"
+                                danger
+                                disabled={upload.isPending}
+                                aria-label={`Bỏ hình của câu ${number}`}
+                                onClick={() => onChange(null)}
+                            >
+                                Bỏ hình
+                            </Button>
+                        </span>
+                    </>
+                )}
             </div>
             <input
                 ref={fileRef}
                 type="file"
                 accept={IMAGE_ACCEPT}
                 className={styles.fileInput}
-                aria-label={`Chọn file hình cho câu ${number}`}
+                tabIndex={-1}
+                aria-hidden="true"
                 onChange={upload.onPick}
             />
             {upload.error !== null && <div className={styles.imageError}>{upload.error}</div>}
@@ -273,7 +295,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                             Câu <b>trả lời ngắn</b>: không ghi lựa chọn, ghi đáp án sau <code>Đáp án:</code>; nhiều đáp án
                             cách nhau bằng <code>|</code>, ví dụ <code>Đáp án: Hà Nội | Ha Noi</code>.
                         </li>
-                        <li>Câu cần hình: ở phần xem trước, bấm vào ô hình của câu đó rồi dán (Ctrl+V), kéo thả ảnh vào, hoặc bấm <b>Chọn file</b>.</li>
+                        <li>Câu cần hình: ở phần xem trước, bấm <b>Thêm hình</b> của câu đó rồi dán (Ctrl+V), kéo thả ảnh vào, hoặc chọn file.</li>
                         <li>{limitText}</li>
                     </ul>
                 </div>
