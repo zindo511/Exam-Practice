@@ -1,0 +1,17 @@
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.label {
+    composes: label from '../../shared/surface.module.css';
+}
+
+.select {
+    width: 100%;
+}
+
+.error {
+    margin-top: var(--space-1);
+}

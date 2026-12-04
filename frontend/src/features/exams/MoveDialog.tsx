@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Alert, Modal, TreeSelect, Typography } from 'antd';
+import { Alert, Modal, TreeSelect } from 'antd';
 import { useMutation } from '@tanstack/react-query';
 import { folderOptions, type ExamFolder } from './folders';
+import styles from './MoveDialog.module.css';
 
 /** Giá trị đại diện cho thư mục gốc trong ô chọn (TreeSelect không nhận `null` làm giá trị). */
 const ROOT = 0;
@@ -43,24 +44,24 @@ export function MoveDialog({ folders, title, currentId, allowRoot, isDisabled, o
             onCancel={onClose}
             mask={{ closable: false }}
         >
-            <Typography.Paragraph>
-                <label htmlFor="move-target">Chuyển tới thư mục</label>
-            </Typography.Paragraph>
-            <TreeSelect
-                id="move-target"
-                style={{ width: '100%' }}
-                size="large"
-                placeholder="Chọn thư mục"
-                treeDefaultExpandAll
-                treeData={treeData}
-                value={target}
-                onChange={(value: number) => setTarget(value)}
-                showSearch
-                treeNodeFilterProp="title"
-            />
-            {move.error !== null && (
-                <Alert type="error" showIcon title={move.error.message} style={{ marginTop: 16 }} />
-            )}
+            <div className={styles.content}>
+                <label htmlFor="move-target" className={styles.label}>Chuyển tới thư mục</label>
+                <TreeSelect
+                    id="move-target"
+                    className={styles.select}
+                    size="large"
+                    placeholder="Chọn thư mục"
+                    treeDefaultExpandAll
+                    treeData={treeData}
+                    value={target}
+                    onChange={(value: number) => setTarget(value)}
+                    showSearch
+                    treeNodeFilterProp="title"
+                />
+                {move.error !== null && (
+                    <Alert type="error" showIcon title={move.error.message} className={styles.error} />
+                )}
+            </div>
         </Modal>
     );
 }

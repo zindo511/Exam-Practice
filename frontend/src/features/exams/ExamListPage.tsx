@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, App, Breadcrumb, Button, Drawer, Dropdown, Empty, Flex, Input, Skeleton, Table, Typography } from 'antd';
+import { Alert, App, Breadcrumb, Button, Drawer, Dropdown, Flex, Input, Skeleton, Table } from 'antd';
 import {
     FileTextOutlined,
     FolderAddOutlined,
@@ -12,6 +12,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
+import { PageHeader } from '../../shared/PageHeader';
+import { QueryError } from '../../shared/QueryError';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { deleteExam, listExams, moveExam, PAGE_SIZE, type Exam } from './api';
@@ -247,14 +249,7 @@ export function ExamListPage() {
 
     function examTable() {
         if (exams.isError) {
-            return (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={exams.error.message}
-                    action={<Button onClick={() => void exams.refetch()}>Thử lại</Button>}
-                />
-            );
+            return <QueryError error={exams.error} onRetry={() => void exams.refetch()} />;
         }
         if (data === undefined) {
             return <Skeleton active paragraph={{ rows: 4 }} />;
@@ -288,7 +283,15 @@ export function ExamListPage() {
                     dataSource={data.content}
                     loading={exams.isFetching && exams.isPlaceholderData}
                     scroll={{ x: searching ? 820 : 640 }}
-                    locale={{ emptyText: <Empty description={`Không có đề nào khớp "${search}".`} /> }}
+                    locale={{
+                        emptyText: (
+                            <EmptyState
+                                compact
+                                icon={<SearchOutlined />}
+                                title={`Không có đề nào khớp "${search}".`}
+                            />
+                        ),
+                    }}
                     pagination={{
                         current: data.page + 1,
                         pageSize: PAGE_SIZE,
@@ -305,14 +308,7 @@ export function ExamListPage() {
 
     function content() {
         if (foldersQuery.isError) {
-            return (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={foldersQuery.error.message}
-                    action={<Button onClick={() => void foldersQuery.refetch()}>Thử lại</Button>}
-                />
-            );
+            return <QueryError error={foldersQuery.error} onRetry={() => void foldersQuery.refetch()} />;
         }
         if (foldersQuery.isPending) {
             return <Skeleton active paragraph={{ rows: 6 }} />;
@@ -359,71 +355,69 @@ export function ExamListPage() {
             <aside className={styles.sidebar}>{nav}</aside>
 
             <Flex vertical gap={20} className={styles.main}>
-                {current !== undefined && (
-                    <Breadcrumb
-                        items={[
-                            { title: <Link to={folderUrl(null)}>Đề thi</Link> },
-                            ...path.map((folder) => ({
-                                title: folder.id === current.id
-                                    ? folder.name
-                                    : <Link to={folderUrl(folder.id)}>{folder.name}</Link>,
-                            })),
-                        ]}
-                    />
-                )}
-
-                <Flex wrap justify="space-between" align="center" gap={12}>
-                    <Flex align="center" gap={12} className={styles.headingRow}>
-                        <Button
-                            className={styles.drawerButton}
-                            icon={<FolderOutlined />}
-                            onClick={() => setDrawerOpen(true)}
+                <PageHeader
+                    breadcrumb={current !== undefined ? (
+                        <Breadcrumb
+                            items={[
+                                { title: <Link to={folderUrl(null)}>Đề thi</Link> },
+                                ...path.map((folder) => ({
+                                    title: folder.id === current.id
+                                        ? folder.name
+                                        : <Link to={folderUrl(folder.id)}>{folder.name}</Link>,
+                                })),
+                            ]}
+                        />
+                    ) : undefined}
+                    title={current?.name ?? 'Đề thi'}
+                    tags={current !== undefined ? (
+                        <Dropdown
+                            trigger={['click']}
+                            menu={{
+                                items: [
+                                    { key: 'rename', label: 'Đổi tên' },
+                                    { key: 'move', label: 'Chuyển tới thư mục khác' },
+                                    { type: 'divider' },
+                                    { key: 'delete', label: 'Xóa thư mục', danger: true },
+                                ],
+                                onClick: ({ key }) => {
+                                    if (key === 'rename') {
+                                        setNaming({ kind: 'rename', folder: current });
+                                    } else if (key === 'move') {
+                                        setMoving({ kind: 'folder', folder: current });
+                                    } else {
+                                        confirmDeleteFolder(current);
+                                    }
+                                },
+                            }}
                         >
-                            Thư mục
-                        </Button>
-                        <Typography.Title level={1} className={styles.heading}>
-                            {current?.name ?? 'Đề thi'}
-                        </Typography.Title>
-                        {current !== undefined && (
-                            <Dropdown
-                                trigger={['click']}
-                                menu={{
-                                    items: [
-                                        { key: 'rename', label: 'Đổi tên' },
-                                        { key: 'move', label: 'Chuyển tới thư mục khác' },
-                                        { type: 'divider' },
-                                        { key: 'delete', label: 'Xóa thư mục', danger: true },
-                                    ],
-                                    onClick: ({ key }) => {
-                                        if (key === 'rename') {
-                                            setNaming({ kind: 'rename', folder: current });
-                                        } else if (key === 'move') {
-                                            setMoving({ kind: 'folder', folder: current });
-                                        } else {
-                                            confirmDeleteFolder(current);
-                                        }
-                                    },
-                                }}
-                            >
-                                <Button type="text" icon={<MoreOutlined />} aria-label={`Thao tác với thư mục ${current.name}`} />
-                            </Dropdown>
-                        )}
-                    </Flex>
-                    <Flex wrap gap={8}>
-                        {canNest && !missingFolder && (
+                            <Button type="text" icon={<MoreOutlined />} aria-label={`Thao tác với thư mục ${current.name}`} />
+                        </Dropdown>
+                    ) : undefined}
+                    extra={(
+                        <>
                             <Button
                                 size="large"
-                                icon={<FolderAddOutlined />}
-                                onClick={() => setNaming({ kind: 'create', parentId: selectedId })}
+                                className={styles.drawerButton}
+                                icon={<FolderOutlined />}
+                                onClick={() => setDrawerOpen(true)}
                             >
-                                {selectedId === null ? 'Thư mục mới' : 'Thư mục con'}
+                                Thư mục
                             </Button>
-                        )}
-                        {folders.length > 0 && (
-                            <Button type="primary" size="large" onClick={() => setCreatingExam(true)}>Tạo đề</Button>
-                        )}
-                    </Flex>
-                </Flex>
+                            {canNest && !missingFolder && (
+                                <Button
+                                    size="large"
+                                    icon={<FolderAddOutlined />}
+                                    onClick={() => setNaming({ kind: 'create', parentId: selectedId })}
+                                >
+                                    {selectedId === null ? 'Thư mục mới' : 'Thư mục con'}
+                                </Button>
+                            )}
+                            {folders.length > 0 && (
+                                <Button type="primary" size="large" onClick={() => setCreatingExam(true)}>Tạo đề</Button>
+                            )}
+                        </>
+                    )}
+                />
 
                 {folders.length > 0 && (
                     <div className={styles.search}>
