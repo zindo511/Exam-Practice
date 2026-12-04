@@ -66,8 +66,8 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
     useDocumentTitle(`${title.trim() === '' ? exam.title : title.trim()} – Soạn đề`);
     const [duration, setDuration] = useState<number | null>(exam.durationMinutes);
     const [questions, setQuestions] = useState<DraftQuestion[]>(
-        exam.questions.map(({ questionId, content, imageUrl, options, correctOption }) => (
-            { id: questionId, content, imageUrl, options, correctOption }
+        exam.questions.map(({ questionId, type, content, imageUrl, options, correctOption, acceptedAnswers }) => (
+            { id: questionId, type, content, imageUrl, options, correctOption, acceptedAnswers }
         )),
     );
     const [saved, setSaved] = useState<Saved>({
@@ -308,7 +308,7 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                                     <div className={styles.examBody}>
                                         <div className={styles.examContent}><MathText text={question.content} /></div>
                                         <QuestionImage url={question.imageUrl} thumbnail />
-                                        <QuestionOptions options={question.options} correctOption={question.correctOption} />
+                                        <QuestionOptions question={question} />
                                         {unavailable.has(question.id) && (
                                             <div className={styles.fieldError}>Câu này đã bị xóa khỏi ngân hàng, hãy bỏ khỏi đề.</div>
                                         )}

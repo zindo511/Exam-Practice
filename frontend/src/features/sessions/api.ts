@@ -1,5 +1,6 @@
 import { http } from '../../shared/http';
 import type { PageResponse } from '../../shared/page';
+import type { QuestionType } from '../questions/api';
 
 /** Trạng thái kỳ thi (docs/state-machines.md mục 1). */
 export type SessionStatus = 'SCHEDULED' | 'OPEN' | 'CLOSED' | 'CANCELLED';
@@ -82,15 +83,22 @@ export type SessionResults = {
     students: PageResponse<StudentResultRow>;
 };
 
+/** Một câu trong bài làm, kèm đáp án đúng. Câu trả lời ngắn dùng `textAnswer` và `acceptedAnswers` (ADR-0025). */
 export type AttemptItem = {
     questionId: number;
     position: number;
+    type: QuestionType;
     content: string;
     imageUrl: string | null;
     options: string[];
-    /** Rỗng nếu học sinh bỏ trống. */
+    /** Lựa chọn của câu trắc nghiệm; rỗng nếu học sinh bỏ trống. */
     selectedOption: number | null;
-    correctOption: number;
+    /** Đáp án gõ của câu trả lời ngắn; rỗng nếu học sinh bỏ trống. */
+    textAnswer: string | null;
+    /** `null` với câu trả lời ngắn. */
+    correctOption: number | null;
+    /** `null` với câu trắc nghiệm. */
+    acceptedAnswers: string[] | null;
     correct: boolean;
 };
 

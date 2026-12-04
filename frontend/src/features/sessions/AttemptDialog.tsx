@@ -82,7 +82,7 @@ function countCorrect(questions: AttemptItem[]): number {
 
 /** Bài đang làm thì câu chưa chọn là "Chưa trả lời" (chưa tính sai); bài đã kết thúc mới là "Bỏ trống". */
 function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolean }) {
-    const unanswered = item.selectedOption === null;
+    const unanswered = item.selectedOption === null && item.textAnswer === null;
     const verdict = unanswered ? (inProgress ? 'Chưa trả lời' : 'Bỏ trống') : item.correct ? 'Đúng' : 'Sai';
     const verdictClass = unanswered && inProgress ? styles.muted : item.correct ? styles.right : styles.wrong;
     return (
@@ -93,19 +93,33 @@ function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolea
                 <span className={verdictClass}>{verdict}</span>
             </div>
             <QuestionImage url={item.imageUrl} alt={`Hình của câu ${item.position}`} thumbnail />
-            <ul className={styles.choices}>
-                {item.options.map((option, index) => {
-                    const chosen = index === item.selectedOption;
-                    const correct = index === item.correctOption;
-                    return (
-                        <li key={index} className={correct ? styles.choiceCorrect : chosen ? styles.choiceWrong : styles.choice}>
-                            {LETTERS[index]}. <MathText text={option} />
-                            {chosen && <span className={styles.choiceNote}> · học sinh chọn</span>}
-                            {correct && <span className={styles.choiceNote}> · đáp án đúng</span>}
-                        </li>
-                    );
-                })}
-            </ul>
+            {item.type === 'SHORT_ANSWER' ? (
+                <ul className={styles.choices}>
+                    <li className={unanswered ? styles.choice : item.correct ? styles.choiceCorrect : styles.choiceWrong}>
+                        Học sinh trả lời: {unanswered ? <i>bỏ trống</i> : item.textAnswer}
+                    </li>
+                    <li className={styles.choice}>
+                        Đáp án chấp nhận:{' '}
+                        {(item.acceptedAnswers ?? []).map((answer, index) => (
+                            <span key={index}>{index > 0 && ' / '}<MathText text={answer} /></span>
+                        ))}
+                    </li>
+                </ul>
+            ) : (
+                <ul className={styles.choices}>
+                    {item.options.map((option, index) => {
+                        const chosen = index === item.selectedOption;
+                        const correct = index === item.correctOption;
+                        return (
+                            <li key={index} className={correct ? styles.choiceCorrect : chosen ? styles.choiceWrong : styles.choice}>
+                                {LETTERS[index]}. <MathText text={option} />
+                                {chosen && <span className={styles.choiceNote}> · học sinh chọn</span>}
+                                {correct && <span className={styles.choiceNote}> · đáp án đúng</span>}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
         </li>
     );
 }

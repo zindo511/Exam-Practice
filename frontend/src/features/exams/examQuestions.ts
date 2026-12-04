@@ -1,13 +1,17 @@
+import type { QuestionType } from '../questions/api';
+
 /** Số câu tối đa của một đề (README 3.2). */
 export const MAX_QUESTIONS = 100;
 
 /** Một câu trong đề đang soạn, đủ để hiển thị. */
 export type DraftQuestion = {
     id: number;
+    type: QuestionType;
     content: string;
     imageUrl: string | null;
     options: string[];
-    correctOption: number;
+    correctOption: number | null;
+    acceptedAnswers: string[] | null;
 };
 
 /** Thêm vào cuối đề. Câu đã có, hoặc đề đã đủ câu, thì giữ nguyên. */
