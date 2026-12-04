@@ -8,9 +8,10 @@ import styles from './layouts.module.css';
 
 /**
  * Khung trang học sinh: một thanh trên cùng, không có menu. Dùng làm route cha (nội dung là `Outlet`), hoặc
- * bọc `children` cho trang tự chọn có thanh trên hay không, như trang bài làm.
+ * bọc `children` cho trang tự chọn có thanh trên hay không, như trang bài làm. `wide` nới khung nội dung cho
+ * trang nhiều nội dung, như xem lại bài làm có bảng câu bên cạnh.
  */
-export function StudentLayout({ children }: { children?: ReactNode }) {
+export function StudentLayout({ children, wide = false }: { children?: ReactNode; wide?: boolean }) {
     const { user, logout } = useAuth();
 
     return (
@@ -28,7 +29,7 @@ export function StudentLayout({ children }: { children?: ReactNode }) {
                     </Button>
                 </Flex>
             </Layout.Header>
-            <Layout.Content className={styles.studentContent}>
+            <Layout.Content className={wide ? styles.studentContentWide : styles.studentContent}>
                 {children ?? <Outlet />}
             </Layout.Content>
         </Layout>

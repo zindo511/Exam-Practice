@@ -48,6 +48,7 @@
 }
 
 .content {
+    composes: math-scroll from global;
     margin: 6px 0 0;
     font-size: 22px;
     line-height: 1.4;
@@ -69,6 +70,12 @@
     border: 1px solid #c6cadb;
     border-radius: var(--radius-control);
     cursor: pointer;
+}
+
+/* Chữ của lựa chọn: co được trong hàng để công thức dài cuộn ngang. */
+.optionText {
+    flex: 1 1 auto;
+    composes: math-scroll from global;
 }
 
 .optionChecked {

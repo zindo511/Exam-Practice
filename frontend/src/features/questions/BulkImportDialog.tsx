@@ -367,7 +367,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                                         {q.options.length > 0 && (
                                             <div className={styles.options}>
                                                 {q.options.map((option, i) => (
-                                                    <span key={i} className={i === q.correctOption ? styles.correct : undefined}>
+                                                    <span key={i} className={i === q.correctOption ? styles.correct : styles.option}>
                                                         {LETTERS[i] ?? i + 1}. <MathText text={option} />
                                                         {i === q.correctOption && <span className={styles.srOnly}> (đáp án đúng)</span>}
                                                     </span>

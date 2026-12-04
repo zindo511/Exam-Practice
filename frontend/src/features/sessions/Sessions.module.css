@@ -178,6 +178,7 @@ h2.panelTitle {
 }
 
 .answerContent {
+    composes: math-scroll from global;
     flex: 1 1 auto;
     min-width: 0;
     font-weight: 600;
@@ -205,6 +206,7 @@ h2.panelTitle {
 }
 
 .choice {
+    composes: math-scroll from global;
     color: #4a4a66;
     overflow-wrap: anywhere;
 }

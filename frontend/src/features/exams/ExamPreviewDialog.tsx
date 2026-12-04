@@ -92,7 +92,7 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
                                                 onChange={() => setPicked((p) => ({ ...p, [question.id]: index }))}
                                             />
                                             <span className={styles.letter}>{LETTERS[index]}</span>
-                                            <span><MathText text={option} /></span>
+                                            <span className={styles.optionText}><MathText text={option} /></span>
                                             {correct && <span className={styles.correctNote}>Đáp án đúng</span>}
                                         </label>
                                     );

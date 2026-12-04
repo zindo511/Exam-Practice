@@ -33,6 +33,7 @@
 }
 
 .content {
+    composes: math-scroll from global;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }

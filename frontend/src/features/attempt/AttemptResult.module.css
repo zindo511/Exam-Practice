@@ -269,11 +269,13 @@ h2.paletteTitle {
 }
 
 .questionContent {
+    composes: math-scroll from global;
     font-size: 17px;
     font-weight: 500;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+
 
 .options {
     list-style: none;
@@ -331,6 +333,7 @@ h2.paletteTitle {
 }
 
 .optionText {
+    composes: math-scroll from global;
     flex: 1 1 auto;
     min-width: 0;
 }
