@@ -51,6 +51,17 @@ class Attempt {
     @Column(name = "student_id", nullable = false, updatable = false)
     private Long studentId;
 
+    /** Lần thứ mấy của học sinh trong kỳ thi, từ 1 (ADR-0026). */
+    @Column(name = "attempt_number", nullable = false, updatable = false)
+    private int attemptNumber;
+
+    /**
+     * Lần mới nhất của học sinh trong kỳ thi. Bảng điểm, màn giám sát và "Kỳ thi của tôi" đọc trạng thái từ
+     * lần này; bắt đầu lần mới thì lần trước thôi là mới nhất ({@link #supersede}).
+     */
+    @Column(nullable = false)
+    private boolean latest;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private AttemptStatus status;
@@ -84,22 +95,31 @@ class Attempt {
     protected Attempt() {
     }
 
-    private Attempt(Long sessionId, Long studentId, Instant startedAt, Instant deadline) {
+    private Attempt(Long sessionId, Long studentId, int attemptNumber, Instant startedAt, Instant deadline) {
         this.sessionId = sessionId;
         this.studentId = studentId;
+        this.attemptNumber = attemptNumber;
+        this.latest = true;
         this.startedAt = startedAt;
         this.deadline = deadline;
         this.status = AttemptStatus.IN_PROGRESS;
     }
 
     /**
-     * Bắt đầu làm bài. Hạn chót = {@code min(now + thời lượng, giờ đóng kỳ thi)} (ADR-0013). Các điều
-     * kiện cần dữ liệu khác (kỳ thi đang mở, đã tham gia, chưa có bài làm) do service kiểm tra.
+     * Bắt đầu một lần làm bài. Hạn chót = {@code min(now + thời lượng, giờ đóng kỳ thi)} (ADR-0013). Các
+     * điều kiện cần dữ liệu khác (kỳ thi đang mở, đã tham gia, lần trước đã kết thúc, còn lượt) do service
+     * kiểm tra.
+     *
+     * @param attemptNumber lần thứ mấy của học sinh trong kỳ thi, từ 1 (ADR-0026)
      */
-    static Attempt start(Long sessionId, Long studentId, int durationMinutes, Instant sessionEndAt, Instant now) {
+    static Attempt start(Long sessionId, Long studentId, int attemptNumber, int durationMinutes,
+                         Instant sessionEndAt, Instant now) {
         Objects.requireNonNull(sessionId, "sessionId");
         Objects.requireNonNull(studentId, "studentId");
         Objects.requireNonNull(now, "now");
+        if (attemptNumber < 1) {
+            throw new IllegalArgumentException("attemptNumber must be positive");
+        }
         if (durationMinutes < 1) {
             throw new IllegalArgumentException("durationMinutes must be positive");
         }
@@ -108,7 +128,19 @@ class Attempt {
         if (!now.isBefore(deadline)) {
             throw new IllegalArgumentException("deadline must be after start");
         }
-        return new Attempt(sessionId, studentId, now, deadline);
+        return new Attempt(sessionId, studentId, attemptNumber, now, deadline);
+    }
+
+    /**
+     * Thôi là lần mới nhất, vì học sinh bắt đầu lần tiếp theo (ADR-0026). Chỉ lần đã kết thúc mới nhường chỗ:
+     * bài đang làm luôn là lần mới nhất. Đổi cờ này cũng tăng version, nên hai lần bấm "Làm lại" cùng lúc
+     * đụng nhau và lần sau được thử lại (ADR-0017).
+     */
+    void supersede() {
+        if (status == AttemptStatus.IN_PROGRESS) {
+            throw new IllegalStateException("Attempt " + id + " is still in progress");
+        }
+        this.latest = false;
     }
 
     /**
@@ -245,6 +277,14 @@ class Attempt {
 
     Long getStudentId() {
         return studentId;
+    }
+
+    int getAttemptNumber() {
+        return attemptNumber;
+    }
+
+    boolean isLatest() {
+        return latest;
     }
 
     AttemptStatus getStatus() {

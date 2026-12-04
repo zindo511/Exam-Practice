@@ -142,7 +142,7 @@ class ExamSessionServiceScheduleTest {
         when(session.getEndAt()).thenReturn(END);
         when(session.getId()).thenReturn(SESSION);
         when(session.grading()).thenReturn(new Grading(Map.of(1L, choice(0)), 10));
-        Attempt attempt = Attempt.start(SESSION, 9L, 300, END, START);
+        Attempt attempt = Attempt.start(SESSION, 9L, 1, 300, END, START);
         attempt.saveAnswer(1L, 0, START);
         when(attemptRepository.findBySessionIdAndStatus(SESSION, AttemptStatus.IN_PROGRESS)).thenReturn(List.of(attempt));
 
@@ -180,7 +180,7 @@ class ExamSessionServiceScheduleTest {
         when(session.getEndAt()).thenReturn(END);
         when(session.getId()).thenReturn(SESSION);
         when(session.grading()).thenReturn(new Grading(Map.of(1L, choice(0)), 10));
-        Attempt extended = Attempt.start(SESSION, 9L, 300, END, START);
+        Attempt extended = Attempt.start(SESSION, 9L, 1, 300, END, START);
         extended.extendTime(10, START);
         when(attemptRepository.findLatestDeadline(SESSION)).thenReturn(Optional.of(extended.getDeadline()));
         when(attemptRepository.findBySessionIdAndStatus(SESSION, AttemptStatus.IN_PROGRESS)).thenReturn(List.of(extended));

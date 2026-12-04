@@ -18,12 +18,14 @@ import vn.exampractice.shared.storage.FileKey;
  *       đóng ({@code answersRevealed = true}).</li>
  * </ul>
  *
+ * @param attemptNumber lần thứ mấy của học sinh trong kỳ thi, từ 1 (ADR-0026)
  * @param proctored  có giám sát không; màn làm bài đọc lại mỗi lần tải để theo kịp khi giáo viên đổi (ADR-0022)
  * @param serverTime giờ server lúc trả response, để giao diện tính thời gian còn lại theo giờ server
  */
 record AttemptResponse(
         Long id,
         Long sessionId,
+        int attemptNumber,
         String title,
         boolean proctored,
         AttemptStatus status,
@@ -85,7 +87,8 @@ record AttemptResponse(
                 })
                 .toList();
 
-        return new AttemptResponse(attempt.getId(), attempt.getSessionId(), session.getTitle(), session.isProctored(),
+        return new AttemptResponse(attempt.getId(), attempt.getSessionId(), attempt.getAttemptNumber(),
+                session.getTitle(), session.isProctored(),
                 attempt.getStatus(),
                 attempt.getStartedAt(), attempt.getDeadline(), attempt.getSubmittedAt(), now,
                 attempt.answeredCount(), items.size(), session.getMaxScore(),

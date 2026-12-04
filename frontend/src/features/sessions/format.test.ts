@@ -1,5 +1,14 @@
 import { expect, test } from 'vitest';
-import { formatDateTime, formatScore, formatTimeRange, fromLocalInput, suggestedStart, toLocalInput } from './format';
+import {
+    formatDateTime,
+    formatMaxAttempts,
+    formatScore,
+    formatTimeRange,
+    fromLocalInput,
+    hasAttemptsLeft,
+    suggestedStart,
+    toLocalInput,
+} from './format';
 
 test('khoảng giờ cùng ngày gộp ngày lại, khác ngày ghi đủ hai mốc', () => {
     const start = new Date(2026, 10, 30, 16, 0).toISOString();
@@ -33,4 +42,13 @@ test('điểm bỏ số 0 thừa, dùng dấu phẩy', () => {
     expect(formatScore(8.5)).toBe('8,5');
     expect(formatScore(10)).toBe('10');
     expect(formatScore(7.25)).toBe('7,25');
+});
+
+test('số lần làm bài: 0 là không giới hạn', () => {
+    expect(formatMaxAttempts(1)).toBe('1 lần');
+    expect(formatMaxAttempts(0)).toBe('Không giới hạn');
+    expect(hasAttemptsLeft(1, 0)).toBe(true);
+    expect(hasAttemptsLeft(1, 1)).toBe(false);
+    expect(hasAttemptsLeft(3, 2)).toBe(true);
+    expect(hasAttemptsLeft(0, 500)).toBe(true);
 });

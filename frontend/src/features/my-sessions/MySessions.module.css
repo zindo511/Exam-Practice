@@ -222,3 +222,11 @@ h2.sectionTitle {
     border-color: #c9c4ea;
     box-shadow: var(--shadow-hover);
 }
+
+.attemptList {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}

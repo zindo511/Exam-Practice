@@ -28,6 +28,8 @@ export type AttemptQuestion = {
 export type Attempt = {
     id: number;
     sessionId: number;
+    /** Lần thứ mấy của học sinh trong kỳ thi, từ 1 (ADR-0026). */
+    attemptNumber: number;
     title: string;
     /** Có giám sát không; đọc lại mỗi lần tải bài làm để theo kịp khi giáo viên đổi giữa giờ. */
     proctored: boolean;

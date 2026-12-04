@@ -104,6 +104,7 @@ erDiagram
         varchar result_visibility "HIDDEN, SCORE, SCORE_AND_ANSWERS"
         boolean proctored "có giám sát không, đổi được bất cứ lúc nào"
         int max_score "thang điểm 1-100, cố định từ lúc tạo"
+        int max_attempts "số lần làm 1-100, 0 là không giới hạn"
         timestamptz opened_at
         timestamptz closed_at
         timestamptz created_at
@@ -131,6 +132,8 @@ erDiagram
         bigint id PK
         bigint session_id FK
         bigint student_id "ID identity_user"
+        int attempt_number "lần thứ mấy, từ 1"
+        boolean latest "lần mới nhất của học sinh"
         varchar status "IN_PROGRESS, SUBMITTED, EXPIRED, LOCKED"
         timestamptz started_at
         timestamptz deadline
@@ -162,7 +165,7 @@ erDiagram
 - **`exam_session_question`** là bản sao đề chụp lúc mở kỳ thi ([ADR-0003](adr/0003-snapshot-de-khi-mo-ky-thi.md)). Sau khi mở, kỳ thi không cần `exam_id` nữa.
 - **`image_key`** ở `design_question` và `exam_session_question` là tên file ảnh trong thư mục `STORAGE_DIR`, không phải dữ liệu trong database ([ADR-0023](adr/0023-anh-cau-hoi-luu-tren-o-dia.md)). File không bao giờ bị sửa, nên bản chụp đề chỉ chép key. **Sao lưu database thì sao lưu cả thư mục ảnh.**
 - **`access_code` duy nhất trên toàn bảng**, không chỉ trong các kỳ thi đang hoạt động: đơn giản hơn unique index có điều kiện, và 6 ký tự cho khoảng 2 tỷ tổ hợp nên không lo hết mã.
-- **`exam_attempt`**: `UNIQUE (session_id, student_id)` đảm bảo mỗi học sinh một bài làm cho mỗi kỳ thi ngay ở tầng database. Khi cho làm nhiều lần sẽ đổi thành `UNIQUE (session_id, student_id, attempt_no)`.
+- **`exam_attempt`** mỗi lần làm một dòng ([ADR-0026](adr/0026-cho-lam-bai-nhieu-lan.md)): `UNIQUE (session_id, student_id, attempt_number)` và unique index một phần `(session_id, student_id) WHERE latest` chặn hai lần bắt đầu cùng lúc ngay ở tầng database; `CHECK (latest OR status <> 'IN_PROGRESS')` giữ cho bài đang làm luôn là lần mới nhất. Truy vấn theo trạng thái của học sinh (bảng điểm, hai tab "Kỳ thi của tôi", giám sát) lọc `latest`; điểm đại diện là điểm cao nhất trong các lần.
 - **`deadline` lưu sẵn** trong từng bài làm, tính một lần lúc bắt đầu; cộng giờ chỉ sửa bài của một học sinh ([ADR-0013](adr/0013-xu-ly-het-gio-lam-bai.md)).
 - **`exam_answer`**: `UNIQUE (attempt_id, session_question_id)`, mỗi câu một đáp án; đổi đáp án là sửa dòng cũ. Mỗi dòng có đúng một trong `selected_option` và `text_answer` (`CHECK`); xóa text của câu trả lời ngắn là xóa dòng. Là danh sách con của `Attempt`, không có repository riêng.
 - **`exam_participant`**: `UNIQUE (session_id, student_id)`, mỗi học sinh một dòng trong mỗi kỳ thi. Không phải danh sách con của `ExamSession` (số người tham gia lớn), nên có repository riêng.
@@ -217,7 +220,7 @@ Các cột dưới đây chỉ lưu ID, không có foreign key. Module sở hữ
 | `exam_session` | `UNIQUE (access_code)`, `(teacher_id, start_at)`, `(start_at) WHERE status = 'SCHEDULED'`, `(end_at) WHERE status IN ('SCHEDULED', 'OPEN')` | Nhập mã; danh sách kỳ thi; job mở và đóng kỳ thi |
 | `exam_session_question` | `UNIQUE (session_id, position)` | Đề của kỳ thi |
 | `exam_participant` | `UNIQUE (session_id, student_id)` | Tham gia một lần; danh sách thí sinh |
-| `exam_attempt` | `UNIQUE (session_id, student_id)`, `(deadline) WHERE status = 'IN_PROGRESS'`, `(student_id)` | Một bài mỗi kỳ thi; job chốt bài hết giờ; lịch sử của học sinh |
+| `exam_attempt` | `UNIQUE (session_id, student_id, attempt_number)`, `UNIQUE (session_id, student_id) WHERE latest`, `(deadline) WHERE status = 'IN_PROGRESS'`, `(student_id)` | Số thứ tự lần làm; một lần mới nhất; job chốt bài hết giờ; lịch sử của học sinh |
 | `exam_answer` | `UNIQUE (attempt_id, session_question_id)` | Mỗi câu một đáp án |
 | `exam_join_failure` | `(student_id, failed_at)` | Đếm số lần nhập sai gần đây |
 | `proctor_event` | `(session_id, received_at)`, `(attempt_id, received_at)` | Đếm vi phạm của cả kỳ thi; nhật ký của một học sinh |

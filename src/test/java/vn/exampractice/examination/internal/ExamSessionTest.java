@@ -256,4 +256,24 @@ class ExamSessionTest {
                 .satisfies(e -> assertThat(((BusinessException) e).getErrorCode())
                         .isEqualTo(ExaminationErrorCode.INVALID_SESSION_STATE));
     }
+
+    @Test
+    void new_session_allows_one_attempt_and_the_limit_can_be_changed_any_time() {
+        ExamSession session = ExamSession.schedule(1L, 5L, "Kiểm tra", START, END, ResultVisibility.SCORE, true, 10,
+                "ABC123", NOW);
+        assertThat(session.getMaxAttempts()).isEqualTo(1);
+        assertThat(session.allowsAnotherAttempt(0)).isTrue();
+        assertThat(session.allowsAnotherAttempt(1)).isFalse();
+
+        session.changeMaxAttempts(3);
+        assertThat(session.allowsAnotherAttempt(2)).isTrue();
+        assertThat(session.allowsAnotherAttempt(3)).isFalse();
+
+        session.changeMaxAttempts(ExamSession.UNLIMITED_ATTEMPTS);
+        assertThat(session.allowsAnotherAttempt(1000)).isTrue();
+
+        for (int invalid : new int[] {-1, 101}) {
+            assertThatThrownBy(() -> session.changeMaxAttempts(invalid)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
 }

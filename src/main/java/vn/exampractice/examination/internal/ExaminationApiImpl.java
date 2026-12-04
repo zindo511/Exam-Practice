@@ -49,8 +49,9 @@ class ExaminationApiImpl implements ExaminationApi {
     @Transactional(readOnly = true)
     public Optional<SessionAttempts> getSessionAttempts(Long sessionId, Long teacherId) {
         return sessionRepository.findByIdAndTeacherId(sessionId, teacherId).map(session -> {
+            // Học sinh làm nhiều lần thì màn giám sát theo dõi lần mới nhất (ADR-0026).
             Map<Long, Attempt> attemptByStudent = new HashMap<>();
-            for (Attempt attempt : attemptRepository.findBySessionId(sessionId)) {
+            for (Attempt attempt : attemptRepository.findBySessionIdAndLatestTrue(sessionId)) {
                 attemptByStudent.put(attempt.getStudentId(), attempt);
             }
             Map<Long, Long> answeredByAttempt = new HashMap<>();

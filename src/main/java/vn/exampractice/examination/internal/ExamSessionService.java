@@ -71,6 +71,7 @@ class ExamSessionService {
         ExamSession session = ExamSession.schedule(teacherId, exam.id(), exam.title(), request.startAt(),
                 request.endAt(), request.resultVisibility(), request.proctoredOrDefault(), request.maxScoreOrDefault(),
                 uniqueCode(), Instant.now());
+        session.changeMaxAttempts(request.maxAttemptsOrDefault());
         return SessionResponse.from(repository.save(session), true);
     }
 
@@ -220,6 +221,12 @@ class ExamSessionService {
     @Transactional
     SessionResponse changeProctored(Long teacherId, Long sessionId, boolean proctored) {
         return change(teacherId, sessionId, session -> session.changeProctored(proctored));
+    }
+
+    /** Đổi số lần mỗi học sinh được làm bài; được đổi ở mọi trạng thái (ADR-0026). */
+    @Transactional
+    SessionResponse changeMaxAttempts(Long teacherId, Long sessionId, int maxAttempts) {
+        return change(teacherId, sessionId, session -> session.changeMaxAttempts(maxAttempts));
     }
 
     @Transactional

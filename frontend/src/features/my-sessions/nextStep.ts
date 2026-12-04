@@ -1,3 +1,4 @@
+import { hasAttemptsLeft, UNLIMITED_ATTEMPTS } from '../sessions/format';
 import type { MySession } from './api';
 
 /** Việc học sinh làm tiếp với một kỳ thi; `to` rỗng là không có nút. */
@@ -8,12 +9,16 @@ export type NextStep = { label: string; to: string | null; primary: boolean; not
  * trước khi đồng hồ chạy, nên kỳ thi chưa mở hay đang mở đều là "Vào phòng chờ": danh sách không tự cập nhật
  * theo giờ, tên nút vẫn đúng nơi sẽ tới khi thẻ hiện trạng thái cũ. Đang mở thì nút nổi bật hơn.
  */
-export function nextStep(session: MySession): NextStep {
+export function nextStep(session: MySession, now: Date = new Date()): NextStep {
     const room = `/student/sessions/${session.id}`;
     if (session.attemptId !== null) {
         const attempt = `/student/attempts/${session.attemptId}`;
-        return session.attemptStatus === 'IN_PROGRESS'
-            ? { label: 'Tiếp tục làm bài', to: attempt, primary: true, note: null }
+        if (session.attemptStatus === 'IN_PROGRESS') {
+            return { label: 'Tiếp tục làm bài', to: attempt, primary: true, note: null };
+        }
+        // Làm lại cũng đi qua phòng chờ, như lần đầu.
+        return canRetake(session, now)
+            ? { label: retakeLabel(session), to: room, primary: true, note: null }
             : { label: 'Xem bài làm', to: attempt, primary: false, note: null };
     }
     switch (session.status) {
@@ -26,6 +31,28 @@ export function nextStep(session: MySession): NextStep {
         case 'CANCELLED':
             return { label: '', to: null, primary: false, note: 'Giáo viên đã hủy kỳ thi.' };
     }
+}
+
+/**
+ * Được làm thêm một lần nữa không (ADR-0026): kỳ thi còn mở, chưa tới giờ đóng, lần mới nhất đã kết thúc và còn
+ * lượt. Chỉ để hiện nút; backend kiểm tra lại khi bấm.
+ */
+export function canRetake(
+    session: Pick<MySession, 'status' | 'endAt' | 'attemptStatus' | 'maxAttempts' | 'attemptCount'>,
+    now: Date = new Date(),
+): boolean {
+    return session.status === 'OPEN'
+        && now.getTime() < new Date(session.endAt).getTime()
+        && session.attemptStatus !== null
+        && session.attemptStatus !== 'IN_PROGRESS'
+        && hasAttemptsLeft(session.maxAttempts, session.attemptCount);
+}
+
+/** "Làm lại (còn 2 lần)", hoặc "Làm lại" khi không giới hạn. */
+export function retakeLabel(session: Pick<MySession, 'maxAttempts' | 'attemptCount'>): string {
+    return session.maxAttempts === UNLIMITED_ATTEMPTS
+        ? 'Làm lại'
+        : `Làm lại (còn ${session.maxAttempts - session.attemptCount} lần)`;
 }
 
 /** Giá trị `?tab=` của tab "Lịch sử điểm" trong "Kỳ thi của tôi". */

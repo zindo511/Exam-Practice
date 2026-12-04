@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getResults, PAGE_SIZE, type ResultFilter, type Session, type StudentResultRow } from './api';
 import { AttemptDialog } from './AttemptDialog';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
+import { StudentAttemptList } from './StudentAttemptList';
 import styles from './Sessions.module.css';
 
 type Filter = ResultFilter | 'ALL';
@@ -32,6 +33,8 @@ export function SessionResults({ session }: { session: Session }) {
     useEffect(() => setPage(0), [filter]);
 
     const data = results.data;
+    // Kỳ thi cho làm nhiều lần (ADR-0026): điểm là lần cao nhất, trạng thái là lần mới nhất, mở dòng để xem từng lần.
+    const multiple = session.maxAttempts !== 1 || (data?.students.content.some((row) => row.attemptCount > 1) ?? false);
     const columns: ColumnsType<StudentResultRow> = [
         {
             title: 'Học sinh',
@@ -52,6 +55,12 @@ export function SessionResults({ session }: { session: Session }) {
                 ? <span className={styles.muted}>Chưa làm</span>
                 : <span className={row.attemptStatus === 'LOCKED' ? styles.warning : undefined}>{ATTEMPT_STATUS_LABEL[row.attemptStatus]}</span>),
         },
+        ...(multiple ? [{
+            title: 'Số lần',
+            key: 'attempts',
+            width: 90,
+            render: (_: unknown, row: StudentResultRow) => row.attemptCount,
+        }] : []),
         {
             title: 'Số câu đúng',
             key: 'correct',
@@ -59,9 +68,9 @@ export function SessionResults({ session }: { session: Session }) {
             render: (_, row) => (row.correctCount === null ? '—' : `${row.correctCount}/${data?.totalQuestions ?? 0}`),
         },
         {
-            title: 'Điểm',
+            title: multiple ? 'Điểm cao nhất' : 'Điểm',
             key: 'score',
-            width: 100,
+            width: multiple ? 130 : 100,
             render: (_, row) => (row.score === null ? '—' : <strong>{formatScore(row.score)}</strong>),
         },
         {
@@ -136,6 +145,18 @@ export function SessionResults({ session }: { session: Session }) {
                     dataSource={data.students.content}
                     loading={results.isFetching && results.isPlaceholderData}
                     scroll={{ x: 850 }}
+                    expandable={multiple ? {
+                        rowExpandable: (row) => row.attemptCount > 0,
+                        expandedRowRender: (row) => (
+                            <StudentAttemptList
+                                sessionId={session.id}
+                                studentId={row.studentId}
+                                totalQuestions={data.totalQuestions}
+                                bestScore={row.score}
+                                onView={setViewing}
+                            />
+                        ),
+                    } : undefined}
                     locale={{
                         emptyText: (
                             <Empty description={filter === 'ALL'

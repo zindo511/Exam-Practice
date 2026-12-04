@@ -5,7 +5,7 @@ import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { getMySession } from '../my-sessions/api';
-import { backToHistory } from '../my-sessions/nextStep';
+import { backToHistory, canRetake, retakeLabel } from '../my-sessions/nextStep';
 import { formatDateTime, formatScore } from '../sessions/format';
 import type { Attempt, AttemptQuestion } from './api';
 import styles from './Attempt.module.css';
@@ -75,7 +75,13 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
             <section className={styles.resultHero}>
                 <div className={styles.resultHeading}>
                     <h1 className={styles.resultTitle}>{attempt.title}</h1>
-                    <div className={styles.resultLine}>{finishedLine(attempt)}</div>
+                    <div className={styles.resultLine}>
+                        {attempt.attemptNumber > 1 && `Lần ${attempt.attemptNumber}. `}{finishedLine(attempt)}
+                    </div>
+                    {/* Làm lại đi qua phòng chờ như lần đầu; ở đó cũng có danh sách các lần (ADR-0026). */}
+                    {session.data !== undefined && canRetake(session.data) && (
+                        <Link to={`/student/sessions/${attempt.sessionId}`}>{retakeLabel(session.data)}</Link>
+                    )}
                 </div>
                 {attempt.score === null ? (
                     <div className={styles.resultHidden}>Giáo viên chưa cho xem điểm</div>

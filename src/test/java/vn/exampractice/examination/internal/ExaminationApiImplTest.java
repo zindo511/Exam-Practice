@@ -75,7 +75,7 @@ class ExaminationApiImplTest {
         join(session, alice, now.minusSeconds(300));
         join(session, bob, now.minusSeconds(200));
         Attempt attempt = inTransaction(() -> {
-            Attempt started = Attempt.start(session.getId(), alice, 45, session.getEndAt(), now.minusSeconds(60));
+            Attempt started = Attempt.start(session.getId(), alice, 1, 45, session.getEndAt(), now.minusSeconds(60));
             started.saveAnswer(firstQuestionId(session), 1, now.minusSeconds(30));
             return attemptRepository.save(started);
         });
@@ -149,7 +149,7 @@ class ExaminationApiImplTest {
         ExamSession session = openSession(now.minus(Duration.ofMinutes(10)), now.plus(Duration.ofHours(1)));
         long questionId = firstQuestionId(session);
         Attempt attempt = inTransaction(() -> {
-            Attempt started = Attempt.start(session.getId(), alice, 45, session.getEndAt(), now.minusSeconds(60));
+            Attempt started = Attempt.start(session.getId(), alice, 1, 45, session.getEndAt(), now.minusSeconds(60));
             started.saveAnswer(questionId, 0, now.minusSeconds(30));
             return attemptRepository.save(started);
         });
@@ -175,7 +175,7 @@ class ExaminationApiImplTest {
         Instant end = now.minus(Duration.ofMinutes(1));
         ExamSession session = openSession(start, end);
         Attempt attempt = inTransaction(() -> {
-            Attempt started = Attempt.start(session.getId(), alice, 120, end, start);
+            Attempt started = Attempt.start(session.getId(), alice, 1, 120, end, start);
             started.extendTime(10, start);
             return attemptRepository.save(started);
         });
@@ -225,7 +225,7 @@ class ExaminationApiImplTest {
 
     private Attempt startAttempt(ExamSession session, long studentId, Instant at) {
         return inTransaction(() -> attemptRepository.save(
-                Attempt.start(session.getId(), studentId, 45, session.getEndAt(), at)));
+                Attempt.start(session.getId(), studentId, 1, 45, session.getEndAt(), at)));
     }
 
     private long version(long attemptId) {

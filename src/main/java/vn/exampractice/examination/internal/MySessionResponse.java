@@ -5,17 +5,21 @@ import java.time.Instant;
 
 /**
  * Kỳ thi trả cho học sinh đã tham gia: đủ để hiện phòng chờ và biết khi nào kỳ thi mở. Không có mã
- * tham gia và ID đề, vì đó là thông tin của giáo viên.
+ * tham gia và ID đề, vì đó là thông tin của giáo viên. Học sinh làm nhiều lần (ADR-0026) thì trạng thái lấy
+ * từ lần mới nhất, còn điểm là điểm đại diện (cao nhất trong các lần đã kết thúc).
  *
  * @param durationMinutes  rỗng tới khi kỳ thi mở
  * @param resultVisibility để giao diện biết có hiện điểm, đáp án hay không
  * @param proctored        có giám sát không, để phòng chờ biết có bật toàn màn hình khi bắt đầu không
  * @param maxScore         thang điểm, để hiện điểm dạng "8.50 / 10"
- * @param attemptId        bài làm của học sinh trong kỳ thi; rỗng nếu chưa bắt đầu
- * @param attemptStatus    để giao diện hiện nút "Bắt đầu", "Tiếp tục" hay "Xem điểm"
- * @param submittedAt      lúc bài kết thúc (nộp, hết giờ hoặc bị khóa); rỗng khi chưa kết thúc
- * @param correctCount     chỉ có khi bài đã kết thúc và kỳ thi không ẩn điểm
- * @param score            chỉ có khi bài đã kết thúc và kỳ thi không ẩn điểm
+ * @param maxAttempts      số lần được làm; 0 là không giới hạn
+ * @param attemptCount     số lần đã bắt đầu, kể cả lần đang làm
+ * @param attemptId        lần làm mới nhất; rỗng nếu chưa bắt đầu
+ * @param attemptStatus    trạng thái lần mới nhất, để giao diện hiện nút "Bắt đầu", "Tiếp tục", "Làm lại" hay
+ *                         "Xem điểm"
+ * @param submittedAt      lúc lần mới nhất kết thúc (nộp, hết giờ hoặc bị khóa); rỗng khi chưa kết thúc
+ * @param correctCount     của lần đại diện; chỉ có khi đã có lần kết thúc và kỳ thi không ẩn điểm
+ * @param score            điểm đại diện; chỉ có khi đã có lần kết thúc và kỳ thi không ẩn điểm
  */
 record MySessionResponse(
         Long id,
@@ -27,23 +31,27 @@ record MySessionResponse(
         ResultVisibility resultVisibility,
         boolean proctored,
         int maxScore,
+        int maxAttempts,
+        int attemptCount,
         Long attemptId,
         AttemptStatus attemptStatus,
         Instant submittedAt,
         Integer correctCount,
         BigDecimal score) {
 
-    /** @param attempt bài làm của học sinh trong kỳ thi, hoặc {@code null} nếu chưa bắt đầu */
-    static MySessionResponse from(ExamSession session, Attempt attempt) {
-        boolean showScore = attempt != null && attempt.getStatus().isFinished()
-                && session.getResultVisibility() != ResultVisibility.HIDDEN;
+    /** @param attempts các lần làm của học sinh trong kỳ thi, hoặc {@code null} nếu chưa bắt đầu */
+    static MySessionResponse from(ExamSession session, StudentAttempts attempts) {
+        Attempt latest = attempts == null ? null : attempts.latest();
+        Attempt best = attempts == null ? null : attempts.best();
+        boolean showScore = best != null && session.getResultVisibility() != ResultVisibility.HIDDEN;
         return new MySessionResponse(session.getId(), session.getTitle(), session.getStatus(),
                 session.getStartAt(), session.getEndAt(), session.getDurationMinutes(),
                 session.getResultVisibility(), session.isProctored(), session.getMaxScore(),
-                attempt == null ? null : attempt.getId(),
-                attempt == null ? null : attempt.getStatus(),
-                attempt == null ? null : attempt.getSubmittedAt(),
-                showScore ? attempt.getCorrectCount() : null,
-                showScore ? attempt.getScore() : null);
+                session.getMaxAttempts(), attempts == null ? 0 : attempts.count(),
+                latest == null ? null : latest.getId(),
+                latest == null ? null : latest.getStatus(),
+                latest == null ? null : latest.getSubmittedAt(),
+                showScore ? best.getCorrectCount() : null,
+                showScore ? best.getScore() : null);
     }
 }

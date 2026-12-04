@@ -109,13 +109,70 @@ class AttemptControllerTest {
     }
 
     @Test
-    void only_one_attempt_per_session() throws Exception {
+    void attempt_in_progress_must_be_finished_before_another() throws Exception {
         long session = openSession("SCORE", 10, student);
         start(session);
 
         perform(post("/api/exam/sessions/" + session + "/attempts"), student(student), null)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ATTEMPT_ALREADY_STARTED"));
+    }
+
+    /** Mặc định mỗi học sinh làm một lần (ADR-0026). */
+    @Test
+    void default_session_allows_one_attempt() throws Exception {
+        long session = openSession("SCORE", 10, student);
+        submit(start(session).get("id").asLong()).andExpect(status().isOk());
+
+        perform(post("/api/exam/sessions/" + session + "/attempts"), student(student), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ATTEMPT_LIMIT_REACHED"));
+    }
+
+    /** Làm lại: lần mới lấy số kế tiếp; bảng điểm giữ một dòng với điểm cao nhất (ADR-0026). */
+    @Test
+    void finished_attempt_can_be_retaken_up_to_the_limit() throws Exception {
+        long session = openSession("SCORE", 10, student);
+        perform(put("/api/exam/sessions/" + session + "/max-attempts"), teacher(TEACHER_ID), Map.of("maxAttempts", 2))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.maxAttempts").value(2));
+
+        JsonNode first = start(session);
+        assertThat(first.get("attemptNumber").asInt()).isEqualTo(1);
+        answerAll(first, 0, 1, 0);
+        submit(first.get("id").asLong()).andExpect(status().isOk());
+
+        JsonNode second = start(session);
+        assertThat(second.get("attemptNumber").asInt()).isEqualTo(2);
+        submit(second.get("id").asLong()).andExpect(status().isOk());
+
+        perform(post("/api/exam/sessions/" + session + "/attempts"), student(student), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ATTEMPT_LIMIT_REACHED"));
+
+        perform(get("/api/exam/sessions/" + session + "/results"), teacher(TEACHER_ID), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.students.content.length()").value(1))
+                .andExpect(jsonPath("$.students.content[0].attemptCount").value(2))
+                .andExpect(jsonPath("$.students.content[0].attemptId").value(second.get("id").asLong()))
+                .andExpect(jsonPath("$.students.content[0].score").value(10.0));
+
+        perform(get("/api/exam/sessions/" + session + "/attempts?studentId=" + student), teacher(TEACHER_ID), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].attemptNumber").value(1))
+                .andExpect(jsonPath("$[0].latest").value(false))
+                .andExpect(jsonPath("$[1].attemptNumber").value(2))
+                .andExpect(jsonPath("$[1].latest").value(true));
+
+        perform(get("/api/exam/my-sessions/" + session + "/attempts"), student(student), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+        perform(get("/api/exam/my-sessions/" + session), student(student), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.attemptCount").value(2))
+                .andExpect(jsonPath("$.maxAttempts").value(2))
+                .andExpect(jsonPath("$.score").value(10.0));
     }
 
     /** Thoát ra rồi vào lại: GET trả đúng các đáp án đã lưu. */

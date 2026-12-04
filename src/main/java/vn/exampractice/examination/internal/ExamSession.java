@@ -48,6 +48,10 @@ class ExamSession {
     static final int MIN_MAX_SCORE = 1;
     static final int MAX_MAX_SCORE = 100;
     static final int DEFAULT_MAX_SCORE = 10;
+    /** Giá trị của {@code maxAttempts} nghĩa là không giới hạn số lần làm bài (ADR-0026). */
+    static final int UNLIMITED_ATTEMPTS = 0;
+    static final int MAX_ATTEMPTS_LIMIT = 100;
+    static final int DEFAULT_MAX_ATTEMPTS = 1;
 
     /** Một câu trong snapshot đề, đã chuyển từ DTO của examdesign sang kiểu của examination. */
     record SnapshotQuestion(int position, Long sourceQuestionId, QuestionType type, String content,
@@ -102,6 +106,13 @@ class ExamSession {
      */
     @Column(nullable = false)
     private boolean proctored;
+
+    /**
+     * Số lần mỗi học sinh được làm bài, từ 1 tới {@value #MAX_ATTEMPTS_LIMIT}; {@value #UNLIMITED_ATTEMPTS} là
+     * không giới hạn (ADR-0026). Đổi được bất cứ lúc nào.
+     */
+    @Column(name = "max_attempts", nullable = false)
+    private int maxAttempts;
 
     /** Thang điểm: điểm bài = số câu đúng / tổng số câu × maxScore (ADR-0016). Cố định từ lúc tạo. */
     @Column(name = "max_score", nullable = false, updatable = false)
@@ -166,6 +177,7 @@ class ExamSession {
         ExamSession session = new ExamSession(teacherId, examId, now);
         session.resultVisibility = Objects.requireNonNull(resultVisibility, "resultVisibility");
         session.proctored = proctored;
+        session.maxAttempts = DEFAULT_MAX_ATTEMPTS;
         session.maxScore = maxScore;
         session.title = title;
         session.startAt = startAt;
@@ -249,6 +261,24 @@ class ExamSession {
      */
     void changeProctored(boolean proctored) {
         this.proctored = proctored;
+    }
+
+    /**
+     * Đổi số lần mỗi học sinh được làm bài (ADR-0026). Được đổi ở mọi trạng thái; giảm xuống dưới số lần học
+     * sinh đã làm thì học sinh đó chỉ không bắt đầu thêm được, các lần đã làm vẫn giữ nguyên.
+     *
+     * @param maxAttempts từ 1 tới {@value #MAX_ATTEMPTS_LIMIT}, hoặc {@value #UNLIMITED_ATTEMPTS} là không giới hạn
+     */
+    void changeMaxAttempts(int maxAttempts) {
+        if (maxAttempts < UNLIMITED_ATTEMPTS || maxAttempts > MAX_ATTEMPTS_LIMIT) {
+            throw new IllegalArgumentException("maxAttempts must be between 0 and " + MAX_ATTEMPTS_LIMIT);
+        }
+        this.maxAttempts = maxAttempts;
+    }
+
+    /** Học sinh đã làm {@code used} lần thì còn được bắt đầu thêm lần nữa không. */
+    boolean allowsAnotherAttempt(int used) {
+        return maxAttempts == UNLIMITED_ATTEMPTS || used < maxAttempts;
     }
 
     /** Job cần mở kỳ thi chưa: đang chờ, đã tới giờ mở và chưa tới giờ đóng. */
@@ -371,6 +401,11 @@ class ExamSession {
 
     int getMaxScore() {
         return maxScore;
+    }
+
+    /** {@value #UNLIMITED_ATTEMPTS} là không giới hạn. */
+    int getMaxAttempts() {
+        return maxAttempts;
     }
 
     Instant getOpenedAt() {

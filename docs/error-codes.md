@@ -53,7 +53,8 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 | `INVALID_SESSION_STATE` | 409 | Thao tác không hợp lệ với trạng thái hiện tại của kỳ thi (ví dụ hủy kỳ thi đã mở) |
 | `EXAM_NOT_AVAILABLE` | 409 | Đề không tồn tại, không phải của giáo viên, đã lưu trữ hoặc không có câu nào, khi tạo hoặc mở kỳ thi |
 | `NOT_A_PARTICIPANT` | 409 | Bắt đầu làm bài khi chưa nhập mã tham gia kỳ thi |
-| `ATTEMPT_ALREADY_STARTED` | 409 | Học sinh đã có bài làm trong kỳ thi này |
+| `ATTEMPT_ALREADY_STARTED` | 409 | Học sinh đang có bài làm dở trong kỳ thi này |
+| `ATTEMPT_LIMIT_REACHED` | 409 | Học sinh đã dùng hết số lần làm bài của kỳ thi ([ADR-0026](adr/0026-cho-lam-bai-nhieu-lan.md)) |
 | `ATTEMPT_EXPIRED` | 409 | Bài thi đã hết giờ |
 | `ATTEMPT_ALREADY_SUBMITTED` | 409 | Bài thi đã nộp |
 | `ATTEMPT_LOCKED` | 409 | Bài thi bị giáo viên khóa |

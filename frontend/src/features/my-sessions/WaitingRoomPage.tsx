@@ -6,11 +6,12 @@ import { ApiError } from '../../shared/http';
 import { listenEvents } from '../../shared/sse';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { enterFullscreen, exitFullscreen } from '../attempt/fullscreen';
-import { formatDateTime, formatScore } from '../sessions/format';
+import { formatDateTime, formatMaxAttempts, formatScore } from '../sessions/format';
 import { getMySession, startAttempt, type MySession } from './api';
 import { ATTEMPT_LABEL } from './labels';
+import { MyAttemptList } from './MyAttemptList';
 import styles from './MySessions.module.css';
-import { listPath } from './nextStep';
+import { canRetake, listPath, retakeLabel } from './nextStep';
 
 export function WaitingRoomPage() {
     const id = Number(useParams().sessionId);
@@ -78,21 +79,26 @@ function WaitingRoom({ session }: { session: MySession }) {
         onSuccess: (attempt) => {
             void queryClient.invalidateQueries({ queryKey: ['my-sessions'] });
             void queryClient.invalidateQueries({ queryKey: ['my-session', session.id] });
+            void queryClient.invalidateQueries({ queryKey: ['my-attempts', session.id] });
             navigate(`/student/attempts/${attempt.id}`);
         },
         onError: (error) => {
             exitFullscreen();
-            // Đã bắt đầu ở tab khác, hoặc kỳ thi vừa đóng: tải lại để thấy nút đúng.
+            // Đã bắt đầu ở tab khác, đã hết lượt hoặc kỳ thi vừa đóng: tải lại để thấy nút đúng.
             if (error instanceof ApiError
-                && (error.code === 'ATTEMPT_ALREADY_STARTED' || error.code === 'SESSION_NOT_OPEN')) {
+                && (error.code === 'ATTEMPT_ALREADY_STARTED'
+                    || error.code === 'ATTEMPT_LIMIT_REACHED'
+                    || error.code === 'SESSION_NOT_OPEN')) {
                 void queryClient.invalidateQueries({ queryKey: ['my-session', session.id] });
             }
         },
     });
 
+    const retake = canRetake(session);
+
     function confirmStart(): void {
         modal.confirm({
-            title: 'Bắt đầu làm bài?',
+            title: retake ? `Bắt đầu lần ${session.attemptCount + 1}?` : 'Bắt đầu làm bài?',
             content: session.durationMinutes === null
                 ? 'Đồng hồ bắt đầu chạy ngay và không dừng lại.'
                 : `Bạn có ${session.durationMinutes} phút. Đồng hồ bắt đầu chạy ngay và không dừng lại.`,
@@ -120,13 +126,20 @@ function WaitingRoom({ session }: { session: MySession }) {
                         Bắt đầu làm bài
                     </Button>
                 )}
+                {retake && (
+                    <Button type="primary" size="large" loading={start.isPending} onClick={confirmStart}>
+                        {retakeLabel(session)}
+                    </Button>
+                )}
                 {session.attemptId !== null && (
                     <Link
                         to={`/student/attempts/${session.attemptId}`}
                         className={session.attemptStatus === 'IN_PROGRESS' ? styles.primaryLink : styles.secondaryLink}
                         onClick={session.attemptStatus === 'IN_PROGRESS' && session.proctored ? enterFullscreen : undefined}
                     >
-                        {session.attemptStatus === 'IN_PROGRESS' ? 'Tiếp tục làm bài' : 'Xem bài làm'}
+                        {session.attemptStatus === 'IN_PROGRESS'
+                            ? 'Tiếp tục làm bài'
+                            : session.attemptCount > 1 ? 'Xem bài làm lần mới nhất' : 'Xem bài làm'}
                     </Link>
                 )}
                 {start.error !== null && <Alert type="error" showIcon title={start.error.message} />}
@@ -144,12 +157,27 @@ function WaitingRoom({ session }: { session: MySession }) {
                         <dd>{session.durationMinutes === null ? 'Biết khi kỳ thi mở' : `${session.durationMinutes} phút`}</dd>
                         <dt>Thang điểm</dt>
                         <dd>{session.maxScore}</dd>
+                        <dt>Số lần làm bài</dt>
+                        <dd>{formatMaxAttempts(session.maxAttempts)}</dd>
                     </dl>
+                    {session.attemptCount > 1 && (
+                        <>
+                            <Typography.Title level={3} className={styles.sectionTitle}>Các lần đã làm</Typography.Title>
+                            <MyAttemptList sessionId={session.id} maxScore={session.maxScore} />
+                        </>
+                    )}
                 </section>
                 <section className={styles.panel} aria-labelledby="rules-title">
                     <Typography.Title level={2} id="rules-title" className={styles.sectionTitle}>Luật làm bài</Typography.Title>
                     <ul className={styles.rules}>
-                        <li>Mỗi bạn chỉ được làm <strong>một lần</strong>.</li>
+                        {session.maxAttempts === 1 ? (
+                            <li>Mỗi bạn chỉ được làm <strong>một lần</strong>.</li>
+                        ) : (
+                            <li>
+                                Được làm <strong>{session.maxAttempts === 0 ? 'không giới hạn số lần' : `tối đa ${session.maxAttempts} lần`}</strong>
+                                {' '}khi kỳ thi còn mở, mỗi lần làm xong mới được làm lần sau. Điểm tính là lần <strong>cao nhất</strong>.
+                            </li>
+                        )}
                         <li>Đồng hồ chạy từ lúc bấm "Bắt đầu" và không dừng lại, kể cả khi đóng trình duyệt.</li>
                         <li>Hạn chót không vượt quá giờ đóng kỳ thi; vào muộn thì có ít thời gian hơn.</li>
                         <li>Đáp án được <strong>tự lưu</strong> sau mỗi lần chọn. Hết giờ thì bài được tự nộp.</li>
@@ -170,7 +198,10 @@ function RoomState({ session }: { session: MySession }) {
             <div>
                 <div className={styles.roomTitle}>{ATTEMPT_LABEL[session.attemptStatus]}</div>
                 {finished && session.score !== null && (
-                    <div>Điểm <strong>{formatScore(session.score)}</strong>/{session.maxScore}, đúng {session.correctCount} câu.</div>
+                    <div>
+                        {session.attemptCount > 1 ? `Điểm cao nhất sau ${session.attemptCount} lần ` : 'Điểm '}
+                        <strong>{formatScore(session.score)}</strong>/{session.maxScore}, đúng {session.correctCount} câu.
+                    </div>
                 )}
                 {finished && session.score === null && <div className={styles.muted}>Giáo viên chưa công bố điểm.</div>}
             </div>

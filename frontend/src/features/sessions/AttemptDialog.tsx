@@ -30,7 +30,7 @@ export function AttemptDialog({ sessionId, attemptId, onClose }: Props) {
         <Modal
             open
             width={760}
-            title={data === undefined ? 'Bài làm' : `Bài làm của ${data.fullName ?? data.username ?? 'học sinh'}`}
+            title={data === undefined ? 'Bài làm' : `Bài làm của ${data.fullName ?? data.username ?? 'học sinh'}${data.attemptNumber > 1 ? ` – lần ${data.attemptNumber}` : ''}`}
             footer={<Button onClick={onClose}>Đóng</Button>}
             onCancel={onClose}
         >

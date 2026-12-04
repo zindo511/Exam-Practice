@@ -39,7 +39,7 @@ interface ExamSessionRepository extends JpaRepository<ExamSession, Long> {
 
     /**
      * Tab "Sắp tới" ({@link MySessionScope#UPCOMING}): kỳ thi đã tham gia, chưa mở hoặc đang mở, mà học
-     * sinh chưa có bài đã kết thúc. Bù đúng với {@link #findPastJoinedBy}.
+     * sinh chưa có lần làm mới nhất đã kết thúc (ADR-0026). Bù đúng với {@link #findPastJoinedBy}.
      */
     @Query("""
             select s from ExamSession s
@@ -48,13 +48,13 @@ interface ExamSessionRepository extends JpaRepository<ExamSession, Long> {
                                vn.exampractice.examination.internal.SessionStatus.OPEN)
               and not exists (
                   select 1 from Attempt a
-                  where a.sessionId = s.id and a.studentId = :studentId
+                  where a.sessionId = s.id and a.studentId = :studentId and a.latest = true
                     and a.status <> vn.exampractice.examination.internal.AttemptStatus.IN_PROGRESS)""")
     Page<ExamSession> findUpcomingJoinedBy(@Param("studentId") Long studentId, Pageable pageable);
 
     /**
-     * Tab "Lịch sử" ({@link MySessionScope#PAST}): kỳ thi đã tham gia mà học sinh đã làm xong bài, hoặc
-     * kỳ thi đã đóng hay bị hủy.
+     * Tab "Lịch sử" ({@link MySessionScope#PAST}): kỳ thi đã tham gia mà lần làm mới nhất của học sinh đã
+     * kết thúc, hoặc kỳ thi đã đóng hay bị hủy. Còn lượt làm lại thì học sinh làm lại từ tab này (ADR-0026).
      */
     @Query("""
             select s from ExamSession s
@@ -63,7 +63,7 @@ interface ExamSessionRepository extends JpaRepository<ExamSession, Long> {
                                 vn.exampractice.examination.internal.SessionStatus.CANCELLED)
                    or exists (
                        select 1 from Attempt a
-                       where a.sessionId = s.id and a.studentId = :studentId
+                       where a.sessionId = s.id and a.studentId = :studentId and a.latest = true
                          and a.status <> vn.exampractice.examination.internal.AttemptStatus.IN_PROGRESS))""")
     Page<ExamSession> findPastJoinedBy(@Param("studentId") Long studentId, Pageable pageable);
 

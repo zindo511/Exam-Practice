@@ -122,7 +122,7 @@ class StudentSessionServiceMySessionsTest {
 
     /** Trả lời đúng câu 1, bỏ trống câu 2, rồi nộp: 1/2 câu, 5 điểm. */
     private static Attempt submittedAttempt() {
-        Attempt attempt = Attempt.start(SESSION, STUDENT, 30, START.plus(Duration.ofHours(2)), START);
+        Attempt attempt = Attempt.start(SESSION, STUDENT, 1, 30, START.plus(Duration.ofHours(2)), START);
         attempt.saveAnswer(1L, 0, START.plusSeconds(60));
         attempt.submit(GRADING, START.plusSeconds(120));
         return attempt;

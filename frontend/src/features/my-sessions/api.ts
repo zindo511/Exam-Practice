@@ -17,9 +17,26 @@ export type MySession = {
     /** Có giám sát thì bấm "Bắt đầu" sẽ vào toàn màn hình. */
     proctored: boolean;
     maxScore: number;
+    /** Số lần được làm; 0 là không giới hạn (ADR-0026). */
+    maxAttempts: number;
+    /** Số lần đã bắt đầu, kể cả lần đang làm. */
+    attemptCount: number;
+    /** Lần làm mới nhất; trạng thái theo lần này, còn `correctCount` và `score` là của lần điểm cao nhất. */
     attemptId: number | null;
     attemptStatus: AttemptStatus | null;
     /** Lúc bài kết thúc (nộp, hết giờ hoặc bị khóa); rỗng khi chưa kết thúc. */
+    submittedAt: string | null;
+    correctCount: number | null;
+    score: number | null;
+};
+
+/** Một lần làm trong kỳ thi; `correctCount` và `score` rỗng khi chưa kết thúc hoặc kỳ thi ẩn điểm. */
+export type MyAttempt = {
+    attemptId: number;
+    attemptNumber: number;
+    latest: boolean;
+    status: AttemptStatus;
+    startedAt: string;
     submittedAt: string | null;
     correctCount: number | null;
     score: number | null;
@@ -53,7 +70,15 @@ export function getMySession(id: number): Promise<MySession> {
     return http.get(`/api/exam/my-sessions/${id}`);
 }
 
-/** Mỗi học sinh một lượt; đồng hồ bắt đầu chạy ngay. Kỳ thi chưa mở báo `SESSION_NOT_OPEN`. */
+/** Các lần làm của mình trong kỳ thi, lần đầu trước. */
+export function listMyAttempts(sessionId: number): Promise<MyAttempt[]> {
+    return http.get(`/api/exam/my-sessions/${sessionId}/attempts`);
+}
+
+/**
+ * Bắt đầu một lần làm; đồng hồ chạy ngay. Kỳ thi chưa mở báo `SESSION_NOT_OPEN`; còn lần đang làm báo
+ * `ATTEMPT_ALREADY_STARTED`; hết lượt báo `ATTEMPT_LIMIT_REACHED`.
+ */
 export function startAttempt(sessionId: number): Promise<StartedAttempt> {
     return http.post(`/api/exam/sessions/${sessionId}/attempts`);
 }

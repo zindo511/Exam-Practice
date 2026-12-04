@@ -1,11 +1,11 @@
-import { Alert, Button, Empty, Skeleton, Table } from 'antd';
+import { Alert, Button, Empty, Flex, Skeleton, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { formatDateTime, formatScore } from '../sessions/format';
 import { listMySessions, PAGE_SIZE, type MySession } from './api';
 import styles from './MySessions.module.css';
-import { pageFromParam, type BackState } from './nextStep';
+import { canRetake, pageFromParam, retakeLabel, type BackState } from './nextStep';
 
 /** Trạng thái ngắn cho bảng; kỳ thi không có bài làm thì nói lý do. */
 function statusText(row: MySession): string {
@@ -57,7 +57,13 @@ function historyColumns(back: string): ColumnsType<MySession> {
             align: 'right',
             render: (_, row) => {
                 if (row.score !== null) {
-                    return <span><strong>{formatScore(row.score)}</strong> / {row.maxScore}</span>;
+                    return (
+                        <span>
+                            <strong>{formatScore(row.score)}</strong> / {row.maxScore}
+                            {/* Làm nhiều lần thì điểm là lần cao nhất (ADR-0026). */}
+                            {row.attemptCount > 1 && <div className={styles.muted}>Cao nhất trong {row.attemptCount} lần</div>}
+                        </span>
+                    );
                 }
                 return row.attemptId === null ? '—' : <span className={styles.muted}>Chưa công bố</span>;
             },
@@ -65,9 +71,12 @@ function historyColumns(back: string): ColumnsType<MySession> {
         {
             title: 'Bài làm',
             key: 'action',
-            width: 120,
+            width: 150,
             render: (_, row) => row.attemptId !== null && (
-                <Link to={`/student/attempts/${row.attemptId}`} state={{ back } satisfies BackState}>Xem bài làm</Link>
+                <Flex vertical gap={4}>
+                    <Link to={`/student/attempts/${row.attemptId}`} state={{ back } satisfies BackState}>Xem bài làm</Link>
+                    {canRetake(row) && <Link to={`/student/sessions/${row.id}`}>{retakeLabel(row)}</Link>}
+                </Flex>
             ),
         },
     ];

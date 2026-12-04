@@ -63,7 +63,7 @@ stateDiagram-v2
 
 | Thao tác | Chuyển | Ai | Điều kiện | Tác động |
 |---|---|---|---|---|
-| `start` | → `IN_PROGRESS` | Học sinh | Kỳ thi `OPEN`; đã tham gia; chưa có bài làm trong kỳ thi này | `deadline = min(now + thời lượng, end_at)` ([ADR-0013](adr/0013-xu-ly-het-gio-lam-bai.md)) |
+| `start` | → `IN_PROGRESS` | Học sinh | Kỳ thi `OPEN`; đã tham gia; lần trước (nếu có) đã kết thúc; còn lượt theo `max_attempts` ([ADR-0026](adr/0026-cho-lam-bai-nhieu-lan.md)) | `deadline = min(now + thời lượng, end_at)` ([ADR-0013](adr/0013-xu-ly-het-gio-lam-bai.md)); lần mới có `attempt_number` tiếp theo và thành lần mới nhất, lần trước bỏ cờ `latest` |
 | `saveAnswer` | giữ `IN_PROGRESS` | Học sinh | `now ≤ deadline + 5 giây` | Thêm hoặc sửa đáp án của một câu |
 | `extendTime` | giữ `IN_PROGRESS` | Giáo viên | `now ≤ deadline`; số phút > 0, không giới hạn | `deadline` cộng thêm số phút, được vượt `end_at` ([ADR-0018](adr/0018-cong-gio-vuot-gio-dong-ky-thi.md)) |
 | `submit` | → `SUBMITTED` | Học sinh | `now ≤ deadline + 5 giây` | Chấm điểm; `submitted_at = now` |
@@ -72,7 +72,7 @@ stateDiagram-v2
 
 - Cả ba trạng thái kết thúc đều **có điểm**, tính từ các đáp án đã lưu. Trạng thái cho biết bài kết thúc bằng cách nào và do ai: `SUBMITTED` là học sinh tự nộp, `EXPIRED` là hệ thống chốt khi hết giờ, `LOCKED` là giáo viên khóa vì vi phạm. Vì vậy không cần cột riêng ghi "ai kết thúc bài".
 - Thao tác lên bài đã kết thúc trả lỗi theo trạng thái: `SUBMITTED` → `ATTEMPT_ALREADY_SUBMITTED`, `EXPIRED` hoặc quá hạn chót → `ATTEMPT_EXPIRED`, `LOCKED` → `ATTEMPT_LOCKED`.
-- Bắt đầu làm bài khi chưa tham gia trả `NOT_A_PARTICIPANT`; bắt đầu lần thứ hai trả `ATTEMPT_ALREADY_STARTED`.
+- Bắt đầu làm bài khi chưa tham gia trả `NOT_A_PARTICIPANT`; còn bài đang làm trả `ATTEMPT_ALREADY_STARTED`; đã dùng hết số lần trả `ATTEMPT_LIMIT_REACHED`.
 - Mọi thay đổi đều làm tăng `version` (kể cả lưu đáp án), để phát hiện thao tác đồng thời.
 - Khi sau này có câu hỏi tự luận, sẽ cần thêm trạng thái chờ chấm giữa lúc kết thúc và lúc có điểm.
 

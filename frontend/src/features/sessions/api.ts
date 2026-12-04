@@ -29,6 +29,8 @@ export type Session = {
     /** Có giám sát không (ADR-0022); đổi được bất cứ lúc nào. */
     proctored: boolean;
     maxScore: number;
+    /** Số lần mỗi học sinh được làm bài; 0 là không giới hạn (ADR-0026). Đổi được bất cứ lúc nào. */
+    maxAttempts: number;
     startAt: string;
     endAt: string;
     durationMinutes: number | null;
@@ -45,6 +47,8 @@ export type SessionInput = {
     resultVisibility: ResultVisibility;
     proctored: boolean;
     maxScore: number;
+    /** 1–100, 0 là không giới hạn. */
+    maxAttempts: number;
 };
 
 export type ResultSummary = {
@@ -57,7 +61,10 @@ export type ResultSummary = {
     lowestScore: number | null;
 };
 
-/** Một học sinh đã nhập mã; các field bài làm rỗng nếu chưa bắt đầu, điểm rỗng khi đang làm. */
+/**
+ * Một học sinh đã nhập mã; làm nhiều lần thì vẫn một dòng (ADR-0026). Các field bài làm là của lần mới nhất,
+ * rỗng nếu chưa làm lần nào. `score` là điểm đại diện: cao nhất trong các lần đã kết thúc.
+ */
 export type StudentResultRow = {
     studentId: number;
     username: string | null;
@@ -66,6 +73,21 @@ export type StudentResultRow = {
     attemptId: number | null;
     attemptStatus: AttemptStatus | null;
     startedAt: string | null;
+    submittedAt: string | null;
+    /** Số lần đã bắt đầu, kể cả lần đang làm. */
+    attemptCount: number;
+    correctCount: number | null;
+    score: number | null;
+};
+
+/** Một lần làm bài trong danh sách các lần (ADR-0026). Điểm rỗng khi lần đó đang làm. */
+export type AttemptListItem = {
+    attemptId: number;
+    studentId: number;
+    attemptNumber: number;
+    latest: boolean;
+    status: AttemptStatus;
+    startedAt: string;
     submittedAt: string | null;
     correctCount: number | null;
     score: number | null;
@@ -108,6 +130,7 @@ export type TeacherAttempt = {
     studentId: number;
     username: string | null;
     fullName: string | null;
+    attemptNumber: number;
     status: AttemptStatus;
     startedAt: string;
     deadline: string;
@@ -163,6 +186,11 @@ export function changeProctored(id: number, proctored: boolean): Promise<Session
     return http.put(`/api/exam/sessions/${id}/proctored`, { proctored });
 }
 
+/** Đổi số lần mỗi học sinh được làm bài (1–100, 0 là không giới hạn), ở mọi trạng thái của kỳ thi. */
+export function changeMaxAttempts(id: number, maxAttempts: number): Promise<Session> {
+    return http.put(`/api/exam/sessions/${id}/max-attempts`, { maxAttempts });
+}
+
 export function changeResultVisibility(id: number, resultVisibility: ResultVisibility): Promise<Session> {
     return http.put(`/api/exam/sessions/${id}/result-visibility`, { resultVisibility });
 }
@@ -174,6 +202,11 @@ export function getResults(id: number, page: number, status: ResultFilter | null
         params.set('status', status);
     }
     return http.get(`/api/exam/sessions/${id}/results?${params}`);
+}
+
+/** Các lần làm của một học sinh trong kỳ thi, lần đầu trước. */
+export function listStudentAttempts(sessionId: number, studentId: number): Promise<AttemptListItem[]> {
+    return http.get(`/api/exam/sessions/${sessionId}/attempts?studentId=${studentId}`);
 }
 
 export function getAttempt(sessionId: number, attemptId: number): Promise<TeacherAttempt> {
