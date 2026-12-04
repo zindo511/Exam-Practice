@@ -106,15 +106,160 @@ h2.sectionTitle {
     margin-top: 16px;
 }
 
-/* Cột ngắn (giờ, trạng thái, điểm, link) giữ một dòng; chỉ tên kỳ thi được xuống dòng. */
-.historyTable :global(.ant-table-cell) {
-    white-space: nowrap;
+/* Lịch sử điểm: mỗi kỳ thi một thẻ, ô điểm lớn bên trái để lướt nhanh. */
+.historyCard {
+    composes: panel;
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
-.historyTitle {
-    font-weight: 600;
-    white-space: normal;
-    overflow-wrap: anywhere;
+.historyCard:hover {
+    border-color: #c9c4ea;
+    box-shadow: var(--shadow-hover);
+}
+
+.historyCard > .cardBody {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* Kỳ thi không làm bài hay bị hủy: nhạt hơn, không có nút. */
+.historyCardMuted {
+    composes: historyCard;
+    background: #fafafc;
+}
+
+.historyCardMuted .cardTitle {
+    color: var(--color-text-secondary);
+}
+
+.historyMeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 0;
+    color: var(--color-text-secondary);
+}
+
+/* Các ý cách nhau bằng dấu chấm giữa. */
+.historyMeta > * + *::before {
+    content: '·';
+    margin: 0 8px;
+    color: #a4a6ba;
+}
+
+.historyMeta :global(.ant-tag) {
+    margin-inline-end: 0;
+}
+
+.historyActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.scoreBox {
+    /* Rộng cố định để tên kỳ thi các thẻ thẳng hàng; đủ cho điểm dài nhất như "99,99/100". */
+    box-sizing: border-box;
+    flex: none;
+    width: 120px;
+    padding: 10px 8px 12px;
+    white-space: nowrap;
+    border-radius: var(--radius-control);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.scoreValue {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.scoreMax {
+    margin-left: 2px;
+    font-size: 14px;
+    color: var(--color-text-secondary);
+}
+
+.scoreBar {
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(28, 27, 51, 0.1);
+    overflow: hidden;
+}
+
+.scoreBar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: currentColor;
+}
+
+/* Mức điểm (scoreLevel.ts): xanh khi tốt, tím khi khá, xám khi dưới một nửa thang điểm. */
+.score_high {
+    background: #edf6ed;
+    color: var(--color-success-text);
+}
+
+.score_mid {
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+}
+
+.score_low {
+    background: #f1f1f5;
+    color: #4a4b63;
+}
+
+.scoreBoxEmpty {
+    composes: scoreBox;
+    justify-content: center;
+    min-height: 62px;
+    background: #f1f1f5;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Điện thoại: ô điểm và tên vẫn cùng hàng, nút xuống dòng dưới. */
+@media (max-width: 480px) {
+    .historyCard {
+        padding: 14px 16px;
+        gap: 12px 14px;
+    }
+
+    .scoreBox {
+        width: 92px;
+    }
+
+    .scoreValue {
+        font-size: 20px;
+    }
+
+    .historyCard {
+        align-items: flex-start;
+    }
+
+    .historyMeta {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .historyMeta > * + *::before {
+        content: none;
+    }
+
+    .historyActions {
+        flex-basis: 100%;
+    }
 }
 
 /* Link mang dáng nút: đi tới trang khác nên dùng thẻ a, không dùng button. */

@@ -5,7 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { formatTimeRange, SESSION_STATUS_LABEL } from '../sessions/format';
 import { joinSession, listMySessions, PAGE_SIZE, type MySession } from './api';
-import { HISTORY_STALE_MS, HistoryTable } from './HistoryTable';
+import { HISTORY_STALE_MS, HistoryList } from './HistoryList';
 import { ATTEMPT_LABEL, joinErrorText } from './labels';
 import styles from './MySessions.module.css';
 import { HISTORY_TAB, nextStep } from './nextStep';
@@ -40,7 +40,7 @@ export function MySessionsPage() {
                 onChange={(key) => setSearchParams(key === HISTORY_TAB ? { tab: HISTORY_TAB } : {}, { replace: true })}
                 items={[
                     { key: 'upcoming', label: 'Sắp tới', children: <UpcomingList /> },
-                    { key: HISTORY_TAB, label: 'Lịch sử điểm', children: <HistoryTable /> },
+                    { key: HISTORY_TAB, label: 'Lịch sử điểm', children: <HistoryList /> },
                 ]}
             />
         </Flex>
