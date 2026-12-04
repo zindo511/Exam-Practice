@@ -32,6 +32,11 @@
     padding: 32px 24px 56px;
 }
 
+.studentContentWide {
+    composes: studentContent;
+    max-width: 1440px;
+}
+
 /* Menu đứng yên khi cuộn trang dài; tài khoản luôn ở đáy. */
 .page .sider {
     position: sticky;

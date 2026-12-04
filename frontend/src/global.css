@@ -30,6 +30,18 @@ body {
     margin: 0;
 }
 
+/*
+ * KaTeX không tự xuống dòng giữa một công thức (như một dãy số dài), nên công thức rộng hơn khung thì cuộn ngang
+ * trong khung thay vì tràn ra ngoài. Gắn vào khung chứa nội dung câu hay lựa chọn bằng
+ * `composes: math-scroll from global;`. Đệm dọc để mũi tên vectơ, dấu mũ không bị cắt.
+ */
+.math-scroll,
+.katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-block: 2px;
+}
+
 /* Tôn trọng cài đặt giảm chuyển động của hệ điều hành. */
 @media (prefers-reduced-motion: reduce) {
     *,

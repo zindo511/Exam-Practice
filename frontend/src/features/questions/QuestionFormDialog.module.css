@@ -251,6 +251,7 @@
 }
 
 .previewContent {
+    composes: math-scroll from global;
     margin-bottom: 8px;
     font-weight: 500;
     white-space: pre-wrap;

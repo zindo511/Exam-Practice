@@ -5,6 +5,7 @@
 }
 
 .option {
+    composes: math-scroll from global;
     color: #4a4a66;
     overflow-wrap: anywhere;
 }

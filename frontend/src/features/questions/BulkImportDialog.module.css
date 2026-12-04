@@ -90,6 +90,7 @@ h3.previewTitle {
 }
 
 .content {
+    composes: math-scroll from global;
     flex: 1 1 auto;
     min-width: 0;
     font-weight: 600;
@@ -114,7 +115,12 @@ h3.previewTitle {
 }
 
 /* Đáp án đúng: vừa đổi màu vừa gạch chân, để người khó phân biệt màu vẫn thấy. */
+.option {
+    composes: math-scroll from global;
+}
+
 .correct {
+    composes: option;
     color: var(--color-primary);
     font-weight: 700;
     /* Kẻ viền dưới thay cho text-decoration: công thức KaTeX là inline-block nên không nhận gạch chân. */
