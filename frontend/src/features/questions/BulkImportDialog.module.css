@@ -117,8 +117,9 @@ h3.previewTitle {
 .correct {
     color: var(--color-primary);
     font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    /* Kẻ viền dưới thay cho text-decoration: công thức KaTeX là inline-block nên không nhận gạch chân. */
+    padding-bottom: 1px;
+    border-bottom: 2px solid currentColor;
 }
 
 .errors {
