@@ -1,21 +1,106 @@
 /*
- * Màu và bo góc dùng chung cho CSS module, khớp với theme của Ant Design (theme.ts). Đổi ở đây thì mọi màn
- * đổi theo; màu chỉ dùng ở một chỗ thì để nguyên trong file của màn đó.
+ * Token giao diện cho CSS module. Giá trị phải khớp với `tokens.ts` (Ant Design đọc từ đó); test
+ * `tokens.test.ts` báo lỗi nếu hai bên lệch nhau. Trong CSS module chỉ dùng biến ở đây, không viết mã màu hay
+ * cỡ chữ rời. Mốc màn hình cho `@media`: 480px (điện thoại), 768px (máy tính bảng), 992px (laptop nhỏ).
  */
 :root {
+    /* Màu chính */
     --color-primary: #43359a;
+    --color-primary-hover: #362a80;
     --color-primary-soft: #ecebf8;
+    --color-primary-subtle: #f6f5fc;
+    --color-primary-border: #c9c4ea;
+    --color-focus-ring: #b9b2ea;
+
+    /* Chữ */
     --color-text: #1c1b33;
     --color-text-secondary: #55566f;
+    --color-text-muted: #6e7089;
+    --color-text-on-primary: #ffffff;
+
+    /* Nền và viền */
+    --color-bg-layout: #f5f6fa;
     --color-surface: #ffffff;
+    --color-surface-subtle: #fafafd;
+    --color-surface-muted: #f1f1f5;
     --color-border: #dde0ea;
+    --color-border-strong: #c6cadb;
+    --color-border-control: #8f93ab;
     --color-divider: #e6e8f0;
+    --color-grid-line: #eceaf8;
+
+    /* Nguy hiểm: lỗi, sai, xóa, nộp bài */
+    --color-danger: #c0362c;
+    --color-danger-text: #a1311f;
+    --color-danger-bg: #fdf1ef;
+    --color-danger-border: #efc3ba;
+
+    /* Cảnh báo: cần chú ý nhưng không phải lỗi */
+    --color-warning: #a84a10;
+    --color-warning-accent: #d9730d;
     --color-warning-text: #8a3600;
+    --color-warning-bg: #fff0df;
+    --color-warning-bg-strong: #ffe2bf;
+    --color-warning-border: #f0c79a;
+
+    /* Thành công, đúng */
+    --color-success: #2f7d32;
     --color-success-text: #2f6b2f;
-    --radius-card: 12px;
+    --color-success-bg: #edf6ed;
+    --color-success-bg-strong: #dcefdc;
+    --color-success-border: #a9d3a9;
+
+    /* Cỡ chữ */
+    --font-size-xs: 12px;
+    --font-size-sm: 14px;
+    --font-size-md: 16px;
+    --font-size-lg: 18px;
+    --font-size-xl: 20px;
+    --font-size-2xl: 24px;
+    --font-size-3xl: 30px;
+    --font-size-display: 44px;
+    --line-height-tight: 1.25;
+    --line-height-normal: 1.5;
+
+    /* Khoảng cách, bước 4px */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-14: 56px;
+
+    /* Bo góc */
+    --radius-sm: 4px;
     --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+
+    /* Đổ bóng và chuyển động */
+    --shadow-sm: 0 1px 2px rgba(28, 27, 51, 0.06);
     --shadow-hover: 0 4px 14px rgba(28, 27, 51, 0.08);
+    --shadow-overlay: 0 8px 24px rgba(28, 27, 51, 0.12);
     --transition-fast: 150ms ease;
+}
+
+/* Viền bàn phím thống nhất cho phần tử tự dựng (component Ant Design đã có viền riêng). */
+:where(a, button, [role='button'], [tabindex]):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+/* Nền ô ly của bản phác thảo. Gắn bằng `composes: bg-grid from global;`. */
+.bg-grid {
+    background-color: var(--color-surface);
+    background-image:
+        linear-gradient(var(--color-grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px);
+    background-size: 24px 24px;
 }
 
 /*
@@ -28,6 +113,10 @@ html {
 
 body {
     margin: 0;
+    background: var(--color-bg-layout);
+    color: var(--color-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 /*
