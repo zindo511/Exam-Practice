@@ -1,8 +1,18 @@
-import { useRef, useState, type ClipboardEvent } from 'react';
-import { Alert, Button, Form, Input, Modal, Radio, Typography } from 'antd';
+import { useRef, useState, type ClipboardEvent, type DragEvent, type ReactNode } from 'react';
+import { Alert, Button, Form, Input, Modal, Radio, Segmented, Tooltip } from 'antd';
+import {
+    CheckCircleFilled,
+    CheckSquareOutlined,
+    CloseOutlined,
+    EditOutlined,
+    EyeOutlined,
+    FormOutlined,
+    PictureOutlined,
+    PlusOutlined,
+    QuestionCircleOutlined,
+} from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
 import { MathText } from '../../shared/math/MathText';
-import { QuestionImage } from '../../shared/QuestionImage';
 import {
     createQuestion,
     IMAGE_ACCEPT,
@@ -20,6 +30,7 @@ import { useImageUpload } from './useImageUpload';
 
 const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 6;
+const MAX_CONTENT_LENGTH = 2000;
 const LETTERS = 'ABCDEF';
 
 /** Đổi loại câu không xóa phần của loại kia, để đổi qua đổi lại không mất chữ đã gõ. */
@@ -39,11 +50,36 @@ type Props = {
     onSaved: (question: Question) => void;
 };
 
+const TYPE_OPTIONS = [
+    { value: 'SINGLE_CHOICE', label: 'Trắc nghiệm', icon: <CheckSquareOutlined /> },
+    { value: 'SHORT_ANSWER', label: 'Trả lời ngắn', icon: <FormOutlined /> },
+];
+
+const MATH_HELP = 'Công thức toán gõ bằng LaTeX giữa hai dấu $, ví dụ $x^2 + 1$. '
+    + 'Công thức đứng riêng một dòng dùng $$...$$.';
+
+const ANSWER_RULES = [
+    'Không phân biệt hoa thường, khoảng trắng thừa, dấu câu ở cuối.',
+    'Số viết 0,5 hay 0.5 như nhau; không dùng dấu phân cách hàng nghìn.',
+    'Vẫn phân biệt dấu tiếng Việt: muốn nhận cả "Ha Noi" thì thêm đáp án đó.',
+];
+
+/** Nhãn của một phần trong form, kèm chú thích ngắn bên phải. */
+function FieldLabel({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+    return (
+        <span className={styles.label}>
+            <span>{children}</span>
+            {aside !== undefined && <span className={styles.labelAside}>{aside}</span>}
+        </span>
+    );
+}
+
 /** Hộp thoại thêm và sửa câu hỏi. Mở mới mỗi lần, nên form luôn bắt đầu từ dữ liệu của câu đang chọn. */
 export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
     const [form] = Form.useForm<Fields>();
     const optionsRef = useRef<HTMLDivElement>(null);
     const fileRef = useRef<HTMLInputElement>(null);
+    const [dragging, setDragging] = useState(false);
 
     // Ảnh của câu: tải lên ngay khi chọn file, lưu câu thì gửi kèm key (ADR-0023).
     const [image, setImage] = useState<UploadedImage | null>(
@@ -67,14 +103,22 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         }
     }
 
-    // Xem trước khi có công thức, để giáo viên thấy ngay mình gõ LaTeX đúng hay sai.
+    /** Kéo thả file ảnh vào ô hình. */
+    function onDrop(event: DragEvent<HTMLDivElement>): void {
+        event.preventDefault();
+        setDragging(false);
+        const file = Array.from(event.dataTransfer.files).find((f) => f.type.startsWith('image/'));
+        if (file !== undefined && !upload.isPending) {
+            upload.uploadFile(file);
+        }
+    }
+
     const type = Form.useWatch('type', form) ?? question?.type ?? 'SINGLE_CHOICE';
     const shortAnswer = type === 'SHORT_ANSWER';
     const content = Form.useWatch('content', form) ?? '';
     const options = (Form.useWatch('options', form) ?? []).map((option) => option ?? '');
     const correctOption = Form.useWatch('correctOption', form) ?? -1;
     const acceptedAnswers = (Form.useWatch('acceptedAnswers', form) ?? []).map((answer) => answer ?? '');
-    const hasMath = [content, ...(shortAnswer ? acceptedAnswers : options)].some((text) => text.includes('$'));
 
     const save = useMutation({
         mutationFn: (input: QuestionInput) =>
@@ -107,7 +151,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         }
     }
 
-    /** Thêm một ô lựa chọn rồi đưa con trỏ vào ô đó. */
+    /** Thêm một ô rồi đưa con trỏ vào ô đó. */
     function onAdd(add: (value: string) => void): void {
         add('');
         setTimeout(() => {
@@ -124,11 +168,13 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         acceptedAnswers: question?.acceptedAnswers ?? [''],
     };
 
+    const hasPreview = content.trim() !== '';
+
     return (
         <Modal
             open
             title={question === null ? 'Thêm câu hỏi' : 'Sửa câu hỏi'}
-            width={640}
+            width={760}
             okText="Lưu câu hỏi"
             cancelText="Hủy"
             confirmLoading={save.isPending}
@@ -137,61 +183,125 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
             onCancel={onClose}
             mask={{ closable: false }}
         >
-            <div onPaste={onPaste}>
+            <div className={styles.body} onPaste={onPaste}>
+                {/* Đặt ngoài Form: Ant Design có `.ant-form input[type=file] { display: block }`, thắng cả `hidden`. */}
+                <input
+                    ref={fileRef}
+                    type="file"
+                    accept={IMAGE_ACCEPT}
+                    hidden
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    onChange={upload.onPick}
+                />
+                {question !== null && (
+                    <Alert
+                        className={styles.notice}
+                        type="info"
+                        showIcon
+                        icon={<EditOutlined />}
+                        title="Đề đang dùng câu này sẽ thấy nội dung mới. Kỳ thi đã mở không bị ảnh hưởng."
+                    />
+                )}
+
                 <Form<Fields> form={form} layout="vertical" requiredMark={false} initialValues={initialValues} onFinish={submit}>
-                    <Form.Item name="type" label="Loại câu">
-                        <Radio.Group optionType="button" buttonStyle="solid">
-                            <Radio value="SINGLE_CHOICE">Trắc nghiệm</Radio>
-                            <Radio value="SHORT_ANSWER">Trả lời ngắn</Radio>
-                        </Radio.Group>
+                    <Form.Item name="type" label={<FieldLabel>Loại câu</FieldLabel>}>
+                        <Segmented block options={TYPE_OPTIONS} className={styles.type} />
                     </Form.Item>
 
                     <Form.Item
                         name="content"
-                        label="Nội dung câu hỏi"
-                        extra="Công thức toán gõ bằng LaTeX giữa hai dấu $, ví dụ $x^2 + 1$. Công thức đứng riêng một dòng dùng $$...$$."
+                        label={(
+                            <FieldLabel
+                                aside={(
+                                    <Tooltip title={MATH_HELP}>
+                                        <span className={styles.help}>
+                                            <QuestionCircleOutlined aria-hidden="true" /> Gõ công thức toán
+                                        </span>
+                                    </Tooltip>
+                                )}
+                            >
+                                Nội dung câu hỏi
+                            </FieldLabel>
+                        )}
                         rules={[
                             { required: true, whitespace: true, message: 'Nhập nội dung câu hỏi' },
-                            { max: 2000, message: 'Tối đa 2000 ký tự' },
+                            { max: MAX_CONTENT_LENGTH, message: `Tối đa ${MAX_CONTENT_LENGTH} ký tự` },
                         ]}
                     >
-                        <Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} autoFocus />
+                        <Input.TextArea
+                            autoSize={{ minRows: 3, maxRows: 10 }}
+                            autoFocus
+                            showCount
+                            maxLength={MAX_CONTENT_LENGTH}
+                            placeholder="Ví dụ: Nghiệm của phương trình $2x - 6 = 0$ là"
+                        />
                     </Form.Item>
 
-                    <div className={styles.imageField}>
-                        <div className={styles.imageLabel}>Hình (không bắt buộc)</div>
-                        <QuestionImage url={image?.url ?? null} />
-                        <div className={styles.imageActions}>
-                            <Button loading={upload.isPending} onClick={() => fileRef.current?.click()}>
-                                {image === null ? 'Thêm hình' : 'Đổi hình'}
-                            </Button>
-                            {image !== null && (
-                                <Button type="text" danger disabled={upload.isPending} onClick={() => setImage(null)}>
-                                    Bỏ hình
-                                </Button>
-                            )}
-                        </div>
-                        <Typography.Text type="secondary">
-                            Chọn file hoặc dán ảnh (Ctrl+V). PNG, JPEG, WebP hoặc SVG, tối đa 2 MB. Hình TikZ: biên dịch ra SVG
-                            (ví dụ trên Overleaf) rồi tải lên.
-                        </Typography.Text>
-                        <input
-                            ref={fileRef}
-                            type="file"
-                            accept={IMAGE_ACCEPT}
-                            className={styles.fileInput}
-                            aria-label="Chọn file hình"
-                            onChange={upload.onPick}
-                        />
+                    <div className={styles.field}>
+                        <FieldLabel aside="Không bắt buộc">Hình</FieldLabel>
+                        {image === null ? (
+                            <div
+                                role="button"
+                                tabIndex={0}
+                                aria-label="Chọn file hình"
+                                className={`${styles.dropzone} ${dragging ? styles.dropzoneActive : ''}`}
+                                onClick={() => fileRef.current?.click()}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter' || event.key === ' ') {
+                                        event.preventDefault();
+                                        fileRef.current?.click();
+                                    }
+                                }}
+                                onDragOver={(event) => {
+                                    event.preventDefault();
+                                    setDragging(true);
+                                }}
+                                onDragLeave={() => setDragging(false)}
+                                onDrop={onDrop}
+                            >
+                                <PictureOutlined aria-hidden="true" className={styles.dropzoneIcon} />
+                                <span className={styles.dropzoneText}>
+                                    {upload.isPending ? 'Đang tải ảnh lên…' : <>Kéo thả, dán (Ctrl+V) hoặc <u>chọn ảnh</u></>}
+                                </span>
+                                <span className={styles.dropzoneHint}>
+                                    PNG, JPEG, WebP, SVG · tối đa 2 MB · hình TikZ: xuất SVG trên Overleaf rồi tải lên
+                                </span>
+                            </div>
+                        ) : (
+                            <div className={styles.imagePreview}>
+                                <img src={image.url} alt="Hình của câu hỏi" />
+                                <div className={styles.imageActions}>
+                                    <Button size="small" loading={upload.isPending} onClick={() => fileRef.current?.click()}>
+                                        Đổi hình
+                                    </Button>
+                                    <Button size="small" danger disabled={upload.isPending} onClick={() => setImage(null)}>
+                                        Bỏ hình
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
                         {upload.error !== null && <Alert type="error" showIcon title={upload.error} />}
                     </div>
 
                     {shortAnswer ? (
                         <Form.Item
-                            label="Đáp án chấp nhận được"
-                            extra={'Học sinh gõ khớp một đáp án là đúng. Không phân biệt hoa thường, khoảng trắng thừa, '
-                                + 'dấu câu ở cuối; số viết 0,5 hay 0.5 như nhau. Vẫn phân biệt dấu tiếng Việt: muốn nhận '
-                                + 'cả "Ha Noi" thì thêm đáp án đó. Đáp án số không dùng dấu phân cách hàng nghìn.'}
+                            label={(
+                                <FieldLabel
+                                    aside={(
+                                        <Tooltip
+                                            title={<ul className={styles.rules}>{ANSWER_RULES.map((rule) => <li key={rule}>{rule}</li>)}</ul>}
+                                        >
+                                            <span className={styles.help}>
+                                                <QuestionCircleOutlined aria-hidden="true" /> Cách so đáp án
+                                            </span>
+                                        </Tooltip>
+                                    )}
+                                >
+                                    Đáp án chấp nhận được
+                                </FieldLabel>
+                            )}
+                            extra="Học sinh gõ khớp một trong các đáp án là đúng."
                         >
                             <Form.List
                                 name="acceptedAnswers"
@@ -204,32 +314,40 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                                 }]}
                             >
                                 {(fields, { add, remove }, { errors }) => (
-                                    <div className={styles.options}>
+                                    <div className={styles.choices} ref={optionsRef}>
                                         {fields.map((field, index) => (
-                                            <div key={field.key} className={styles.row}>
+                                            <div key={field.key} className={`${styles.choice} ${styles.choiceCorrect}`}>
+                                                <CheckCircleFilled aria-hidden="true" className={styles.answerIcon} />
                                                 <Form.Item
                                                     name={field.name}
-                                                    className={styles.input}
+                                                    className={styles.choiceInput}
                                                     rules={[
                                                         { required: true, whitespace: true, message: 'Nhập đáp án hoặc bỏ đi' },
                                                         { max: MAX_ANSWER_LENGTH, message: `Tối đa ${MAX_ANSWER_LENGTH} ký tự` },
                                                     ]}
                                                 >
-                                                    <Input aria-label={`Đáp án ${index + 1}`} />
+                                                    <Input
+                                                        variant="borderless"
+                                                        placeholder={index === 0 ? 'Ví dụ: Hà Nội' : 'Cách viết khác cũng được chấp nhận'}
+                                                        aria-label={`Đáp án ${index + 1}`}
+                                                    />
                                                 </Form.Item>
                                                 <Button
                                                     type="text"
-                                                    danger
+                                                    size="small"
+                                                    icon={<CloseOutlined />}
+                                                    className={styles.remove}
                                                     disabled={fields.length <= 1}
                                                     aria-label={`Bỏ đáp án ${index + 1}`}
+                                                    title="Bỏ đáp án"
                                                     onClick={() => remove(field.name)}
-                                                >
-                                                    Bỏ
-                                                </Button>
+                                                />
                                             </div>
                                         ))}
                                         {fields.length < MAX_ACCEPTED_ANSWERS && (
-                                            <Button className={styles.add} onClick={() => add('')}>Thêm đáp án</Button>
+                                            <Button type="dashed" block icon={<PlusOutlined />} onClick={() => onAdd(add)}>
+                                                Thêm cách viết đáp án
+                                            </Button>
                                         )}
                                         <Form.ErrorList errors={errors} />
                                     </div>
@@ -239,40 +357,59 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                     ) : (
                         <Form.Item
                             name="correctOption"
-                            label="Lựa chọn. Chọn nút tròn ở đáp án đúng."
+                            label={<FieldLabel aside="Bấm chữ cái để chọn đáp án đúng">Các lựa chọn</FieldLabel>}
                             rules={[{ required: true, message: 'Chọn đáp án đúng' }]}
                         >
-                            <Radio.Group className={styles.options} ref={optionsRef}>
+                            <Radio.Group className={styles.choices} ref={optionsRef}>
                                 <Form.List name="options">
                                     {(fields, { add, remove }) => (
                                         <>
-                                            {fields.map((field, index) => (
-                                                <div key={field.key} className={styles.row}>
-                                                    <Radio value={index} aria-label={`Lựa chọn ${LETTERS[index]} là đáp án đúng`} />
-                                                    <span className={styles.letter}>{LETTERS[index]}</span>
-                                                    <Form.Item
-                                                        name={field.name}
-                                                        className={styles.input}
-                                                        rules={[
-                                                            { required: true, whitespace: true, message: 'Nhập lựa chọn hoặc bỏ đi' },
-                                                            { max: 500, message: 'Tối đa 500 ký tự' },
-                                                        ]}
+                                            {fields.map((field, index) => {
+                                                const correct = correctOption === index;
+                                                return (
+                                                    <div
+                                                        key={field.key}
+                                                        className={`${styles.choice} ${correct ? styles.choiceCorrect : ''}`}
                                                     >
-                                                        <Input aria-label={`Lựa chọn ${LETTERS[index]}`} />
-                                                    </Form.Item>
-                                                    <Button
-                                                        type="text"
-                                                        danger
-                                                        disabled={fields.length <= MIN_OPTIONS}
-                                                        aria-label={`Bỏ lựa chọn ${LETTERS[index]}`}
-                                                        onClick={() => onRemove(field.name, remove)}
-                                                    >
-                                                        Bỏ
-                                                    </Button>
-                                                </div>
-                                            ))}
+                                                        <Radio
+                                                            value={index}
+                                                            className={styles.letter}
+                                                            aria-label={`Lựa chọn ${LETTERS[index]} là đáp án đúng`}
+                                                        >
+                                                            {correct ? <CheckCircleFilled aria-hidden="true" /> : LETTERS[index]}
+                                                        </Radio>
+                                                        <Form.Item
+                                                            name={field.name}
+                                                            className={styles.choiceInput}
+                                                            rules={[
+                                                                { required: true, whitespace: true, message: 'Nhập lựa chọn hoặc bỏ đi' },
+                                                                { max: 500, message: 'Tối đa 500 ký tự' },
+                                                            ]}
+                                                        >
+                                                            <Input
+                                                                variant="borderless"
+                                                                placeholder={`Lựa chọn ${LETTERS[index]}`}
+                                                                aria-label={`Lựa chọn ${LETTERS[index]}`}
+                                                            />
+                                                        </Form.Item>
+                                                        {correct && <span className={styles.correctTag}>Đáp án đúng</span>}
+                                                        <Button
+                                                            type="text"
+                                                            size="small"
+                                                            icon={<CloseOutlined />}
+                                                            className={styles.remove}
+                                                            disabled={fields.length <= MIN_OPTIONS}
+                                                            aria-label={`Bỏ lựa chọn ${LETTERS[index]}`}
+                                                            title="Bỏ lựa chọn"
+                                                            onClick={() => onRemove(field.name, remove)}
+                                                        />
+                                                    </div>
+                                                );
+                                            })}
                                             {fields.length < MAX_OPTIONS && (
-                                                <Button className={styles.add} onClick={() => onAdd(add)}>Thêm lựa chọn</Button>
+                                                <Button type="dashed" block icon={<PlusOutlined />} onClick={() => onAdd(add)}>
+                                                    Thêm lựa chọn
+                                                </Button>
                                             )}
                                         </>
                                     )}
@@ -281,9 +418,11 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                         </Form.Item>
                     )}
 
-                    {hasMath && (
+                    {hasPreview && (
                         <section className={styles.preview} aria-labelledby="question-preview">
-                            <div id="question-preview" className={styles.previewTitle}>Xem trước</div>
+                            <div id="question-preview" className={styles.previewTitle}>
+                                <EyeOutlined aria-hidden="true" /> Xem trước
+                            </div>
                             <div className={styles.previewContent}><MathText text={content} /></div>
                             <QuestionOptions
                                 question={shortAnswer
@@ -291,12 +430,6 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                                     : { options, correctOption, acceptedAnswers: null }}
                             />
                         </section>
-                    )}
-
-                    {question !== null && (
-                        <Typography.Paragraph type="secondary">
-                            Đề đang dùng câu này sẽ thấy nội dung mới. Kỳ thi đã mở không bị ảnh hưởng.
-                        </Typography.Paragraph>
                     )}
 
                     {save.error !== null && <Alert type="error" showIcon title={save.error.message} />}
