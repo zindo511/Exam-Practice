@@ -1,5 +1,6 @@
-import { Button, Flex, Result, Spin } from 'antd';
+import { Button, Result } from 'antd';
 import { Navigate, Outlet, useLocation } from 'react-router';
+import { CenteredPage, FullPageSpin } from '../../shared/CenteredPage';
 import type { Role } from './api';
 import { useAuth } from './AuthContext';
 import { withNext } from './nextPath';
@@ -21,22 +22,20 @@ export function RequireRole({ role }: { role: Role }) {
     }
     if (user === null && error !== null) {
         return (
-            <Result
-                status="warning"
-                title={error.message}
-                extra={[
-                    <Button key="retry" type="primary" onClick={retry}>Thử lại</Button>,
-                    <Button key="logout" onClick={logout}>Đăng xuất</Button>,
-                ]}
-            />
+            <CenteredPage>
+                <Result
+                    status="warning"
+                    title={error.message}
+                    extra={[
+                        <Button key="retry" type="primary" onClick={retry}>Thử lại</Button>,
+                        <Button key="logout" onClick={logout}>Đăng xuất</Button>,
+                    ]}
+                />
+            </CenteredPage>
         );
     }
     if (user === null) {
-        return (
-            <Flex justify="center" align="center" style={{ minHeight: '100vh' }}>
-                <Spin size="large" />
-            </Flex>
-        );
+        return <FullPageSpin />;
     }
     if (user.role !== role) {
         return <Navigate to={HOME[user.role]} replace />;

@@ -62,7 +62,10 @@ export function RegisterPage() {
 
     return (
         <div className={styles.page}>
-            <div className={styles.brand}>Exam Practice</div>
+            <div className={styles.brand}>
+                <span aria-hidden="true" className={styles.brandMark}>EP</span>
+                Exam Practice
+            </div>
             <main className={styles.card}>
                 <Typography.Title level={1} className={styles.title}>Đăng ký</Typography.Title>
                 <Form<Fields>

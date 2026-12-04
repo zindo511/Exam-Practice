@@ -1,0 +1,48 @@
+# Quy ước giao diện
+
+Áp dụng cho `frontend/src`. Mục tiêu: mọi màn dùng chung một bảng màu, thang chữ, khoảng cách và cùng các mảnh giao diện, để giao diện đồng bộ và sửa một chỗ là mọi màn đổi theo.
+
+## 1. Token
+
+Nguồn duy nhất là [`tokens.ts`](../frontend/src/tokens.ts). Theme Ant Design ([`theme.ts`](../frontend/src/theme.ts)) đọc từ đây; biến CSS trong `:root` của [`global.css`](../frontend/src/global.css) phải khớp (test `tokens.test.ts` kiểm tra, kèm độ tương phản tối thiểu 4.5:1 cho các cặp màu chữ).
+
+Trong `*.module.css` **chỉ dùng biến**, không viết mã màu, cỡ chữ hay bo góc rời:
+
+| Nhóm | Biến | Dùng cho |
+|---|---|---|
+| Màu chính | `--color-primary`, `-primary-hover`, `-primary-soft` (nền mục đang chọn), `-primary-subtle` (nền rê chuột, nền nhạt), `-primary-border`, `-focus-ring` | thao tác chính, mục đang chọn |
+| Chữ | `--color-text`, `-text-secondary`, `-text-muted` (gợi ý, ghi chú phụ), `-text-on-primary` | |
+| Nền, viền | `--color-bg-layout`, `-surface`, `-surface-subtle`, `-surface-muted`, `-border`, `-border-strong` (viền ô lựa chọn), `-border-control` (viền ô nhập), `-divider`, `-grid-line` | |
+| Nguy hiểm | `--color-danger` (nền đặc, nút), `-danger-text`, `-danger-bg`, `-danger-border` | lỗi, câu sai, xóa, nộp bài |
+| Cảnh báo | `--color-warning` (nền đặc có chữ trắng), `-warning-accent` (chỉ cho viền, vạch, chấm), `-warning-text`, `-warning-bg`, `-warning-bg-strong`, `-warning-border` | cần chú ý nhưng không phải lỗi: câu đánh dấu, rời màn hình, trùng lặp |
+| Thành công | `--color-success`, `-success-text`, `-success-bg`, `-success-bg-strong`, `-success-border` | đúng, đã nộp, đáp án đúng |
+| Cỡ chữ | `--font-size-xs` 12, `-sm` 14, `-md` 16, `-lg` 18, `-xl` 20, `-2xl` 24, `-3xl` 30, `-display` 44 | `display` cho số lớn (đồng hồ, điểm) |
+| Khoảng cách | `--space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-5` 20, `-6` 24, `-8` 32, `-10` 40, `-12` 48, `-14` 56 | padding, margin, gap |
+| Bo góc | `--radius-sm` 4, `-control` 8, `-card` 12, `-lg` 16, `-pill` 999 | `50%` cho hình tròn vẫn được |
+| Khác | `--shadow-sm`, `--shadow-hover`, `--shadow-overlay`, `--transition-fast`, `--line-height-tight`, `--line-height-normal` | |
+
+Giá trị kích thước cố định của một phần tử (chiều rộng ô, chiều cao 1px, 2px của viền, độ dày vạch 3px) viết thẳng px được, vì không thuộc thang nào.
+
+**Mốc màn hình** cho `@media` (CSS không dùng biến được trong `@media`): `480px` (điện thoại), `768px` (máy tính bảng, trùng `md` của Ant Design), `992px` (laptop nhỏ). Không dùng mốc khác.
+
+## 2. Mảnh giao diện dùng chung (`shared/`)
+
+| Thành phần | Khi nào dùng |
+|---|---|
+| `PageHeader` | Đầu mọi trang: tiêu đề h1, `subtitle`, `back` hoặc `breadcrumb`, `tags`, `extra` (nút), `children` (tab) |
+| `QueryError` | Lỗi tải dữ liệu kèm nút "Thử lại" |
+| `EmptyState` | Mọi chỗ trống. Kết quả tìm kiếm, lọc rỗng thì thêm `compact`. Không dùng `Empty` của Ant Design |
+| `CenteredPage`, `FullPageSpin` | Trang trạng thái (404, lỗi), đang tải cả trang |
+| `surface.module.css` | `composes:` các lớp `card`, `cardInteractive`, `sectionTitle` (h2), `groupTitle`, `label`, `muted` |
+| `bg-grid` (global) | Nền ô ly: `composes: bg-grid from global;` |
+| `cardTable` | Bảng chuyển thành thẻ trên màn hẹp |
+
+## 3. Quy tắc
+
+- Tiêu đề: mỗi trang đúng một h1 (qua `PageHeader`), khối trong trang là h2.
+- Đang tải: `Skeleton` cho nội dung, `FullPageSpin` cho cả trang.
+- Báo kết quả thao tác: `message.success('Đã …')`; lỗi khi thao tác: `message.error(error.message)`.
+- Thao tác khó đảo ngược (xóa, hủy, nộp): `modal.confirm` có tiêu đề dạng câu hỏi, nút đồng ý `danger` ghi rõ hành động ("Xóa"), nút còn lại "Hủy" hoặc "Không".
+- Không dùng `style={{…}}` trong JSX, trừ giá trị tính lúc chạy (như phần trăm của thanh tiến độ).
+- Phần tử bấm được phải là `button` hoặc `a` (hay component Ant Design tương ứng), không gắn `onClick` vào `div`. Viền focus của phần tử tự dựng đã có sẵn trong `global.css`.
+- Không truyền tải thông tin chỉ bằng màu: kèm chữ, icon hoặc vạch.
