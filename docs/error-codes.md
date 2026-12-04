@@ -40,6 +40,11 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 | `QUESTION_IN_USE` | 409 | Lưu trữ câu hỏi đang nằm trong một đề chưa lưu trữ; `detail` liệt kê tên các đề đó |
 | `IMAGE_NOT_FOUND` | 404 | Lưu câu hỏi với key ảnh sai dạng hoặc chưa được tải lên |
 | `IMAGE_TYPE_NOT_SUPPORTED` | 415 | Tải lên file không phải ảnh PNG, JPEG, WebP hay SVG (xét theo nội dung file, không theo tên) |
+| `EXAM_FOLDER_NOT_FOUND` | 404 | Thư mục đề không tồn tại hoặc của giáo viên khác (ADR-0028) |
+| `EXAM_FOLDER_NAME_TAKEN` | 409 | Thư mục cùng cha đã có tên này, không phân biệt hoa thường |
+| `EXAM_FOLDER_TOO_DEEP` | 409 | Tạo hoặc chuyển thư mục làm cây sâu quá 5 cấp |
+| `EXAM_FOLDER_INVALID_PARENT` | 409 | Chuyển thư mục vào chính nó hoặc thư mục con của nó |
+| `EXAM_FOLDER_NOT_EMPTY` | 409 | Xóa thư mục còn thư mục con hoặc đề chưa lưu trữ |
 
 ### examination
 

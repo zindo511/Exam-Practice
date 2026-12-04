@@ -22,7 +22,7 @@ Database duy nhất là PostgreSQL ([ADR-0014](adr/0014-chi-dung-postgresql-test
 | Module | Bảng |
 |---|---|
 | `identity` | `identity_user` |
-| `examdesign` | `design_question`, `design_exam`, `design_exam_question` |
+| `examdesign` | `design_question`, `design_exam_folder`, `design_exam`, `design_exam_question` |
 | `examination` | `exam_session`, `exam_session_question`, `exam_participant`, `exam_attempt`, `exam_answer`, `exam_join_failure` |
 | `proctoring` | `proctor_event` |
 
@@ -60,9 +60,18 @@ erDiagram
         timestamptz updated_at
         timestamptz archived_at "rỗng là đang dùng"
     }
+    design_exam_folder {
+        bigint id PK
+        bigint teacher_id "ID identity_user"
+        bigint parent_id FK "rỗng là thư mục gốc"
+        varchar name "100 ký tự"
+        timestamptz created_at
+        timestamptz updated_at
+    }
     design_exam {
         bigint id PK
         bigint teacher_id "ID identity_user"
+        bigint folder_id FK "chỉ rỗng khi đề đã lưu trữ"
         varchar title "200 ký tự"
         int duration_minutes "lớn hơn 0"
         timestamptz created_at
@@ -75,6 +84,8 @@ erDiagram
         int position "thứ tự câu, từ 1"
         bigint question_id FK
     }
+    design_exam_folder ||--o{ design_exam_folder : "chứa"
+    design_exam_folder ||--o{ design_exam : "chứa"
     design_exam ||--o{ design_exam_question : "gồm"
     design_question ||--o{ design_exam_question : "được dùng trong"
 ```
@@ -83,6 +94,9 @@ erDiagram
   - `UNIQUE (exam_id, position)` và `UNIQUE (exam_id, question_id)` (một câu không xuất hiện hai lần trong một đề).
   - Hai ràng buộc này là `DEFERRABLE INITIALLY DEFERRED`, kiểm tra lúc commit: khi thay danh sách câu, Hibernate thêm dòng mới trước rồi mới xóa dòng cũ, nên giữa chừng có lúc trùng.
   - Khóa chính là `id` riêng thay vì `(exam_id, position)`: cột `exam_id` do `@JoinColumn` phía `Exam` quản lý, thực thể con không có field trỏ về đề.
+- **Thư mục đề** ([ADR-0028](adr/0028-thu-muc-de-thi.md)): `design_exam_folder` là cây thư mục của từng giáo viên, lồng tối đa 5 cấp qua `parent_id` (foreign key tới chính bảng). Số cấp, vòng lặp và trùng tên cùng cha (không phân biệt hoa thường) do service kiểm tra, vì cần cả cây.
+  - `CHECK (archived_at IS NOT NULL OR folder_id IS NOT NULL)`: đề đang dùng luôn thuộc một thư mục. Chỉ xóa được thư mục rỗng; đề đã lưu trữ trong đó được bỏ `folder_id` trước khi xóa.
+  - Migration tạo cho mỗi giáo viên đang có đề một thư mục gốc "Đề chưa phân loại" chứa mọi đề cũ.
 - **Loại câu** ([ADR-0025](adr/0025-cau-hoi-tra-loi-ngan.md)): `CHECK` giữ cho câu trắc nghiệm có `correct_option` và không có `accepted_answers_json`, câu trả lời ngắn thì ngược lại. Cùng ràng buộc ở `exam_session_question`.
 - **Lựa chọn và đáp án chấp nhận được của câu hỏi lưu dạng JSON** trong cột `TEXT`, chuyển đổi bằng `AttributeConverter` viết tay. Lựa chọn luôn được đọc và ghi cùng câu hỏi, không bao giờ truy vấn bên trong nội dung JSON, nên `TEXT` là đủ. Nếu sau này cần truy vấn vào trong, có thể chuyển sang `JSONB`.
 
@@ -219,7 +233,8 @@ Các cột dưới đây chỉ lưu ID, không có foreign key. Module sở hữ
 |---|---|---|
 | `identity_user` | `UNIQUE (username)` | Đăng nhập |
 | `design_question` | `(teacher_id, created_at)` | Danh sách câu hỏi của giáo viên, phân trang |
-| `design_exam` | `(teacher_id, created_at)` | Danh sách đề của giáo viên |
+| `design_exam_folder` | `(teacher_id)`, `(parent_id)` | Cây thư mục của giáo viên; foreign key tới thư mục cha |
+| `design_exam` | `(teacher_id, created_at)`, `(folder_id) WHERE archived_at IS NULL` | Danh sách đề của giáo viên; đề trong một thư mục |
 | `design_exam_question` | `PK (exam_id, position)`, `UNIQUE (exam_id, question_id)`, `(question_id)` | Câu hỏi của đề; kiểm tra câu hỏi có đang nằm trong đề nào không |
 | `exam_session` | `UNIQUE (access_code)`, `(teacher_id, start_at)`, `(start_at) WHERE status = 'SCHEDULED'`, `(end_at) WHERE status IN ('SCHEDULED', 'OPEN')` | Nhập mã; danh sách kỳ thi; job mở và đóng kỳ thi |
 | `exam_session_question` | `UNIQUE (session_id, position)` | Đề của kỳ thi |

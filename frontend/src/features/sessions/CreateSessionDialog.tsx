@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { listExams } from '../exams/api';
+import { FOLDERS_KEY, listFolders, pathLabel } from '../exams/folders';
 import { createSession, type ResultVisibility, type Session } from './api';
 import { fromLocalInput, PROCTORED_OPTIONS, suggestedStart, toLocalInput, VISIBILITY_OPTIONS } from './format';
 import { MaxAttemptsInput } from './MaxAttemptsInput';
@@ -48,6 +49,8 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
         queryFn: () => listExams(0, search),
     });
 
+    const folders = useQuery({ queryKey: FOLDERS_KEY, queryFn: listFolders });
+
     const create = useMutation({
         mutationFn: (values: Values) => createSession({
             examId: values.examId,
@@ -90,13 +93,17 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
                         placeholder="Gõ tên đề để tìm"
                         loading={exams.isFetching}
                         notFoundContent={exams.isPending ? 'Đang tải…' : 'Không có đề nào'}
-                        options={exams.data?.content.map((exam) => ({
-                            value: exam.id,
-                            disabled: exam.questionCount === 0,
-                            label: exam.questionCount === 0
-                                ? `${exam.title} (chưa có câu)`
-                                : `${exam.title} · ${exam.questionCount} câu · ${exam.durationMinutes} phút`,
-                        }))}
+                        options={exams.data?.content.map((exam) => {
+                            const folder = pathLabel(folders.data ?? [], exam.folderId);
+                            const detail = exam.questionCount === 0
+                                ? '(chưa có câu)'
+                                : `· ${exam.questionCount} câu · ${exam.durationMinutes} phút`;
+                            return {
+                                value: exam.id,
+                                disabled: exam.questionCount === 0,
+                                label: `${exam.title} ${detail}${folder === '' ? '' : ` · ${folder}`}`,
+                            };
+                        })}
                     />
                 </Form.Item>
                 <div className={styles.timeFields}>

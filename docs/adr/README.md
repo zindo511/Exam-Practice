@@ -44,3 +44,4 @@ README của dự án mô tả hệ thống **là gì** và **dùng thế nào**
 | [0025](0025-cau-hoi-tra-loi-ngan.md) | Câu hỏi trả lời ngắn, chấm tự động bằng so khớp đã chuẩn hóa | Đã chấp nhận |
 | [0026](0026-cho-lam-bai-nhieu-lan.md) | Cho làm bài nhiều lần trong một kỳ thi, điểm tính là lần cao nhất | Đã chấp nhận |
 | [0027](0027-sua-dap-an-va-huy-cau-trong-ky-thi.md) | Sửa đáp án và hủy câu trong kỳ thi đã mở, chấm lại từ đáp án đã lưu | Đã chấp nhận |
+| [0028](0028-thu-muc-de-thi.md) | Xếp đề thi vào thư mục lồng nhau của từng giáo viên | Đã chấp nhận |

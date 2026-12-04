@@ -297,7 +297,7 @@ class ExamSessionControllerTest {
 
     private long createExam(long teacherId, String title) throws Exception {
         return idOf(perform(post("/api/design/exams"), teacher(teacherId),
-                Map.of("title", title, "durationMinutes", 15)));
+                Map.of("title", title, "durationMinutes", 15, "folderId", folder(teacherId))));
     }
 
     private long createQuestion(long teacherId, String content) throws Exception {
@@ -357,5 +357,11 @@ class ExamSessionControllerTest {
     private static void expectInvalidState(ResultActions result) throws Exception {
         result.andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_SESSION_STATE"));
+    }
+
+    /** Đề phải nằm trong một thư mục (ADR-0028); tên khác nhau để không trùng giữa các lần gọi. */
+    private long folder(long teacherId) throws Exception {
+        return idOf(perform(post("/api/design/exam-folders"), teacher(teacherId),
+                Map.of("name", "Lớp " + System.nanoTime())));
     }
 }

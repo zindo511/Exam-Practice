@@ -56,6 +56,10 @@ class Exam {
     @Column(name = "duration_minutes", nullable = false)
     private int durationMinutes;
 
+    /** Thư mục chứa đề (ADR-0028); chỉ rỗng khi đề đã lưu trữ và thư mục đã bị xóa. */
+    @Column(name = "folder_id")
+    private Long folderId;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "exam_id", nullable = false)
     @OrderBy("position")
@@ -79,13 +83,24 @@ class Exam {
         this.createdAt = now;
     }
 
-    /** Tạo đề mới, chưa có câu nào. Đề rỗng hợp lệ lúc soạn; kỳ thi mới cần đề có câu. */
-    static Exam create(Long teacherId, String title, int durationMinutes, Instant now) {
+    /**
+     * Tạo đề mới trong thư mục {@code folderId}, chưa có câu nào. Đề rỗng hợp lệ lúc soạn; kỳ thi mới
+     * cần đề có câu. Thư mục có phải của giáo viên này không do service kiểm tra.
+     */
+    static Exam create(Long teacherId, Long folderId, String title, int durationMinutes, Instant now) {
         Objects.requireNonNull(teacherId, "teacherId");
         Objects.requireNonNull(now, "now");
         Exam exam = new Exam(teacherId, now);
+        exam.folderId = Objects.requireNonNull(folderId, "folderId");
         exam.applyInfo(title, durationMinutes, now);
         return exam;
+    }
+
+    /** Chuyển đề sang thư mục khác. */
+    void moveTo(Long folderId, Instant now) {
+        requireActive();
+        this.folderId = Objects.requireNonNull(folderId, "folderId");
+        this.updatedAt = Objects.requireNonNull(now, "now");
     }
 
     /** Sửa tiêu đề và thời lượng. */
@@ -198,6 +213,10 @@ class Exam {
 
     String getTitle() {
         return title;
+    }
+
+    Long getFolderId() {
+        return folderId;
     }
 
     int getDurationMinutes() {

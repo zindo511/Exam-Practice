@@ -61,10 +61,12 @@ class ExamControllerTest {
 
     @Test
     void create_returns_201_with_location_and_summary() throws Exception {
-        var response = perform(post(URL), teacher(TEACHER_ID), examBody("  Kiểm tra 15 phút ", 15))
+        long folder = folder(TEACHER_ID, "Lớp 10A1");
+        var response = perform(post(URL), teacher(TEACHER_ID), createBody("  Kiểm tra 15 phút ", 15, folder))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("Kiểm tra 15 phút"))
                 .andExpect(jsonPath("$.durationMinutes").value(15))
+                .andExpect(jsonPath("$.folderId").value(folder))
                 .andExpect(jsonPath("$.questionCount").value(0))
                 .andExpect(jsonPath("$.questions").doesNotExist())
                 .andReturn().getResponse();
@@ -75,7 +77,7 @@ class ExamControllerTest {
 
     @Test
     void create_with_invalid_body_returns_errors_per_field() throws Exception {
-        perform(post(URL), teacher(TEACHER_ID), examBody(" ", 301))
+        perform(post(URL), teacher(TEACHER_ID), createBody(" ", 301, null))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.errors[*].field", hasItem("title")))
@@ -224,8 +226,60 @@ class ExamControllerTest {
 
     // ---------- tiện ích ----------
 
+    @Test
+    void create_without_folder_or_with_foreign_folder_is_rejected() throws Exception {
+        perform(post(URL), teacher(TEACHER_ID), createBody("Đề", 15, null))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[*].field", hasItem("folderId")));
+        long foreign = folder(OTHER_TEACHER_ID, "Lớp của người khác");
+
+        perform(post(URL), teacher(TEACHER_ID), createBody("Đề", 15, foreign))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("EXAM_FOLDER_NOT_FOUND"));
+    }
+
+    @Test
+    void list_by_folder_and_move_exam_between_folders() throws Exception {
+        long grade10 = folder(TEACHER_ID, "Lớp 10A1");
+        long grade11 = folder(TEACHER_ID, "Lớp 11B2");
+        long exam = createExam(TEACHER_ID, "Kiểm tra chương 1", grade10);
+        createExam(TEACHER_ID, "Kiểm tra lớp 11", grade11);
+
+        perform(get(URL).param("folderId", String.valueOf(grade10)), teacher(TEACHER_ID), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id").value(exam));
+
+        perform(put(URL + "/" + exam + "/folder"), teacher(TEACHER_ID), Map.of("folderId", grade11))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.folderId").value(grade11));
+        perform(get(URL).param("folderId", String.valueOf(grade10)), teacher(TEACHER_ID), null)
+                .andExpect(jsonPath("$.content", hasSize(0)));
+        perform(get("/api/design/exam-folders"), teacher(TEACHER_ID), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == %d)].examCount".formatted(grade11)).value(hasItem(2)));
+    }
+
+    @Test
+    void folder_with_exam_cannot_be_deleted_but_empty_one_can() throws Exception {
+        long folder = folder(TEACHER_ID, "Lớp 12C3");
+        long exam = createExam(TEACHER_ID, "Đề", folder);
+
+        perform(delete("/api/design/exam-folders/" + folder), teacher(TEACHER_ID), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EXAM_FOLDER_NOT_EMPTY"));
+
+        perform(delete(URL + "/" + exam), teacher(TEACHER_ID), null).andExpect(status().isNoContent());
+        perform(delete("/api/design/exam-folders/" + folder), teacher(TEACHER_ID), null)
+                .andExpect(status().isNoContent());
+    }
+
     private long createExam(long teacherId, String title) throws Exception {
-        String json = perform(post(URL), teacher(teacherId), examBody(title, 15))
+        return createExam(teacherId, title, folder(teacherId, "Lớp " + System.nanoTime()));
+    }
+
+    private long createExam(long teacherId, String title, long folderId) throws Exception {
+        String json = perform(post(URL), teacher(teacherId), createBody(title, 15, folderId))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return objectMapper.readTree(json).get("id").asLong();
@@ -250,6 +304,19 @@ class ExamControllerTest {
         body.put("title", title);
         body.put("durationMinutes", durationMinutes);
         return body;
+    }
+
+    private static Map<String, Object> createBody(String title, int durationMinutes, Long folderId) {
+        Map<String, Object> body = examBody(title, durationMinutes);
+        body.put("folderId", folderId);
+        return body;
+    }
+
+    private long folder(long teacherId, String name) throws Exception {
+        String json = perform(post("/api/design/exam-folders"), teacher(teacherId), Map.of("name", name))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(json).get("id").asLong();
     }
 
     private static Map<String, Object> questionsBody(Long... questionIds) {
