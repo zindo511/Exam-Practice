@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Button, Modal, Switch } from 'antd';
+import { Button, Input, Modal, Switch } from 'antd';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
+import { AcceptedAnswers } from '../questions/QuestionOptions';
 import type { DraftQuestion } from './examQuestions';
 import styles from './ExamPreviewDialog.module.css';
 
@@ -21,7 +22,8 @@ type Props = {
  */
 export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }: Props) {
     const [current, setCurrent] = useState(0);
-    const [picked, setPicked] = useState<Record<number, number>>({});
+    /** Lựa chọn (câu trắc nghiệm) hoặc text đã gõ (câu trả lời ngắn) theo ID câu. */
+    const [picked, setPicked] = useState<Record<number, number | string>>({});
     const [showAnswers, setShowAnswers] = useState(false);
     const total = questions.length;
     const question = questions[Math.min(current, total - 1)];
@@ -56,32 +58,47 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
                         <div className={styles.number}>Câu {current + 1} trên {total}</div>
                         <p id="preview-question" className={styles.content}><MathText text={question.content} /></p>
                         <QuestionImage url={question.imageUrl} alt={`Hình của câu ${current + 1}`} />
-                        <div role="radiogroup" aria-labelledby="preview-question" className={styles.options}>
-                            {question.options.map((option, index) => {
-                                const checked = picked[question.id] === index;
-                                const correct = showAnswers && index === question.correctOption;
-                                return (
-                                    <label
-                                        key={index}
-                                        className={[
-                                            styles.option,
-                                            checked ? styles.optionChecked : '',
-                                            correct ? styles.optionCorrect : '',
-                                        ].join(' ')}
-                                    >
-                                        <input
-                                            type="radio"
-                                            name={`preview-${question.id}`}
-                                            checked={checked}
-                                            onChange={() => setPicked((p) => ({ ...p, [question.id]: index }))}
-                                        />
-                                        <span className={styles.letter}>{LETTERS[index]}</span>
-                                        <span><MathText text={option} /></span>
-                                        {correct && <span className={styles.correctNote}>Đáp án đúng</span>}
-                                    </label>
-                                );
-                            })}
-                        </div>
+                        {question.type === 'SHORT_ANSWER' ? (
+                            <div className={styles.options}>
+                                <Input
+                                    size="large"
+                                    aria-labelledby="preview-question"
+                                    placeholder="Gõ câu trả lời"
+                                    value={typeof picked[question.id] === 'string' ? picked[question.id] as string : ''}
+                                    onChange={(event) => setPicked((p) => ({ ...p, [question.id]: event.target.value }))}
+                                />
+                                {showAnswers && question.acceptedAnswers !== null && (
+                                    <AcceptedAnswers answers={question.acceptedAnswers} />
+                                )}
+                            </div>
+                        ) : (
+                            <div role="radiogroup" aria-labelledby="preview-question" className={styles.options}>
+                                {question.options.map((option, index) => {
+                                    const checked = picked[question.id] === index;
+                                    const correct = showAnswers && index === question.correctOption;
+                                    return (
+                                        <label
+                                            key={index}
+                                            className={[
+                                                styles.option,
+                                                checked ? styles.optionChecked : '',
+                                                correct ? styles.optionCorrect : '',
+                                            ].join(' ')}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name={`preview-${question.id}`}
+                                                checked={checked}
+                                                onChange={() => setPicked((p) => ({ ...p, [question.id]: index }))}
+                                            />
+                                            <span className={styles.letter}>{LETTERS[index]}</span>
+                                            <span><MathText text={option} /></span>
+                                            {correct && <span className={styles.correctNote}>Đáp án đúng</span>}
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                        )}
                         <div className={styles.nav}>
                             <Button disabled={current === 0} onClick={() => setCurrent(current - 1)}>Câu trước</Button>
                             <Button disabled={current >= total - 1} onClick={() => setCurrent(current + 1)}>Câu tiếp</Button>
@@ -94,7 +111,7 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
                                 type="button"
                                 className={[
                                     styles.cell,
-                                    picked[q.id] !== undefined ? styles.cellAnswered : '',
+                                    picked[q.id] !== undefined && picked[q.id] !== '' ? styles.cellAnswered : '',
                                     index === current ? styles.cellCurrent : '',
                                 ].join(' ')}
                                 aria-current={index === current ? 'true' : undefined}

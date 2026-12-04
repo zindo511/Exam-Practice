@@ -4,9 +4,11 @@ import { toMarks } from './duplicates';
 
 const existing: Question = {
     id: 60,
+    type: 'SINGLE_CHOICE',
     content: 'Số mặt?',
     options: ['4', '6'],
     correctOption: 1,
+    acceptedAnswers: null,
     imageKey: null,
     imageUrl: null,
     createdAt: '',

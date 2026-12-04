@@ -1,20 +1,28 @@
 package vn.exampractice.examdesign.internal;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import vn.exampractice.examdesign.dto.QuestionType;
+import vn.exampractice.shared.text.ShortAnswer;
 
 /**
- * Câu hỏi trắc nghiệm trong bảng {@code design_question} (database.md mục 4): nhiều lựa chọn,
- * đúng một đáp án.
+ * Câu hỏi trong bảng {@code design_question} (database.md mục 4), một trong hai loại (ADR-0025):
+ * <ul>
+ *   <li>trắc nghiệm: nhiều lựa chọn, đúng một đáp án ({@code correctOption});</li>
+ *   <li>trả lời ngắn: không có lựa chọn, đúng khi khớp một trong {@code acceptedAnswers}.</li>
+ * </ul>
  *
  * <p>Trạng thái theo state-machines.md mục 3: đang dùng khi {@code archivedAt} rỗng, đã lưu trữ
  * (xóa mềm) khi có giá trị. Câu đã lưu trữ không sửa được và không lưu trữ lại.
@@ -31,6 +39,8 @@ class Question {
 
     static final int MIN_OPTIONS = 2;
     static final int MAX_OPTIONS = 6;
+    static final int MAX_ACCEPTED_ANSWERS = 10;
+    static final int MAX_ANSWER_LENGTH = 200;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -39,6 +49,10 @@ class Question {
     @Column(name = "teacher_id", nullable = false, updatable = false)
     private Long teacherId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private QuestionType type;
+
     @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
@@ -46,9 +60,14 @@ class Question {
     @Column(name = "options_json", nullable = false, columnDefinition = "TEXT")
     private List<String> options;
 
-    /** Vị trí đáp án đúng trong {@link #options}, bắt đầu từ 0. */
-    @Column(name = "correct_option", nullable = false)
-    private short correctOption;
+    /** Vị trí đáp án đúng trong {@link #options}, bắt đầu từ 0; rỗng với câu trả lời ngắn. */
+    @Column(name = "correct_option")
+    private Short correctOption;
+
+    /** Các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm. */
+    @Convert(converter = QuestionOptionsConverter.class)
+    @Column(name = "accepted_answers_json", columnDefinition = "TEXT")
+    private List<String> acceptedAnswers;
 
     /** Key ảnh đi kèm câu (ADR-0023); rỗng nếu không có ảnh. */
     @Column(name = "image_key", length = 64)
@@ -73,22 +92,39 @@ class Question {
     }
 
     /**
-     * Tạo câu hỏi mới của một giáo viên.
+     * Tạo câu trắc nghiệm mới của một giáo viên.
      *
      * @param now thời điểm tạo, truyền vào để test kiểm soát được thời gian
      */
     static Question create(Long teacherId, String content, List<String> options, int correctOption, Instant now) {
-        Objects.requireNonNull(teacherId, "teacherId");
-        Objects.requireNonNull(now, "now");
-        Question question = new Question(teacherId, now);
-        question.applyContent(content, options, correctOption, now);
+        Question question = newQuestion(teacherId, now);
+        question.applyChoice(content, options, correctOption, now);
         return question;
     }
 
-    /** Sửa toàn bộ nội dung câu hỏi. */
+    /** Tạo câu trả lời ngắn mới của một giáo viên. */
+    static Question createShortAnswer(Long teacherId, String content, List<String> acceptedAnswers, Instant now) {
+        Question question = newQuestion(teacherId, now);
+        question.applyShortAnswer(content, acceptedAnswers, now);
+        return question;
+    }
+
+    private static Question newQuestion(Long teacherId, Instant now) {
+        Objects.requireNonNull(teacherId, "teacherId");
+        Objects.requireNonNull(now, "now");
+        return new Question(teacherId, now);
+    }
+
+    /** Sửa toàn bộ nội dung, câu thành câu trắc nghiệm (đổi được loại câu khi sửa). */
     void update(String content, List<String> options, int correctOption, Instant now) {
         requireActive();
-        applyContent(content, options, correctOption, Objects.requireNonNull(now, "now"));
+        applyChoice(content, options, correctOption, Objects.requireNonNull(now, "now"));
+    }
+
+    /** Sửa toàn bộ nội dung, câu thành câu trả lời ngắn. */
+    void updateShortAnswer(String content, List<String> acceptedAnswers, Instant now) {
+        requireActive();
+        applyShortAnswer(content, acceptedAnswers, Objects.requireNonNull(now, "now"));
     }
 
     /**
@@ -120,16 +156,55 @@ class Question {
         return this.teacherId.equals(teacherId);
     }
 
-    private void applyContent(String content, List<String> options, int correctOption, Instant now) {
+    private void applyChoice(String content, List<String> options, int correctOption, Instant now) {
         String trimmedContent = requireText(content, "content").trim();
         List<String> trimmedOptions = trimOptions(options);
         if (correctOption < 0 || correctOption >= trimmedOptions.size()) {
             throw new IllegalArgumentException("correctOption must be between 0 and " + (trimmedOptions.size() - 1));
         }
+        this.type = QuestionType.SINGLE_CHOICE;
         this.content = trimmedContent;
         this.options = trimmedOptions;
         this.correctOption = (short) correctOption;
+        this.acceptedAnswers = null;
         this.updatedAt = now;
+    }
+
+    private void applyShortAnswer(String content, List<String> acceptedAnswers, Instant now) {
+        String trimmedContent = requireText(content, "content").trim();
+        List<String> answers = distinctAnswers(acceptedAnswers);
+        this.type = QuestionType.SHORT_ANSWER;
+        this.content = trimmedContent;
+        this.options = List.of();
+        this.correctOption = null;
+        this.acceptedAnswers = answers;
+        this.updatedAt = now;
+    }
+
+    /**
+     * Bỏ khoảng trắng hai đầu và bỏ đáp án trùng theo quy tắc chấm ({@link ShortAnswer}), giữ cách viết của lần
+     * xuất hiện đầu. Ví dụ {@code ["Hà Nội", "hà nội "]} còn {@code ["Hà Nội"]}.
+     */
+    private static List<String> distinctAnswers(List<String> acceptedAnswers) {
+        Objects.requireNonNull(acceptedAnswers, "acceptedAnswers");
+        List<String> distinct = new ArrayList<>();
+        for (String answer : acceptedAnswers) {
+            String trimmed = requireText(answer, "acceptedAnswer").trim();
+            if (ShortAnswer.normalize(trimmed).isEmpty()) {
+                throw new IllegalArgumentException("acceptedAnswer must contain more than punctuation");
+            }
+            if (trimmed.length() > MAX_ANSWER_LENGTH) {
+                throw new IllegalArgumentException("acceptedAnswer must be at most " + MAX_ANSWER_LENGTH + " characters");
+            }
+            if (distinct.stream().noneMatch(kept -> ShortAnswer.matches(kept, trimmed))) {
+                distinct.add(trimmed);
+            }
+        }
+        if (distinct.isEmpty() || distinct.size() > MAX_ACCEPTED_ANSWERS) {
+            throw new IllegalArgumentException(
+                    "acceptedAnswers must have between 1 and " + MAX_ACCEPTED_ANSWERS + " items");
+        }
+        return List.copyOf(distinct);
     }
 
     private static List<String> trimOptions(List<String> options) {
@@ -164,17 +239,27 @@ class Question {
         return teacherId;
     }
 
+    QuestionType getType() {
+        return type;
+    }
+
     String getContent() {
         return content;
     }
 
-    /** Danh sách không sửa được. */
+    /** Danh sách không sửa được; rỗng với câu trả lời ngắn. */
     List<String> getOptions() {
         return options;
     }
 
-    int getCorrectOption() {
-        return correctOption;
+    /** Rỗng với câu trả lời ngắn. */
+    Integer getCorrectOption() {
+        return correctOption == null ? null : correctOption.intValue();
+    }
+
+    /** Danh sách không sửa được; rỗng ({@code null}) với câu trắc nghiệm. */
+    List<String> getAcceptedAnswers() {
+        return acceptedAnswers;
     }
 
     String getImageKey() {

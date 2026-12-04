@@ -60,7 +60,8 @@ class QuestionService {
     /**
      * Đánh dấu câu trùng trước khi nhập nhiều câu; không chặn việc tạo. Hai câu trùng khi cùng nội dung
      * <b>và</b> cùng các lựa chọn, không tính thứ tự lựa chọn (xem {@link #duplicateKey}). Đáp án đúng và ảnh
-     * không được so.
+     * không được so. Câu trả lời ngắn không có lựa chọn nên chỉ so nội dung, và không bao giờ trùng câu trắc
+     * nghiệm (câu trắc nghiệm luôn có ít nhất 2 lựa chọn).
      *
      * <ul>
      *   <li>Trùng câu đang dùng trong ngân hàng của giáo viên: trả kèm câu có sẵn.</li>
@@ -146,7 +147,11 @@ class QuestionService {
         Question question = findActiveOwned(teacherId, questionId);
         String imageKey = requireImage(request.imageKey());
         Instant now = Instant.now();
-        question.update(request.content(), request.options(), request.correctOption(), now);
+        if (request.isShortAnswer()) {
+            question.updateShortAnswer(request.content(), request.acceptedAnswers(), now);
+        } else {
+            question.update(request.content(), request.options(), request.correctOption(), now);
+        }
         question.changeImage(imageKey, now);
         return QuestionResponse.from(question);
     }
@@ -169,8 +174,9 @@ class QuestionService {
 
     private Question newQuestion(Long teacherId, QuestionRequest request, Instant now) {
         String imageKey = requireImage(request.imageKey());
-        Question question = Question.create(teacherId, request.content(), request.options(),
-                request.correctOption(), now);
+        Question question = request.isShortAnswer()
+                ? Question.createShortAnswer(teacherId, request.content(), request.acceptedAnswers(), now)
+                : Question.create(teacherId, request.content(), request.options(), request.correctOption(), now);
         question.changeImage(imageKey, now);
         return question;
     }

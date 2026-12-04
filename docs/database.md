@@ -50,9 +50,11 @@ erDiagram
     design_question {
         bigint id PK
         bigint teacher_id "ID identity_user"
+        varchar type "SINGLE_CHOICE, SHORT_ANSWER"
         text content
-        text options_json "mảng lựa chọn dạng JSON"
-        smallint correct_option "vị trí đáp án đúng, từ 0"
+        text options_json "mảng lựa chọn dạng JSON, [] với trả lời ngắn"
+        smallint correct_option "vị trí đáp án đúng, từ 0; rỗng với trả lời ngắn"
+        text accepted_answers_json "đáp án chấp nhận được; rỗng với trắc nghiệm"
         varchar image_key "key file ảnh, rỗng nếu không có ảnh"
         timestamptz created_at
         timestamptz updated_at
@@ -81,7 +83,8 @@ erDiagram
   - `UNIQUE (exam_id, position)` và `UNIQUE (exam_id, question_id)` (một câu không xuất hiện hai lần trong một đề).
   - Hai ràng buộc này là `DEFERRABLE INITIALLY DEFERRED`, kiểm tra lúc commit: khi thay danh sách câu, Hibernate thêm dòng mới trước rồi mới xóa dòng cũ, nên giữa chừng có lúc trùng.
   - Khóa chính là `id` riêng thay vì `(exam_id, position)`: cột `exam_id` do `@JoinColumn` phía `Exam` quản lý, thực thể con không có field trỏ về đề.
-- **Lựa chọn của câu hỏi lưu dạng JSON** trong một cột `TEXT`, chuyển đổi bằng `AttributeConverter` viết tay. Lựa chọn luôn được đọc và ghi cùng câu hỏi, không bao giờ truy vấn bên trong nội dung JSON, nên `TEXT` là đủ. Nếu sau này cần truy vấn vào trong, có thể chuyển sang `JSONB`.
+- **Loại câu** ([ADR-0025](adr/0025-cau-hoi-tra-loi-ngan.md)): `CHECK` giữ cho câu trắc nghiệm có `correct_option` và không có `accepted_answers_json`, câu trả lời ngắn thì ngược lại. Cùng ràng buộc ở `exam_session_question`.
+- **Lựa chọn và đáp án chấp nhận được của câu hỏi lưu dạng JSON** trong cột `TEXT`, chuyển đổi bằng `AttributeConverter` viết tay. Lựa chọn luôn được đọc và ghi cùng câu hỏi, không bao giờ truy vấn bên trong nội dung JSON, nên `TEXT` là đủ. Nếu sau này cần truy vấn vào trong, có thể chuyển sang `JSONB`.
 
 ## 5. `examination`
 
@@ -111,9 +114,11 @@ erDiagram
         bigint session_id FK
         int position "thứ tự câu, từ 1"
         bigint source_question_id "ID design_question, để truy vết"
+        varchar type "SINGLE_CHOICE, SHORT_ANSWER"
         text content
         text options_json
         smallint correct_option "chỉ dùng để chấm, không gửi xuống trình duyệt"
+        text accepted_answers_json "trả lời ngắn; chỉ dùng để chấm như correct_option"
         varchar image_key "chép từ câu gốc lúc mở"
     }
     exam_participant {
@@ -138,7 +143,8 @@ erDiagram
         bigint id PK
         bigint attempt_id FK
         bigint session_question_id FK
-        smallint selected_option
+        smallint selected_option "trắc nghiệm; rỗng với trả lời ngắn"
+        varchar text_answer "trả lời ngắn, 200 ký tự; rỗng với trắc nghiệm"
         timestamptz saved_at
     }
     exam_join_failure {
@@ -158,7 +164,7 @@ erDiagram
 - **`access_code` duy nhất trên toàn bảng**, không chỉ trong các kỳ thi đang hoạt động: đơn giản hơn unique index có điều kiện, và 6 ký tự cho khoảng 2 tỷ tổ hợp nên không lo hết mã.
 - **`exam_attempt`**: `UNIQUE (session_id, student_id)` đảm bảo mỗi học sinh một bài làm cho mỗi kỳ thi ngay ở tầng database. Khi cho làm nhiều lần sẽ đổi thành `UNIQUE (session_id, student_id, attempt_no)`.
 - **`deadline` lưu sẵn** trong từng bài làm, tính một lần lúc bắt đầu; cộng giờ chỉ sửa bài của một học sinh ([ADR-0013](adr/0013-xu-ly-het-gio-lam-bai.md)).
-- **`exam_answer`**: `UNIQUE (attempt_id, session_question_id)`, mỗi câu một đáp án; đổi đáp án là sửa dòng cũ. Là danh sách con của `Attempt`, không có repository riêng.
+- **`exam_answer`**: `UNIQUE (attempt_id, session_question_id)`, mỗi câu một đáp án; đổi đáp án là sửa dòng cũ. Mỗi dòng có đúng một trong `selected_option` và `text_answer` (`CHECK`); xóa text của câu trả lời ngắn là xóa dòng. Là danh sách con của `Attempt`, không có repository riêng.
 - **`exam_participant`**: `UNIQUE (session_id, student_id)`, mỗi học sinh một dòng trong mỗi kỳ thi. Không phải danh sách con của `ExamSession` (số người tham gia lớn), nên có repository riêng.
 - **`exam_join_failure`** ghi các lần nhập sai mã để giới hạn 5 lần trong 15 phút ([ADR-0010](adr/0010-tham-gia-bang-ma-ky-thi.md)). Quyết định chặn cần đọc lại 30 phút gần nhất (15 phút đếm lần sai và 15 phút bị chặn), nên dòng cũ hơn 30 phút có thể xóa định kỳ.
 - **`version`** có ở `exam_session` (giáo viên và job cùng mở hoặc đóng kỳ thi) và `exam_attempt` (học sinh, giáo viên và job cùng ghi).

@@ -134,8 +134,8 @@ class Attempt {
     }
 
     /**
-     * Lưu đáp án của một câu: chưa có thì thêm, có rồi thì sửa. Câu có thuộc kỳ thi không và lựa chọn
-     * có hợp lệ không do service kiểm tra trên bản chụp đề.
+     * Lưu lựa chọn cho một câu trắc nghiệm: chưa có thì thêm, có rồi thì sửa. Câu có thuộc kỳ thi không, có
+     * đúng loại không và lựa chọn có hợp lệ không do service kiểm tra trên bản chụp đề.
      */
     void saveAnswer(Long sessionQuestionId, int selectedOption, Instant now) {
         ensureAcceptingWrites(now);
@@ -143,7 +143,23 @@ class Attempt {
         if (existing.isPresent()) {
             existing.get().change(selectedOption, now);
         } else {
-            answers.add(new Answer(sessionQuestionId, selectedOption, now));
+            answers.add(Answer.choice(sessionQuestionId, selectedOption, now));
+        }
+    }
+
+    /**
+     * Lưu đáp án gõ cho một câu trả lời ngắn (ADR-0025). Text rỗng hoặc toàn khoảng trắng là xóa đáp án: câu
+     * thành bỏ trống, dòng đáp án bị xóa ({@code orphanRemoval}).
+     */
+    void saveTextAnswer(Long sessionQuestionId, String textAnswer, Instant now) {
+        ensureAcceptingWrites(now);
+        Optional<Answer> existing = answerTo(sessionQuestionId);
+        if (textAnswer == null || textAnswer.isBlank()) {
+            existing.ifPresent(answers::remove);
+        } else if (existing.isPresent()) {
+            existing.get().changeText(textAnswer, now);
+        } else {
+            answers.add(Answer.text(sessionQuestionId, textAnswer, now));
         }
     }
 
@@ -204,9 +220,7 @@ class Attempt {
 
     private void finish(AttemptStatus finalStatus, Grading grading, Instant endedAt) {
         Objects.requireNonNull(grading, "grading");
-        int correct = (int) answers.stream()
-                .filter(answer -> grading.isCorrect(answer.getSessionQuestionId(), answer.getSelectedOption()))
-                .count();
+        int correct = (int) answers.stream().filter(grading::isCorrect).count();
         this.status = finalStatus;
         this.submittedAt = Objects.requireNonNull(endedAt, "endedAt");
         this.correctCount = correct;

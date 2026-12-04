@@ -3,10 +3,11 @@ import { Alert, Button, Checkbox, Input, Modal } from 'antd';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { MathText } from '../../shared/math/MathText';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
-import { createQuestions, findDuplicates, type Question } from './api';
+import { createQuestions, findDuplicates, type Question, type QuestionInput } from './api';
 import styles from './BulkImportDialog.module.css';
 import { toMarks } from './duplicates';
-import { parseQuestions } from './parseQuestions';
+import { parseQuestions, type ParsedQuestion } from './parseQuestions';
+import { AcceptedAnswers } from './QuestionOptions';
 
 const LETTERS = 'ABCDEF';
 
@@ -24,7 +25,17 @@ Câu 2: 2 + 18 bằng bao nhiêu?
 A. 20
 B. 21
 C. 19
-Đáp án: A`;
+Đáp án: A
+
+Câu 3: Thủ đô của Việt Nam là thành phố nào?
+Đáp án: Hà Nội | Ha Noi`;
+
+/** Câu đã đọc được, không còn lỗi, thành dữ liệu gửi lên. */
+function toInput(q: ParsedQuestion): QuestionInput {
+    return q.type === 'SHORT_ANSWER'
+        ? { type: 'SHORT_ANSWER', content: q.content, acceptedAnswers: q.acceptedAnswers }
+        : { type: 'SINGLE_CHOICE', content: q.content, options: q.options, correctOption: q.correctOption! };
+}
 
 type Props = {
     /**
@@ -86,11 +97,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
 
     const save = useMutation({
         mutationFn: async () => {
-            const created = toCreate.length === 0 ? [] : await createQuestions(toCreate.map((index) => ({
-                content: parsed[index]!.content,
-                options: parsed[index]!.options,
-                correctOption: parsed[index]!.correctOption!,
-            })));
+            const created = toCreate.length === 0 ? [] : await createQuestions(toCreate.map((index) => toInput(parsed[index]!)));
             // Giữ thứ tự đoạn dán: câu tạo mới, hoặc câu có sẵn trong ngân hàng; câu lặp lại trong đoạn dán thì bỏ.
             const byIndex = new Map(toCreate.map((index, i) => [index, created[i]!]));
             return parsed.flatMap((_, index) => {
@@ -146,6 +153,10 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                         <li>Đầu câu ghi <code>Câu 1:</code>, <code>1.</code> hoặc không ghi số đều được.</li>
                         <li>Lựa chọn bắt đầu bằng <code>A.</code>, <code>B.</code>… (hoặc <code>a)</code>), từ 2 đến 6 lựa chọn.</li>
                         <li>Cuối mỗi câu có dòng <code>Đáp án: C</code>.</li>
+                        <li>
+                            Câu <b>trả lời ngắn</b>: không ghi lựa chọn, ghi đáp án sau <code>Đáp án:</code>; nhiều đáp án
+                            cách nhau bằng <code>|</code>, ví dụ <code>Đáp án: Hà Nội | Ha Noi</code>.
+                        </li>
                         <li>{limitText}</li>
                     </ul>
                 </div>
@@ -211,6 +222,9 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                                             <span className={styles.content}>{q.content === '' ? '(không có nội dung)' : <MathText text={q.content} />}</span>
                                             <span className={styles.lineRef}>dòng {q.line}</span>
                                         </div>
+                                        {q.type === 'SHORT_ANSWER' && q.acceptedAnswers.length > 0 && (
+                                            <AcceptedAnswers answers={q.acceptedAnswers} />
+                                        )}
                                         {q.options.length > 0 && (
                                             <div className={styles.options}>
                                                 {q.options.map((option, i) => (

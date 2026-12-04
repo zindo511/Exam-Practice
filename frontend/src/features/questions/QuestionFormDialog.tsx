@@ -6,11 +6,14 @@ import { QuestionImage } from '../../shared/QuestionImage';
 import {
     createQuestion,
     IMAGE_ACCEPT,
+    MAX_ACCEPTED_ANSWERS,
+    MAX_ANSWER_LENGTH,
     MAX_IMAGE_BYTES,
     updateQuestion,
     uploadImage,
     type Question,
     type QuestionInput,
+    type QuestionType,
     type UploadedImage,
 } from './api';
 import styles from './QuestionFormDialog.module.css';
@@ -20,7 +23,14 @@ const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 6;
 const LETTERS = 'ABCDEF';
 
-type Fields = { content: string; options: string[]; correctOption?: number };
+/** Đổi loại câu không xóa phần của loại kia, để đổi qua đổi lại không mất chữ đã gõ. */
+type Fields = {
+    type: QuestionType;
+    content: string;
+    options: string[];
+    correctOption?: number;
+    acceptedAnswers: string[];
+};
 
 type Props = {
     /** `null` là thêm câu mới. */
@@ -83,10 +93,13 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
     }
 
     // Xem trước khi có công thức, để giáo viên thấy ngay mình gõ LaTeX đúng hay sai.
+    const type = Form.useWatch('type', form) ?? question?.type ?? 'SINGLE_CHOICE';
+    const shortAnswer = type === 'SHORT_ANSWER';
     const content = Form.useWatch('content', form) ?? '';
     const options = (Form.useWatch('options', form) ?? []).map((option) => option ?? '');
     const correctOption = Form.useWatch('correctOption', form) ?? -1;
-    const hasMath = [content, ...options].some((text) => text.includes('$'));
+    const acceptedAnswers = (Form.useWatch('acceptedAnswers', form) ?? []).map((answer) => answer ?? '');
+    const hasMath = [content, ...(shortAnswer ? acceptedAnswers : options)].some((text) => text.includes('$'));
 
     const save = useMutation({
         mutationFn: (input: QuestionInput) =>
@@ -95,12 +108,17 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
     });
 
     function submit(fields: Fields): void {
-        save.mutate({
-            content: fields.content.trim(),
-            options: fields.options.map((option) => option.trim()),
-            correctOption: fields.correctOption ?? 0,
-            imageKey: image?.key ?? null,
-        });
+        const content = fields.content.trim();
+        const imageKey = image?.key ?? null;
+        save.mutate(fields.type === 'SHORT_ANSWER'
+            ? { type: 'SHORT_ANSWER', content, acceptedAnswers: fields.acceptedAnswers.map((a) => a.trim()), imageKey }
+            : {
+                type: 'SINGLE_CHOICE',
+                content,
+                options: fields.options.map((option) => option.trim()),
+                correctOption: fields.correctOption ?? 0,
+                imageKey,
+            });
     }
 
     /** Bỏ một lựa chọn thì đáp án đúng phía sau dồn lên; bỏ đúng đáp án đúng thì bắt chọn lại. */
@@ -123,9 +141,13 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         });
     }
 
-    const initialValues: Fields = question === null
-        ? { content: '', options: ['', '', '', ''], correctOption: 0 }
-        : { content: question.content, options: question.options, correctOption: question.correctOption };
+    const initialValues: Fields = {
+        type: question?.type ?? 'SINGLE_CHOICE',
+        content: question?.content ?? '',
+        options: question !== null && question.options.length > 0 ? question.options : ['', '', '', ''],
+        correctOption: question?.correctOption ?? 0,
+        acceptedAnswers: question?.acceptedAnswers ?? [''],
+    };
 
     return (
         <Modal
@@ -142,6 +164,13 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         >
             <div onPaste={onPaste}>
                 <Form<Fields> form={form} layout="vertical" requiredMark={false} initialValues={initialValues} onFinish={submit}>
+                    <Form.Item name="type" label="Loại câu">
+                        <Radio.Group optionType="button" buttonStyle="solid">
+                            <Radio value="SINGLE_CHOICE">Trắc nghiệm</Radio>
+                            <Radio value="SHORT_ANSWER">Trả lời ngắn</Radio>
+                        </Radio.Group>
+                    </Form.Item>
+
                     <Form.Item
                         name="content"
                         label="Nội dung câu hỏi"
@@ -182,54 +211,110 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                         {imageError !== null && <Alert type="error" showIcon title={imageError} />}
                     </div>
 
-                    <Form.Item
-                        name="correctOption"
-                        label="Lựa chọn. Chọn nút tròn ở đáp án đúng."
-                        rules={[{ required: true, message: 'Chọn đáp án đúng' }]}
-                    >
-                        <Radio.Group className={styles.options} ref={optionsRef}>
-                            <Form.List name="options">
-                                {(fields, { add, remove }) => (
-                                    <>
+                    {shortAnswer ? (
+                        <Form.Item
+                            label="Đáp án chấp nhận được"
+                            extra={'Học sinh gõ khớp một đáp án là đúng. Không phân biệt hoa thường, khoảng trắng thừa, '
+                                + 'dấu câu ở cuối; số viết 0,5 hay 0.5 như nhau. Vẫn phân biệt dấu tiếng Việt: muốn nhận '
+                                + 'cả "Ha Noi" thì thêm đáp án đó. Đáp án số không dùng dấu phân cách hàng nghìn.'}
+                        >
+                            <Form.List
+                                name="acceptedAnswers"
+                                rules={[{
+                                    validator: async (_, value: string[] | undefined) => {
+                                        if (value === undefined || value.length === 0) {
+                                            throw new Error('Cần ít nhất 1 đáp án');
+                                        }
+                                    },
+                                }]}
+                            >
+                                {(fields, { add, remove }, { errors }) => (
+                                    <div className={styles.options}>
                                         {fields.map((field, index) => (
                                             <div key={field.key} className={styles.row}>
-                                                <Radio value={index} aria-label={`Lựa chọn ${LETTERS[index]} là đáp án đúng`} />
-                                                <span className={styles.letter}>{LETTERS[index]}</span>
                                                 <Form.Item
                                                     name={field.name}
                                                     className={styles.input}
                                                     rules={[
-                                                        { required: true, whitespace: true, message: 'Nhập lựa chọn hoặc bỏ đi' },
-                                                        { max: 500, message: 'Tối đa 500 ký tự' },
+                                                        { required: true, whitespace: true, message: 'Nhập đáp án hoặc bỏ đi' },
+                                                        { max: MAX_ANSWER_LENGTH, message: `Tối đa ${MAX_ANSWER_LENGTH} ký tự` },
                                                     ]}
                                                 >
-                                                    <Input aria-label={`Lựa chọn ${LETTERS[index]}`} />
+                                                    <Input aria-label={`Đáp án ${index + 1}`} />
                                                 </Form.Item>
                                                 <Button
                                                     type="text"
                                                     danger
-                                                    disabled={fields.length <= MIN_OPTIONS}
-                                                    aria-label={`Bỏ lựa chọn ${LETTERS[index]}`}
-                                                    onClick={() => onRemove(field.name, remove)}
+                                                    disabled={fields.length <= 1}
+                                                    aria-label={`Bỏ đáp án ${index + 1}`}
+                                                    onClick={() => remove(field.name)}
                                                 >
                                                     Bỏ
                                                 </Button>
                                             </div>
                                         ))}
-                                        {fields.length < MAX_OPTIONS && (
-                                            <Button className={styles.add} onClick={() => onAdd(add)}>Thêm lựa chọn</Button>
+                                        {fields.length < MAX_ACCEPTED_ANSWERS && (
+                                            <Button className={styles.add} onClick={() => add('')}>Thêm đáp án</Button>
                                         )}
-                                    </>
+                                        <Form.ErrorList errors={errors} />
+                                    </div>
                                 )}
                             </Form.List>
-                        </Radio.Group>
-                    </Form.Item>
+                        </Form.Item>
+                    ) : (
+                        <Form.Item
+                            name="correctOption"
+                            label="Lựa chọn. Chọn nút tròn ở đáp án đúng."
+                            rules={[{ required: true, message: 'Chọn đáp án đúng' }]}
+                        >
+                            <Radio.Group className={styles.options} ref={optionsRef}>
+                                <Form.List name="options">
+                                    {(fields, { add, remove }) => (
+                                        <>
+                                            {fields.map((field, index) => (
+                                                <div key={field.key} className={styles.row}>
+                                                    <Radio value={index} aria-label={`Lựa chọn ${LETTERS[index]} là đáp án đúng`} />
+                                                    <span className={styles.letter}>{LETTERS[index]}</span>
+                                                    <Form.Item
+                                                        name={field.name}
+                                                        className={styles.input}
+                                                        rules={[
+                                                            { required: true, whitespace: true, message: 'Nhập lựa chọn hoặc bỏ đi' },
+                                                            { max: 500, message: 'Tối đa 500 ký tự' },
+                                                        ]}
+                                                    >
+                                                        <Input aria-label={`Lựa chọn ${LETTERS[index]}`} />
+                                                    </Form.Item>
+                                                    <Button
+                                                        type="text"
+                                                        danger
+                                                        disabled={fields.length <= MIN_OPTIONS}
+                                                        aria-label={`Bỏ lựa chọn ${LETTERS[index]}`}
+                                                        onClick={() => onRemove(field.name, remove)}
+                                                    >
+                                                        Bỏ
+                                                    </Button>
+                                                </div>
+                                            ))}
+                                            {fields.length < MAX_OPTIONS && (
+                                                <Button className={styles.add} onClick={() => onAdd(add)}>Thêm lựa chọn</Button>
+                                            )}
+                                        </>
+                                    )}
+                                </Form.List>
+                            </Radio.Group>
+                        </Form.Item>
+                    )}
 
                     {hasMath && (
                         <section className={styles.preview} aria-labelledby="question-preview">
                             <div id="question-preview" className={styles.previewTitle}>Xem trước</div>
                             <div className={styles.previewContent}><MathText text={content} /></div>
-                            <QuestionOptions options={options} correctOption={correctOption} />
+                            <QuestionOptions
+                                question={shortAnswer
+                                    ? { options: [], correctOption: null, acceptedAnswers }
+                                    : { options, correctOption, acceptedAnswers: null }}
+                            />
                         </section>
                     )}
 

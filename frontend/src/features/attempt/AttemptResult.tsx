@@ -16,6 +16,24 @@ function choice(question: AttemptQuestion, option: number | null): ReactNode {
     return option === null ? 'Bỏ trống' : <>{LETTERS[option]}. <MathText text={question.options[option]!} /></>;
 }
 
+/** Học sinh trả lời gì: lựa chọn của câu trắc nghiệm, hoặc text đã gõ của câu trả lời ngắn. */
+function picked(question: AttemptQuestion): ReactNode {
+    if (question.type === 'SHORT_ANSWER') {
+        return question.textAnswer === null ? 'Bỏ trống' : question.textAnswer;
+    }
+    return choice(question, question.selectedOption);
+}
+
+/** Đáp án đúng; câu trả lời ngắn liệt kê mọi đáp án chấp nhận được. */
+function correctAnswer(question: AttemptQuestion): ReactNode {
+    if (question.type === 'SHORT_ANSWER') {
+        return (question.acceptedAnswers ?? []).map((answer, index) => (
+            <span key={index}>{index > 0 && ' / '}<MathText text={answer} /></span>
+        ));
+    }
+    return choice(question, question.correctOption);
+}
+
 /** Bài kết thúc bằng cách nào; cả ba cách đều đã được chấm. */
 function finishedLine(attempt: Attempt): string {
     const at = attempt.submittedAt === null ? '' : ` lúc ${formatDateTime(attempt.submittedAt)}`;
@@ -88,10 +106,10 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
                                         </div>
                                         <QuestionImage url={q.imageUrl} alt={`Hình của câu ${q.position}`} />
                                         <dl className={styles.wrongFacts}>
-                                            <dt>Bạn chọn</dt>
-                                            <dd className={styles.picked}>{choice(q, q.selectedOption)}</dd>
-                                            <dt>Đáp án đúng</dt>
-                                            <dd>{choice(q, q.correctOption)}</dd>
+                                            <dt>{q.type === 'SHORT_ANSWER' ? 'Bạn trả lời' : 'Bạn chọn'}</dt>
+                                            <dd className={styles.picked}>{picked(q)}</dd>
+                                            <dt>{q.type === 'SHORT_ANSWER' ? 'Đáp án chấp nhận' : 'Đáp án đúng'}</dt>
+                                            <dd>{correctAnswer(q)}</dd>
                                         </dl>
                                     </li>
                                 ))}

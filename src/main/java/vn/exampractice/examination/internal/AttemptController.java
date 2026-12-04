@@ -51,7 +51,7 @@ class AttemptController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void saveAnswer(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
                     @PathVariable Long questionId, @Valid @RequestBody AnswerRequest request) {
-        attemptService.saveAnswer(user.id(), id, questionId, request.selectedOption());
+        attemptService.saveAnswer(user.id(), id, questionId, request);
     }
 
     /** Nộp bài và chấm ngay. */

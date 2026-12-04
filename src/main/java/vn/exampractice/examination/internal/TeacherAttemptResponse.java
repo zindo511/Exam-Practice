@@ -9,7 +9,7 @@ import vn.exampractice.identity.dto.UserSummary;
 import vn.exampractice.shared.storage.FileKey;
 
 /**
- * Chi tiết một bài làm cho giáo viên: từng câu, học sinh chọn gì, đáp án đúng.
+ * Chi tiết một bài làm cho giáo viên: từng câu, học sinh chọn hay gõ gì, đáp án đúng.
  *
  * <p>Khác {@link AttemptResponse} của học sinh: giáo viên <b>luôn</b> thấy đáp án đúng và điểm, kể cả
  * khi bài còn đang làm hay kỳ thi ẩn kết quả với học sinh.
@@ -39,18 +39,26 @@ record TeacherAttemptResponse(
     /**
      * Một câu trong bài làm.
      *
-     * @param imageUrl       đường dẫn ảnh của câu; rỗng nếu không có ảnh
-     * @param selectedOption lựa chọn của học sinh, rỗng nếu bỏ trống
-     * @param correct        {@code false} cả khi học sinh bỏ trống
+     * @param type            loại câu (ADR-0025)
+     * @param imageUrl        đường dẫn ảnh của câu; rỗng nếu không có ảnh
+     * @param options         các lựa chọn; rỗng với câu trả lời ngắn
+     * @param selectedOption  lựa chọn của học sinh (câu trắc nghiệm), rỗng nếu bỏ trống
+     * @param textAnswer      đáp án học sinh gõ (câu trả lời ngắn), rỗng nếu bỏ trống
+     * @param correctOption   đáp án đúng của câu trắc nghiệm; rỗng với câu trả lời ngắn
+     * @param acceptedAnswers các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm
+     * @param correct         {@code false} cả khi học sinh bỏ trống
      */
     record Item(
             Long questionId,
             int position,
+            QuestionType type,
             String content,
             String imageUrl,
             List<String> options,
             Integer selectedOption,
-            int correctOption,
+            String textAnswer,
+            Integer correctOption,
+            List<String> acceptedAnswers,
             boolean correct) {
     }
 
@@ -58,13 +66,13 @@ record TeacherAttemptResponse(
     static TeacherAttemptResponse of(Attempt attempt, ExamSession session, UserSummary user) {
         List<Item> items = new ArrayList<>();
         for (SessionQuestion question : session.getQuestions()) {
-            Integer selected = attempt.answerTo(question.getId())
-                    .map(Answer::getSelectedOption)
-                    .orElse(null);
-            boolean correct = selected != null && selected == question.getCorrectOption();
-            items.add(new Item(question.getId(), question.getPosition(), question.getContent(),
-                    FileKey.urlOf(question.getImageKey()), question.getOptions(), selected,
-                    question.getCorrectOption(), correct));
+            Answer answer = attempt.answerTo(question.getId()).orElse(null);
+            items.add(new Item(question.getId(), question.getPosition(), question.getType(), question.getContent(),
+                    FileKey.urlOf(question.getImageKey()), question.getOptions(),
+                    answer == null ? null : answer.getSelectedOption(),
+                    answer == null ? null : answer.getTextAnswer(),
+                    question.getCorrectOption(), question.getAcceptedAnswers(),
+                    question.answerKey().matches(answer)));
         }
 
         return new TeacherAttemptResponse(attempt.getId(), attempt.getSessionId(), attempt.getStudentId(),

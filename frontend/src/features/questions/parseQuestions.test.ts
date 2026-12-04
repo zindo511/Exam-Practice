@@ -18,8 +18,24 @@ test('tách nhiều câu cách nhau bằng dòng trống', () => {
     ].join('\n'));
 
     expect(result).toEqual([
-        { line: 1, content: 'Đạo hàm của sin x là', options: ['−sin x', '−cos x', 'cos x', 'tan x'], correctOption: 2, errors: [] },
-        { line: 9, content: '2 + 18 bằng bao nhiêu?', options: ['20', '21'], correctOption: 0, errors: [] },
+        {
+            line: 1,
+            type: 'SINGLE_CHOICE',
+            content: 'Đạo hàm của sin x là',
+            options: ['−sin x', '−cos x', 'cos x', 'tan x'],
+            correctOption: 2,
+            acceptedAnswers: [],
+            errors: [],
+        },
+        {
+            line: 9,
+            type: 'SINGLE_CHOICE',
+            content: '2 + 18 bằng bao nhiêu?',
+            options: ['20', '21'],
+            correctOption: 0,
+            acceptedAnswers: [],
+            errors: [],
+        },
     ]);
 });
 
@@ -123,4 +139,41 @@ test('giữ nguyên công thức LaTeX, kể cả công thức đứng riêng nh
         correctOption: 0,
         errors: [],
     });
+});
+
+test('khối không có lựa chọn là câu trả lời ngắn, nhiều đáp án cách nhau bằng |', () => {
+    const [question] = parseQuestions('Câu 3: Thủ đô của Việt Nam?\nĐáp án: Hà Nội |  Ha Noi | ');
+    expect(question).toEqual({
+        line: 1,
+        type: 'SHORT_ANSWER',
+        content: 'Thủ đô của Việt Nam?',
+        options: [],
+        correctOption: null,
+        acceptedAnswers: ['Hà Nội', 'Ha Noi'],
+        errors: [],
+    });
+});
+
+test('đáp án của câu trả lời ngắn giữ dấu phẩy và chữ cái đơn', () => {
+    const [decimal, letter] = parseQuestions('1/2 viết thành số thập phân?\nĐA: 0,5 | 0.5\n\nChữ cái đầu bảng chữ cái?\nĐáp án: A');
+    expect(decimal).toMatchObject({ type: 'SHORT_ANSWER', acceptedAnswers: ['0,5', '0.5'], errors: [] });
+    expect(letter).toMatchObject({ type: 'SHORT_ANSWER', acceptedAnswers: ['A'], errors: [] });
+});
+
+test('dòng nội dung bắt đầu bằng "Đa" không bị đọc thành đáp án', () => {
+    const [question] = parseQuestions('Câu hỏi về sinh học\nĐa dạng sinh học là gì?\nĐáp án: sự phong phú của sự sống');
+    expect(question).toMatchObject({
+        content: 'Câu hỏi về sinh học\nĐa dạng sinh học là gì?',
+        acceptedAnswers: ['sự phong phú của sự sống'],
+        errors: [],
+    });
+});
+
+test('câu trả lời ngắn báo thiếu đáp án và quá 10 đáp án', () => {
+    const [empty, many] = parseQuestions([
+        'Câu trống?\nĐáp án: | ',
+        'Câu nhiều?\nĐáp án: ' + Array.from({ length: 11 }, (_, i) => String(i)).join(' | '),
+    ].join('\n\n'));
+    expect(empty!.errors).toEqual(['Thiếu đáp án sau "Đáp án:".']);
+    expect(many!.errors).toEqual(['Tối đa 10 đáp án.']);
 });

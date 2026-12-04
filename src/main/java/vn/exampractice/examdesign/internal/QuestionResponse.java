@@ -3,27 +3,34 @@ package vn.exampractice.examdesign.internal;
 import java.time.Instant;
 import java.util.List;
 
+import vn.exampractice.examdesign.dto.QuestionType;
 import vn.exampractice.shared.storage.FileKey;
 
 /**
  * Câu hỏi trả cho giáo viên, kèm đáp án đúng. Dùng cho cả xem một câu và danh sách.
  *
+ * @param options         các lựa chọn; rỗng với câu trả lời ngắn
+ * @param correctOption   vị trí đáp án đúng; rỗng với câu trả lời ngắn
+ * @param acceptedAnswers các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm
  * @param imageKey key ảnh, gửi lại khi sửa câu để giữ ảnh; rỗng nếu không có ảnh
  * @param imageUrl đường dẫn hiện ảnh; rỗng nếu không có ảnh
  */
 record QuestionResponse(
         Long id,
+        QuestionType type,
         String content,
         List<String> options,
-        int correctOption,
+        Integer correctOption,
+        List<String> acceptedAnswers,
         String imageKey,
         String imageUrl,
         Instant createdAt,
         Instant updatedAt) {
 
     static QuestionResponse from(Question question) {
-        return new QuestionResponse(question.getId(), question.getContent(), question.getOptions(),
-                question.getCorrectOption(), question.getImageKey(), imageUrl(question.getImageKey()),
+        return new QuestionResponse(question.getId(), question.getType(), question.getContent(),
+                question.getOptions(), question.getCorrectOption(), question.getAcceptedAnswers(),
+                question.getImageKey(), imageUrl(question.getImageKey()),
                 question.getCreatedAt(), question.getUpdatedAt());
     }
 

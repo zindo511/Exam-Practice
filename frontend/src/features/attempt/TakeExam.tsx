@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Modal } from 'antd';
+import { Button, Input, Modal } from 'antd';
 import { FlagFilled, FlagOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
@@ -14,6 +14,12 @@ import { enterFullscreen, exitFullscreen, fullscreenSupported, isFullscreen } fr
 
 const LETTERS = 'ABCDEF';
 
+/** Ngừng gõ bao lâu thì lưu đáp án của câu trả lời ngắn. */
+const TEXT_SAVE_DELAY_MS = 800;
+
+/** Giống giới hạn của backend (ADR-0025). */
+const MAX_TEXT_ANSWER = 200;
+
 /** Còn dưới 5 phút thì đồng hồ đổi màu cam. */
 const WARN_MS = 5 * 60_000;
 
@@ -23,9 +29,18 @@ type SaveState =
     | { kind: 'saved'; at: Date }
     | { kind: 'error'; position: number };
 
+/** Đáp án trên màn hình: lựa chọn của câu trắc nghiệm, text của câu trả lời ngắn (ADR-0025). */
+type AnswerValue = number | string;
+
+/** Câu đã có đáp án chưa; text rỗng là bỏ trống. */
+function isAnswered(value: AnswerValue | undefined): boolean {
+    return value !== undefined && (typeof value === 'number' || value.trim() !== '');
+}
+
 /**
- * Màn làm bài: một câu mỗi lần, chọn là lưu ngay. `attempt` được tải lại định kỳ để cập nhật hạn chót;
- * đáp án trên màn hình là của học sinh, không bị ghi đè khi tải lại.
+ * Màn làm bài: một câu mỗi lần, chọn là lưu ngay; câu trả lời ngắn lưu khi ngừng gõ, rời ô hoặc chuyển câu.
+ * `attempt` được tải lại định kỳ để cập nhật hạn chót; đáp án trên màn hình là của học sinh, không bị ghi đè khi
+ * tải lại.
  */
 export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     useDocumentTitle(`${attempt.title} – Làm bài`);
@@ -33,8 +48,13 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const questions = attempt.questions;
     const total = questions.length;
     const [current, setCurrent] = useState(0);
-    const [answers, setAnswers] = useState<Record<number, number>>(() => Object.fromEntries(
-        questions.filter((q) => q.selectedOption !== null).map((q) => [q.questionId, q.selectedOption!]),
+    const [answers, setAnswers] = useState<Record<number, AnswerValue>>(() => Object.fromEntries(
+        questions.flatMap((q): [number, AnswerValue][] => {
+            if (q.selectedOption !== null) {
+                return [[q.questionId, q.selectedOption]];
+            }
+            return q.textAnswer !== null ? [[q.questionId, q.textAnswer]] : [];
+        }),
     ));
     const [save, setSave] = useState<SaveState>({ kind: 'idle' });
     const [warning, setWarning] = useState(false);
@@ -68,13 +88,9 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     // Lưu lần lượt, để lần chọn sau không bị lần chọn trước ghi đè khi request về không theo thứ tự.
     const saves = useRef<Promise<void>>(Promise.resolve());
 
-    function pick(questionId: number, position: number, option: number): void {
-        if (answers[questionId] === option) {
-            return;
-        }
-        setAnswers((a) => ({ ...a, [questionId]: option }));
+    function enqueueSave(questionId: number, position: number, answer: AnswerValue): void {
         setSave({ kind: 'saving' });
-        saves.current = saves.current.then(() => saveAnswer(attempt.id, questionId, option).then(
+        saves.current = saves.current.then(() => saveAnswer(attempt.id, questionId, answer).then(
             () => setSave({ kind: 'saved', at: new Date() }),
             (error: unknown) => {
                 if (error instanceof ApiError && FINISHED_CODES.includes(error.code)) {
@@ -86,8 +102,53 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         ));
     }
 
+    function pick(questionId: number, position: number, option: number): void {
+        if (answers[questionId] === option) {
+            return;
+        }
+        setAnswers((a) => ({ ...a, [questionId]: option }));
+        enqueueSave(questionId, position, option);
+    }
+
+    // Câu trả lời ngắn: chỉ một ô gõ hiện trên màn hình, nên giữ một đáp án đang chờ lưu là đủ.
+    const pendingText = useRef<{ questionId: number; position: number; text: string; timer: number } | null>(null);
+    /** Text đã gửi lên gần nhất của từng câu, để rời ô mà không sửa gì thì không gửi lại. */
+    const sentText = useRef<Record<number, string>>(Object.fromEntries(
+        questions.filter((q) => q.textAnswer !== null).map((q) => [q.questionId, q.textAnswer!]),
+    ));
+
+    /** Lưu ngay đáp án đang chờ (nếu có): khi ngừng gõ, rời ô, chuyển câu hoặc nộp bài. */
+    function flushText(): void {
+        const pending = pendingText.current;
+        if (pending === null) {
+            return;
+        }
+        window.clearTimeout(pending.timer);
+        pendingText.current = null;
+        if ((sentText.current[pending.questionId] ?? '') === pending.text) {
+            return;
+        }
+        sentText.current[pending.questionId] = pending.text;
+        enqueueSave(pending.questionId, pending.position, pending.text);
+    }
+
+    function typeAnswer(questionId: number, position: number, text: string): void {
+        if (pendingText.current !== null && pendingText.current.questionId !== questionId) {
+            flushText();
+        }
+        setAnswers((a) => ({ ...a, [questionId]: text }));
+        if (pendingText.current !== null) {
+            window.clearTimeout(pendingText.current.timer);
+        }
+        pendingText.current = { questionId, position, text, timer: window.setTimeout(flushText, TEXT_SAVE_DELAY_MS) };
+    }
+
+    // Chuyển câu (bằng nút, phím hay danh sách câu) thì lưu ngay câu vừa gõ.
+    useEffect(() => () => flushText(), [current]);
+
     const submit = useMutation({
         mutationFn: async () => {
+            flushText();
             await saves.current;
             return submitAttempt(attempt.id);
         },
@@ -161,7 +222,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     }, [attempt.id, proctored]);
 
     const question = questions[current]!;
-    const done = questions.filter((q) => answers[q.questionId] !== undefined).length;
+    const done = questions.filter((q) => isAnswered(answers[q.questionId])).length;
     const left = total - done;
 
     const timeUp = remaining === 0;
@@ -208,14 +269,14 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         return () => window.removeEventListener('beforeunload', onBeforeUnload);
     }, [timeUp]);
 
-    const unansweredIndexes = questions.flatMap((q, index) => (answers[q.questionId] === undefined ? [index] : []));
+    const unansweredIndexes = questions.flatMap((q, index) => (isAnswered(answers[q.questionId]) ? [] : [index]));
     const flaggedIndexes = questions.flatMap((q, index) => (flags.has(q.questionId) ? [index] : []));
     const flagged = flags.has(question.questionId);
     const saveText = timeUp ? 'Hết giờ, đang chốt bài…'
         : save.kind === 'saving' ? 'Đang lưu…'
         : save.kind === 'saved' ? `Đã lưu lúc ${formatTimeOfDay(save.at)}`
             : save.kind === 'error' ? `Chưa lưu được câu ${save.position}. Kiểm tra mạng rồi chọn lại đáp án.`
-                : 'Đáp án được lưu ngay khi bạn chọn.';
+                : 'Đáp án được lưu ngay khi bạn chọn hoặc ngừng gõ.';
 
     return (
         <div className={styles.examPage}>
@@ -277,32 +338,57 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                             <p id="question" className={styles.questionContent}><MathText text={question.content} /></p>
                             <QuestionImage url={question.imageUrl} alt={`Hình của câu ${current + 1}`} />
                         </div>
-                        <div role="radiogroup" aria-labelledby="question" className={styles.options}>
-                            {question.options.map((option, index) => {
-                                const checked = answers[question.questionId] === index;
-                                return (
-                                    <label key={index} className={checked ? styles.optionChecked : styles.option}>
-                                        <input
-                                            type="radio"
-                                            name={`answer-${question.questionId}`}
-                                            checked={checked}
-                                            disabled={timeUp}
-                                            onChange={() => pick(question.questionId, current + 1, index)}
-                                        />
-                                        <span className={styles.optionLetter}>{LETTERS[index]}</span>
-                                        <span className={styles.optionText}><MathText text={option} /></span>
-                                    </label>
-                                );
-                            })}
-                        </div>
+                        {question.type === 'SHORT_ANSWER' ? (
+                            <div className={styles.options}>
+                                <Input
+                                    key={question.questionId}
+                                    size="large"
+                                    aria-labelledby="question"
+                                    placeholder="Gõ câu trả lời của bạn"
+                                    maxLength={MAX_TEXT_ANSWER}
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    disabled={timeUp}
+                                    value={typeof answers[question.questionId] === 'string' ? answers[question.questionId] as string : ''}
+                                    onChange={(event) => typeAnswer(question.questionId, current + 1, event.target.value)}
+                                    onBlur={flushText}
+                                    onPressEnter={flushText}
+                                />
+                            </div>
+                        ) : (
+                            <div role="radiogroup" aria-labelledby="question" className={styles.options}>
+                                {question.options.map((option, index) => {
+                                    const checked = answers[question.questionId] === index;
+                                    return (
+                                        <label key={index} className={checked ? styles.optionChecked : styles.option}>
+                                            <input
+                                                type="radio"
+                                                name={`answer-${question.questionId}`}
+                                                checked={checked}
+                                                disabled={timeUp}
+                                                onChange={() => pick(question.questionId, current + 1, index)}
+                                            />
+                                            <span className={styles.optionLetter}>{LETTERS[index]}</span>
+                                            <span className={styles.optionText}><MathText text={option} /></span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                        )}
                     </div>
                     <div className={styles.navButtons}>
                         <Button size="large" disabled={current === 0} onClick={() => setCurrent(current - 1)}>Câu trước</Button>
                         <Button size="large" disabled={current === total - 1} onClick={() => setCurrent(current + 1)}>Câu tiếp</Button>
                     </div>
                     <p className={styles.keyHint}>
-                        Phím tắt: <kbd>A</kbd>–<kbd>{LETTERS[question.options.length - 1]}</kbd> chọn đáp án,{' '}
-                        <kbd>←</kbd> <kbd>→</kbd> chuyển câu.
+                        {question.options.length > 0 ? (
+                            <>
+                                Phím tắt: <kbd>A</kbd>–<kbd>{LETTERS[question.options.length - 1]}</kbd> chọn đáp án,{' '}
+                                <kbd>←</kbd> <kbd>→</kbd> chuyển câu.
+                            </>
+                        ) : (
+                            <>Phím tắt: <kbd>←</kbd> <kbd>→</kbd> chuyển câu khi không gõ trong ô trả lời.</>
+                        )}
                     </p>
                 </main>
 
@@ -313,7 +399,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     </div>
                     <nav aria-label="Danh sách câu" className={styles.palette}>
                         {questions.map((q, index) => {
-                            const answered = answers[q.questionId] !== undefined;
+                            const answered = isAnswered(answers[q.questionId]);
                             const here = index === current;
                             const isFlagged = flags.has(q.questionId);
                             const cls = [

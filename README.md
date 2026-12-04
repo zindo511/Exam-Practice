@@ -121,11 +121,11 @@ Giáo viên soạn đề ─▶ mở kỳ thi (sinh mã) ─▶ học sinh nhậ
 
 ### 3.2. Giáo viên soạn đề (`examdesign`)
 
-- Tạo, sửa, xóa **câu hỏi trắc nghiệm** (nhiều lựa chọn, một đáp án đúng)
+- Tạo, sửa, xóa câu hỏi hai loại: **trắc nghiệm** (2–6 lựa chọn, một đáp án đúng) và **trả lời ngắn** (học sinh gõ đáp án; giáo viên liệt kê 1–10 đáp án chấp nhận được; chấm không phân biệt hoa thường, khoảng trắng thừa, dấu câu ở cuối, số viết `0,5` hay `0.5`; vẫn phân biệt dấu tiếng Việt) ([ADR-0025](docs/adr/0025-cau-hoi-tra-loi-ngan.md))
 - Gắn **một hình** cho mỗi câu hỏi bằng cách chọn file hoặc **dán ảnh** (Ctrl+V); PNG, JPEG, WebP, SVG, tối đa 2 MB; hình TikZ thì biên dịch ra SVG rồi tải lên ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md))
 - Viết **công thức toán** bằng LaTeX trong nội dung câu hỏi và lựa chọn: `$...$` trong dòng, `$$...$$` đứng riêng một dòng; form soạn câu có xem trước ([ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md))
 - Tìm kiếm và phân trang ngân hàng câu hỏi của mình
-- **Nhập nhiều câu** bằng cách dán text theo định dạng quy ước; câu đã có trong ngân hàng hoặc lặp lại trong đoạn dán (cùng nội dung và cùng các lựa chọn, backend so) được **đánh dấu trùng** và mặc định bỏ qua (nhập từ màn soạn đề thì dùng câu có sẵn)
+- **Nhập nhiều câu** bằng cách dán text theo định dạng quy ước (khối không có dòng `A.`, `B.` là câu trả lời ngắn, nhiều đáp án cách nhau bằng `|`); câu đã có trong ngân hàng hoặc lặp lại trong đoạn dán (cùng nội dung và cùng các lựa chọn, backend so) được **đánh dấu trùng** và mặc định bỏ qua (nhập từ màn soạn đề thì dùng câu có sẵn)
 - Ghép câu hỏi thành **đề thi**: chọn câu, sắp thứ tự, đặt thời lượng làm bài (1–300 phút); tối đa 100 câu một đề
 - **Mỗi câu 1 điểm**; điểm bài quy về thang điểm giáo viên chọn khi tạo kỳ thi: số câu đúng / tổng số câu × thang điểm, làm tròn 2 chữ số ([ADR-0016](docs/adr/0016-moi-cau-mot-diem-quy-ve-thang-10.md))
 - Một đề có thể dùng lại cho nhiều kỳ thi
@@ -138,14 +138,14 @@ Các dòng xếp theo thứ tự diễn ra của một kỳ thi:
 |---|---|
 | Tạo **kỳ thi** từ một đề, với giờ mở và giờ đóng, **thang điểm** (1–100, mặc định 10), **học sinh được xem gì** sau khi thi và **có giám sát hay không** (đổi được bất cứ lúc nào, [ADR-0022](docs/adr/0022-che-do-giam-sat-cua-ky-thi.md)); hệ thống sinh **mã tham gia** (6 ký tự) | Nhập mã để **tham gia** kỳ thi và vào phòng chờ; phòng chờ **tự hiện nút bắt đầu ngay khi kỳ thi mở**, nhận tin qua SSE, không hỏi lặp lại ([ADR-0024](docs/adr/0024-sse-cho-phong-cho.md)) |
 | Kỳ thi **tự mở khi tới giờ mở** (giáo viên được mở sớm) và **tự đóng khi tới giờ đóng**; lúc mở hệ thống **chụp snapshot đề**, nên sửa đề gốc sau đó không ảnh hưởng bài đang thi. Kỳ thi đã lên lịch mà đề bị lưu trữ hoặc bị bỏ hết câu thì được **đánh dấu** để giáo viên sửa đề hoặc tạo lại trước giờ thi; tới giờ mở mà đề vẫn không dùng được thì kỳ thi **tự hủy** | **Bắt đầu làm bài** khi kỳ thi đã mở; mỗi học sinh một lượt làm bài |
-| Khóa không cho vào thêm khi lớp đã vào đủ | Đáp án được **tự động lưu** sau mỗi lần chọn |
+| Khóa không cho vào thêm khi lớp đã vào đủ | Đáp án được **tự động lưu** sau mỗi lần chọn, hoặc khi ngừng gõ với câu trả lời ngắn |
 | | Đồng hồ đếm ngược theo **giờ server**: hạn chót = lúc bắt đầu + thời lượng, không vượt giờ đóng kỳ thi |
 | | **Nộp bài**, hoặc hệ thống **tự nộp khi hết giờ** |
 | Xem kết quả và điểm của từng học sinh, kể cả **bài đang làm** (từng câu đã chọn, đúng hay sai, số câu đúng tạm tính; chưa có điểm vì chỉ chấm khi chốt bài); đổi cài đặt xem kết quả bất cứ lúc nào (ví dụ công bố điểm sau khi thi) | Tùy cài đặt của kỳ thi: không thấy điểm, thấy điểm ngay khi bài kết thúc, hoặc thấy điểm và **đáp án sau khi kỳ thi đóng** |
 | | "Kỳ thi của tôi" có hai tab: **Sắp tới** (kỳ thi chưa mở, đang mở mà chưa làm, bài đang làm dở) và **Lịch sử điểm** (bảng bài đã làm xong với lúc kết thúc, số câu đúng, điểm; cả kỳ thi đã đóng hay bị hủy mà không làm bài) |
 
 **Hệ thống tự đảm bảo:**
-- **Tự chấm** trắc nghiệm ngay khi nộp
+- **Tự chấm** ngay khi nộp, cả trắc nghiệm và trả lời ngắn
 - Không cho sửa đáp án sau khi đã nộp, hết giờ hoặc bị khóa (ân hạn 5 giây cho độ trễ mạng sát giờ)
 - Bài chưa nộp khi hết giờ được **server tự chốt** (trạng thái `EXPIRED`, sau khi hết 5 giây ân hạn) và chấm điểm từ đáp án đã lưu, kể cả khi học sinh đã đóng trình duyệt; giáo viên phân biệt được bài tự nộp và bài hết giờ
 - Không bao giờ gửi đáp án đúng xuống trình duyệt khi học sinh đang làm bài

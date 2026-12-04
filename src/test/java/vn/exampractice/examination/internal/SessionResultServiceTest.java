@@ -28,6 +28,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
+import static vn.exampractice.examination.internal.Grading.AnswerKey.choice;
 
 /** Unit test cho {@link SessionResultService}: bảng điểm và chi tiết bài làm của giáo viên. */
 @ExtendWith(MockitoExtension.class)
@@ -41,7 +42,7 @@ class SessionResultServiceTest {
     private static final long BOB = 12L;
     private static final Instant START = Instant.parse("2026-11-25T08:00:00Z");
     private static final Instant SESSION_END = START.plus(Duration.ofHours(2));
-    private static final Grading GRADING = new Grading(Map.of(1L, 0, 2L, 1), 10);
+    private static final Grading GRADING = new Grading(Map.of(1L, choice(0), 2L, choice(1)), 10);
     private static final Pageable FIRST_PAGE = PageRequest.of(0, 20);
 
     @Mock
@@ -173,8 +174,10 @@ class SessionResultServiceTest {
         assertThat(response.score()).isEqualByComparingTo(new BigDecimal("5.00"));
         assertThat(response.answeredCount()).isEqualTo(1);
         assertThat(response.questions()).containsExactly(
-                new TeacherAttemptResponse.Item(1L, 1, "Câu 1", "/api/files/" + IMAGE, List.of("A", "B"), 0, 0, true),
-                new TeacherAttemptResponse.Item(2L, 2, "Câu 2", null, List.of("A", "B"), null, 1, false));
+                new TeacherAttemptResponse.Item(1L, 1, QuestionType.SINGLE_CHOICE, "Câu 1", "/api/files/" + IMAGE,
+                        List.of("A", "B"), 0, null, 0, null, true),
+                new TeacherAttemptResponse.Item(2L, 2, QuestionType.SINGLE_CHOICE, "Câu 2", null, List.of("A", "B"),
+                        null, null, 1, null, false));
     }
 
     @Test
@@ -221,7 +224,10 @@ class SessionResultServiceTest {
         when(question.getPosition()).thenReturn(position);
         when(question.getContent()).thenReturn(content);
         when(question.getOptions()).thenReturn(List.of("A", "B"));
+        when(question.getType()).thenReturn(QuestionType.SINGLE_CHOICE);
         when(question.getCorrectOption()).thenReturn(correctOption);
+        when(question.getAcceptedAnswers()).thenReturn(null);
+        when(question.answerKey()).thenReturn(choice(correctOption));
         // Câu 1 có ảnh, câu 2 không, để kiểm tra đường dẫn ảnh trả cho giáo viên.
         when(question.getImageKey()).thenReturn(id == 1L ? IMAGE : null);
         return question;

@@ -1,12 +1,19 @@
 import { http } from '../../shared/http';
 import type { PageResponse } from '../../shared/page';
 
+/** Loại câu hỏi (ADR-0025). */
+export type QuestionType = 'SINGLE_CHOICE' | 'SHORT_ANSWER';
+
 export type Question = {
     id: number;
+    type: QuestionType;
     content: string;
+    /** Rỗng với câu trả lời ngắn. */
     options: string[];
-    /** Vị trí đáp án đúng trong `options`, bắt đầu từ 0. */
-    correctOption: number;
+    /** Vị trí đáp án đúng trong `options`, bắt đầu từ 0; `null` với câu trả lời ngắn. */
+    correctOption: number | null;
+    /** Các đáp án chấp nhận được của câu trả lời ngắn; `null` với câu trắc nghiệm. */
+    acceptedAnswers: string[] | null;
     /** Key ảnh, gửi lại khi sửa câu để giữ ảnh; `null` nếu không có ảnh. */
     imageKey: string | null;
     /** Đường dẫn hiện ảnh, không cần đăng nhập; `null` nếu không có ảnh. */
@@ -15,8 +22,17 @@ export type Question = {
     updatedAt: string;
 };
 
-/** Sửa câu mà không gửi `imageKey` (hoặc gửi `null`) là bỏ ảnh. */
-export type QuestionInput = Pick<Question, 'content' | 'options' | 'correctOption'> & { imageKey?: string | null };
+/**
+ * Câu gửi lên khi tạo hoặc sửa. Câu trắc nghiệm gửi `options` và `correctOption`; câu trả lời ngắn gửi
+ * `acceptedAnswers` và không gửi `options`. Sửa câu mà không gửi `imageKey` (hoặc gửi `null`) là bỏ ảnh.
+ */
+export type QuestionInput =
+    | { type: 'SINGLE_CHOICE'; content: string; options: string[]; correctOption: number; imageKey?: string | null }
+    | { type: 'SHORT_ANSWER'; content: string; acceptedAnswers: string[]; imageKey?: string | null };
+
+/** Giống giới hạn của backend (ADR-0025). */
+export const MAX_ACCEPTED_ANSWERS = 10;
+export const MAX_ANSWER_LENGTH = 200;
 
 /** Ảnh vừa tải lên: `key` để gắn vào câu, `url` để xem trước. */
 export type UploadedImage = { key: string; url: string };
@@ -75,7 +91,10 @@ export function createQuestions(inputs: QuestionInput[]): Promise<Question[]> {
  */
 export type DuplicateResult = { index: number; existing: Question | null; duplicateOf: number | null };
 
-/** Trùng là cùng nội dung và cùng lựa chọn, không tính thứ tự lựa chọn và hoa thường; backend quyết định. */
+/**
+ * Trùng là cùng nội dung và cùng lựa chọn, không tính thứ tự lựa chọn và hoa thường; backend quyết định. Câu trả
+ * lời ngắn gửi `options` rỗng.
+ */
 export function findDuplicates(questions: { content: string; options: string[] }[]): Promise<DuplicateResult[]> {
     return http.post('/api/design/questions/duplicates', { questions });
 }

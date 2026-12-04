@@ -39,8 +39,8 @@ class ExamSessionRepositoryTest {
     void saves_open_session_with_snapshot_and_reads_it_back() {
         ExamSession session = session("ABC123");
         session.open(List.of(
-                new ExamSession.SnapshotQuestion(1, 9L, "Thủ đô Pháp?", List.of("Paris", "Lyon"), 0, null),
-                new ExamSession.SnapshotQuestion(2, 2L, "2 + 2 = ?", List.of("3", "4", "5"), 1, null)), 45, NOW);
+                new ExamSession.SnapshotQuestion(1, 9L, QuestionType.SINGLE_CHOICE, "Thủ đô Pháp?", List.of("Paris", "Lyon"), 0, null, null),
+                new ExamSession.SnapshotQuestion(2, 2L, QuestionType.SINGLE_CHOICE, "2 + 2 = ?", List.of("3", "4", "5"), 1, null, null)), 45, NOW);
         Long id = repository.saveAndFlush(session).getId();
         entityManager.clear();
 

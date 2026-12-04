@@ -1,16 +1,23 @@
 import { http } from '../../shared/http';
+import type { QuestionType } from '../questions/api';
 import type { AttemptStatus } from '../sessions/api';
 
-/** Một câu trong bài làm. `correctOption` và `correct` chỉ có khi `answersRevealed`. */
+/**
+ * Một câu trong bài làm. `correctOption`, `acceptedAnswers` và `correct` chỉ có khi `answersRevealed`. Câu trắc
+ * nghiệm dùng `options` và `selectedOption`; câu trả lời ngắn dùng `textAnswer` (ADR-0025).
+ */
 export type AttemptQuestion = {
     questionId: number;
     position: number;
+    type: QuestionType;
     content: string;
     /** `null` nếu câu không có ảnh. */
     imageUrl: string | null;
     options: string[];
     selectedOption: number | null;
+    textAnswer: string | null;
     correctOption: number | null;
+    acceptedAnswers: string[] | null;
     correct: boolean | null;
 };
 
@@ -46,9 +53,13 @@ export async function getAttempt(id: number): Promise<ReceivedAttempt> {
     return { ...attempt, receivedAt: Date.now() };
 }
 
-/** Lưu hoặc đổi đáp án một câu. Bài đã kết thúc báo `ATTEMPT_ALREADY_SUBMITTED`, `ATTEMPT_EXPIRED` hoặc `ATTEMPT_LOCKED`. */
-export function saveAnswer(attemptId: number, questionId: number, selectedOption: number): Promise<void> {
-    return http.put(`/api/exam/attempts/${attemptId}/answers/${questionId}`, { selectedOption });
+/**
+ * Lưu hoặc đổi đáp án một câu: số là lựa chọn của câu trắc nghiệm, chuỗi là đáp án gõ của câu trả lời ngắn (chuỗi
+ * rỗng là xóa đáp án). Bài đã kết thúc báo `ATTEMPT_ALREADY_SUBMITTED`, `ATTEMPT_EXPIRED` hoặc `ATTEMPT_LOCKED`.
+ */
+export function saveAnswer(attemptId: number, questionId: number, answer: number | string): Promise<void> {
+    const body = typeof answer === 'number' ? { selectedOption: answer } : { textAnswer: answer };
+    return http.put(`/api/exam/attempts/${attemptId}/answers/${questionId}`, body);
 }
 
 export function submitAttempt(attemptId: number): Promise<Attempt> {

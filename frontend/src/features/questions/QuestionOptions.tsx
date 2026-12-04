@@ -3,14 +3,42 @@ import styles from './QuestionOptions.module.css';
 
 const LETTERS = 'ABCDEF';
 
-/** Các lựa chọn A, B, C… của một câu hỏi; đáp án đúng được tô màu và gạch chân. */
-export function QuestionOptions({ options, correctOption }: { options: string[]; correctOption: number }) {
+/** Phần đáp án của một câu, đủ để hiển thị cho giáo viên. */
+export type AnswerPart = {
+    options: string[];
+    correctOption: number | null;
+    /** Có giá trị là câu trả lời ngắn (ADR-0025). */
+    acceptedAnswers: string[] | null;
+};
+
+/**
+ * Câu trắc nghiệm: các lựa chọn A, B, C…, đáp án đúng được tô màu và gạch chân. Câu trả lời ngắn: các đáp án chấp
+ * nhận được.
+ */
+export function QuestionOptions({ question }: { question: AnswerPart }) {
+    if (question.acceptedAnswers !== null) {
+        return <AcceptedAnswers answers={question.acceptedAnswers} />;
+    }
     return (
         <div className={styles.options}>
-            {options.map((option, index) => (
-                <span key={index} className={index === correctOption ? styles.correct : styles.option}>
+            {question.options.map((option, index) => (
+                <span key={index} className={index === question.correctOption ? styles.correct : styles.option}>
                     {LETTERS[index]}. <MathText text={option} />
-                    {index === correctOption && <span className={styles.srOnly}> (đáp án đúng)</span>}
+                    {index === question.correctOption && <span className={styles.srOnly}> (đáp án đúng)</span>}
+                </span>
+            ))}
+        </div>
+    );
+}
+
+/** Các đáp án chấp nhận được của câu trả lời ngắn, cách nhau bằng dấu "/". */
+export function AcceptedAnswers({ answers }: { answers: string[] }) {
+    return (
+        <div className={styles.options}>
+            <span className={styles.option}>Trả lời ngắn, đáp án:</span>
+            {answers.map((answer, index) => (
+                <span key={index} className={styles.correct}>
+                    <MathText text={answer} />
                 </span>
             ))}
         </div>

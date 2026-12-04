@@ -46,7 +46,10 @@ enum ExaminationErrorCode implements ErrorCode {
     ATTEMPT_LOCKED(HttpStatus.CONFLICT, "Bài thi bị giáo viên khóa"),
 
     /** Lưu đáp án cho một câu không thuộc bản chụp đề của kỳ thi. */
-    SESSION_QUESTION_NOT_FOUND(HttpStatus.NOT_FOUND, "Câu hỏi không thuộc bài thi này");
+    SESSION_QUESTION_NOT_FOUND(HttpStatus.NOT_FOUND, "Câu hỏi không thuộc bài thi này"),
+
+    /** Gửi lựa chọn cho câu trả lời ngắn, hoặc gửi text cho câu trắc nghiệm (ADR-0025). */
+    ANSWER_TYPE_MISMATCH(HttpStatus.BAD_REQUEST, "Đáp án không đúng loại câu hỏi");
 
     private final HttpStatus status;
     private final String defaultMessage;

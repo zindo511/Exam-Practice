@@ -1,5 +1,6 @@
 import { http } from '../../shared/http';
 import type { PageResponse } from '../../shared/page';
+import type { QuestionType } from '../questions/api';
 
 /** Thông tin tóm tắt của đề, dùng ở danh sách. */
 export type Exam = {
@@ -15,10 +16,14 @@ export type Exam = {
 export type ExamQuestionItem = {
     position: number;
     questionId: number;
+    type: QuestionType;
     content: string;
     imageUrl: string | null;
     options: string[];
-    correctOption: number;
+    /** `null` với câu trả lời ngắn. */
+    correctOption: number | null;
+    /** `null` với câu trắc nghiệm. */
+    acceptedAnswers: string[] | null;
 };
 
 export type ExamDetail = Exam & { questions: ExamQuestionItem[] };

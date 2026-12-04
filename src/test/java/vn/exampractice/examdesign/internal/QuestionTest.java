@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import vn.exampractice.examdesign.dto.QuestionType;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -33,6 +34,46 @@ class QuestionTest {
         assertThat(question.isArchived()).isFalse();
         assertThat(question.isOwnedBy(TEACHER)).isTrue();
         assertThat(question.isOwnedBy(8L)).isFalse();
+    }
+
+    /** ADR-0025. */
+    @Test
+    void short_answer_keeps_distinct_accepted_answers_without_options() {
+        Question question = Question.createShortAnswer(TEACHER, " Thủ đô của Việt Nam? ",
+                List.of(" Hà Nội ", "hà  nội", "Ha Noi", "Hà Nội."), NOW);
+
+        assertThat(question.getType()).isEqualTo(QuestionType.SHORT_ANSWER);
+        assertThat(question.getContent()).isEqualTo("Thủ đô của Việt Nam?");
+        assertThat(question.getAcceptedAnswers()).containsExactly("Hà Nội", "Ha Noi");
+        assertThat(question.getOptions()).isEmpty();
+        assertThat(question.getCorrectOption()).isNull();
+    }
+
+    @Test
+    void short_answer_needs_1_to_10_answers_of_real_text() {
+        assertThatThrownBy(() -> Question.createShortAnswer(TEACHER, "Câu", List.of(), NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Question.createShortAnswer(TEACHER, "Câu", List.of("..."), NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Question.createShortAnswer(TEACHER, "Câu", List.of("x".repeat(201)), NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+        List<String> eleven = java.util.stream.IntStream.rangeClosed(1, 11).mapToObj(String::valueOf).toList();
+        assertThatThrownBy(() -> Question.createShortAnswer(TEACHER, "Câu", eleven, NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void update_can_switch_question_type() {
+        Question question = Question.create(TEACHER, "Câu", OPTIONS, 1, NOW);
+
+        question.updateShortAnswer("Câu", List.of("Huế"), LATER);
+        assertThat(question.getType()).isEqualTo(QuestionType.SHORT_ANSWER);
+        assertThat(question.getCorrectOption()).isNull();
+
+        question.update("Câu", OPTIONS, 2, LATER);
+        assertThat(question.getType()).isEqualTo(QuestionType.SINGLE_CHOICE);
+        assertThat(question.getCorrectOption()).isEqualTo(2);
+        assertThat(question.getAcceptedAnswers()).isNull();
     }
 
     @Test

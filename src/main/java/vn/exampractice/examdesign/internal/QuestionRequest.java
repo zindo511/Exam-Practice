@@ -5,33 +5,67 @@ import java.util.List;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import vn.exampractice.examdesign.dto.QuestionType;
 
 /**
- * Body của {@code POST} và {@code PUT /api/design/questions}. Sửa câu hỏi gửi lại đủ cả ba field,
- * vì {@code correctOption} phụ thuộc vào {@code options}.
+ * Body của {@code POST} và {@code PUT /api/design/questions}. Sửa câu hỏi gửi lại đủ mọi field, vì
+ * {@code correctOption} phụ thuộc vào {@code options}.
  *
- * @param correctOption vị trí đáp án đúng trong {@code options}, bắt đầu từ 0
- * @param imageKey      key ảnh lấy từ {@code POST /api/design/images}; bỏ trống là câu không có ảnh. Sửa câu
- *                      mà muốn giữ ảnh thì gửi lại key cũ
+ * <p>Field cần có tùy loại câu (ADR-0025):
+ * <ul>
+ *   <li>{@code SINGLE_CHOICE} (mặc định khi bỏ trống {@code type}): {@code options} và {@code correctOption};</li>
+ *   <li>{@code SHORT_ANSWER}: {@code acceptedAnswers}; {@code options} bỏ trống (không gửi), {@code correctOption}
+ *       bị bỏ qua.</li>
+ * </ul>
+ *
+ * @param correctOption   vị trí đáp án đúng trong {@code options}, bắt đầu từ 0
+ * @param imageKey        key ảnh lấy từ {@code POST /api/design/images}; bỏ trống là câu không có ảnh. Sửa câu
+ *                        mà muốn giữ ảnh thì gửi lại key cũ
+ * @param type            loại câu; bỏ trống là trắc nghiệm
+ * @param acceptedAnswers các đáp án chấp nhận được của câu trả lời ngắn
  */
 record QuestionRequest(
         @NotBlank(message = "Không được để trống")
         @Size(max = 2000, message = "Tối đa 2000 ký tự")
         String content,
 
-        @NotNull(message = "Không được để trống")
         @Size(min = Question.MIN_OPTIONS, max = Question.MAX_OPTIONS, message = "Phải có từ 2 đến 6 lựa chọn")
         List<@NotBlank(message = "Lựa chọn không được để trống")
              @Size(max = 500, message = "Mỗi lựa chọn tối đa 500 ký tự") String> options,
 
-        @NotNull(message = "Không được để trống")
         @Min(value = 0, message = "Phải lớn hơn hoặc bằng 0")
         Integer correctOption,
 
         @Size(max = 64, message = "Tối đa 64 ký tự")
-        String imageKey) {
+        String imageKey,
+
+        QuestionType type,
+
+        @Size(max = Question.MAX_ACCEPTED_ANSWERS, message = "Tối đa 10 đáp án")
+        List<@NotBlank(message = "Đáp án không được để trống")
+             @Size(max = Question.MAX_ANSWER_LENGTH, message = "Mỗi đáp án tối đa 200 ký tự") String> acceptedAnswers) {
+
+    /** Loại câu thật sự: bỏ trống {@code type} là trắc nghiệm, để client cũ vẫn dùng được. */
+    QuestionType effectiveType() {
+        return type == null ? QuestionType.SINGLE_CHOICE : type;
+    }
+
+    boolean isShortAnswer() {
+        return effectiveType() == QuestionType.SHORT_ANSWER;
+    }
+
+    /** Câu trắc nghiệm phải có lựa chọn; số lượng do {@code @Size} của {@code options} kiểm tra. */
+    @AssertTrue(message = "Không được để trống")
+    boolean isOptionsPresent() {
+        return isShortAnswer() || options != null;
+    }
+
+    /** Câu trắc nghiệm phải có đáp án đúng. */
+    @AssertTrue(message = "Không được để trống")
+    boolean isCorrectOptionPresent() {
+        return isShortAnswer() || correctOption != null;
+    }
 
     /**
      * {@code correctOption} phải trỏ vào một lựa chọn có thật. Khi một trong hai field còn trống
@@ -39,6 +73,12 @@ record QuestionRequest(
      */
     @AssertTrue(message = "Phải là vị trí của một lựa chọn trong options")
     boolean isCorrectOptionInRange() {
-        return options == null || correctOption == null || correctOption < options.size();
+        return isShortAnswer() || options == null || correctOption == null || correctOption < options.size();
+    }
+
+    /** Câu trả lời ngắn phải có ít nhất một đáp án chấp nhận được. */
+    @AssertTrue(message = "Phải có ít nhất 1 đáp án")
+    boolean isAcceptedAnswersPresent() {
+        return !isShortAnswer() || (acceptedAnswers != null && !acceptedAnswers.isEmpty());
     }
 }

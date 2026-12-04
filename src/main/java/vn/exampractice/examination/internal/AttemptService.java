@@ -64,21 +64,31 @@ class AttemptService {
     }
 
     /**
-     * Lưu đáp án của một câu. Kiểm tra bài còn nhận ghi trước, để bài đã hết giờ báo hết giờ chứ không
-     * báo lỗi của câu hỏi.
+     * Lưu đáp án của một câu: lựa chọn cho câu trắc nghiệm, text cho câu trả lời ngắn (ADR-0025); gửi sai loại
+     * báo {@code ANSWER_TYPE_MISMATCH}. Kiểm tra bài còn nhận ghi trước, để bài đã hết giờ báo hết giờ chứ
+     * không báo lỗi của câu hỏi.
+     *
+     * @param request đúng một trong {@code selectedOption} và {@code textAnswer} có giá trị
      */
-    void saveAnswer(Long studentId, Long attemptId, Long questionId, int selectedOption) {
+    void saveAnswer(Long studentId, Long attemptId, Long questionId, AnswerRequest request) {
         retry.run(() -> {
             Instant now = Instant.now();
             Attempt attempt = findForWrite(studentId, attemptId);
             attempt.ensureAcceptingWrites(now);
             SessionQuestion question = sessionOf(attempt).question(questionId)
                     .orElseThrow(() -> new BusinessException(ExaminationErrorCode.SESSION_QUESTION_NOT_FOUND));
-            if (selectedOption >= question.getOptions().size()) {
+            if (question.isShortAnswer() != request.isText()) {
+                throw new BusinessException(ExaminationErrorCode.ANSWER_TYPE_MISMATCH);
+            }
+            if (request.isText()) {
+                attempt.saveTextAnswer(questionId, request.textAnswer(), now);
+                return;
+            }
+            if (request.selectedOption() >= question.getOptions().size()) {
                 throw new BusinessException(CommonErrorCode.MALFORMED_REQUEST,
                         "Câu hỏi chỉ có " + question.getOptions().size() + " lựa chọn");
             }
-            attempt.saveAnswer(questionId, selectedOption, now);
+            attempt.saveAnswer(questionId, request.selectedOption(), now);
         });
     }
 

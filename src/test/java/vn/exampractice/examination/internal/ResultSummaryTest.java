@@ -9,6 +9,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static vn.exampractice.examination.internal.Grading.AnswerKey.choice;
 
 /** Unit test cho {@link ResultSummary}: phần tóm tắt trên bảng điểm của giáo viên. */
 class ResultSummaryTest {
@@ -16,7 +17,7 @@ class ResultSummaryTest {
     private static final Instant START = Instant.parse("2026-11-25T08:00:00Z");
     private static final Instant SESSION_END = START.plus(Duration.ofHours(2));
     /** Hai câu, thang 10: đúng 1 câu được 5 điểm, đúng 2 câu được 10 điểm. */
-    private static final Grading GRADING = new Grading(Map.of(1L, 0, 2L, 1), 10);
+    private static final Grading GRADING = new Grading(Map.of(1L, choice(0), 2L, choice(1)), 10);
 
     @Test
     void counts_each_group_and_computes_scores_from_finished_attempts_only() {

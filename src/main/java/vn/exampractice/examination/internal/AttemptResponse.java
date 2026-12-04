@@ -13,7 +13,8 @@ import vn.exampractice.shared.storage.FileKey;
  *   <li><b>Không bao giờ</b> có đáp án đúng khi bài đang làm (README 3.3).</li>
  *   <li>{@code correctCount} và {@code score} chỉ có khi bài đã kết thúc và kỳ thi không ẩn điểm
  *       ({@link ResultVisibility}).</li>
- *   <li>{@code correctOption} và {@code correct} của từng câu chỉ có khi kỳ thi cho xem đáp án và đã
+ *   <li>{@code correctOption}, {@code acceptedAnswers} và {@code correct} của từng câu chỉ có khi kỳ thi cho
+ *       xem đáp án và đã
  *       đóng ({@code answersRevealed = true}).</li>
  * </ul>
  *
@@ -41,20 +42,27 @@ record AttemptResponse(
     /**
      * Một câu trong bài làm.
      *
-     * @param questionId     ID câu trong bản chụp đề; dùng trong {@code PUT .../answers/{questionId}}
-     * @param imageUrl       đường dẫn ảnh của câu, không cần đăng nhập; rỗng nếu không có ảnh
-     * @param selectedOption lựa chọn đã lưu, rỗng nếu chưa trả lời
-     * @param correctOption  rỗng trừ khi {@code answersRevealed}
-     * @param correct        rỗng trừ khi {@code answersRevealed}
+     * @param questionId      ID câu trong bản chụp đề; dùng trong {@code PUT .../answers/{questionId}}
+     * @param type            loại câu (ADR-0025)
+     * @param imageUrl        đường dẫn ảnh của câu, không cần đăng nhập; rỗng nếu không có ảnh
+     * @param options         các lựa chọn; rỗng với câu trả lời ngắn
+     * @param selectedOption  lựa chọn đã lưu (câu trắc nghiệm), rỗng nếu chưa trả lời
+     * @param textAnswer      đáp án đã gõ (câu trả lời ngắn), rỗng nếu chưa trả lời
+     * @param correctOption   rỗng trừ khi {@code answersRevealed} và là câu trắc nghiệm
+     * @param acceptedAnswers rỗng trừ khi {@code answersRevealed} và là câu trả lời ngắn
+     * @param correct         rỗng trừ khi {@code answersRevealed}
      */
     record Item(
             Long questionId,
             int position,
+            QuestionType type,
             String content,
             String imageUrl,
             List<String> options,
             Integer selectedOption,
+            String textAnswer,
             Integer correctOption,
+            List<String> acceptedAnswers,
             Boolean correct) {
     }
 
@@ -66,12 +74,14 @@ record AttemptResponse(
 
         List<Item> items = session.getQuestions().stream()
                 .map(question -> {
-                    Integer selected = attempt.answerTo(question.getId()).map(Answer::getSelectedOption).orElse(null);
-                    Integer correctOption = showAnswers ? question.getCorrectOption() : null;
-                    Boolean correct = showAnswers ? Integer.valueOf(question.getCorrectOption()).equals(selected) : null;
-                    return new Item(question.getId(), question.getPosition(), question.getContent(),
-                            FileKey.urlOf(question.getImageKey()), question.getOptions(), selected, correctOption,
-                            correct);
+                    Answer answer = attempt.answerTo(question.getId()).orElse(null);
+                    return new Item(question.getId(), question.getPosition(), question.getType(),
+                            question.getContent(), FileKey.urlOf(question.getImageKey()), question.getOptions(),
+                            answer == null ? null : answer.getSelectedOption(),
+                            answer == null ? null : answer.getTextAnswer(),
+                            showAnswers ? question.getCorrectOption() : null,
+                            showAnswers ? question.getAcceptedAnswers() : null,
+                            showAnswers ? question.answerKey().matches(answer) : null);
                 })
                 .toList();
 
