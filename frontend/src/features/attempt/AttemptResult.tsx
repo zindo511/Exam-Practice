@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Alert, Segmented } from 'antd';
-import { CheckOutlined, CloseOutlined, MinusOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, CheckOutlined, ClockCircleOutlined, CloseOutlined, LockOutlined, MinusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router';
+import { EmptyState } from '../../shared/EmptyState';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
@@ -56,18 +57,33 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
         queryFn: () => getMySession(attempt.sessionId),
     });
     const visibility = session.data?.resultVisibility;
-    const noAnswersText = visibility === 'HIDDEN'
-        ? 'Bài của bạn đã được nộp và chấm. Điểm sẽ hiện ở đây khi giáo viên cho xem.'
+    const noAnswers = visibility === 'HIDDEN'
+        ? {
+            icon: <ClockCircleOutlined />,
+            title: 'Điểm chưa được công bố',
+            description: 'Bài của bạn đã được nộp và chấm. Điểm sẽ hiện ở đây khi giáo viên cho xem.',
+        }
         : visibility === 'SCORE'
-            ? 'Kỳ thi này không cho xem đáp án.'
+            ? {
+                icon: <LockOutlined />,
+                title: 'Đáp án chi tiết đang ẩn',
+                description: 'Kỳ thi này không cho xem đáp án.',
+            }
             : visibility === 'SCORE_AND_ANSWERS'
-                ? 'Đáp án sẽ hiện ở đây sau khi kỳ thi kết thúc.'
+                ? {
+                    icon: <ClockCircleOutlined />,
+                    title: 'Đáp án sẽ mở sau kỳ thi',
+                    description: 'Đáp án sẽ hiện ở đây sau khi kỳ thi kết thúc.',
+                }
                 : null;
+    const backUrl = backToHistory(location.state);
 
     return (
         <div className={styles.page}>
             {/* Bài đã kết thúc luôn nằm ở tab lịch sử; đi từ bảng lịch sử thì về đúng trang đã rời. */}
-            <Link to={backToHistory(location.state)}>← Lịch sử điểm</Link>
+            <Link to={backUrl} className={styles.backLink}>
+                <ArrowLeftOutlined aria-hidden="true" /> Lịch sử điểm
+            </Link>
 
             <section className={styles.hero}>
                 <div className={styles.heading}>
@@ -89,8 +105,19 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
                 <Alert type="info" showIcon title={adjustedText(attempt)} />
             )}
 
-            {attempt.answersRevealed ? <Review attempt={attempt} /> : noAnswersText !== null && (
-                <section className={styles.note}>{noAnswersText}</section>
+            {attempt.answersRevealed ? <Review attempt={attempt} /> : noAnswers !== null && (
+                <section className={styles.note}>
+                    <EmptyState
+                        icon={noAnswers.icon}
+                        title={noAnswers.title}
+                        description={noAnswers.description}
+                        actions={(
+                            <Link to={backUrl} className={styles.backAction}>
+                                Về lịch sử điểm
+                            </Link>
+                        )}
+                    />
+                </section>
             )}
         </div>
     );

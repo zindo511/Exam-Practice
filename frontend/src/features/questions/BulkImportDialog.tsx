@@ -260,6 +260,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
     return (
         <Modal
             open
+            centered
             width={960}
             title="Nhập nhiều câu hỏi"
             onCancel={onClose}
@@ -273,6 +274,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                 </div>
             )}
         >
+            <div className={styles.body}>
             <div className={styles.columns}>
                 <div className={styles.inputColumn}>
                     <label htmlFor="bulk-text" className={styles.label}>Dán các câu hỏi vào đây</label>
@@ -406,6 +408,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                 </section>
             </div>
             {save.error !== null && <Alert className={styles.saveError} type="error" showIcon title={save.error.message} />}
+            </div>
         </Modal>
     );
 }

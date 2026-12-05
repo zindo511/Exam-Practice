@@ -3,26 +3,25 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px 24px;
-    padding-right: 32px;
+    gap: var(--space-2) var(--space-6);
+    padding-right: var(--space-8);
 }
 
 .title {
-    font-size: 20px;
+    font-size: var(--font-size-xl);
     font-weight: 700;
 }
 
 .muted {
-    font-size: 14px;
+    composes: muted from '../../shared/surface.module.css';
     font-weight: 400;
-    color: var(--color-text-secondary);
 }
 
 .switch {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-size: 15px;
+    gap: var(--space-2);
+    font-size: var(--font-size-sm);
     font-weight: 500;
     cursor: pointer;
 }
@@ -31,15 +30,14 @@
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 20px;
+    gap: var(--space-5);
 }
 
 .questionCard {
+    composes: card from '../../shared/surface.module.css';
     flex: 1 1 520px;
     min-width: 0;
-    padding: 20px 24px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
+    padding: var(--space-5) var(--space-6);
 }
 
 .number {
@@ -49,27 +47,40 @@
 
 .content {
     composes: math-scroll from global;
-    margin: 6px 0 0;
-    font-size: 22px;
-    line-height: 1.4;
+    margin: var(--space-2) 0 0;
+    font-size: var(--font-size-2xl);
+    line-height: var(--line-height-normal);
 }
 
 .options {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-top: 16px;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
 }
 
 .option {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
     min-height: 52px;
-    padding: 8px 14px;
-    border: 1px solid #c6cadb;
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-control);
     cursor: pointer;
+    transition:
+        border-color var(--transition-fast),
+        background-color var(--transition-fast);
+}
+
+.option:hover {
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-subtle);
+}
+
+.option:has(input:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
 }
 
 /* Chữ của lựa chọn: co được trong hàng để công thức dài cuộn ngang. */
@@ -78,15 +89,16 @@
     composes: math-scroll from global;
 }
 
-.optionChecked {
+.optionChecked,
+.optionChecked:hover {
     border-color: var(--color-primary);
-    background: #f4f2fc;
+    background: var(--color-primary-soft);
 }
 
 /* Đáp án đúng: viền và chữ xanh, để không lẫn với lựa chọn đang chọn (tím). */
 .optionCorrect {
-    border-color: var(--color-success-text);
-    box-shadow: inset 3px 0 0 var(--color-success-text);
+    border-color: var(--color-success);
+    box-shadow: inset 3px 0 0 var(--color-success);
 }
 
 .letter {
@@ -95,7 +107,7 @@
 
 .correctNote {
     margin-left: auto;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     color: var(--color-success-text);
 }
@@ -103,32 +115,57 @@
 .nav {
     display: flex;
     justify-content: space-between;
-    margin-top: 16px;
+    margin-top: var(--space-4);
 }
 
 .palette {
     flex: 0 1 240px;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
+    gap: var(--space-2);
 }
 
 .cell {
     height: 40px;
-    border: 2px solid #c6cadb;
+    border: 2px solid var(--color-border-strong);
     border-radius: var(--radius-control);
     background: var(--color-surface);
+    color: var(--color-text);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+    transition:
+        border-color var(--transition-fast),
+        background-color var(--transition-fast);
+}
+
+.cell:hover {
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-subtle);
 }
 
 .cellAnswered {
     border-color: var(--color-primary);
     background: var(--color-primary);
-    color: var(--color-surface);
+    color: var(--color-text-on-primary);
 }
 
-.cellCurrent {
-    border-color: #d9730d;
+.cellAnswered:hover {
+    border-color: var(--color-primary-hover);
+    background: var(--color-primary-hover);
+}
+
+.cellCurrent,
+.cellCurrent:hover {
+    border-color: var(--color-warning-accent);
+}
+
+@media (max-width: 480px) {
+    .questionCard {
+        padding: var(--space-4);
+    }
+
+    .content {
+        font-size: var(--font-size-xl);
+    }
 }

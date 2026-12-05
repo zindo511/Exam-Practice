@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 
@@ -16,6 +17,10 @@ export default defineConfig(({ mode }) => {
             proxy: {
                 '/api': env.API_PROXY_TARGET || 'http://localhost:8080',
             },
+        },
+        // Test token đọc nội dung global.css (`?raw`); mặc định Vitest bỏ qua CSS và trả về chuỗi rỗng.
+        test: {
+            css: { include: [/global\.css/] },
         },
     };
 });

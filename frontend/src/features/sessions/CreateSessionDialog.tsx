@@ -278,7 +278,7 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
                             extra="Không đổi được sau khi tạo."
                             rules={[{ required: true, message: 'Nhập thang điểm' }]}
                         >
-                            <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} />
+                            <InputNumber min={1} max={100} precision={0} className={styles.fullWidth} />
                         </Form.Item>
                         <Form.Item
                             name="maxAttempts"

@@ -1,0 +1,66 @@
+/*
+ * Mảnh giao diện dùng chung cho CSS module, gắn bằng
+ * `composes: card from '../../shared/surface.module.css';` để mọi khung thẻ, tiêu đề khối trông như nhau.
+ */
+
+/* Khung thẻ trắng có viền và bóng nhẹ, tách khỏi nền xám của trang. */
+.card {
+    box-sizing: border-box;
+    padding: var(--space-6);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+}
+
+/* Thẻ bấm được (cả thẻ là một link hay nút): nổi nhẹ khi rê chuột. */
+.cardInteractive {
+    composes: card;
+    transition:
+        transform var(--transition-fast),
+        border-color var(--transition-fast),
+        box-shadow var(--transition-fast);
+}
+
+.cardInteractive:hover {
+    transform: translateY(-1px);
+    border-color: var(--color-primary-border);
+    box-shadow: var(--shadow-hover);
+}
+
+.cardInteractive:active {
+    transform: translateY(0);
+}
+
+/* Tiêu đề khối (h2) trong trang. */
+.sectionTitle {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    line-height: var(--line-height-tight);
+    font-weight: 600;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+/* Tiêu đề nhóm nhỏ (h3 hoặc nhãn nhóm), chữ phụ. */
+.groupTitle {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+}
+
+/* Nhãn trường tự dựng (không nằm trong Form.Item). */
+.label {
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--color-text);
+}
+
+/* Chữ phụ nhỏ: mô tả, thời gian, ghi chú. */
+.muted {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}

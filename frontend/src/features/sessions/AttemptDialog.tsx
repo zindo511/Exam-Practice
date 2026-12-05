@@ -1,6 +1,7 @@
-import { Alert, Button, Modal, Skeleton } from 'antd';
+import { Button, Modal, Skeleton } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { MathText } from '../../shared/math/MathText';
+import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { getAttempt, type AttemptItem } from './api';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
@@ -34,14 +35,7 @@ export function AttemptDialog({ sessionId, attemptId, onClose }: Props) {
             footer={<Button onClick={onClose}>Đóng</Button>}
             onCancel={onClose}
         >
-            {attempt.isError && (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={attempt.error.message}
-                    action={<Button onClick={() => void attempt.refetch()}>Thử lại</Button>}
-                />
-            )}
+            {attempt.isError && <QueryError error={attempt.error} onRetry={() => void attempt.refetch()} />}
             {attempt.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
             {data !== undefined && (
                 <div className={styles.attempt}>

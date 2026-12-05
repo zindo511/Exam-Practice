@@ -1,6 +1,9 @@
-import { Alert, Button, Empty, Pagination, Skeleton, Tag } from 'antd';
+import { Pagination, Skeleton, Tag } from 'antd';
+import { HistoryOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router';
+import { EmptyState } from '../../shared/EmptyState';
+import { QueryError } from '../../shared/QueryError';
 import { formatDateTime, formatScore } from '../sessions/format';
 import { listMySessions, PAGE_SIZE, type MySession } from './api';
 import styles from './MySessions.module.css';
@@ -67,7 +70,7 @@ function HistoryCard({ row, back }: { row: MySession; back: string }) {
             <div className={styles.cardBody}>
                 <div className={styles.cardTitle}>{row.title}</div>
                 <div className={styles.historyMeta}>
-                    {row.attemptStatus === 'LOCKED' ? <Tag color="orange">{details[0]}</Tag> : <span>{details[0]}</span>}
+                    {row.attemptStatus === 'LOCKED' ? <Tag color="warning">{details[0]}</Tag> : <span>{details[0]}</span>}
                     {details.slice(1).map((part) => <span key={part}>{part}</span>)}
                 </div>
                 {/* Làm nhiều lần thì điểm là lần cao nhất (ADR-0026). */}
@@ -121,16 +124,11 @@ export function HistoryList() {
 
     return (
         <section aria-label="Lịch sử điểm">
-            {sessions.isError && (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={sessions.error.message}
-                    action={<Button onClick={() => void sessions.refetch()}>Thử lại</Button>}
-                />
-            )}
+            {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
             {sessions.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
-            {data !== undefined && data.content.length === 0 && <Empty description="Chưa có bài nào làm xong." />}
+            {data !== undefined && data.content.length === 0 && (
+                <EmptyState compact icon={<HistoryOutlined />} title="Chưa có bài nào làm xong." />
+            )}
             {data !== undefined && data.content.length > 0 && (
                 <>
                     <ul className={styles.list} aria-busy={sessions.isFetching && sessions.isPlaceholderData}>

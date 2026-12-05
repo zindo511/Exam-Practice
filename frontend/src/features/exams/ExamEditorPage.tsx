@@ -6,6 +6,8 @@ import { Link, useBlocker, useParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
+import { PageHeader } from '../../shared/PageHeader';
+import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { getQuestion, type Question } from '../questions/api';
@@ -52,14 +54,7 @@ export function ExamEditorPage() {
         );
     }
     if (exam.isError) {
-        return (
-            <Alert
-                type="error"
-                showIcon
-                title={exam.error.message}
-                action={<Button onClick={() => void exam.refetch()}>Thử lại</Button>}
-            />
-        );
+        return <QueryError error={exam.error} onRetry={() => void exam.refetch()} />;
     }
     if (exam.data === undefined) {
         return <Skeleton active paragraph={{ rows: 8 }} />;
@@ -210,78 +205,91 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
 
     const full = questions.length >= MAX_QUESTIONS;
 
+    const displayTitle = title.trim() === '' ? exam.title : title.trim();
+
     return (
         <Flex vertical gap={20}>
-            <Breadcrumb
-                items={[
-                    { title: <Link to="/teacher/exams">Đề thi</Link> },
-                    ...pathOf(folders.data ?? [], exam.folderId).map((folder) => ({
-                        title: <Link to={`/teacher/exams?folder=${folder.id}`}>{folder.name}</Link>,
-                    })),
-                    { title: exam.title },
-                ]}
+            <PageHeader
+                breadcrumb={(
+                    <Breadcrumb
+                        items={[
+                            { title: <Link to="/teacher/exams">Đề thi</Link> },
+                            ...pathOf(folders.data ?? [], exam.folderId).map((folder) => ({
+                                title: <Link to={`/teacher/exams?folder=${folder.id}`}>{folder.name}</Link>,
+                            })),
+                            { title: exam.title },
+                        ]}
+                    />
+                )}
+                title={displayTitle}
+                subtitle={(
+                    <div role="status" className={dirty ? styles.unsaved : styles.savedNote}>
+                        {dirty ? 'Có thay đổi chưa lưu.' : 'Đã lưu. Kỳ thi đã mở không bị ảnh hưởng khi sửa đề.'}
+                    </div>
+                )}
+                extra={(
+                    <>
+                        <Button
+                            size="large"
+                            icon={<EyeOutlined />}
+                            disabled={questions.length === 0}
+                            onClick={() => setPreviewing(true)}
+                        >
+                            Xem trước
+                        </Button>
+                        <Button
+                            type="primary"
+                            size="large"
+                            disabled={!dirty || titleError !== null || durationError !== null}
+                            loading={save.isPending}
+                            onClick={() => save.mutate()}
+                        >
+                            Lưu đề
+                        </Button>
+                    </>
+                )}
             />
 
-            <Flex wrap align="flex-start" gap={16}>
-                <div className={`${styles.field} ${styles.titleField}`}>
-                    <label htmlFor="exam-title" className={styles.label}>Tên đề</label>
-                    <Input
-                        id="exam-title"
-                        size="large"
-                        maxLength={200}
-                        value={title}
-                        status={titleError === null ? undefined : 'error'}
-                        onChange={(e) => setTitle(e.target.value)}
-                    />
-                    {titleError !== null && <div className={styles.fieldError}>{titleError}</div>}
-                </div>
-                <div className={styles.field}>
-                    <label htmlFor="exam-duration" className={styles.label}>Thời lượng (phút)</label>
-                    <InputNumber
-                        id="exam-duration"
-                        size="large"
-                        min={1}
-                        max={300}
-                        precision={0}
-                        value={duration}
-                        status={durationError === null ? undefined : 'error'}
-                        onChange={setDuration}
-                    />
-                    {durationError !== null && <div className={styles.fieldError}>{durationError}</div>}
-                </div>
-                <Button
-                    size="large"
-                    className={styles.saveButton}
-                    icon={<EyeOutlined />}
-                    disabled={questions.length === 0}
-                    onClick={() => setPreviewing(true)}
-                >
-                    Xem trước
-                </Button>
-                <Button
-                    type="primary"
-                    size="large"
-                    className={styles.saveButton}
-                    disabled={!dirty || titleError !== null || durationError !== null}
-                    loading={save.isPending}
-                    onClick={() => save.mutate()}
-                >
-                    Lưu đề
-                </Button>
-            </Flex>
+            <div className={styles.metaCard}>
+                <Flex wrap align="flex-start" gap={16}>
+                    <div className={`${styles.field} ${styles.titleField}`}>
+                        <label htmlFor="exam-title" className={styles.label}>Tên đề</label>
+                        <Input
+                            id="exam-title"
+                            size="large"
+                            maxLength={200}
+                            value={title}
+                            status={titleError === null ? undefined : 'error'}
+                            onChange={(e) => setTitle(e.target.value)}
+                        />
+                        {titleError !== null && <div className={styles.fieldError}>{titleError}</div>}
+                    </div>
+                    <div className={styles.field}>
+                        <label htmlFor="exam-duration" className={styles.label}>Thời lượng (phút)</label>
+                        <InputNumber
+                            id="exam-duration"
+                            size="large"
+                            min={1}
+                            max={300}
+                            precision={0}
+                            value={duration}
+                            status={durationError === null ? undefined : 'error'}
+                            onChange={setDuration}
+                        />
+                        {durationError !== null && <div className={styles.fieldError}>{durationError}</div>}
+                    </div>
+                </Flex>
+            </div>
 
             {previewing && (
                 <ExamPreviewDialog
-                    title={title.trim() === '' ? exam.title : title.trim()}
+                    title={displayTitle}
                     durationMinutes={duration}
                     questions={questions}
                     onClose={() => setPreviewing(false)}
                 />
             )}
 
-            <div role="status" className={dirty ? styles.unsaved : styles.savedNote}>
-                {dirty ? 'Có thay đổi chưa lưu.' : 'Đã lưu. Kỳ thi đã mở không bị ảnh hưởng khi sửa đề.'}
-            </div>
             {save.error !== null && dirty && (
                 <Alert
                     type="error"
@@ -295,9 +303,9 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
             <div className={styles.columns}>
                 <section className={styles.panel} aria-labelledby="exam-questions-title">
                     <Flex wrap justify="space-between" align="baseline" gap={8}>
-                        <Typography.Title level={2} id="exam-questions-title" className={styles.panelTitle}>
+                        <h2 id="exam-questions-title" className={styles.panelTitle}>
                             Câu trong đề
-                        </Typography.Title>
+                        </h2>
                         <Typography.Text type="secondary">
                             {questions.length} câu, tối đa {MAX_QUESTIONS}
                             {questions.length > 1 && ' · kéo biểu tượng ⠿ để đổi thứ tự'}
@@ -356,7 +364,7 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                                             <div className={styles.fieldError}>Câu này đã bị xóa khỏi ngân hàng, hãy bỏ khỏi đề.</div>
                                         )}
                                     </div>
-                                    <Flex gap={6}>
+                                    <Flex gap={8}>
                                         <Button
                                             icon={<EditOutlined />}
                                             loading={openEdit.isPending && openEdit.variables === question.id}

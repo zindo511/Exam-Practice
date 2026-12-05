@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
-import { Alert, App, Button, Flex, Result, Skeleton, Typography } from 'antd';
+import { Alert, App, Button, Result, Skeleton } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
+import { PageHeader } from '../../shared/PageHeader';
+import { QueryError } from '../../shared/QueryError';
 import { listenEvents } from '../../shared/sse';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { enterFullscreen, exitFullscreen } from '../attempt/fullscreen';
@@ -48,20 +50,13 @@ export function WaitingRoomPage() {
                 status="404"
                 title="Không tìm thấy kỳ thi"
                 subTitle="Bạn chưa tham gia kỳ thi này. Nhập mã giáo viên đưa để tham gia."
-                extra={<Link to="/student">Về Kỳ thi của tôi</Link>}
+                extra={<Link to="/student" className={styles.primaryLink}>Về Kỳ thi của tôi</Link>}
             />
         );
     }
     if (session.data === undefined) {
         if (session.isError) {
-            return (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={session.error.message}
-                    action={<Button onClick={() => void session.refetch()}>Thử lại</Button>}
-                />
-            );
+            return <QueryError error={session.error} onRetry={() => void session.refetch()} />;
         }
         return <Skeleton active paragraph={{ rows: 6 }} />;
     }
@@ -115,9 +110,8 @@ function WaitingRoom({ session }: { session: MySession }) {
     }
 
     return (
-        <Flex vertical gap={24}>
-            <Link to={listPath(session)}>Kỳ thi của tôi</Link>
-            <Typography.Title level={1} className={styles.heading}>{session.title}</Typography.Title>
+        <div className={styles.page}>
+            <PageHeader title={session.title} back={{ to: listPath(session), label: 'Kỳ thi của tôi' }} />
 
             <section className={styles.roomPanel} aria-live="polite">
                 <RoomState session={session} />
@@ -147,7 +141,7 @@ function WaitingRoom({ session }: { session: MySession }) {
 
             <div className={styles.roomColumns}>
                 <section className={styles.panel} aria-labelledby="info-title">
-                    <Typography.Title level={2} id="info-title" className={styles.sectionTitle}>Thông tin kỳ thi</Typography.Title>
+                    <h2 id="info-title" className={styles.sectionTitle}>Thông tin kỳ thi</h2>
                     <dl className={styles.facts}>
                         <dt>Giờ mở</dt>
                         <dd>{formatDateTime(session.startAt)}</dd>
@@ -162,13 +156,13 @@ function WaitingRoom({ session }: { session: MySession }) {
                     </dl>
                     {session.attemptCount > 1 && (
                         <>
-                            <Typography.Title level={3} className={styles.sectionTitle}>Các lần đã làm</Typography.Title>
+                            <h3 className={styles.subSectionTitle}>Các lần đã làm</h3>
                             <MyAttemptList sessionId={session.id} maxScore={session.maxScore} />
                         </>
                     )}
                 </section>
                 <section className={styles.panel} aria-labelledby="rules-title">
-                    <Typography.Title level={2} id="rules-title" className={styles.sectionTitle}>Luật làm bài</Typography.Title>
+                    <h2 id="rules-title" className={styles.sectionTitle}>Luật làm bài</h2>
                     <ul className={styles.rules}>
                         {session.maxAttempts === 1 ? (
                             <li>Mỗi bạn chỉ được làm <strong>một lần</strong>.</li>
@@ -187,7 +181,7 @@ function WaitingRoom({ session }: { session: MySession }) {
                     </ul>
                 </section>
             </div>
-        </Flex>
+        </div>
     );
 }
 

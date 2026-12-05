@@ -475,7 +475,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                 footer={(
                     <div className={styles.dialogButtons}>
                         <Button size="large" onClick={() => setConfirming(false)}>Làm tiếp</Button>
-                        <Button type="primary" size="large" loading={submit.isPending} onClick={() => submit.mutate()}>Nộp bài</Button>
+                        <Button type="primary" danger size="large" loading={submit.isPending} onClick={() => submit.mutate()}>Nộp bài</Button>
                     </div>
                 )}
             >

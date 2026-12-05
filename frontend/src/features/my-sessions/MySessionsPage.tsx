@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Empty, Flex, Input, Pagination, Skeleton, Tabs, Typography } from 'antd';
+import { Button, Input, Pagination, Skeleton, Tabs } from 'antd';
+import { CalendarOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import { EmptyState } from '../../shared/EmptyState';
+import { PageHeader } from '../../shared/PageHeader';
+import { QueryError } from '../../shared/QueryError';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { formatTimeRange, SESSION_STATUS_LABEL } from '../sessions/format';
 import { joinSession, listMySessions, PAGE_SIZE, type MySession } from './api';
@@ -30,8 +34,8 @@ export function MySessionsPage() {
     }, [queryClient]);
 
     return (
-        <Flex vertical gap={28}>
-            <Typography.Title level={1} className={styles.heading}>Kỳ thi của tôi</Typography.Title>
+        <div className={styles.page}>
+            <PageHeader title="Kỳ thi của tôi" />
 
             <JoinForm />
 
@@ -43,7 +47,7 @@ export function MySessionsPage() {
                     { key: HISTORY_TAB, label: 'Lịch sử điểm', children: <HistoryList /> },
                 ]}
             />
-        </Flex>
+        </div>
     );
 }
 
@@ -61,17 +65,15 @@ function UpcomingList() {
 
     return (
         <section aria-label="Kỳ thi sắp tới">
-            {sessions.isError && (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={sessions.error.message}
-                    action={<Button onClick={() => void sessions.refetch()}>Thử lại</Button>}
-                />
-            )}
+            {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
             {sessions.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
             {data !== undefined && data.content.length === 0 && (
-                <Empty description="Không có kỳ thi nào sắp tới. Nhập mã giáo viên đưa để tham gia." />
+                <EmptyState
+                    compact
+                    icon={<CalendarOutlined />}
+                    title="Không có kỳ thi nào sắp tới."
+                    description="Nhập mã giáo viên đưa để tham gia."
+                />
             )}
             {data !== undefined && data.content.length > 0 && (
                 <>
@@ -127,7 +129,7 @@ function JoinForm() {
 
     return (
         <section className={styles.joinPanel} aria-labelledby="join-title">
-            <Typography.Title level={2} id="join-title" className={styles.sectionTitle}>Tham gia kỳ thi</Typography.Title>
+            <h2 id="join-title" className={styles.sectionTitle}>Tham gia kỳ thi</h2>
             <form
                 className={styles.joinForm}
                 noValidate

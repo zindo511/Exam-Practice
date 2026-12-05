@@ -29,9 +29,18 @@ export function LoginPage() {
 
     return (
         <div className={styles.page}>
-            <div className={styles.brand}>Exam Practice</div>
+            <div className={styles.brandGroup}>
+                <div className={styles.brand}>
+                    <span aria-hidden="true" className={styles.brandMark}>EP</span>
+                    Exam Practice
+                </div>
+                <p className={styles.tagline}>Hệ thống thi trực tuyến cho giáo viên và học sinh</p>
+            </div>
             <main className={styles.card}>
-                <Typography.Title level={1} className={styles.title}>Đăng nhập</Typography.Title>
+                <div className={styles.cardHead}>
+                    <Typography.Title level={1} className={styles.title}>Đăng nhập</Typography.Title>
+                    <p className={styles.subtitle}>Nhập tài khoản để vào lớp học hoặc soạn đề.</p>
+                </div>
                 <Form<LoginForm> layout="vertical" size="large" requiredMark={false} onFinish={(form) => submit.mutate(form)}>
                     <Form.Item
                         name="username"
@@ -48,7 +57,9 @@ export function LoginPage() {
                             <Alert type="error" showIcon title={submit.error.message} />
                         </Form.Item>
                     )}
-                    <Button type="primary" htmlType="submit" block loading={submit.isPending}>Đăng nhập</Button>
+                    <Button type="primary" htmlType="submit" block loading={submit.isPending} className={styles.submit}>
+                        Đăng nhập
+                    </Button>
                 </Form>
                 <p className={styles.switch}>Chưa có tài khoản? <Link to={withNext('/register', next)}>Đăng ký</Link></p>
             </main>

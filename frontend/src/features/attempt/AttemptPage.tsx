@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { Alert, Button, Result, Skeleton } from 'antd';
+import { Result, Skeleton } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { StudentLayout } from '../../shared/layouts/StudentLayout';
+import { QueryError } from '../../shared/QueryError';
 import { getAttempt } from './api';
 import { AttemptResult } from './AttemptResult';
 import { remainingMs } from './clock';
@@ -63,12 +64,7 @@ export function AttemptPage() {
         return (
             <StudentLayout>
                 {attempt.isError ? (
-                    <Alert
-                        type="error"
-                        showIcon
-                        title={attempt.error.message}
-                        action={<Button onClick={() => void attempt.refetch()}>Thử lại</Button>}
-                    />
+                    <QueryError error={attempt.error} onRetry={() => void attempt.refetch()} />
                 ) : <Skeleton active paragraph={{ rows: 8 }} />}
             </StudentLayout>
         );

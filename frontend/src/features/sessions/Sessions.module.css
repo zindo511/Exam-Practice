@@ -1,16 +1,22 @@
-h1.heading {
-    margin: 0;
-}
-
-h2.panelTitle {
-    margin: 0;
-    font-size: 20px;
+.panelTitle {
+    composes: sectionTitle from '../../shared/surface.module.css';
 }
 
 .filter {
     align-self: flex-start;
     max-width: 100%;
     overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+@media (max-width: 768px) {
+    .filter {
+        scrollbar-width: none;
+    }
+
+    .filter::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 .table {
@@ -18,15 +24,16 @@ h2.panelTitle {
     border-radius: var(--radius-card);
     overflow: hidden;
     background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
 }
 
 .title {
-    font-size: 17px;
+    font-size: var(--font-size-lg);
     font-weight: 600;
 }
 
 .label {
-    font-weight: 500;
+    composes: label from '../../shared/surface.module.css';
 }
 
 .muted {
@@ -40,7 +47,7 @@ h2.panelTitle {
 
 .code {
     font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-    font-size: 17px;
+    font-size: var(--font-size-lg);
     font-weight: 700;
     letter-spacing: 0.08em;
     /* Mã có cả chữ O và số 0: số 0 có gạch chéo để học sinh không nhập nhầm. */
@@ -51,33 +58,33 @@ h2.panelTitle {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     align-items: start;
-    gap: 24px;
+    gap: var(--space-6);
 }
 
 .panel {
+    composes: card from '../../shared/surface.module.css';
     min-width: 0;
-    padding: 24px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
+    gap: var(--space-4);
 }
 
 /* Mã tham gia để đọc hoặc chiếu cho cả lớp: chữ to trên nền ô ly như bản phác thảo. */
 .codePanel {
-    composes: panel;
-    background-color: #fbfbfe;
-    background-image:
-        linear-gradient(#e9e7f6 1px, transparent 1px),
-        linear-gradient(90deg, #e9e7f6 1px, transparent 1px);
-    background-size: 20px 20px;
+    composes: bg-grid from global;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
 }
 
 .bigCode {
     font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-    font-size: 44px;
+    font-size: var(--font-size-display);
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: 0.14em;
@@ -89,7 +96,7 @@ h2.panelTitle {
     margin: 0;
     display: grid;
     grid-template-columns: max-content 1fr;
-    gap: 8px 20px;
+    gap: var(--space-2) var(--space-5);
 }
 
 .facts dt {
@@ -104,7 +111,7 @@ h2.panelTitle {
 .field {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
 }
 
 .visibility {
@@ -112,27 +119,42 @@ h2.panelTitle {
     max-width: 420px;
 }
 
+/* Hai ô ghép thành một khối, cùng bề rộng tối đa với các ô chọn khác trong phần cài đặt. */
+.attemptsCompact {
+    max-width: 420px;
+}
+
+.attemptsSelect {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.attemptsCount {
+    width: 96px;
+}
+
 .stats {
     margin: 0;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-    gap: 12px;
+    gap: var(--space-3);
 }
 
 .stats > div {
-    padding: 10px 14px;
+    padding: var(--space-3) var(--space-4);
     border: 1px solid var(--color-divider);
-    border-radius: 10px;
+    border-radius: var(--radius-control);
+    background: var(--color-surface-subtle);
 }
 
 .stats dt {
-    font-size: 14px;
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 
 .stats dd {
     margin: 0;
-    font-size: 22px;
+    font-size: var(--font-size-2xl);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
@@ -144,7 +166,7 @@ h2.panelTitle {
 .attempt {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: var(--space-5);
 }
 
 .answerList {
@@ -158,16 +180,16 @@ h2.panelTitle {
 }
 
 .answerRow {
-    padding: 12px 0;
+    padding: var(--space-3) 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .answerHead {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
+    gap: var(--space-3);
 }
 
 .number {
@@ -193,34 +215,34 @@ h2.panelTitle {
 
 .wrong {
     font-weight: 700;
-    color: var(--color-warning-text);
+    color: var(--color-danger-text);
 }
 
 .choices {
     list-style: none;
     margin: 0;
-    padding: 0 0 0 40px;
+    padding: 0 0 0 var(--space-10);
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-1);
 }
 
 .choice {
     composes: math-scroll from global;
-    color: #4a4a66;
+    color: var(--color-text-secondary);
     overflow-wrap: anywhere;
 }
 
 /* Đúng sai vừa đổi màu vừa ghi chữ, để người khó phân biệt màu vẫn đọc được. */
 .choiceCorrect {
     composes: choice;
-    color: var(--color-primary);
+    color: var(--color-success-text);
     font-weight: 700;
 }
 
 .choiceWrong {
     composes: choice;
-    color: var(--color-warning-text);
+    color: var(--color-danger-text);
     font-weight: 600;
 }
 
@@ -230,7 +252,7 @@ h2.panelTitle {
 
 @media (max-width: 480px) {
     .bigCode {
-        font-size: 34px;
+        font-size: var(--font-size-3xl);
     }
 
     .choices {
@@ -242,7 +264,7 @@ h2.panelTitle {
 .tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 28px;
+    gap: var(--space-2) var(--space-6);
     border-bottom: 1px solid var(--color-border);
 }
 
@@ -253,6 +275,9 @@ h2.panelTitle {
     border-bottom: 3px solid transparent;
     color: var(--color-text);
     text-decoration: none;
+    transition:
+        color var(--transition-fast),
+        border-color var(--transition-fast);
 }
 
 .tab:hover {
@@ -266,55 +291,19 @@ h2.panelTitle {
     font-weight: 600;
 }
 
-/* Phần đầu chung của trang Tổng quan và Giám sát (SessionHeader). */
-.sessionHeader {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-/* Cao ít nhất bằng một nút (44px), để có nút hay không thì thanh tab vẫn ở cùng chỗ. */
-.titleRow {
-    min-height: 44px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px 16px;
-}
-
-.titleGroup {
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-}
-
-.titleActions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
 /* Tiêu đề nhóm trong khối thông tin kỳ thi. */
 .groupTitle {
-    margin: 4px 0 -4px;
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    color: var(--color-text-secondary);
+    composes: groupTitle from '../../shared/surface.module.css';
+    margin: var(--space-1) 0 calc(-1 * var(--space-1));
 }
 
 .groupTitle:not(:first-child) {
-    padding-top: 16px;
+    padding-top: var(--space-4);
     border-top: 1px solid var(--color-divider);
 }
 
 .help {
-    font-size: 14px;
-    color: var(--color-text-secondary);
+    composes: muted from '../../shared/surface.module.css';
 }
 
 /* Nút chép mã vừa bấm. */

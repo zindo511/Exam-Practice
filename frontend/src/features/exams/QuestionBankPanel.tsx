@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Empty, Flex, Input, Pagination, Skeleton, Tag, Typography } from 'antd';
+import { Alert, Button, Flex, Input, Pagination, Skeleton, Tag } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { EmptyState } from '../../shared/EmptyState';
 import { MathText } from '../../shared/math/MathText';
+import { QueryError } from '../../shared/QueryError';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { listQuestions, PAGE_SIZE, type Question } from '../questions/api';
 import { BulkImportDialog } from '../questions/BulkImportDialog';
@@ -46,7 +48,7 @@ export function QuestionBankPanel({ addedIds, full, remaining, onAdd, onAddMany 
     return (
         <section className={styles.panel} aria-labelledby="bank-title">
             <Flex wrap justify="space-between" align="center" gap={8}>
-                <Typography.Title level={2} id="bank-title" className={styles.panelTitle}>Thêm từ ngân hàng</Typography.Title>
+                <h2 id="bank-title" className={styles.panelTitle}>Thêm từ ngân hàng</h2>
                 <Flex wrap gap={8}>
                     <Button disabled={full} onClick={() => setImporting(true)}>Nhập nhiều câu</Button>
                     <Button disabled={full} onClick={() => setCreating(true)}>Soạn câu mới</Button>
@@ -66,18 +68,15 @@ export function QuestionBankPanel({ addedIds, full, remaining, onAdd, onAddMany 
 
             {full && <Alert type="warning" showIcon title="Đề đã đủ 100 câu, không thêm được nữa." />}
             {questions.isError && (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={questions.error.message}
-                    action={<Button onClick={() => void questions.refetch()}>Thử lại</Button>}
-                />
+                <QueryError error={questions.error} onRetry={() => void questions.refetch()} />
             )}
             {questions.isPending && <Skeleton active />}
 
             {data !== undefined && data.content.length === 0 && (
-                <Empty
-                    description={
+                <EmptyState
+                    compact
+                    icon={search === '' ? undefined : <SearchOutlined />}
+                    title={
                         search === ''
                             ? 'Ngân hàng chưa có câu nào. Bấm "Soạn câu mới" để thêm.'
                             : 'Không tìm thấy câu hỏi nào.'

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, App, Button, Flex, InputNumber, Modal, Result, Skeleton } from 'antd';
-import { TeamOutlined } from '@ant-design/icons';
+import { FilterOutlined, TeamOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
+import { QueryError } from '../../shared/QueryError';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { formatClock, formatTimeOfDay, remainingMs } from '../attempt/clock';
 import { SessionHeader } from '../sessions/SessionHeader';
@@ -41,14 +42,7 @@ export function MonitorPage() {
     }
     if (monitor.data === undefined) {
         if (monitor.isError) {
-            return (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={monitor.error.message}
-                    action={<Button onClick={() => void monitor.refetch()}>Thử lại</Button>}
-                />
-            );
+            return <QueryError error={monitor.error} onRetry={() => void monitor.refetch()} />;
         }
         return <Skeleton active paragraph={{ rows: 8 }} />;
     }
@@ -219,7 +213,13 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                                     title="Chưa có học sinh nào nhập mã"
                                     description="Gửi mã tham gia ở tab Tổng quan cho học sinh. Ai nhập mã sẽ hiện ở đây, tự cập nhật mỗi 5 giây."
                                 />
-                            ) : 'Không có học sinh nào trong nhóm này.'}
+                            ) : (
+                                <EmptyState
+                                    compact
+                                    icon={<FilterOutlined />}
+                                    title="Không có học sinh nào trong nhóm này."
+                                />
+                            )}
                         </div>
                     )}
                 </div>
@@ -286,7 +286,7 @@ function StudentPanel({ monitor, row }: { monitor: ReceivedMonitor; row: Monitor
             <h3 className={styles.logTitle}>Nhật ký</h3>
             {attemptId === null && <div className={styles.muted}>Học sinh chưa bắt đầu làm bài.</div>}
             {attemptId !== null && events.isPending && <Skeleton active paragraph={{ rows: 3 }} title={false} />}
-            {events.isError && <Alert type="error" showIcon title={events.error.message} />}
+            {events.isError && <QueryError error={events.error} />}
             {attemptId !== null && events.data !== undefined && log.length === 0 && (
                 <div className={styles.muted}>Chưa có sự kiện nào.</div>
             )}

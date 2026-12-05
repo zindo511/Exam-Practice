@@ -1,6 +1,7 @@
-import { Alert, Button, Skeleton } from 'antd';
+import { Skeleton } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { QueryError } from '../../shared/QueryError';
 import { formatDateTime, formatScore } from '../sessions/format';
 import { listMyAttempts } from './api';
 import { ATTEMPT_LABEL } from './labels';
@@ -17,14 +18,7 @@ export function MyAttemptList({ sessionId, maxScore }: { sessionId: number; maxS
         return <Skeleton active paragraph={{ rows: 2 }} />;
     }
     if (attempts.isError) {
-        return (
-            <Alert
-                type="error"
-                showIcon
-                title={attempts.error.message}
-                action={<Button onClick={() => void attempts.refetch()}>Thử lại</Button>}
-            />
-        );
+        return <QueryError error={attempts.error} onRetry={() => void attempts.refetch()} />;
     }
     return (
         <ol className={styles.attemptList}>

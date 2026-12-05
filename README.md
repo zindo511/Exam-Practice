@@ -50,7 +50,7 @@ Hệ thống thi và luyện thi trực tuyến: **giáo viên** soạn đề, m
 ## 1. Giới thiệu
 
 - **Công nghệ:** Java 21, Spring Boot 4, Spring Data JPA, Spring Security (JWT), Flyway, PostgreSQL; test bằng JUnit 5, ArchUnit, Testcontainers
-- **Giao diện:** React, TypeScript, Vite, Ant Design, KaTeX (công thức toán), trong thư mục `frontend/` ([ADR-0020](docs/adr/0020-giao-dien-react-chia-theo-cum.md), [ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md))
+- **Giao diện:** React, TypeScript, Vite, Ant Design, KaTeX (công thức toán), trong thư mục `frontend/` ([ADR-0020](docs/adr/0020-giao-dien-react-chia-theo-cum.md), [ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md), [quy ước giao diện](docs/giao-dien.md))
 - **Kiến trúc:** modular monolith, gồm 4 module là các package con của `vn.exampractice`
 
 | Module | Trách nhiệm |

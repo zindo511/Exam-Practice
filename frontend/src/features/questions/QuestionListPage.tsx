@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Alert, App, Button, Empty, Flex, Input, Pagination, Skeleton, Typography } from 'antd';
+import { App, Button, Flex, Input, Pagination, Skeleton, Typography } from 'antd';
 import { ProfileOutlined, SearchOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
+import { PageHeader } from '../../shared/PageHeader';
+import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
@@ -78,20 +80,18 @@ export function QuestionListPage() {
 
     return (
         <Flex vertical gap={24}>
-            <Flex wrap justify="space-between" align="center" gap={16}>
-                <div>
-                    <Typography.Title level={1} className={styles.title}>Ngân hàng câu hỏi</Typography.Title>
-                    {data !== undefined && (
-                        <Typography.Text type="secondary">
-                            {search === '' ? `${data.totalElements} câu hỏi` : `${data.totalElements} câu khớp "${search}"`}
-                        </Typography.Text>
-                    )}
-                </div>
-                <Flex wrap gap={12}>
-                    <Button size="large" onClick={() => setImporting(true)}>Nhập nhiều câu</Button>
-                    <Button type="primary" size="large" onClick={() => setEditing('new')}>Thêm câu hỏi</Button>
-                </Flex>
-            </Flex>
+            <PageHeader
+                title="Ngân hàng câu hỏi"
+                subtitle={data !== undefined
+                    ? (search === '' ? `${data.totalElements} câu hỏi` : `${data.totalElements} câu khớp "${search}"`)
+                    : undefined}
+                extra={(
+                    <>
+                        <Button size="large" onClick={() => setImporting(true)}>Nhập nhiều câu</Button>
+                        <Button type="primary" size="large" onClick={() => setEditing('new')}>Thêm câu hỏi</Button>
+                    </>
+                )}
+            />
 
             <div className={styles.search}>
                 <label htmlFor="question-search" className={styles.label}>Tìm theo nội dung</label>
@@ -107,14 +107,7 @@ export function QuestionListPage() {
                 />
             </div>
 
-            {questions.isError && (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={questions.error.message}
-                    action={<Button onClick={() => void questions.refetch()}>Thử lại</Button>}
-                />
-            )}
+            {questions.isError && <QueryError error={questions.error} onRetry={() => void questions.refetch()} />}
 
             {questions.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
 
@@ -133,7 +126,11 @@ export function QuestionListPage() {
                             )}
                         />
                     ) : (
-                        <Empty description={`Không có câu nào khớp "${search}".`} />
+                        <EmptyState
+                            compact
+                            icon={<SearchOutlined />}
+                            title={`Không có câu nào khớp "${search}".`}
+                        />
                     )}
                 </div>
             )}

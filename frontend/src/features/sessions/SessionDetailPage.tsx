@@ -4,6 +4,7 @@ import { CheckOutlined, CopyOutlined, LinkOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
+import { QueryError } from '../../shared/QueryError';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import {
     cancelSession,
@@ -56,14 +57,7 @@ export function SessionDetailPage() {
     }
     if (session.data === undefined) {
         if (session.isError) {
-            return (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={session.error.message}
-                    action={<Button onClick={() => void session.refetch()}>Thử lại</Button>}
-                />
-            );
+            return <QueryError error={session.error} onRetry={() => void session.refetch()} />;
         }
         return <Skeleton active paragraph={{ rows: 8 }} />;
     }

@@ -17,8 +17,7 @@ export function ChoiceCards<T extends string | boolean>({ id, value, onChange, o
             id={id}
             value={value}
             onChange={(event) => onChange?.(event.target.value as T)}
-            className={styles.choices}
-            style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${options.length > 2 ? 170 : 220}px, 1fr))` }}
+            className={options.length > 2 ? styles.choicesCompact : styles.choices}
         >
             {options.map((option) => (
                 <Radio key={String(option.value)} value={option.value} className={styles.choice}>

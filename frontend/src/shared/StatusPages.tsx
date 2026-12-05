@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { Button, Flex, Result, Spin } from 'antd';
+import { Button, Result } from 'antd';
 import { Navigate, useNavigate, useRouteError } from 'react-router';
 import { useAuth } from '../features/auth/AuthContext';
 import { HOME } from '../features/auth/RequireRole';
+import { CenteredPage, FullPageSpin } from './CenteredPage';
 import { useDocumentTitle } from './useDocumentTitle';
 
 /** Trang chính theo vai trò của người đang đăng nhập; chưa đăng nhập thì là trang đăng nhập. */
@@ -19,11 +20,7 @@ export function HomeRedirect() {
     }
     if (user === null) {
         // Đang tải thông tin người dùng.
-        return (
-            <Flex justify="center" align="center" style={{ minHeight: '100vh' }}>
-                <Spin size="large" />
-            </Flex>
-        );
+        return <FullPageSpin />;
     }
     return <Navigate to={HOME[user.role]} replace />;
 }
@@ -34,14 +31,14 @@ export function NotFoundPage() {
     const home = useHomePath();
     const navigate = useNavigate();
     return (
-        <Flex justify="center" align="center" style={{ minHeight: '100vh', padding: 16 }}>
+        <CenteredPage>
             <Result
                 status="404"
                 title="Không tìm thấy trang"
                 subTitle="Địa chỉ này không tồn tại, hoặc trang đã được chuyển đi."
                 extra={<Button type="primary" size="large" onClick={() => navigate(home)}>Về trang chính</Button>}
             />
-        </Flex>
+        </CenteredPage>
     );
 }
 
@@ -57,7 +54,7 @@ export function ErrorPage() {
     }, [error]);
 
     return (
-        <Flex justify="center" align="center" style={{ minHeight: '100vh', padding: 16 }}>
+        <CenteredPage>
             <Result
                 status="500"
                 title="Đã có lỗi xảy ra"
@@ -69,6 +66,6 @@ export function ErrorPage() {
                     <Button key="home" size="large" href="/">Về trang chính</Button>,
                 ]}
             />
-        </Flex>
+        </CenteredPage>
     );
 }

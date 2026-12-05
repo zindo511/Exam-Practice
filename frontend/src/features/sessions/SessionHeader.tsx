@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
-import { Tag, Typography } from 'antd';
-import { Link } from 'react-router';
+import { Tag } from 'antd';
+import { PageHeader } from '../../shared/PageHeader';
 import type { SessionStatus } from './api';
-import styles from './Sessions.module.css';
 import { SessionStatusTag } from './SessionStatusTag';
 import { SessionTabs, type SessionTab } from './SessionTabs';
 
@@ -24,17 +23,18 @@ type Props = {
  */
 export function SessionHeader({ sessionId, title, status, current, proctored, actions }: Props) {
     return (
-        <header className={styles.sessionHeader}>
-            <Link to="/teacher/sessions">Tất cả kỳ thi</Link>
-            <div className={styles.titleRow}>
-                <div className={styles.titleGroup}>
-                    <Typography.Title level={1} className={styles.heading}>{title}</Typography.Title>
+        <PageHeader
+            title={title}
+            back={{ to: '/teacher/sessions', label: 'Tất cả kỳ thi' }}
+            tags={(
+                <>
                     <SessionStatusTag status={status} />
                     {!proctored && <Tag variant="filled">Không giám sát</Tag>}
-                </div>
-                {actions !== undefined && <div className={styles.titleActions}>{actions}</div>}
-            </div>
+                </>
+            )}
+            extra={actions}
+        >
             {status !== 'CANCELLED' && <SessionTabs sessionId={sessionId} current={current} />}
-        </header>
+        </PageHeader>
     );
 }

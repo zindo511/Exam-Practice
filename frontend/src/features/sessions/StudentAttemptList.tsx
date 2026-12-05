@@ -1,6 +1,7 @@
-import { Alert, Button, Skeleton, Table } from 'antd';
+import { Button, Skeleton, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useQuery } from '@tanstack/react-query';
+import { QueryError } from '../../shared/QueryError';
 import { listStudentAttempts, type AttemptListItem } from './api';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
 import styles from './Sessions.module.css';
@@ -25,14 +26,7 @@ export function StudentAttemptList({ sessionId, studentId, totalQuestions, bestS
         return <Skeleton active paragraph={{ rows: 2 }} />;
     }
     if (attempts.isError) {
-        return (
-            <Alert
-                type="error"
-                showIcon
-                title={attempts.error.message}
-                action={<Button onClick={() => void attempts.refetch()}>Thử lại</Button>}
-            />
-        );
+        return <QueryError error={attempts.error} onRetry={() => void attempts.refetch()} />;
     }
 
     // Lần tính điểm là lần sớm nhất đạt điểm cao nhất, giống backend.

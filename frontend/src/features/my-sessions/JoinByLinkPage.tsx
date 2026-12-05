@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { Button, Flex, Result, Spin } from 'antd';
+import { Button, Result, Spin } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { joinSession } from './api';
 import { joinErrorText } from './labels';
+import styles from './MySessions.module.css';
 
 /**
  * Link tham gia `/join/:code` giáo viên gửi: tham gia bằng mã trong link rồi vào thẳng phòng chờ, học sinh không
@@ -47,8 +48,8 @@ export function JoinByLinkPage() {
         );
     }
     return (
-        <Flex justify="center" align="center" style={{ minHeight: '50vh' }}>
+        <div className={styles.joinLoading}>
             <Spin size="large" />
-        </Flex>
+        </div>
     );
 }
