@@ -3,12 +3,20 @@
     composes: bg-grid from global;
     min-height: 100vh;
     box-sizing: border-box;
-    padding: var(--space-12) var(--space-4);
+    padding: var(--space-8) var(--space-4);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--space-6);
+    gap: var(--space-5);
+}
+
+.brandGroup {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    text-align: center;
 }
 
 .brand {
@@ -19,6 +27,12 @@
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--color-primary);
+}
+
+.tagline {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
 }
 
 .brandMark {
@@ -32,37 +46,82 @@
     font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.04em;
+    box-shadow: var(--shadow-sm);
 }
 
 .card {
     width: 100%;
     max-width: 440px;
     box-sizing: border-box;
-    padding: var(--space-10);
+    padding: var(--space-8);
     background: var(--color-surface);
     border: 1px solid var(--color-primary-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-overlay);
 }
 
+.cardWide {
+    composes: card;
+    max-width: 560px;
+}
+
+.cardHead {
+    margin-bottom: var(--space-5);
+}
+
 .card h1.title {
-    margin: 0 0 var(--space-6);
+    margin: 0;
     font-size: var(--font-size-3xl);
     line-height: var(--line-height-tight);
+}
+
+.subtitle {
+    margin: var(--space-1) 0 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.card :global(.ant-form-item) {
+    margin-bottom: var(--space-4);
+}
+
+.card :global(.ant-form-item-extra) {
+    font-size: var(--font-size-xs);
+    margin-top: var(--space-1);
+}
+
+.fieldRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+
+.submit {
+    margin-top: var(--space-2);
 }
 
 .switch {
     margin: var(--space-5) 0 0;
     text-align: center;
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 
 @media (max-width: 480px) {
+    .page {
+        padding: var(--space-6) var(--space-4);
+    }
+
     .card {
-        padding: var(--space-8) var(--space-5);
+        padding: var(--space-6) var(--space-5);
     }
 
     .card h1.title {
         font-size: var(--font-size-2xl);
+    }
+
+    .fieldRow {
+        grid-template-columns: 1fr;
+        gap: 0;
     }
 }
