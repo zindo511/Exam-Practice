@@ -6,6 +6,17 @@
     align-self: flex-start;
     max-width: 100%;
     overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+@media (max-width: 768px) {
+    .filter {
+        scrollbar-width: none;
+    }
+
+    .filter::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 .table {
