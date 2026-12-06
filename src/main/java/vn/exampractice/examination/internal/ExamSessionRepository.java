@@ -24,6 +24,18 @@ interface ExamSessionRepository extends JpaRepository<ExamSession, Long> {
 
     Page<ExamSession> findByTeacherIdAndStatus(Long teacherId, SessionStatus status, Pageable pageable);
 
+    /**
+     * Ô tìm của danh sách kỳ thi: tên hoặc mã tham gia chứa {@code pattern} (đã viết thường, bọc {@code %}),
+     * kèm lọc trạng thái nếu có.
+     */
+    @Query("""
+            select s from ExamSession s
+            where s.teacherId = :teacherId
+              and (:status is null or s.status = :status)
+              and (lower(s.title) like :pattern or lower(s.accessCode) like :pattern)""")
+    Page<ExamSession> search(@Param("teacherId") Long teacherId, @Param("status") SessionStatus status,
+                             @Param("pattern") String pattern, Pageable pageable);
+
     boolean existsByAccessCode(String accessCode);
 
     Optional<ExamSession> findByAccessCode(String accessCode);

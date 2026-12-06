@@ -56,8 +56,9 @@ class ExamSessionController {
     @GetMapping
     PageResponse<SessionResponse> list(@AuthenticationPrincipal AuthenticatedUser user,
                                        @RequestParam(required = false) SessionStatus status,
+                                       @RequestParam(required = false) String keyword,
                                        @ParameterObject Pageable pageable) {
-        return sessionService.list(user.id(), status, pageable);
+        return sessionService.list(user.id(), status, keyword, pageable);
     }
 
     @GetMapping("/{id}")

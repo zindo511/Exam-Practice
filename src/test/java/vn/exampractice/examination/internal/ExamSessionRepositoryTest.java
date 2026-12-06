@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import vn.exampractice.TestcontainersConfiguration;
 
@@ -76,8 +77,27 @@ class ExamSessionRepositoryTest {
                 .isEqualTo(before + 1);
     }
 
+    /** Tìm theo tên hoặc mã, không phân biệt hoa thường; trạng thái rỗng thì không lọc trạng thái. */
+    @Test
+    void search_matches_title_or_access_code_with_optional_status() {
+        ExamSession byTitle = repository.saveAndFlush(session("AAA111"));
+        ExamSession byCode = repository.saveAndFlush(session("KTX999", "Giữa kỳ"));
+        repository.saveAndFlush(session("BBB222", "Cuối kỳ"));
+        PageRequest page = PageRequest.of(0, 20);
+
+        assertThat(repository.search(1L, null, "%kiểm%", page).getContent()).containsExactly(byTitle);
+        assertThat(repository.search(1L, null, "%ktx%", page).getContent()).containsExactly(byCode);
+        assertThat(repository.search(1L, SessionStatus.SCHEDULED, "%kỳ%", page).getContent()).hasSize(2);
+        assertThat(repository.search(1L, SessionStatus.CLOSED, "%kỳ%", page).getContent()).isEmpty();
+        assertThat(repository.search(2L, null, "%kiểm%", page).getContent()).isEmpty();
+    }
+
     private static ExamSession session(String code) {
-        return ExamSession.schedule(1L, 5L, "Kiểm tra", NOW.plus(Duration.ofHours(1)), NOW.plus(Duration.ofHours(3)),
+        return session(code, "Kiểm tra");
+    }
+
+    private static ExamSession session(String code, String title) {
+        return ExamSession.schedule(1L, 5L, title, NOW.plus(Duration.ofHours(1)), NOW.plus(Duration.ofHours(3)),
                 ResultVisibility.SCORE_AND_ANSWERS, true, 20, code, NOW);
     }
 }

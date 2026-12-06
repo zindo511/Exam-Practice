@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -79,15 +80,25 @@ class ExamSessionService {
         return SessionResponse.from(repository.save(session), true, 0, 0);
     }
 
-    /** @param status lọc theo trạng thái; rỗng thì lấy tất cả */
+    /**
+     * @param status  lọc theo trạng thái; rỗng thì lấy tất cả
+     * @param keyword tìm theo tên hoặc mã tham gia, không phân biệt hoa thường; rỗng hoặc toàn khoảng trắng
+     *                thì không lọc
+     */
     @Transactional(readOnly = true)
-    PageResponse<SessionResponse> list(Long teacherId, SessionStatus status, Pageable pageable) {
+    PageResponse<SessionResponse> list(Long teacherId, SessionStatus status, String keyword, Pageable pageable) {
         Pageable sorted = pageable.getSort().isSorted()
                 ? pageable
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LATEST_START_FIRST);
-        Page<ExamSession> page = status == null
-                ? repository.findByTeacherId(teacherId, sorted)
-                : repository.findByTeacherIdAndStatus(teacherId, status, sorted);
+        Page<ExamSession> page;
+        if (keyword != null && !keyword.isBlank()) {
+            String pattern = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
+            page = repository.search(teacherId, status, pattern, sorted);
+        } else if (status != null) {
+            page = repository.findByTeacherIdAndStatus(teacherId, status, sorted);
+        } else {
+            page = repository.findByTeacherId(teacherId, sorted);
+        }
         return PageResponse.from(page.map(responder(teacherId, page.getContent())));
     }
 

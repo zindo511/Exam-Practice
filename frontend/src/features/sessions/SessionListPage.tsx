@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { App, Button, Flex, Segmented, Skeleton, Table, Tooltip } from 'antd';
-import { CalendarOutlined, CheckOutlined, CopyOutlined, FilterOutlined, PlusOutlined } from '@ant-design/icons';
+import { App, Button, Flex, Input, Segmented, Skeleton, Table, Tooltip } from 'antd';
+import { CalendarOutlined, CheckOutlined, CopyOutlined, FilterOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
@@ -9,6 +9,7 @@ import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
+import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { GettingStarted, useIsNewTeacher } from '../onboarding/GettingStarted';
 import { listSessions, PAGE_SIZE, type Session, type SessionStatus } from './api';
@@ -31,6 +32,8 @@ export function SessionListPage() {
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const [filter, setFilter] = useState<Filter>('ALL');
+    const [keyword, setKeyword] = useState('');
+    const search = useDebouncedValue(keyword.trim(), 300);
     const [page, setPage] = useState(0);
     const [creating, setCreating] = useState(false);
     const [copiedId, setCopiedId] = useState<number | null>(null);
@@ -38,14 +41,14 @@ export function SessionListPage() {
     useCreateFromUrl(true, () => setCreating(true));
 
     const sessions = useQuery({
-        queryKey: ['sessions', page, filter],
-        queryFn: () => listSessions(page, filter === 'ALL' ? null : filter),
+        queryKey: ['sessions', page, filter, search],
+        queryFn: () => listSessions(page, filter === 'ALL' ? null : filter, search),
         placeholderData: keepPreviousData,
         // Kỳ thi tự mở, tự đóng theo giờ, nên tải lại định kỳ để trạng thái không cũ.
         refetchInterval: 30_000,
     });
 
-    useEffect(() => setPage(0), [filter]);
+    useEffect(() => setPage(0), [filter, search]);
 
     function copyCode(session: Session): void {
         if (navigator.clipboard === undefined) {
@@ -160,15 +163,26 @@ export function SessionListPage() {
             {newTeacher && <GettingStarted />}
 
             {/* Giáo viên mới chưa có kỳ thi nào: màn bắt đầu đã nói bước tiếp theo, không cần thêm bảng trống. */}
-            {!(newTeacher && filter === 'ALL' && data?.totalElements === 0) && (
+            {!(newTeacher && filter === 'ALL' && search === '' && data?.totalElements === 0) && (
                 <>
-                    <Segmented<Filter>
-                        className={styles.filter}
-                        aria-label="Lọc theo trạng thái"
-                        options={FILTERS}
-                        value={filter}
-                        onChange={setFilter}
-                    />
+                    <div className={styles.toolbar}>
+                        <Input
+                            className={styles.search}
+                            allowClear
+                            aria-label="Tìm kỳ thi theo tên hoặc mã tham gia"
+                            prefix={<SearchOutlined aria-hidden="true" className={styles.searchIcon} />}
+                            placeholder="Tìm theo tên hoặc mã tham gia..."
+                            value={keyword}
+                            onChange={(e) => setKeyword(e.target.value)}
+                        />
+                        <Segmented<Filter>
+                            className={styles.filter}
+                            aria-label="Lọc theo trạng thái"
+                            options={FILTERS}
+                            value={filter}
+                            onChange={setFilter}
+                        />
+                    </div>
 
                     {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
 
@@ -184,7 +198,7 @@ export function SessionListPage() {
                             scroll={{ x: 858 }}
                             locale={{
                                 emptyText: (
-                                    filter === 'ALL' ? (
+                                    filter === 'ALL' && search === '' ? (
                                         <EmptyState
                                             icon={<CalendarOutlined />}
                                             title="Chưa có kỳ thi nào"
@@ -195,7 +209,9 @@ export function SessionListPage() {
                                         <EmptyState
                                             compact
                                             icon={<FilterOutlined />}
-                                            title="Không có kỳ thi nào ở trạng thái này."
+                                            title={search === ''
+                                                ? 'Không có kỳ thi nào ở trạng thái này.'
+                                                : `Không có kỳ thi nào khớp "${search}".`}
                                         />
                                     )
                                 ),

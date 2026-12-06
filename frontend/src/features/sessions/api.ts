@@ -179,10 +179,18 @@ export type Adjustment = { question: SessionQuestion; regradedCount: number };
 export const PAGE_SIZE = 20;
 
 /** Giờ bắt đầu muộn nhất trước. `status` rỗng thì lấy tất cả. */
-export function listSessions(page: number, status: SessionStatus | null): Promise<PageResponse<Session>> {
+/** `keyword` tìm theo tên hoặc mã tham gia; chuỗi rỗng thì không lọc. */
+export function listSessions(
+    page: number,
+    status: SessionStatus | null,
+    keyword = '',
+): Promise<PageResponse<Session>> {
     const params = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) });
     if (status !== null) {
         params.set('status', status);
+    }
+    if (keyword !== '') {
+        params.set('keyword', keyword);
     }
     return http.get(`/api/exam/sessions?${params}`);
 }
