@@ -1,5 +1,6 @@
 package vn.exampractice.examination.internal;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -50,4 +51,20 @@ interface SessionParticipantRepository extends JpaRepository<SessionParticipant,
 
     /** Số học sinh đã tham gia kỳ thi, cho phần tóm tắt của bảng điểm. */
     long countBySessionId(Long sessionId);
+
+    /** Số học sinh đã tham gia của từng kỳ thi trong {@code sessionIds}, một truy vấn cho cả trang danh sách. */
+    @Query("""
+            select p.sessionId as sessionId, count(p) as total
+            from SessionParticipant p
+            where p.sessionId in :sessionIds
+            group by p.sessionId""")
+    List<SessionCount> countBySessionIds(@Param("sessionIds") Collection<Long> sessionIds);
+
+    /** Một kỳ thi và một số đếm, kết quả của các truy vấn đếm theo kỳ thi. */
+    interface SessionCount {
+
+        Long getSessionId();
+
+        long getTotal();
+    }
 }

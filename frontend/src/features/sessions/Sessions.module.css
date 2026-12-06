@@ -55,6 +55,10 @@
     font-variant-numeric: tabular-nums;
 }
 
+.progress {
+    font-variant-numeric: tabular-nums;
+}
+
 .warning {
     margin-top: var(--space-1);
     font-size: var(--font-size-sm);

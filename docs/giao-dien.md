@@ -40,6 +40,7 @@ Trong `*.module.css` **chỉ dùng biến**, không viết mã màu, cỡ chữ 
 | `CenteredPage`, `FullPageSpin` | Khung căn giữa màn hình, đang tải cả trang |
 | `surface.module.css` | `composes:` các lớp `card`, `cardInteractive`, `sectionTitle` (h2), `groupTitle`, `label`, `muted`, `linkButton`, `primaryLink`, `secondaryLink` (`min-height: 38px`), `modalScrollBody` |
 | `cardTable` | Bảng chuyển thành thẻ trên màn hẹp |
+| `useCreateFromUrl` | Trang có nút tạo mới đọc `?tao=1` để mở sẵn hộp thoại tạo mới (link từ màn bắt đầu), đọc xong bỏ tham số khỏi URL |
 
 ## 3. Quy tắc
 
@@ -55,3 +56,6 @@ Trong `*.module.css` **chỉ dùng biến**, không viết mã màu, cỡ chữ 
 - Khung học sinh: logo thẳng mép với nội dung; trang dùng khung rộng (`wide`) thì thanh trên cùng nới theo.
 - Bảng danh sách có thao tác theo dòng: cột cuối là nút "⋯" (`Dropdown`) gom lối đi nhanh và thao tác khó đảo ngược (đặt cuối, `danger`, có `modal.confirm`), như `SessionRowActions`.
 - Đồng hồ làm bài: dưới 5 phút nền cam, dưới 1 phút nền đỏ đặc kèm chữ "Sắp hết giờ".
+- Biểu đồ đơn giản (phân bố điểm, thanh tỉ lệ) tự vẽ bằng CSS, không thêm thư viện biểu đồ. Cột hay thanh dùng `--color-primary` trên nền `--color-surface-muted`; chiều cao, bề rộng tính lúc chạy là ngoại lệ được phép của `style={{…}}`. Mỗi cột có `aria-label` đọc đủ khoảng và số lượng, và số lượng ghi trên cột chứ không chỉ thể hiện bằng chiều cao.
+- Bộ lọc của danh sách đặt cùng hàng với ô tìm: `Segmented` cho lựa chọn loại trừ nhau (loại câu, trạng thái), `Checkbox` cho điều kiện bật/tắt. Đổi bộ lọc thì về trang đầu; lọc ra rỗng thì dùng `EmptyState` `compact` ("Không có … khớp bộ lọc").
+- Giáo viên mới (chưa có câu hỏi nào) thấy màn bắt đầu `GettingStarted` (`features/onboarding`) ở trang Kỳ thi và thay cho trạng thái trống của Ngân hàng câu hỏi: ba bước "Thêm câu hỏi → Tạo đề → Mở kỳ thi", mỗi bước một nút đi thẳng tới hộp thoại tạo mới (`?tao=1`).

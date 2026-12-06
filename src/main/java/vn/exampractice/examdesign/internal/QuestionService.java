@@ -7,11 +7,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.springframework.data.core.PropertyPath;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.exampractice.examdesign.dto.QuestionType;
 import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.storage.FileKey;
 import vn.exampractice.shared.storage.FileStorage;
@@ -123,17 +125,34 @@ class QuestionService {
         return text.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
-    /** @param keyword lọc theo nội dung; rỗng hoặc toàn khoảng trắng thì không lọc */
+    /**
+     * @param keyword    lọc theo nội dung; rỗng hoặc toàn khoảng trắng thì không lọc
+     * @param type       lọc theo loại câu; rỗng thì mọi loại
+     * @param unusedOnly chỉ lấy câu chưa nằm trong đề nào đang dùng
+     */
     @Transactional(readOnly = true)
-    PageResponse<QuestionResponse> list(Long teacherId, String keyword, Pageable pageable) {
+    PageResponse<QuestionResponse> list(Long teacherId, String keyword, QuestionType type, boolean unusedOnly,
+                                        Pageable pageable) {
         Pageable sorted = pageable.getSort().isSorted()
                 ? pageable
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), NEWEST_FIRST);
-        var page = (keyword == null || keyword.isBlank())
-                ? repository.findByTeacherIdAndArchivedAtIsNull(teacherId, sorted)
-                : repository.findByTeacherIdAndArchivedAtIsNullAndContentContainingIgnoreCase(
-                        teacherId, keyword.trim(), sorted);
+        // Truy vấn viết tay (@Query) không tự kiểm tra field sắp xếp; kiểm tra trước để field lạ báo
+        // PropertyReferenceException (400 MALFORMED_REQUEST) thay vì lỗi Hibernate (500).
+        sorted.getSort().forEach(order -> PropertyPath.from(order.getProperty(), Question.class));
+        var page = repository.search(teacherId, containsPattern(keyword), type, unusedOnly, sorted);
         return PageResponse.from(page.map(QuestionResponse::from));
+    }
+
+    /**
+     * Mẫu {@code LIKE} "chứa {@code keyword}" cho {@link QuestionRepository#search}: thoát {@code !}, {@code %},
+     * {@code _} bằng {@code !} để tìm đúng ký tự đó. Ví dụ {@code "50%"} thành {@code "%50!%%"}.
+     */
+    static String containsPattern(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return "%";
+        }
+        String escaped = keyword.strip().replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return "%" + escaped + "%";
     }
 
     @Transactional(readOnly = true)

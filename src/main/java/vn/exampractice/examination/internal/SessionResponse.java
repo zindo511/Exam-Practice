@@ -10,6 +10,9 @@ import java.time.Instant;
  * @param examUsable chỉ có ở kỳ thi {@code SCHEDULED}: đề còn mở được không (tồn tại, chưa lưu trữ, có
  *                   câu). {@code false} nghĩa là tới giờ job sẽ không mở được, giáo viên nên hủy và tạo kỳ
  *                   thi khác (state-machines.md mục 1). Trạng thái khác thì rỗng: đề đã chụp hoặc không cần nữa.
+ * @param participantCount số học sinh đã nhập mã vào kỳ thi
+ * @param finishedCount    số học sinh có lần làm mới nhất đã kết thúc (nộp, hết giờ hoặc bị khóa); khớp "Đã xong"
+ *                         trong tóm tắt bảng điểm ({@link ResultSummary})
  */
 record SessionResponse(
         Long id,
@@ -28,13 +31,15 @@ record SessionResponse(
         Instant openedAt,
         Instant closedAt,
         Instant createdAt,
-        Boolean examUsable) {
+        Boolean examUsable,
+        long participantCount,
+        long finishedCount) {
 
-    static SessionResponse from(ExamSession session, Boolean examUsable) {
+    static SessionResponse from(ExamSession session, Boolean examUsable, long participantCount, long finishedCount) {
         return new SessionResponse(session.getId(), session.getExamId(), session.getTitle(),
                 session.getAccessCode(), session.isJoinOpen(), session.getStatus(), session.getResultVisibility(),
                 session.isProctored(), session.getMaxScore(), session.getMaxAttempts(), session.getStartAt(),
                 session.getEndAt(), session.getDurationMinutes(), session.getOpenedAt(), session.getClosedAt(),
-                session.getCreatedAt(), examUsable);
+                session.getCreatedAt(), examUsable, participantCount, finishedCount);
     }
 }

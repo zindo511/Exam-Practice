@@ -50,6 +50,9 @@ class ExamSessionServiceScheduleTest {
     private AttemptRepository attemptRepository;
 
     @Mock
+    private SessionParticipantRepository participantRepository;
+
+    @Mock
     private ExamDesignApi examDesignApi;
 
     @Mock
@@ -216,6 +219,44 @@ class ExamSessionServiceScheduleTest {
         PageResponse<SessionResponse> page = service.list(TEACHER, null, PageRequest.of(0, 20));
 
         assertThat(page.content()).extracting(SessionResponse::examUsable).containsExactly(true, false, null);
+    }
+
+    /** Hai truy vấn đếm cho cả trang; kỳ thi không có dòng đếm nào thì là 0. */
+    @Test
+    void list_counts_participants_and_finished_students_per_session() {
+        ExamSession busy = closedSession(SESSION);
+        ExamSession empty = closedSession(8L);
+        when(repository.findByTeacherId(eq(TEACHER), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(busy, empty)));
+        when(participantRepository.countBySessionIds(List.of(SESSION, 8L))).thenReturn(List.of(count(SESSION, 30)));
+        when(attemptRepository.countFinishedBySessionIds(List.of(SESSION, 8L))).thenReturn(List.of(count(SESSION, 12)));
+
+        PageResponse<SessionResponse> page = service.list(TEACHER, null, PageRequest.of(0, 20));
+
+        assertThat(page.content()).extracting(SessionResponse::participantCount).containsExactly(30L, 0L);
+        assertThat(page.content()).extracting(SessionResponse::finishedCount).containsExactly(12L, 0L);
+        verifyNoInteractions(examDesignApi);
+    }
+
+    private static ExamSession closedSession(long id) {
+        ExamSession session = mock(ExamSession.class);
+        when(session.getId()).thenReturn(id);
+        when(session.getStatus()).thenReturn(SessionStatus.CLOSED);
+        return session;
+    }
+
+    private static SessionParticipantRepository.SessionCount count(long sessionId, long total) {
+        return new SessionParticipantRepository.SessionCount() {
+            @Override
+            public Long getSessionId() {
+                return sessionId;
+            }
+
+            @Override
+            public long getTotal() {
+                return total;
+            }
+        };
     }
 
     private static ExamSession scheduled(long examId) {

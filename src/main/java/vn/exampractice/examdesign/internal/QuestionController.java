@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import vn.exampractice.examdesign.dto.QuestionType;
 import vn.exampractice.shared.security.AuthenticatedUser;
 import vn.exampractice.shared.web.PageResponse;
 
@@ -68,12 +69,17 @@ class QuestionController {
         return questionService.findDuplicates(user.id(), request.questions());
     }
 
-    /** Mặc định mới nhất trước; {@code ?keyword=} lọc theo nội dung. */
+    /**
+     * Mặc định mới nhất trước. {@code ?keyword=} lọc theo nội dung, {@code ?type=} theo loại câu,
+     * {@code ?unused=true} chỉ lấy câu chưa nằm trong đề nào đang dùng; các điều kiện ghép bằng "và".
+     */
     @GetMapping
     PageResponse<QuestionResponse> list(@AuthenticationPrincipal AuthenticatedUser user,
                                         @RequestParam(required = false) String keyword,
+                                        @RequestParam(required = false) QuestionType type,
+                                        @RequestParam(defaultValue = "false") boolean unused,
                                         @ParameterObject Pageable pageable) {
-        return questionService.list(user.id(), keyword, pageable);
+        return questionService.list(user.id(), keyword, type, unused, pageable);
     }
 
     @GetMapping("/{id}")

@@ -2,7 +2,9 @@ package vn.exampractice.examination.internal;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -47,16 +49,18 @@ class ExamSessionService {
 
     private final ExamSessionRepository repository;
     private final AttemptRepository attemptRepository;
+    private final SessionParticipantRepository participantRepository;
     private final ExamDesignApi examDesignApi;
     private final AccessCodeGenerator codeGenerator;
     private final ConflictRetry retry;
     private final WaitingRoomEvents waitingRoomEvents;
 
     ExamSessionService(ExamSessionRepository repository, AttemptRepository attemptRepository,
-                       ExamDesignApi examDesignApi, AccessCodeGenerator codeGenerator, ConflictRetry retry,
+                       SessionParticipantRepository participantRepository, ExamDesignApi examDesignApi, AccessCodeGenerator codeGenerator, ConflictRetry retry,
                        WaitingRoomEvents waitingRoomEvents) {
         this.repository = repository;
         this.attemptRepository = attemptRepository;
+        this.participantRepository = participantRepository;
         this.examDesignApi = examDesignApi;
         this.codeGenerator = codeGenerator;
         this.retry = retry;
@@ -72,7 +76,7 @@ class ExamSessionService {
                 request.endAt(), request.resultVisibility(), request.proctoredOrDefault(), request.maxScoreOrDefault(),
                 uniqueCode(), Instant.now());
         session.changeMaxAttempts(request.maxAttemptsOrDefault());
-        return SessionResponse.from(repository.save(session), true);
+        return SessionResponse.from(repository.save(session), true, 0, 0);
     }
 
     /** @param status lọc theo trạng thái; rỗng thì lấy tất cả */
@@ -251,9 +255,12 @@ class ExamSessionService {
     }
 
     /**
-     * Cách chuyển kỳ thi của một giáo viên sang response. Hỏi examdesign một lần cho mọi kỳ thi
-     * {@code SCHEDULED} trong danh sách xem đề còn dùng được không (README 6.8: gom ID, không N+1); các
-     * trạng thái khác không cần hỏi.
+     * Cách chuyển kỳ thi của một giáo viên sang response. Gom ID của cả danh sách (README 6.8: không N+1):
+     * <ul>
+     *   <li>hỏi examdesign một lần cho mọi kỳ thi {@code SCHEDULED} xem đề còn dùng được không; các trạng thái
+     *       khác không cần hỏi;</li>
+     *   <li>đếm số học sinh đã tham gia và đã nộp của mọi kỳ thi bằng hai truy vấn.</li>
+     * </ul>
      */
     private Function<ExamSession, SessionResponse> responder(Long teacherId, Collection<ExamSession> sessions) {
         Set<Long> scheduledExamIds = sessions.stream()
@@ -263,8 +270,20 @@ class ExamSessionService {
         Set<Long> usable = scheduledExamIds.isEmpty()
                 ? Set.of()
                 : examDesignApi.findUsableExamIds(scheduledExamIds, teacherId);
+        List<Long> sessionIds = sessions.stream().map(ExamSession::getId).toList();
+        Map<Long, Long> participants = sessionIds.isEmpty()
+                ? Map.of() : toMap(participantRepository.countBySessionIds(sessionIds));
+        Map<Long, Long> finished = sessionIds.isEmpty()
+                ? Map.of() : toMap(attemptRepository.countFinishedBySessionIds(sessionIds));
         return s -> SessionResponse.from(s,
-                s.getStatus() == SessionStatus.SCHEDULED ? usable.contains(s.getExamId()) : null);
+                s.getStatus() == SessionStatus.SCHEDULED ? usable.contains(s.getExamId()) : null,
+                participants.getOrDefault(s.getId(), 0L), finished.getOrDefault(s.getId(), 0L));
+    }
+
+    private static Map<Long, Long> toMap(List<SessionParticipantRepository.SessionCount> counts) {
+        Map<Long, Long> result = new HashMap<>();
+        counts.forEach(count -> result.put(count.getSessionId(), count.getTotal()));
+        return result;
     }
 
     private ExamSession findOwned(Long teacherId, Long sessionId) {

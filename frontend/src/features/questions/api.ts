@@ -50,13 +50,35 @@ export function uploadImage(file: File): Promise<UploadedImage> {
 
 export const PAGE_SIZE = 20;
 
-/** Câu hỏi của giáo viên, mới nhất trước. `keyword` rỗng thì không lọc. */
-export function listQuestions(page: number, keyword: string): Promise<PageResponse<Question>> {
-    const params = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) });
+/**
+ * Lọc ngân hàng câu hỏi. `type` rỗng là mọi loại; `unused` chỉ lấy câu chưa nằm trong đề nào đang dùng (đề đã
+ * lưu trữ không tính).
+ */
+export type QuestionFilter = { type?: QuestionType | null; unused?: boolean };
+
+/** Câu hỏi của giáo viên, mới nhất trước. `keyword` rỗng thì không lọc; các điều kiện ghép bằng "và". */
+export function listQuestions(
+    page: number,
+    keyword: string,
+    filter: QuestionFilter = {},
+    size: number = PAGE_SIZE,
+): Promise<PageResponse<Question>> {
+    const params = new URLSearchParams({ page: String(page), size: String(size) });
     if (keyword !== '') {
         params.set('keyword', keyword);
     }
+    if (filter.type != null) {
+        params.set('type', filter.type);
+    }
+    if (filter.unused === true) {
+        params.set('unused', 'true');
+    }
     return http.get(`/api/design/questions?${params}`);
+}
+
+/** Số câu trong ngân hàng của giáo viên; lấy trang một câu để đọc tổng. */
+export function countQuestions(): Promise<number> {
+    return listQuestions(0, '', {}, 1).then((page) => page.totalElements);
 }
 
 /** Câu đã lưu trữ hoặc của giáo viên khác báo `QUESTION_NOT_FOUND`. */

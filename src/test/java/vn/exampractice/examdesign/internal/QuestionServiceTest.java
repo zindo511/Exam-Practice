@@ -10,6 +10,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import vn.exampractice.examdesign.dto.QuestionType;
 import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.storage.FileKey;
@@ -20,6 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -44,6 +51,45 @@ class QuestionServiceTest {
 
     @InjectMocks
     private QuestionService service;
+
+    @Test
+    void list_passes_filters_to_one_query_newest_first_by_default() {
+        when(repository.search(eq(TEACHER), eq("%lập phương%"), eq(QuestionType.SHORT_ANSWER), eq(true),
+                any(Pageable.class))).thenReturn(Page.empty());
+
+        service.list(TEACHER, "  lập phương ", QuestionType.SHORT_ANSWER, true, PageRequest.of(0, 20));
+
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(repository).search(eq(TEACHER), eq("%lập phương%"), eq(QuestionType.SHORT_ANSWER), eq(true),
+                pageable.capture());
+        assertThat(pageable.getValue().getSort().getOrderFor("createdAt")).isNotNull();
+    }
+
+    @Test
+    void list_without_filters_matches_every_question() {
+        when(repository.search(eq(TEACHER), eq("%"), isNull(), eq(false), any(Pageable.class)))
+                .thenReturn(Page.empty());
+
+        service.list(TEACHER, "   ", null, false, PageRequest.of(0, 20));
+
+        verify(repository).search(eq(TEACHER), eq("%"), isNull(), eq(false), any(Pageable.class));
+    }
+
+    @Test
+    void list_sorted_by_unknown_field_fails_before_querying() {
+        assertThatThrownBy(() -> service.list(TEACHER, null, null, false,
+                PageRequest.of(0, 20, Sort.by("khongCo"))))
+                .isInstanceOf(PropertyReferenceException.class);
+
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void contains_pattern_escapes_like_wildcards() {
+        assertThat(QuestionService.containsPattern(null)).isEqualTo("%");
+        assertThat(QuestionService.containsPattern("50%")).isEqualTo("%50!%%");
+        assertThat(QuestionService.containsPattern("a_b!")).isEqualTo("%a!_b!!%");
+    }
 
     @Test
     @SuppressWarnings("unchecked")
