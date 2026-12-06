@@ -10,9 +10,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import vn.exampractice.examdesign.dto.QuestionType;
 import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.storage.FileKey;
@@ -71,6 +73,15 @@ class QuestionServiceTest {
         service.list(TEACHER, "   ", null, false, PageRequest.of(0, 20));
 
         verify(repository).search(eq(TEACHER), eq("%"), isNull(), eq(false), any(Pageable.class));
+    }
+
+    @Test
+    void list_sorted_by_unknown_field_fails_before_querying() {
+        assertThatThrownBy(() -> service.list(TEACHER, null, null, false,
+                PageRequest.of(0, 20, Sort.by("khongCo"))))
+                .isInstanceOf(PropertyReferenceException.class);
+
+        verifyNoInteractions(repository);
     }
 
     @Test

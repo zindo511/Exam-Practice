@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.springframework.data.core.PropertyPath;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -135,6 +136,9 @@ class QuestionService {
         Pageable sorted = pageable.getSort().isSorted()
                 ? pageable
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), NEWEST_FIRST);
+        // Truy vấn viết tay (@Query) không tự kiểm tra field sắp xếp; kiểm tra trước để field lạ báo
+        // PropertyReferenceException (400 MALFORMED_REQUEST) thay vì lỗi Hibernate (500).
+        sorted.getSort().forEach(order -> PropertyPath.from(order.getProperty(), Question.class));
         var page = repository.search(teacherId, containsPattern(keyword), type, unusedOnly, sorted);
         return PageResponse.from(page.map(QuestionResponse::from));
     }
