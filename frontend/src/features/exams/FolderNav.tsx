@@ -6,7 +6,7 @@ import styles from './ExamListPage.module.css';
 
 type Props = {
     folders: ExamFolder[];
-    /** `null` là "Tất cả thư mục". */
+    /** `null` là "Thư mục gốc". */
     selectedId: number | null;
     onSelect: (id: number | null) => void;
     onCreate: () => void;
@@ -55,7 +55,7 @@ export function FolderNav({ folders, selectedId, onSelect, onCreate }: Props) {
                 aria-current={selectedId === null ? 'page' : undefined}
                 onClick={() => onSelect(null)}
             >
-                <AppstoreOutlined aria-hidden="true" /> Tất cả thư mục
+                <AppstoreOutlined aria-hidden="true" /> Thư mục gốc
             </button>
             {folders.length > 0 && (
                 <Tree

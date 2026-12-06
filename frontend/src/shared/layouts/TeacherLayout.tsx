@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Button, Drawer, Layout, Menu } from 'antd';
+import { Button, Drawer, Layout, Menu, Tooltip } from 'antd';
 import { CalendarOutlined, FileTextOutlined, LogoutOutlined, MenuOutlined, ProfileOutlined } from '@ant-design/icons';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../features/auth/AuthContext';
+import { BrandLogo } from '../BrandLogo';
 import { initials } from '../initials';
 import styles from './layouts.module.css';
 
@@ -35,23 +36,28 @@ export function TeacherLayout() {
                 <div className={styles.userName}>{user?.fullName}</div>
                 <div className={styles.userRole}>Giáo viên</div>
             </div>
-            <Button
-                type="text"
-                icon={<LogoutOutlined />}
-                aria-label="Đăng xuất"
-                title="Đăng xuất"
-                onClick={logout}
-            />
+            <Tooltip title="Đăng xuất">
+                <Button
+                    type="text"
+                    size="small"
+                    className={styles.logoutIcon}
+                    icon={<LogoutOutlined />}
+                    aria-label="Đăng xuất"
+                    onClick={logout}
+                />
+            </Tooltip>
         </div>
     );
 
     return (
         <Layout className={styles.page}>
-            <Layout.Sider theme="light" width={240} className={styles.sider}>
-                <Link to="/teacher/questions" className={styles.siderBrand}>
-                    <span aria-hidden="true" className={styles.brandMark}>EP</span>
-                    Exam Practice
-                </Link>
+            <Layout.Sider theme="light" width={252} className={styles.sider}>
+                <div className={styles.siderTop}>
+                    <Link to="/teacher/questions" className={styles.siderBrand}>
+                        <BrandLogo size="sm" />
+                    </Link>
+                </div>
+                <div className={styles.siderSectionLabel}>Không gian làm việc</div>
                 <Menu
                     mode="inline"
                     className={styles.menu}
@@ -71,8 +77,7 @@ export function TeacherLayout() {
                             onClick={() => setMenuOpen(true)}
                         />
                         <Link to="/teacher/questions" className={styles.headerBrand}>
-                            <span aria-hidden="true" className={styles.brandMark}>EP</span>
-                            Exam Practice
+                            <BrandLogo size="sm" />
                         </Link>
                     </div>
                     <div className={styles.mobileBarRight}>
@@ -87,7 +92,9 @@ export function TeacherLayout() {
                     </div>
                 </header>
                 <Layout.Content className={styles.teacherContent}>
-                    <Outlet />
+                    <div className={styles.teacherInner}>
+                        <Outlet />
+                    </div>
                 </Layout.Content>
             </Layout>
 
@@ -95,16 +102,16 @@ export function TeacherLayout() {
                 placement="left"
                 open={menuOpen}
                 onClose={() => setMenuOpen(false)}
-                size={260}
+                size={268}
                 className={styles.drawer}
                 title={(
                     <Link to="/teacher/questions" className={styles.headerBrand} onClick={() => setMenuOpen(false)}>
-                        <span aria-hidden="true" className={styles.brandMark}>EP</span>
-                        Exam Practice
+                        <BrandLogo size="sm" />
                     </Link>
                 )}
             >
                 <div className={styles.drawerBody}>
+                    <div className={styles.siderSectionLabel}>Không gian làm việc</div>
                     <Menu
                         mode="inline"
                         className={styles.drawerMenu}

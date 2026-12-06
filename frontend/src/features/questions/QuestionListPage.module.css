@@ -1,12 +1,17 @@
-.search {
-    max-width: 460px;
+.toolbar {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
 }
 
-.label {
-    composes: label from '../../shared/surface.module.css';
+.searchInput {
+    max-width: 440px;
+}
+
+.searchIcon {
+    color: var(--color-text-muted);
 }
 
 .empty {
@@ -22,14 +27,14 @@
     overflow: hidden;
 }
 
-/* Rê chuột lên câu thì nền sáng nhẹ, để biết nút Sửa, Xóa thuộc câu nào. */
+/* Rê chuột lên câu thì nền sáng nhẹ, làm nổi bật hành động Sửa / Xóa của đúng dòng đó. */
 .item {
-    padding: var(--space-5) var(--space-6);
+    padding: var(--space-4) var(--space-5);
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
-    gap: var(--space-3) var(--space-6);
+    gap: var(--space-3) var(--space-5);
     transition: background-color var(--transition-fast);
 }
 
@@ -51,11 +56,27 @@
 
 .content {
     composes: math-scroll from global;
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-md);
     line-height: var(--line-height-normal);
     font-weight: 600;
+    color: var(--color-text);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+.rowActions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.editButton {
+    color: var(--color-text-secondary);
+}
+
+.editButton:hover {
+    color: var(--color-primary) !important;
 }
 
 .error {

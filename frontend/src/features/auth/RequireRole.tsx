@@ -1,6 +1,7 @@
-import { Button, Result } from 'antd';
+import { Button } from 'antd';
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { CenteredPage, FullPageSpin } from '../../shared/CenteredPage';
+import { FullPageSpin } from '../../shared/CenteredPage';
+import { StatusView } from '../../shared/StatusView';
 import type { Role } from './api';
 import { useAuth } from './AuthContext';
 import { withNext } from './nextPath';
@@ -22,16 +23,17 @@ export function RequireRole({ role }: { role: Role }) {
     }
     if (user === null && error !== null) {
         return (
-            <CenteredPage>
-                <Result
-                    status="warning"
-                    title={error.message}
-                    extra={[
-                        <Button key="retry" type="primary" onClick={retry}>Thử lại</Button>,
-                        <Button key="logout" onClick={logout}>Đăng xuất</Button>,
-                    ]}
-                />
-            </CenteredPage>
+            <StatusView
+                status="warning"
+                title="Không thể tải thông tin tài khoản"
+                subTitle={error.message}
+                extra={(
+                    <>
+                        <Button key="retry" type="primary" size="large" onClick={retry}>Thử lại</Button>
+                        <Button key="logout" size="large" onClick={logout}>Đăng xuất</Button>
+                    </>
+                )}
+            />
         );
     }
     if (user === null) {

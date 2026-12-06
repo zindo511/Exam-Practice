@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Button, Flex, Segmented, Skeleton, Table, Typography } from 'antd';
+import { Button, Flex, Segmented, Skeleton, Table } from 'antd';
 import { FilterOutlined, TeamOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
 import { getResults, PAGE_SIZE, type ResultFilter, type Session, type StudentResultRow } from './api';
@@ -53,34 +54,51 @@ export function SessionResults({ session }: { session: Session }) {
         {
             title: 'Trạng thái',
             key: 'status',
-            width: 130,
+            width: 140,
+            ...labelCell('Trạng thái'),
             render: (_, row) => (row.attemptStatus === null
-                ? <span className={styles.muted}>Chưa làm</span>
-                : <span className={row.attemptStatus === 'LOCKED' ? styles.warning : undefined}>{ATTEMPT_STATUS_LABEL[row.attemptStatus]}</span>),
+                ? <span className={styles.attemptTag_NONE}>Chưa làm</span>
+                : <span className={styles[`attemptTag_${row.attemptStatus}`]}>{ATTEMPT_STATUS_LABEL[row.attemptStatus]}</span>),
         },
         ...(multiple ? [{
             title: 'Số lần',
             key: 'attempts',
             width: 90,
-            render: (_: unknown, row: StudentResultRow) => row.attemptCount,
+            ...labelCell('Số lần'),
+            render: (_: unknown, row: StudentResultRow) => <span className={styles.tabular}>{row.attemptCount}</span>,
         }] : []),
         {
             title: 'Số câu đúng',
             key: 'correct',
             width: 120,
-            render: (_, row) => (row.correctCount === null ? '—' : `${row.correctCount}/${data?.totalQuestions ?? 0}`),
+            ...labelCell('Số câu đúng'),
+            render: (_, row) => (
+                <span className={styles.tabular}>
+                    {row.correctCount === null ? '—' : `${row.correctCount}/${data?.totalQuestions ?? 0}`}
+                </span>
+            ),
         },
         {
             title: multiple ? 'Điểm cao nhất' : 'Điểm',
             key: 'score',
             width: multiple ? 130 : 100,
-            render: (_, row) => (row.score === null ? '—' : <strong>{formatScore(row.score)}</strong>),
+            ...labelCell(multiple ? 'Điểm cao nhất' : 'Điểm'),
+            render: (_, row) => (
+                <span className={styles.tabular}>
+                    {row.score === null ? '—' : <strong>{formatScore(row.score)}</strong>}
+                </span>
+            ),
         },
         {
             title: 'Kết thúc lúc',
             key: 'submittedAt',
             width: 170,
-            render: (_, row) => (row.submittedAt === null ? '—' : formatDateTime(row.submittedAt)),
+            ...labelCell('Kết thúc lúc'),
+            render: (_, row) => (
+                <span className={styles.tabular}>
+                    {row.submittedAt === null ? '—' : formatDateTime(row.submittedAt)}
+                </span>
+            ),
         },
         {
             key: 'actions',
@@ -104,22 +122,26 @@ export function SessionResults({ session }: { session: Session }) {
             <Flex wrap justify="space-between" align="baseline" gap={8}>
                 <h2 id="results-title" className={styles.panelTitle}>Học sinh và điểm</h2>
                 {data !== undefined && (
-                    <Typography.Text type="secondary">
+                    <span className={styles.metaText}>
                         Thang điểm {data.maxScore}{data.totalQuestions > 0 && `, ${data.totalQuestions} câu`}
-                    </Typography.Text>
+                    </span>
                 )}
             </Flex>
 
             {summary !== undefined && (
-                <dl className={styles.stats}>
-                    <div><dt>Đã vào</dt><dd>{summary.participantCount}</dd></div>
-                    <div><dt>Chưa làm</dt><dd>{summary.notStartedCount}</dd></div>
-                    <div><dt>Đang làm</dt><dd>{summary.inProgressCount}</dd></div>
-                    <div><dt>Đã xong</dt><dd>{summary.finishedCount}</dd></div>
-                    <div><dt>Trung bình</dt><dd>{summary.averageScore === null ? '—' : formatScore(summary.averageScore)}</dd></div>
-                    <div><dt>Cao nhất</dt><dd>{summary.highestScore === null ? '—' : formatScore(summary.highestScore)}</dd></div>
-                    <div><dt>Thấp nhất</dt><dd>{summary.lowestScore === null ? '—' : formatScore(summary.lowestScore)}</dd></div>
-                </dl>
+                <div className={styles.statsGroups}>
+                    <dl className={styles.stats} aria-label="Tình trạng tham gia">
+                        <div><dt>Đã vào</dt><dd>{summary.participantCount}</dd></div>
+                        <div><dt>Chưa làm</dt><dd>{summary.notStartedCount}</dd></div>
+                        <div><dt>Đang làm</dt><dd>{summary.inProgressCount}</dd></div>
+                        <div><dt>Đã xong</dt><dd>{summary.finishedCount}</dd></div>
+                    </dl>
+                    <dl className={styles.statsScore} aria-label="Thống kê điểm">
+                        <div><dt>Trung bình</dt><dd>{summary.averageScore === null ? '—' : formatScore(summary.averageScore)}</dd></div>
+                        <div><dt>Cao nhất</dt><dd>{summary.highestScore === null ? '—' : formatScore(summary.highestScore)}</dd></div>
+                        <div><dt>Thấp nhất</dt><dd>{summary.lowestScore === null ? '—' : formatScore(summary.lowestScore)}</dd></div>
+                    </dl>
+                </div>
             )}
 
             <Segmented<Filter>
@@ -136,6 +158,7 @@ export function SessionResults({ session }: { session: Session }) {
 
             {data !== undefined && (
                 <Table<StudentResultRow>
+                    className={cardTableClass}
                     rowKey="studentId"
                     columns={columns}
                     dataSource={data.students.content}

@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { Button, Flex, Layout } from 'antd';
-import { LogoutOutlined } from '@ant-design/icons';
+import { Dropdown, Layout } from 'antd';
+import { DownOutlined, LogoutOutlined } from '@ant-design/icons';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../features/auth/AuthContext';
+import { BrandLogo } from '../BrandLogo';
 import { initials } from '../initials';
 import styles from './layouts.module.css';
 
@@ -19,28 +20,54 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
     return (
         <Layout className={styles.page}>
             <Layout.Header className={styles.header}>
-                <div className={styles.headerLeft}>
-                    <Link to="/student" className={styles.headerBrand}>
-                        <span aria-hidden="true" className={styles.brandMark}>EP</span>
-                        Exam Practice
-                    </Link>
-                    <nav aria-label="Điều hướng chính" className={styles.headerNav}>
-                        <Link
-                            to="/student"
-                            aria-current={onHome ? 'page' : undefined}
-                            className={onHome ? styles.navLinkActive : styles.navLink}
-                        >
-                            Kỳ thi của tôi
+                <div className={styles.headerInner}>
+                    <div className={styles.headerLeft}>
+                        <Link to="/student" className={styles.headerBrand}>
+                            <BrandLogo size="sm" />
                         </Link>
-                    </nav>
+                        <nav aria-label="Điều hướng chính" className={styles.headerNav}>
+                            <Link
+                                to="/student"
+                                aria-current={onHome ? 'page' : undefined}
+                                className={onHome ? styles.navLinkActive : styles.navLink}
+                            >
+                                Kỳ thi của tôi
+                            </Link>
+                        </nav>
+                    </div>
+                    <Dropdown
+                        trigger={['click']}
+                        placement="bottomRight"
+                        menu={{
+                            items: [
+                                {
+                                    key: 'info',
+                                    disabled: true,
+                                    label: (
+                                        <div className={styles.menuUserHeader}>
+                                            <div className={styles.menuUserName}>{user?.fullName}</div>
+                                            <div className={styles.menuUserRole}>Tài khoản học sinh</div>
+                                        </div>
+                                    ),
+                                },
+                                { type: 'divider' },
+                                {
+                                    key: 'logout',
+                                    icon: <LogoutOutlined />,
+                                    label: 'Đăng xuất',
+                                    danger: true,
+                                    onClick: logout,
+                                },
+                            ],
+                        }}
+                    >
+                        <button type="button" className={styles.userTrigger} aria-label="Tài khoản">
+                            <span aria-hidden="true" className={styles.avatar}>{initials(user?.fullName)}</span>
+                            <span className={styles.userName}>{user?.fullName}</span>
+                            <DownOutlined aria-hidden="true" className={styles.userChevron} />
+                        </button>
+                    </Dropdown>
                 </div>
-                <Flex align="center" gap={12}>
-                    <span aria-hidden="true" className={styles.avatar}>{initials(user?.fullName)}</span>
-                    <span className={styles.userName}>{user?.fullName}</span>
-                    <Button icon={<LogoutOutlined />} aria-label="Đăng xuất" onClick={logout}>
-                        <span className={styles.logoutText}>Đăng xuất</span>
-                    </Button>
-                </Flex>
             </Layout.Header>
             <Layout.Content className={wide ? styles.studentContentWide : styles.studentContent}>
                 {children ?? <Outlet />}

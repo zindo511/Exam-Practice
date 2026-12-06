@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Checkbox, Input, Modal, Radio, Typography } from 'antd';
+import { Alert, Button, Checkbox, Input, Modal } from 'antd';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
@@ -82,12 +82,12 @@ export function AnswerKeyDialog({ sessionId, question, onClose, onDone }: Props)
             onCancel={onClose}
             mask={{ closable: false }}
         >
-            <div className={styles.choices}>
-                <div className={styles.content}><MathText text={question.content} /></div>
+            <div className={styles.dialogBody}>
+                <div className={styles.dialogQuestion}><MathText text={question.content} /></div>
 
                 {shortAnswer ? (
-                    <>
-                        <Typography.Text strong>Đáp án chấp nhận được</Typography.Text>
+                    <div className={styles.choices}>
+                        <div className={styles.fieldLabel}>Đáp án chấp nhận được</div>
                         {answers.map((answer, index) => (
                             <div key={index} className={styles.answerRow}>
                                 <Input
@@ -112,41 +112,53 @@ export function AnswerKeyDialog({ sessionId, question, onClose, onDone }: Props)
                                 Thêm đáp án
                             </Button>
                         )}
-                        {answersError !== null && <Typography.Text type="danger">{answersError}</Typography.Text>}
-                    </>
+                        {answersError !== null && (
+                            <div role="alert" className={styles.fieldError}>{answersError}</div>
+                        )}
+                    </div>
                 ) : (
-                    <>
-                        <Typography.Text strong>Chọn đáp án đúng</Typography.Text>
-                        <Radio.Group
-                            className={styles.choices}
-                            value={correctOption}
-                            onChange={(e) => setCorrectOption(e.target.value as number)}
-                        >
-                            {question.options.map((option, index) => (
-                                <Radio key={index} value={index}>
-                                    {LETTERS[index]}. <MathText text={option} />
-                                    {index === question.correctOption && (
-                                        <Typography.Text type="secondary"> (đáp án hiện tại)</Typography.Text>
-                                    )}
-                                </Radio>
-                            ))}
-                        </Radio.Group>
-                    </>
+                    <fieldset className={styles.optionFieldset}>
+                        <legend className={styles.fieldLabel}>Chọn đáp án đúng</legend>
+                        <div className={styles.optionList}>
+                            {question.options.map((option, index) => {
+                                const checked = correctOption === index;
+                                const isCurrent = index === question.correctOption;
+                                return (
+                                    <label
+                                        key={index}
+                                        className={checked ? styles.optionCardChecked : styles.optionCard}
+                                    >
+                                        <input
+                                            type="radio"
+                                            name={`answer-key-${question.id}`}
+                                            value={index}
+                                            checked={checked}
+                                            onChange={() => setCorrectOption(index)}
+                                            className={styles.optionInput}
+                                        />
+                                        <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
+                                        <span className={styles.optionText}><MathText text={option} /></span>
+                                        {isCurrent && <span className={styles.currentBadge}>Đáp án hiện tại</span>}
+                                    </label>
+                                );
+                            })}
+                        </div>
+                    </fieldset>
                 )}
 
-                <Typography.Paragraph type="secondary">
+                <p className={styles.note}>
                     Bài đã nộp được chấm lại ngay. Học sinh đang làm không thấy gì thay đổi, bài tự chấm theo đáp án mới
                     lúc nộp.
-                </Typography.Paragraph>
+                </p>
 
                 {bankMatches && (
                     <Checkbox checked={syncBank} onChange={(e) => setSyncBank(e.target.checked)}>
                         Sửa luôn câu gốc trong ngân hàng (cho các đề và kỳ thi sau)
                     </Checkbox>
                 )}
-                {bankNote !== null && <Typography.Text type="secondary">{bankNote}</Typography.Text>}
+                {bankNote !== null && <p className={styles.note}>{bankNote}</p>}
 
-                {save.error !== null && <Alert type="error" showIcon title={save.error.message} />}
+                {save.error !== null && <Alert role="alert" type="error" showIcon title={save.error.message} />}
             </div>
         </Modal>
     );

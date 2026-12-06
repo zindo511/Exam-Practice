@@ -65,6 +65,7 @@
     padding: var(--space-3) var(--space-2);
     margin-inline: calc(var(--space-2) * -1);
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--space-3);
     border-radius: var(--radius-control);
@@ -81,11 +82,19 @@
 }
 
 .examBody {
-    flex: 1 1 auto;
+    flex: 1 1 240px;
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+}
+
+.rowActions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-left: auto;
 }
 
 .examContent {
@@ -146,6 +155,12 @@
 
 .dropBelow {
     box-shadow: inset 0 -3px 0 var(--color-primary);
+}
+
+@media (hover: none) {
+    .dragHint {
+        display: none;
+    }
 }
 
 @media (max-width: 480px) {

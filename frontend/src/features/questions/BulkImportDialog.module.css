@@ -1,7 +1,6 @@
 /* Nội dung cuộn bên trong hộp thoại, nút lưu luôn ở đáy. */
 .body {
-    max-height: calc(100vh - 220px);
-    overflow-y: auto;
+    composes: modalScrollBody from '../../shared/surface.module.css';
     margin-right: calc(-1 * var(--space-3));
     padding-right: var(--space-3);
 }
@@ -26,7 +25,7 @@
 }
 
 .textarea {
-    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: var(--font-size-sm);
     line-height: var(--line-height-normal);
 }
@@ -129,10 +128,13 @@ h3.previewTitle {
 
 .correct {
     composes: option;
-    color: var(--color-primary);
+    padding: 1px var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
     font-weight: 700;
     /* Kẻ viền dưới thay cho text-decoration: công thức KaTeX là inline-block nên không nhận gạch chân. */
-    padding-bottom: 1px;
+    border: 1px solid var(--color-success-border);
     border-bottom: 2px solid currentColor;
 }
 
@@ -219,7 +221,7 @@ h3.previewTitle {
     padding-left: var(--space-6);
 }
 
-/* Bấm vào ô để chọn câu nhận ảnh dán (Ctrl+V); viền đậm cho biết ô đang được chọn. */
+/* Vùng nhận ảnh dán (Ctrl+V) và kéo thả của từng câu; viền đậm khi điều khiển bên trong đang focus. */
 .imageDrop {
     display: flex;
     flex-wrap: wrap;
@@ -229,7 +231,6 @@ h3.previewTitle {
     border: 1.5px dashed var(--color-border-strong);
     border-radius: var(--radius-control);
     background: var(--color-surface-subtle);
-    cursor: pointer;
     transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
@@ -239,10 +240,22 @@ h3.previewTitle {
 
 .imageDrop:focus-within,
 .imageDropActive {
-    outline: none;
     border-style: solid;
     border-color: var(--color-primary);
     background: var(--color-primary-soft);
+}
+
+.imageTrigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
 }
 
 /* Câu chưa có hình: chỉ là một nút nhỏ, bấm vào thì mở rộng ra hiện cách thêm hình. */

@@ -13,6 +13,7 @@ const MODE_OPTIONS: { value: Mode; label: string }[] = [
 
 type Props = {
     id?: string;
+    'aria-describedby'?: string;
     /** 1–100, 0 là không giới hạn. */
     value?: number;
     onChange?: (value: number) => void;
@@ -27,7 +28,7 @@ function modeOf(value: number): Mode {
  * Chọn số lần mỗi học sinh được làm bài (ADR-0026): một lần, nhập số lần (2–100) hoặc không giới hạn. Dùng được
  * trong `Form.Item` (nhận `value` / `onChange`).
  */
-export function MaxAttemptsInput({ id, value = 1, onChange, disabled }: Props) {
+export function MaxAttemptsInput({ id, 'aria-describedby': ariaDescribedBy, value = 1, onChange, disabled }: Props) {
     // Giữ chế độ riêng thay vì suy từ giá trị: đang gõ "10" thì có lúc giá trị là 1, ô số không được biến mất.
     const [mode, setMode] = useState<Mode>(modeOf(value));
     useEffect(() => {
@@ -50,6 +51,7 @@ export function MaxAttemptsInput({ id, value = 1, onChange, disabled }: Props) {
         <Space.Compact block className={styles.attemptsCompact}>
             <Select<Mode>
                 id={id}
+                aria-describedby={ariaDescribedBy}
                 value={mode}
                 options={MODE_OPTIONS}
                 className={styles.attemptsSelect}

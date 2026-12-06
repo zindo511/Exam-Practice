@@ -66,9 +66,6 @@ function ImageCell({ number, image, onChange }: {
     return (
         <div className={styles.image}>
             <div
-                role="group"
-                tabIndex={0}
-                aria-label={`Hình của câu ${number}: bấm vào rồi nhấn Ctrl+V để dán ảnh, hoặc kéo thả ảnh vào`}
                 className={[
                     styles.imageDrop,
                     image === undefined ? styles.imageDropEmpty : '',
@@ -92,9 +89,16 @@ function ImageCell({ number, image, onChange }: {
             >
                 {image === undefined ? (
                     <>
-                        <PictureOutlined aria-hidden="true" className={styles.imageIcon} />
-                        <span className={styles.imageAdd}>{upload.isPending ? 'Đang tải ảnh lên…' : 'Thêm hình'}</span>
-                        {/* Chỉ hiện khi bấm vào ô hoặc đang kéo ảnh tới, để câu không có hình chỉ chiếm một dòng nhỏ. */}
+                        <button
+                            type="button"
+                            className={styles.imageTrigger}
+                            aria-label={`Thêm hình cho câu ${number}: nhấn để dán Ctrl+V hoặc chọn file`}
+                            onClick={(event) => event.currentTarget.focus()}
+                        >
+                            <PictureOutlined aria-hidden="true" className={styles.imageIcon} />
+                            <span className={styles.imageAdd}>{upload.isPending ? 'Đang tải ảnh lên…' : 'Thêm hình'}</span>
+                        </button>
+                        {/* Chỉ hiện khi bấm vào nút hoặc đang kéo ảnh tới, để câu không có hình chỉ chiếm một dòng nhỏ. */}
                         <span className={styles.imageHintFocus}>
                             {dragging ? 'Thả ảnh vào đây' : (
                                 <>
@@ -149,7 +153,7 @@ function ImageCell({ number, image, onChange }: {
                 aria-hidden="true"
                 onChange={upload.onPick}
             />
-            {upload.error !== null && <div className={styles.imageError}>{upload.error}</div>}
+            {upload.error !== null && <div role="alert" className={styles.imageError}>{upload.error}</div>}
         </div>
     );
 }
@@ -267,8 +271,8 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
             mask={{ closable: false }}
             footer={(
                 <div className={styles.footer}>
-                    <Button size="large" onClick={onClose}>Hủy</Button>
-                    <Button type="primary" size="large" disabled={!canSave} loading={save.isPending} onClick={() => save.mutate()}>
+                    <Button onClick={onClose}>Hủy</Button>
+                    <Button type="primary" disabled={!canSave} loading={save.isPending} onClick={() => save.mutate()}>
                         {parsed.length === 0 ? 'Lưu' : saveText}
                     </Button>
                 </div>
@@ -309,7 +313,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                             : `Đọc được ${parsed.length} câu${invalid.length > 0 ? `, ${invalid.length} câu có lỗi` : ''}`}
                     </h3>
                     {tooMany && (
-                        <Alert type="error" showIcon title={tooManyText} />
+                        <Alert role="alert" type="error" showIcon title={tooManyText} />
                     )}
                     {bankCount + batchCount > 0 && (
                         <Alert
@@ -407,7 +411,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                     )}
                 </section>
             </div>
-            {save.error !== null && <Alert className={styles.saveError} type="error" showIcon title={save.error.message} />}
+            {save.error !== null && <Alert role="alert" className={styles.saveError} type="error" showIcon title={save.error.message} />}
             </div>
         </Modal>
     );

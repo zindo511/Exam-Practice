@@ -1,7 +1,9 @@
-/* Theo bản thiết kế GiamSat trên canvas phác thảo. */
-
 .muted {
     color: var(--color-text-secondary);
+}
+
+.tabular {
+    font-variant-numeric: tabular-nums;
 }
 
 .toolbar {
@@ -14,44 +16,48 @@
 }
 
 .filters {
-    display: flex;
+    display: inline-flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    gap: var(--space-1);
+    max-width: 100%;
+    padding: var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-muted);
 }
 
 .filter {
-    min-height: 44px;
-    padding: 0 var(--space-4);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-control);
-    background: var(--color-surface);
-    color: var(--color-text);
+    min-height: 32px;
+    padding: var(--space-1) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-secondary);
     font: inherit;
-    font-size: var(--font-size-md);
+    font-size: var(--font-size-sm);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
     transition:
-        border-color var(--transition-fast),
         background-color var(--transition-fast),
-        color var(--transition-fast);
+        color var(--transition-fast),
+        box-shadow var(--transition-fast);
 }
 
 .filter:hover {
-    border-color: var(--color-primary);
-    background: var(--color-primary-subtle);
+    color: var(--color-text);
 }
 
 .filterOn {
     composes: filter;
-    border-color: var(--color-primary);
-    background: var(--color-primary);
-    color: var(--color-text-on-primary);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
 }
 
 .filterOn:hover {
-    border-color: var(--color-primary-hover);
-    background: var(--color-primary-hover);
+    color: var(--color-text);
 }
 
 .columns {
@@ -64,101 +70,108 @@
 .tablePanel {
     flex: 999 1 560px;
     min-width: 0;
-    overflow-x: auto;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-sm);
 }
 
 .table {
-    width: 100%;
-    min-width: 600px;
-    border-collapse: collapse;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
     font-variant-numeric: tabular-nums;
 }
 
-.table th {
-    padding: var(--space-3) var(--space-2);
-    background: var(--color-surface-subtle);
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    color: var(--color-text-secondary);
-    text-align: left;
+/* Giữ nền dòng đang chọn và dòng có vi phạm mới khi rê chuột qua bảng Ant Design. */
+.table :global(.ant-table-tbody) > tr.rowSelected > td,
+.table :global(.ant-table-tbody) > tr.rowSelected:hover > td,
+.table :global(.ant-table-tbody) > tr.rowSelected > :global(td.ant-table-cell-row-hover) {
+    background: var(--color-primary-soft);
 }
 
-.table th:first-child {
-    padding-left: var(--space-5);
+.table :global(.ant-table-tbody) > tr.rowFresh > td,
+.table :global(.ant-table-tbody) > tr.rowFresh:hover > td,
+.table :global(.ant-table-tbody) > tr.rowFresh > :global(td.ant-table-cell-row-hover) {
+    background: var(--color-warning-bg);
+    animation: freshPulse 1.2s ease-in-out 3;
 }
 
-.table td {
-    padding: var(--space-1) var(--space-2);
-    border-top: 1px solid var(--color-divider);
-    white-space: nowrap;
+.table :global(.ant-table-tbody) > tr.rowFresh > td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-warning-accent);
 }
 
-.table td:first-child {
-    padding-left: var(--space-3);
-    white-space: normal;
+@keyframes freshPulse {
+    50% {
+        background: var(--color-warning-bg-strong);
+    }
 }
 
 .nameButton {
     width: 100%;
-    min-height: 48px;
-    padding: 0 var(--space-2);
+    min-height: 36px;
+    padding: var(--space-1) var(--space-2);
     border: 0;
     border-radius: var(--radius-sm);
     background: transparent;
-    color: var(--color-primary);
+    color: var(--color-text);
     font: inherit;
-    font-weight: 600;
+    font-weight: 500;
     text-align: left;
     cursor: pointer;
+    transition: color var(--transition-fast);
 }
 
-.nameButton:hover {
-    text-decoration: underline;
+.nameButton:hover,
+.nameButton[aria-pressed='true'] {
+    color: var(--color-primary);
+    font-weight: 600;
 }
 
 .tag {
-    display: inline-block;
-    padding: var(--space-1) var(--space-2);
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 0 var(--space-2);
     border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    font-size: var(--font-size-sm);
-    font-weight: 500;
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
     line-height: var(--line-height-tight);
+    white-space: nowrap;
 }
 
 .tag_NOT_STARTED {
     composes: tag;
-    border-color: var(--color-border-strong);
-    background: var(--color-surface);
-    color: var(--color-text);
+    border-color: var(--color-border);
+    background: var(--color-surface-muted);
+    color: var(--color-text-secondary);
 }
 
 .tag_IN_PROGRESS {
     composes: tag;
+    border-color: var(--color-primary-border);
     background: var(--color-primary-soft);
     color: var(--color-primary);
 }
 
 .tag_SUBMITTED {
     composes: tag;
+    border-color: var(--color-success-border);
     background: var(--color-success-bg);
     color: var(--color-success-text);
 }
 
 .tag_EXPIRED {
     composes: tag;
-    background: var(--color-surface-muted);
-    color: var(--color-text);
+    border-color: var(--color-border);
+    background: var(--color-surface-subtle);
+    color: var(--color-text-secondary);
 }
 
 .tag_LOCKED {
     composes: tag;
-    background: var(--color-warning);
-    color: var(--color-text-on-primary);
+    border-color: var(--color-warning-border);
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
 }
 
 .progress {
@@ -180,37 +193,68 @@
     background: var(--color-primary);
 }
 
+.violationCell {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
 .vioNone {
-    display: inline-block;
-    min-width: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    min-height: 24px;
     box-sizing: border-box;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
+    padding: 0 var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-xs);
     font-weight: 600;
     line-height: var(--line-height-tight);
-    text-align: center;
     color: var(--color-text-secondary);
 }
 
 .vio {
     composes: vioNone;
-    background: var(--color-warning-bg-strong);
+    border-color: var(--color-warning-border);
+    background: var(--color-warning-bg);
     color: var(--color-warning-text);
 }
 
 .vioHigh {
     composes: vioNone;
-    background: var(--color-warning);
-    color: var(--color-text-on-primary);
+    border-color: var(--color-danger-border);
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
 }
 
-.empty {
-    border-top: 1px solid var(--color-divider);
+.freshBadge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 22px;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-warning-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-warning-bg-strong);
+    color: var(--color-warning-text);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
 }
 
 .panel {
     composes: card from '../../shared/surface.module.css';
     flex: 1 1 320px;
+    position: sticky;
+    top: var(--space-6);
+    max-height: calc(100vh - var(--space-12));
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.drawerPanel {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -263,11 +307,6 @@ h3.logTitle {
     color: var(--color-warning-text);
 }
 
-.dialogTitle {
-    font-size: var(--font-size-xl);
-    font-weight: 700;
-}
-
 .field {
     display: flex;
     flex-direction: column;
@@ -279,38 +318,12 @@ h3.logTitle {
     composes: label from '../../shared/surface.module.css';
 }
 
-.table tbody tr {
-    transition: background-color var(--transition-fast);
-}
-
-.table tbody tr:hover {
-    background: var(--color-primary-subtle);
-}
-
-/* Dòng đang chọn giữ màu khi rê chuột. */
-.table tbody tr.rowSelected {
-    background: var(--color-primary-soft);
-}
-
-/* Học sinh vừa có vi phạm mới: viền cam bên trái và nền nhấp nháy nhẹ vài lần, rồi giữ nền cam nhạt. */
-.table tbody tr.rowFresh {
-    background: var(--color-warning-bg);
-    box-shadow: inset 3px 0 0 var(--color-warning-accent);
-    animation: freshPulse 1.2s ease-in-out 3;
-}
-
-@keyframes freshPulse {
-    50% {
-        background: var(--color-warning-bg-strong);
+@media (max-width: 768px) {
+    .table :global(.ant-table-tbody) > tr.rowFresh > td:first-child {
+        box-shadow: none;
     }
-}
 
-.freshBadge {
-    margin-left: var(--space-2);
-    padding: 2px var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--color-warning);
-    color: var(--color-text-on-primary);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
+    .table :global(.ant-table-tbody) > tr.rowFresh {
+        box-shadow: inset 3px 0 0 var(--color-warning-accent);
+    }
 }

@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Input, Modal } from 'antd';
-import { FlagFilled, FlagOutlined } from '@ant-design/icons';
+import { Alert, Button, Drawer, Input, Modal } from 'antd';
+import {
+    ClockCircleOutlined,
+    FlagFilled,
+    FlagOutlined,
+    LeftOutlined,
+    RightOutlined,
+    UnorderedListOutlined,
+} from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
@@ -26,11 +33,10 @@ const WARN_MS = 5 * 60_000;
 /** Mất focus quá bao lâu thì mới báo giáo viên (giám sát), để lỡ bấm ra ngoài một chút không bị tính. */
 const FOCUS_GRACE_MS = 2000;
 
-type SaveState =
-    | { kind: 'idle' }
-    | { kind: 'saving' }
-    | { kind: 'saved'; at: Date }
-    | { kind: 'error'; position: number };
+type FailedSave = {
+    position: number;
+    answer: AnswerValue;
+};
 
 /** Đáp án trên màn hình: lựa chọn của câu trắc nghiệm, text của câu trả lời ngắn (ADR-0025). */
 type AnswerValue = number | string;
@@ -50,7 +56,20 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const queryClient = useQueryClient();
     const questions = attempt.questions;
     const total = questions.length;
-    const [current, setCurrent] = useState(0);
+    const currentStorageKey = `attempt-${attempt.id}-current`;
+    const [current, setCurrent] = useState(() => {
+        if (total === 0) {
+            return 0;
+        }
+        try {
+            const raw = sessionStorage.getItem(currentStorageKey);
+            const parsed = raw === null ? NaN : Number(raw);
+            return Number.isInteger(parsed) && parsed >= 0 && parsed < total ? parsed : 0;
+        } catch {
+            return 0;
+        }
+    });
+    const [paletteOpen, setPaletteOpen] = useState(false);
     const [answers, setAnswers] = useState<Record<number, AnswerValue>>(() => Object.fromEntries(
         questions.flatMap((q): [number, AnswerValue][] => {
             if (q.selectedOption !== null) {
@@ -59,7 +78,12 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
             return q.textAnswer !== null ? [[q.questionId, q.textAnswer]] : [];
         }),
     ));
-    const [save, setSave] = useState<SaveState>({ kind: 'idle' });
+    const answersRef = useRef<Record<number, AnswerValue>>(answers);
+    const [inFlightCount, setInFlightCount] = useState(0);
+    const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+    const [failedSaves, setFailedSaves] = useState<Record<number, FailedSave>>({});
+    const failedSavesRef = useRef<Record<number, FailedSave>>({});
+    const queuedCount = useRef<Record<number, number>>({});
     const [warning, setWarning] = useState(false);
     const [fullscreen, setFullscreen] = useState(() => !fullscreenSupported() || isFullscreen());
     // Đọc lại mỗi lần tải bài làm (15 giây); giáo viên bật hay tắt giữa giờ thì các effect dưới tự chạy lại.
@@ -80,9 +104,18 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         });
     }
 
-    /** Nhảy tới một câu, ví dụ từ danh sách câu chưa làm trong hộp nộp bài. */
+    useEffect(() => {
+        try {
+            sessionStorage.setItem(currentStorageKey, String(current));
+        } catch {
+            // Trình duyệt chặn storage hoặc hết dung lượng thì bỏ qua.
+        }
+    }, [currentStorageKey, current]);
+
+    /** Nhảy tới một câu, ví dụ từ danh sách câu chưa làm trong hộp nộp bài hoặc ngăn kéo di động. */
     function goTo(index: number): void {
         setConfirming(false);
+        setPaletteOpen(false);
         setCurrent(index);
     }
 
@@ -91,68 +124,156 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     // Lưu lần lượt, để lần chọn sau không bị lần chọn trước ghi đè khi request về không theo thứ tự.
     const saves = useRef<Promise<void>>(Promise.resolve());
 
+    function setFailedSave(questionId: number, item: FailedSave): void {
+        const next = { ...failedSavesRef.current, [questionId]: item };
+        failedSavesRef.current = next;
+        setFailedSaves(next);
+    }
+
+    function clearFailedSave(questionId: number): void {
+        if (failedSavesRef.current[questionId] === undefined) {
+            return;
+        }
+        const next = { ...failedSavesRef.current };
+        delete next[questionId];
+        failedSavesRef.current = next;
+        setFailedSaves(next);
+    }
+
     function enqueueSave(questionId: number, position: number, answer: AnswerValue): void {
-        setSave({ kind: 'saving' });
+        queuedCount.current[questionId] = (queuedCount.current[questionId] ?? 0) + 1;
+        setInFlightCount((count) => count + 1);
         saves.current = saves.current.then(() => saveAnswer(attempt.id, questionId, answer).then(
-            () => setSave({ kind: 'saved', at: new Date() }),
+            () => {
+                if (typeof answer === 'string') {
+                    sentText.current[questionId] = answer;
+                }
+                clearFailedSave(questionId);
+                setLastSavedAt(new Date());
+            },
             (error: unknown) => {
                 if (error instanceof ApiError && FINISHED_CODES.includes(error.code)) {
+                    clearFailedSave(questionId);
                     reloadAttempt();
                 } else {
-                    setSave({ kind: 'error', position });
+                    setFailedSave(questionId, { position, answer });
                 }
             },
-        ));
+        ).finally(() => {
+            const nextQueued = (queuedCount.current[questionId] ?? 1) - 1;
+            if (nextQueued <= 0) {
+                delete queuedCount.current[questionId];
+            } else {
+                queuedCount.current[questionId] = nextQueued;
+            }
+            setInFlightCount((count) => Math.max(0, count - 1));
+        }));
     }
 
     function pick(questionId: number, position: number, option: number): void {
-        if (answers[questionId] === option) {
+        const sameOption = answersRef.current[questionId] === option;
+        const hasFailed = failedSavesRef.current[questionId] !== undefined;
+        const alreadyQueued = (queuedCount.current[questionId] ?? 0) > 0;
+        if (sameOption && (!hasFailed || alreadyQueued)) {
             return;
         }
-        setAnswers((a) => ({ ...a, [questionId]: option }));
+        const next = { ...answersRef.current, [questionId]: option };
+        answersRef.current = next;
+        setAnswers(next);
         enqueueSave(questionId, position, option);
     }
 
     // Câu trả lời ngắn: chỉ một ô gõ hiện trên màn hình, nên giữ một đáp án đang chờ lưu là đủ.
     const pendingText = useRef<{ questionId: number; position: number; text: string; timer: number } | null>(null);
-    /** Text đã gửi lên gần nhất của từng câu, để rời ô mà không sửa gì thì không gửi lại. */
+    /** Text đã gửi lên thành công gần nhất của từng câu, để rời ô mà không sửa gì thì không gửi lại. */
     const sentText = useRef<Record<number, string>>(Object.fromEntries(
         questions.filter((q) => q.textAnswer !== null).map((q) => [q.questionId, q.textAnswer!]),
     ));
 
-    /** Lưu ngay đáp án đang chờ (nếu có): khi ngừng gõ, rời ô, chuyển câu hoặc nộp bài. */
-    function flushText(): void {
+    /** Lưu ngay đáp án đang chờ (nếu có) hoặc thử lại câu trả lời ngắn đang lỗi / chưa đồng bộ. */
+    function flushText(index: number = current): void {
         const pending = pendingText.current;
-        if (pending === null) {
+        if (pending !== null) {
+            window.clearTimeout(pending.timer);
+            pendingText.current = null;
+            if (
+                (sentText.current[pending.questionId] ?? '') === pending.text
+                && failedSavesRef.current[pending.questionId] === undefined
+                && (queuedCount.current[pending.questionId] ?? 0) === 0
+            ) {
+                return;
+            }
+            enqueueSave(pending.questionId, pending.position, pending.text);
             return;
         }
-        window.clearTimeout(pending.timer);
-        pendingText.current = null;
-        if ((sentText.current[pending.questionId] ?? '') === pending.text) {
+        const active = questions[index];
+        if (active === undefined || active.type !== 'SHORT_ANSWER') {
             return;
         }
-        sentText.current[pending.questionId] = pending.text;
-        enqueueSave(pending.questionId, pending.position, pending.text);
+        if ((queuedCount.current[active.questionId] ?? 0) > 0) {
+            return;
+        }
+        const currentAnswer = answersRef.current[active.questionId];
+        const currentText = typeof currentAnswer === 'string' ? currentAnswer : '';
+        const hasFailed = failedSavesRef.current[active.questionId] !== undefined;
+        const hasUnsent = currentAnswer !== undefined && currentText !== (sentText.current[active.questionId] ?? '');
+        if (hasFailed || hasUnsent) {
+            enqueueSave(active.questionId, index + 1, currentText);
+        }
     }
 
     function typeAnswer(questionId: number, position: number, text: string): void {
         if (pendingText.current !== null && pendingText.current.questionId !== questionId) {
             flushText();
         }
-        setAnswers((a) => ({ ...a, [questionId]: text }));
+        const next = { ...answersRef.current, [questionId]: text };
+        answersRef.current = next;
+        setAnswers(next);
         if (pendingText.current !== null) {
             window.clearTimeout(pendingText.current.timer);
         }
-        pendingText.current = { questionId, position, text, timer: window.setTimeout(flushText, TEXT_SAVE_DELAY_MS) };
+        pendingText.current = { questionId, position, text, timer: window.setTimeout(() => flushText(), TEXT_SAVE_DELAY_MS) };
+    }
+
+    function retryFailedSaves(): Promise<void> {
+        flushText();
+        for (const [questionIdKey, entry] of Object.entries(failedSavesRef.current)) {
+            const questionId = Number(questionIdKey);
+            if ((queuedCount.current[questionId] ?? 0) > 0) {
+                continue;
+            }
+            const latestAnswer = answersRef.current[questionId] ?? entry.answer;
+            enqueueSave(questionId, entry.position, latestAnswer);
+        }
+        return saves.current;
     }
 
     // Chuyển câu (bằng nút, phím hay danh sách câu) thì lưu ngay câu vừa gõ.
-    useEffect(() => () => flushText(), [current]);
+    useEffect(() => () => flushText(current), [current]);
 
     const submit = useMutation({
-        mutationFn: async () => {
+        mutationFn: async (mode: 'manual' | 'timeout') => {
             flushText();
-            await saves.current;
+            let settled: Promise<void>;
+            do {
+                settled = saves.current;
+                await settled;
+            } while (settled !== saves.current);
+            if (Object.keys(failedSavesRef.current).length > 0) {
+                await retryFailedSaves();
+                do {
+                    settled = saves.current;
+                    await settled;
+                } while (settled !== saves.current);
+            }
+            const remainingFailed = Object.values(failedSavesRef.current)
+                .sort((a, b) => a.position - b.position);
+            if (mode === 'manual' && remainingFailed.length > 0) {
+                const positions = remainingFailed.map((item) => item.position).join(', ');
+                throw new Error(
+                    `Chưa lưu được câu ${positions}. Vui lòng kiểm tra mạng rồi thử lại trước khi nộp bài.`,
+                );
+            }
             return submitAttempt(attempt.id);
         },
         onSuccess: (result) => {
@@ -174,13 +295,31 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         return () => clearInterval(timer);
     }, []);
 
-    // Hết giờ thì tự nộp một lần; nếu server đã chốt bài trước thì lỗi trả về sẽ chuyển sang màn kết quả.
+    // Thông báo nhẹ bằng aria-live tại các mốc 5 phút và 1 phút còn lại.
+    const announcedMilestones = useRef({
+        five: remaining <= WARN_MS,
+        one: remaining <= 60_000,
+    });
+    const [timerAnnouncement, setTimerAnnouncement] = useState('');
+
+    useEffect(() => {
+        if (remaining > 0 && remaining <= 60_000 && !announcedMilestones.current.one) {
+            announcedMilestones.current.one = true;
+            announcedMilestones.current.five = true;
+            setTimerAnnouncement('Còn 1 phút làm bài.');
+        } else if (remaining > 60_000 && remaining <= WARN_MS && !announcedMilestones.current.five) {
+            announcedMilestones.current.five = true;
+            setTimerAnnouncement('Còn 5 phút làm bài.');
+        }
+    }, [remaining]);
+
+    // Hết giờ thì tự nộp một lần; tránh gọi trùng nếu học sinh đang bấm nộp bài thủ công.
     const autoSubmitted = useRef(false);
     useEffect(() => {
-        if (remaining === 0 && !autoSubmitted.current) {
+        if (remaining === 0 && !autoSubmitted.current && !submit.isPending && !submit.isSuccess) {
             autoSubmitted.current = true;
             setConfirming(false);
-            submit.mutate();
+            submit.mutate('timeout');
         }
     }, [remaining, submit]);
 
@@ -262,6 +401,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const question = questions[current]!;
     const done = questions.filter((q) => isAnswered(answers[q.questionId])).length;
     const left = total - done;
+    const progressPct = total > 0 ? Math.round((done / total) * 100) : 0;
 
     const timeUp = remaining === 0;
 
@@ -269,7 +409,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     // một lựa chọn (radio) thì để mũi tên chạy như mặc định của trình duyệt.
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent): void {
-            if (confirming || timeUp) {
+            if (confirming || paletteOpen || timeUp) {
                 return;
             }
             const target = event.target;
@@ -310,11 +450,52 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const unansweredIndexes = questions.flatMap((q, index) => (isAnswered(answers[q.questionId]) ? [] : [index]));
     const flaggedIndexes = questions.flatMap((q, index) => (flags.has(q.questionId) ? [index] : []));
     const flagged = flags.has(question.questionId);
-    const saveText = timeUp ? 'Hết giờ, đang chốt bài…'
-        : save.kind === 'saving' ? 'Đang lưu…'
-        : save.kind === 'saved' ? `Đã lưu lúc ${formatTimeOfDay(save.at)}`
-            : save.kind === 'error' ? `Chưa lưu được câu ${save.position}. Kiểm tra mạng rồi chọn lại đáp án.`
-                : 'Đáp án được lưu ngay khi bạn chọn hoặc ngừng gõ.';
+    const failedList = Object.values(failedSaves).sort((a, b) => a.position - b.position);
+    const hasFailedSaves = failedList.length > 0;
+    const failedPositions = failedList.map((item) => item.position).join(', ');
+    const isSaving = inFlightCount > 0;
+    const saveIsError = (hasFailedSaves && !timeUp) || (timeUp && submit.isError);
+    const saveText = timeUp
+        ? (submit.isError ? 'Hết giờ — chưa nộp được bài.' : 'Hết giờ, đang chốt bài…')
+        : hasFailedSaves ? `Chưa lưu được câu ${failedPositions}. Kiểm tra mạng rồi thử lại.`
+        : isSaving ? 'Đang lưu…'
+        : lastSavedAt !== null ? `Đã lưu lúc ${formatTimeOfDay(lastSavedAt)}`
+            : 'Đáp án được lưu ngay khi bạn chọn hoặc ngừng gõ.';
+
+    const paletteContent = (onSelect: (index: number) => void) => (
+        <>
+            <nav aria-label="Danh sách câu" className={styles.palette}>
+                {questions.map((q, index) => {
+                    const answered = isAnswered(answers[q.questionId]);
+                    const here = index === current;
+                    const isFlagged = flags.has(q.questionId);
+                    const cls = [
+                        answered ? styles.cellAnswered : styles.cell,
+                        here ? styles.cellCurrent : '',
+                        isFlagged ? styles.cellFlagged : '',
+                    ].join(' ');
+                    return (
+                        <button
+                            key={q.questionId}
+                            type="button"
+                            className={cls}
+                            aria-label={`Câu ${index + 1}, ${answered ? 'đã trả lời' : 'chưa trả lời'}${isFlagged ? ', đánh dấu xem lại' : ''}`}
+                            aria-current={here ? 'true' : undefined}
+                            onClick={() => onSelect(index)}
+                        >
+                            {index + 1}
+                        </button>
+                    );
+                })}
+            </nav>
+            <div className={styles.legend}>
+                <div><span aria-hidden="true" className={styles.swatchAnswered} />Đã trả lời</div>
+                <div><span aria-hidden="true" className={styles.swatch} />Chưa trả lời</div>
+                <div><span aria-hidden="true" className={styles.swatchCurrent} />Câu đang xem</div>
+                <div><span aria-hidden="true" className={styles.swatchFlagged} />Đánh dấu xem lại</div>
+            </div>
+        </>
+    );
 
     return (
         <div className={styles.examPage}>
@@ -322,22 +503,87 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                 <div className={styles.examHeaderInner}>
                     <div className={styles.examTitleBox}>
                         <h1 className={styles.examTitle}>{attempt.title}</h1>
-                        <div role="status" className={save.kind === 'error' ? styles.saveError : styles.muted}>{saveText}</div>
+                        <div className={styles.saveRow}>
+                            <div
+                                role={saveIsError ? 'alert' : 'status'}
+                                className={saveIsError ? styles.saveError : styles.saveStatus}
+                            >
+                                {saveText}
+                            </div>
+                            {hasFailedSaves && !timeUp && (
+                                <button
+                                    type="button"
+                                    className={styles.retrySaveButton}
+                                    onClick={() => void retryFailedSaves()}
+                                >
+                                    Thử lưu lại
+                                </button>
+                            )}
+                        </div>
                     </div>
-                    <div className={styles.timer}>
-                        <span className={styles.muted}>Còn lại</span>
-                        <span
-                            className={remaining < WARN_MS ? styles.timeWarn : styles.time}
-                            aria-label={`Còn lại ${formatClock(remaining)}`}
+                    <div className={styles.examActions}>
+                        <Button
+                            className={styles.mobilePaletteButton}
+                            icon={<UnorderedListOutlined />}
+                            onClick={() => setPaletteOpen(true)}
                         >
-                            {formatClock(remaining)}
-                        </span>
+                            Danh sách câu ({done}/{total})
+                        </Button>
+                        <div className={remaining < WARN_MS ? styles.timerWarn : styles.timer}>
+                            <ClockCircleOutlined aria-hidden="true" className={styles.timerIcon} />
+                            <span className={styles.timerLabel}>Còn lại</span>
+                            <span
+                                role="timer"
+                                className={styles.time}
+                                aria-label={`Còn lại ${formatClock(remaining)}`}
+                            >
+                                {formatClock(remaining)}
+                            </span>
+                        </div>
+                        <span className={styles.srOnly} aria-live="polite">{timerAnnouncement}</span>
+                        <Button
+                            type="primary"
+                            className={styles.submitButton}
+                            loading={submit.isPending}
+                            disabled={timeUp}
+                            onClick={() => {
+                                if (!submit.isPending) {
+                                    submit.reset();
+                                    setConfirming(true);
+                                }
+                            }}
+                        >
+                            Nộp bài
+                        </Button>
                     </div>
-                    <Button type="primary" size="large" className={styles.submitButton} loading={submit.isPending} disabled={timeUp} onClick={() => setConfirming(true)}>
-                        Nộp bài
-                    </Button>
+                </div>
+                <div className={styles.headerProgress} aria-hidden="true">
+                    <div className={styles.headerProgressBar} style={{ width: `${progressPct}%` }} />
                 </div>
             </header>
+
+            {timeUp && submit.error !== null && (
+                <div className={styles.submitErrorBanner}>
+                    <Alert
+                        role="alert"
+                        type="error"
+                        showIcon
+                        title="Hết giờ nhưng chưa nộp được bài"
+                        description={submit.error.message}
+                        action={(
+                            <Button
+                                type="primary"
+                                danger
+                                size="small"
+                                loading={submit.isPending}
+                                onClick={() => submit.mutate('timeout')}
+                            >
+                                Thử nộp lại
+                            </Button>
+                        )}
+                    />
+                </div>
+            )}
 
             {proctored && !fullscreen && (
                 <div role="alert" className={styles.warning}>
@@ -362,9 +608,10 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     <div className={styles.questionCard}>
                         <div className={styles.questionHead}>
                             <div className={styles.questionTop}>
-                                <div className={styles.questionNumber}>Câu {current + 1} trên {total}</div>
+                                <div className={styles.questionNumber}>Câu {current + 1} / {total}</div>
                                 <Button
                                     type="text"
+                                    size="small"
                                     icon={flagged ? <FlagFilled /> : <FlagOutlined />}
                                     className={flagged ? styles.flagOn : styles.flagOff}
                                     aria-pressed={flagged}
@@ -389,8 +636,8 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                     disabled={timeUp}
                                     value={typeof answers[question.questionId] === 'string' ? answers[question.questionId] as string : ''}
                                     onChange={(event) => typeAnswer(question.questionId, current + 1, event.target.value)}
-                                    onBlur={flushText}
-                                    onPressEnter={flushText}
+                                    onBlur={() => flushText(current)}
+                                    onPressEnter={() => flushText(current)}
                                 />
                             </div>
                         ) : (
@@ -401,12 +648,13 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                         <label key={index} className={checked ? styles.optionChecked : styles.option}>
                                             <input
                                                 type="radio"
+                                                className={styles.optionInput}
                                                 name={`answer-${question.questionId}`}
                                                 checked={checked}
                                                 disabled={timeUp}
                                                 onChange={() => pick(question.questionId, current + 1, index)}
                                             />
-                                            <span className={styles.optionLetter}>{LETTERS[index]}</span>
+                                            <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
                                             <span className={styles.optionText}><MathText text={option} /></span>
                                         </label>
                                     );
@@ -415,8 +663,12 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         )}
                     </div>
                     <div className={styles.navButtons}>
-                        <Button size="large" disabled={current === 0} onClick={() => setCurrent(current - 1)}>Câu trước</Button>
-                        <Button size="large" disabled={current === total - 1} onClick={() => setCurrent(current + 1)}>Câu tiếp</Button>
+                        <Button icon={<LeftOutlined />} disabled={current === 0} onClick={() => setCurrent(current - 1)}>
+                            Câu trước
+                        </Button>
+                        <Button icon={<RightOutlined />} iconPlacement="end" disabled={current === total - 1} onClick={() => setCurrent(current + 1)}>
+                            Câu tiếp
+                        </Button>
                     </div>
                     <p className={styles.keyHint}>
                         {question.options.length > 0 ? (
@@ -433,66 +685,84 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                 <aside className={styles.palettePanel}>
                     <div className={styles.paletteHead}>
                         <h2 className={styles.paletteTitle}>Danh sách câu</h2>
-                        <div>Đã làm <strong>{done}/{total}</strong></div>
+                        <div className={styles.paletteProgress}>Đã làm <strong>{done}/{total}</strong></div>
                     </div>
-                    <nav aria-label="Danh sách câu" className={styles.palette}>
-                        {questions.map((q, index) => {
-                            const answered = isAnswered(answers[q.questionId]);
-                            const here = index === current;
-                            const isFlagged = flags.has(q.questionId);
-                            const cls = [
-                                answered ? styles.cellAnswered : styles.cell,
-                                here ? styles.cellCurrent : '',
-                                isFlagged ? styles.cellFlagged : '',
-                            ].join(' ');
-                            return (
-                                <button
-                                    key={q.questionId}
-                                    type="button"
-                                    className={cls}
-                                    aria-label={`Câu ${index + 1}, ${answered ? 'đã trả lời' : 'chưa trả lời'}${isFlagged ? ', đánh dấu xem lại' : ''}`}
-                                    aria-current={here ? 'true' : undefined}
-                                    onClick={() => setCurrent(index)}
-                                >
-                                    {index + 1}
-                                </button>
-                            );
-                        })}
-                    </nav>
-                    <div className={styles.legend}>
-                        <div><span aria-hidden="true" className={styles.swatchAnswered} />Đã trả lời</div>
-                        <div><span aria-hidden="true" className={styles.swatch} />Chưa trả lời</div>
-                        <div><span aria-hidden="true" className={styles.swatchCurrent} />Câu đang xem</div>
-                        <div><span aria-hidden="true" className={styles.swatchFlagged} />Đánh dấu xem lại</div>
-                    </div>
+                    {paletteContent(setCurrent)}
                 </aside>
             </div>
+
+            <Drawer
+                title={`Danh sách câu (${done}/${total})`}
+                placement="bottom"
+                height="auto"
+                open={paletteOpen}
+                onClose={() => setPaletteOpen(false)}
+            >
+                <div className={styles.drawerPalette}>
+                    {paletteContent(goTo)}
+                </div>
+            </Drawer>
 
             <Modal
                 open={confirming}
                 title={<span className={styles.dialogTitle}>Nộp bài?</span>}
-                onCancel={() => setConfirming(false)}
+                closable={!submit.isPending}
+                maskClosable={!submit.isPending}
+                keyboard={!submit.isPending}
+                cancelButtonProps={{ disabled: submit.isPending }}
+                onCancel={() => {
+                    if (submit.isPending) {
+                        return;
+                    }
+                    if (!timeUp) {
+                        submit.reset();
+                    }
+                    setConfirming(false);
+                }}
                 footer={(
                     <div className={styles.dialogButtons}>
-                        <Button size="large" onClick={() => setConfirming(false)}>Làm tiếp</Button>
-                        <Button type="primary" danger size="large" loading={submit.isPending} onClick={() => submit.mutate()}>Nộp bài</Button>
+                        <Button
+                            disabled={submit.isPending}
+                            onClick={() => {
+                                if (submit.isPending) {
+                                    return;
+                                }
+                                if (!timeUp) {
+                                    submit.reset();
+                                }
+                                setConfirming(false);
+                            }}
+                        >
+                            Làm tiếp
+                        </Button>
+                        <Button type="primary" danger loading={submit.isPending} onClick={() => submit.mutate('manual')}>Nộp bài</Button>
                     </div>
                 )}
             >
                 <p className={styles.dialogLead}>
                     {left === 0 ? `Bạn đã trả lời hết ${total} câu.` : `Bạn còn ${left} câu chưa trả lời.`}
                 </p>
-                <JumpList title="Câu chưa trả lời" indexes={unansweredIndexes} onJump={goTo} />
-                <JumpList title="Câu đánh dấu xem lại" indexes={flaggedIndexes} onJump={goTo} />
+                <JumpList title="Câu chưa trả lời" indexes={unansweredIndexes} disabled={submit.isPending} onJump={goTo} />
+                <JumpList title="Câu đánh dấu xem lại" indexes={flaggedIndexes} disabled={submit.isPending} onJump={goTo} />
                 <p className={styles.muted}>Nộp rồi thì không sửa đáp án được nữa.</p>
-                {submit.error !== null && <p className={styles.saveError}>{submit.error.message}</p>}
+                {submit.error !== null && <p role="alert" className={styles.saveError}>{submit.error.message}</p>}
             </Modal>
         </div>
     );
 }
 
 /** Các số câu bấm được để quay lại câu đó; không có câu nào thì không hiện. */
-function JumpList({ title, indexes, onJump }: { title: string; indexes: number[]; onJump: (index: number) => void }) {
+function JumpList({
+    title,
+    indexes,
+    disabled = false,
+    onJump,
+}: {
+    title: string;
+    indexes: number[];
+    disabled?: boolean;
+    onJump: (index: number) => void;
+}) {
     if (indexes.length === 0) {
         return null;
     }
@@ -504,6 +774,7 @@ function JumpList({ title, indexes, onJump }: { title: string; indexes: number[]
                     <button
                         key={index}
                         type="button"
+                        disabled={disabled}
                         className={styles.jumpCell}
                         aria-label={`Quay lại câu ${index + 1}`}
                         onClick={() => onJump(index)}

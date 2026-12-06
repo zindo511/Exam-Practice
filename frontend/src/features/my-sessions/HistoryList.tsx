@@ -1,4 +1,4 @@
-import { Pagination, Skeleton, Tag } from 'antd';
+import { Pagination, Skeleton } from 'antd';
 import { HistoryOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router';
@@ -70,7 +70,7 @@ function HistoryCard({ row, back }: { row: MySession; back: string }) {
             <div className={styles.cardBody}>
                 <div className={styles.cardTitle}>{row.title}</div>
                 <div className={styles.historyMeta}>
-                    {row.attemptStatus === 'LOCKED' ? <Tag color="warning">{details[0]}</Tag> : <span>{details[0]}</span>}
+                    {row.attemptStatus === 'LOCKED' ? <span className={styles.statusWarning}>{details[0]}</span> : <span>{details[0]}</span>}
                     {details.slice(1).map((part) => <span key={part}>{part}</span>)}
                 </div>
                 {/* Làm nhiều lần thì điểm là lần cao nhất (ADR-0026). */}
@@ -127,7 +127,14 @@ export function HistoryList() {
             {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
             {sessions.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
             {data !== undefined && data.content.length === 0 && (
-                <EmptyState compact icon={<HistoryOutlined />} title="Chưa có bài nào làm xong." />
+                <div className={styles.emptyCard}>
+                    <EmptyState
+                        compact
+                        icon={<HistoryOutlined />}
+                        title="Chưa có bài nào làm xong."
+                        description="Các kỳ thi bạn đã nộp bài hoặc đã kết thúc sẽ hiện ở đây."
+                    />
+                </div>
             )}
             {data !== undefined && data.content.length > 0 && (
                 <>

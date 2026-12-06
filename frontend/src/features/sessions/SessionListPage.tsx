@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, Flex, Segmented, Skeleton, Table, Tag } from 'antd';
-import { CalendarOutlined, FilterOutlined } from '@ant-design/icons';
+import { App, Button, Flex, Segmented, Skeleton, Table, Tag, Tooltip } from 'antd';
+import { CalendarOutlined, CheckOutlined, CopyOutlined, FilterOutlined, PlusOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
@@ -24,11 +24,13 @@ const FILTERS: { value: Filter; label: string }[] = [
 
 export function SessionListPage() {
     useDocumentTitle('Kỳ thi');
+    const { message } = App.useApp();
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const [filter, setFilter] = useState<Filter>('ALL');
     const [page, setPage] = useState(0);
     const [creating, setCreating] = useState(false);
+    const [copiedId, setCopiedId] = useState<number | null>(null);
 
     const sessions = useQuery({
         queryKey: ['sessions', page, filter],
@@ -39,6 +41,17 @@ export function SessionListPage() {
     });
 
     useEffect(() => setPage(0), [filter]);
+
+    function copyCode(session: Session): void {
+        if (navigator.clipboard === undefined) {
+            return;
+        }
+        void navigator.clipboard.writeText(session.accessCode).then(() => {
+            setCopiedId(session.id);
+            message.success(`Đã sao chép mã ${session.accessCode}`);
+            window.setTimeout(() => setCopiedId((id) => (id === session.id ? null : id)), 2000);
+        });
+    }
 
     const data = sessions.data;
     const columns: ColumnsType<Session> = [
@@ -57,21 +70,36 @@ export function SessionListPage() {
         {
             title: 'Mã tham gia',
             key: 'accessCode',
-            width: 140,
+            width: 176,
             ...labelCell('Mã tham gia'),
-            render: (_, session) => (
-                <>
-                    <span className={styles.code}>{session.accessCode}</span>
-                    {!session.joinOpen && (session.status === 'SCHEDULED' || session.status === 'OPEN') && (
-                        <div className={styles.muted}>Đã khóa tham gia</div>
-                    )}
-                </>
-            ),
+            render: (_, session) => {
+                const isCopied = copiedId === session.id;
+                return (
+                    <>
+                        <div className={styles.codeRow}>
+                            <span className={styles.codePill}>{session.accessCode}</span>
+                            <Tooltip title={isCopied ? 'Đã sao chép' : 'Sao chép mã'}>
+                                <Button
+                                    type="text"
+                                    size="small"
+                                    icon={isCopied ? <CheckOutlined /> : <CopyOutlined />}
+                                    className={isCopied ? styles.copiedIcon : styles.copyIcon}
+                                    aria-label={`Sao chép mã ${session.accessCode}`}
+                                    onClick={() => copyCode(session)}
+                                />
+                            </Tooltip>
+                        </div>
+                        {!session.joinOpen && (session.status === 'SCHEDULED' || session.status === 'OPEN') && (
+                            <div className={styles.muted}>Đã khóa tham gia</div>
+                        )}
+                    </>
+                );
+            },
         },
         {
             title: 'Thời gian',
             key: 'time',
-            width: 210,
+            width: 220,
             ...labelCell('Thời gian'),
             render: (_, session) => {
                 const [first, second] = formatTimeRange(session.startAt, session.endAt);
@@ -86,22 +114,23 @@ export function SessionListPage() {
         {
             title: 'Trạng thái',
             key: 'status',
-            width: 140,
+            width: 164,
             ...labelCell('Trạng thái'),
             render: (_, session) => (
-                <>
+                <Flex wrap gap={6} align="center">
                     <SessionStatusTag status={session.status} />
                     {!session.proctored && <Tag variant="filled">Không giám sát</Tag>}
-                </>
+                </Flex>
             ),
         },
     ];
 
     return (
-        <Flex vertical gap={24}>
+        <Flex vertical gap={20}>
             <PageHeader
                 title="Kỳ thi"
-                extra={<Button type="primary" size="large" onClick={() => setCreating(true)}>Tạo kỳ thi</Button>}
+                subtitle={data !== undefined ? `${data.totalElements} kỳ thi` : undefined}
+                extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Tạo kỳ thi</Button>}
             />
 
             <Segmented<Filter>
@@ -123,7 +152,7 @@ export function SessionListPage() {
                     columns={columns}
                     dataSource={data.content}
                     loading={sessions.isFetching && sessions.isPlaceholderData}
-                    scroll={{ x: 720 }}
+                    scroll={{ x: 740 }}
                     locale={{
                         emptyText: (
                             filter === 'ALL' ? (
@@ -131,7 +160,7 @@ export function SessionListPage() {
                                     icon={<CalendarOutlined />}
                                     title="Chưa có kỳ thi nào"
                                     description="Tạo kỳ thi từ một đề có sẵn, đặt giờ mở và giờ đóng; hệ thống sinh mã để học sinh tham gia."
-                                    actions={<Button type="primary" onClick={() => setCreating(true)}>Tạo kỳ thi</Button>}
+                                    actions={<Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Tạo kỳ thi</Button>}
                                 />
                             ) : (
                                 <EmptyState

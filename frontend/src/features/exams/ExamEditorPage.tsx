@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, App, Breadcrumb, Button, Flex, Input, InputNumber, Result, Skeleton, Typography } from 'antd';
+import { Alert, App, Breadcrumb, Button, Flex, Input, InputNumber, Skeleton, Typography } from 'antd';
 import { ArrowDownOutlined, ArrowUpOutlined, EditOutlined, EyeOutlined, FileAddOutlined, HolderOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker, useParams } from 'react-router';
@@ -9,6 +9,7 @@ import { MathText } from '../../shared/math/MathText';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
+import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { getQuestion, type Question } from '../questions/api';
 import { QuestionFormDialog } from '../questions/QuestionFormDialog';
@@ -45,11 +46,13 @@ export function ExamEditorPage() {
     const notFound = !Number.isInteger(id) || (exam.error instanceof ApiError && exam.error.code === 'EXAM_NOT_FOUND');
     if (notFound) {
         return (
-            <Result
+            <StatusView
+                centered={false}
                 status="404"
                 title="Không tìm thấy đề"
                 subTitle="Đề không tồn tại, đã bị xóa, hoặc thuộc giáo viên khác."
-                extra={<Link to="/teacher/exams">Về danh sách đề</Link>}
+                actionLabel="Về danh sách đề"
+                to="/teacher/exams"
             />
         );
     }
@@ -230,7 +233,6 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                 extra={(
                     <>
                         <Button
-                            size="large"
                             icon={<EyeOutlined />}
                             disabled={questions.length === 0}
                             onClick={() => setPreviewing(true)}
@@ -239,7 +241,6 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                         </Button>
                         <Button
                             type="primary"
-                            size="large"
                             disabled={!dirty || titleError !== null || durationError !== null}
                             loading={save.isPending}
                             onClick={() => save.mutate()}
@@ -260,9 +261,13 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                             maxLength={200}
                             value={title}
                             status={titleError === null ? undefined : 'error'}
+                            aria-invalid={titleError !== null || undefined}
+                            aria-describedby={titleError !== null ? 'exam-title-error' : undefined}
                             onChange={(e) => setTitle(e.target.value)}
                         />
-                        {titleError !== null && <div className={styles.fieldError}>{titleError}</div>}
+                        {titleError !== null && (
+                            <div id="exam-title-error" role="alert" className={styles.fieldError}>{titleError}</div>
+                        )}
                     </div>
                     <div className={styles.field}>
                         <label htmlFor="exam-duration" className={styles.label}>Thời lượng (phút)</label>
@@ -274,9 +279,13 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                             precision={0}
                             value={duration}
                             status={durationError === null ? undefined : 'error'}
+                            aria-invalid={durationError !== null || undefined}
+                            aria-describedby={durationError !== null ? 'exam-duration-error' : undefined}
                             onChange={setDuration}
                         />
-                        {durationError !== null && <div className={styles.fieldError}>{durationError}</div>}
+                        {durationError !== null && (
+                            <div id="exam-duration-error" role="alert" className={styles.fieldError}>{durationError}</div>
+                        )}
                     </div>
                 </Flex>
             </div>
@@ -292,6 +301,7 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
 
             {save.error !== null && dirty && (
                 <Alert
+                    role="alert"
                     type="error"
                     showIcon
                     title={unavailable.size > 0
@@ -308,7 +318,9 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                         </h2>
                         <Typography.Text type="secondary">
                             {questions.length} câu, tối đa {MAX_QUESTIONS}
-                            {questions.length > 1 && ' · kéo biểu tượng ⠿ để đổi thứ tự'}
+                            {questions.length > 1 && (
+                                <span className={styles.dragHint}> · kéo biểu tượng ⠿ để đổi thứ tự</span>
+                            )}
                         </Typography.Text>
                     </Flex>
                     {questions.length === 0 ? (
@@ -361,10 +373,10 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                                         <QuestionImage url={question.imageUrl} thumbnail />
                                         <QuestionOptions question={question} />
                                         {unavailable.has(question.id) && (
-                                            <div className={styles.fieldError}>Câu này đã bị xóa khỏi ngân hàng, hãy bỏ khỏi đề.</div>
+                                            <div role="alert" className={styles.fieldError}>Câu này đã bị xóa khỏi ngân hàng, hãy bỏ khỏi đề.</div>
                                         )}
                                     </div>
-                                    <Flex gap={8}>
+                                    <div className={styles.rowActions}>
                                         <Button
                                             icon={<EditOutlined />}
                                             loading={openEdit.isPending && openEdit.variables === question.id}
@@ -377,12 +389,14 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                                             icon={<ArrowUpOutlined />}
                                             disabled={index === 0}
                                             aria-label={`Đưa câu ${index + 1} lên`}
+                                            title="Đưa lên"
                                             onClick={() => setQuestions((qs) => moveQuestion(qs, index, -1))}
                                         />
                                         <Button
                                             icon={<ArrowDownOutlined />}
                                             disabled={index === questions.length - 1}
                                             aria-label={`Đưa câu ${index + 1} xuống`}
+                                            title="Đưa xuống"
                                             onClick={() => setQuestions((qs) => moveQuestion(qs, index, 1))}
                                         />
                                         <Button
@@ -393,7 +407,7 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                                         >
                                             Bỏ
                                         </Button>
-                                    </Flex>
+                                    </div>
                                 </li>
                             ))}
                         </ol>

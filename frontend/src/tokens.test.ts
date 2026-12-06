@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import globalCss from './global.css?raw';
-import { color, cssVars } from './tokens';
+import { theme } from './theme';
+import { color, cssVars, shadow } from './tokens';
 
 /** Đọc các biến trong `:root` của global.css. */
 function rootVars(css: string): Map<string, string> {
@@ -17,6 +18,13 @@ test('biến CSS trong global.css khớp với tokens.ts', () => {
     for (const [name, value] of Object.entries(cssVars)) {
         expect(vars.get(name), name).toBe(value.toLowerCase());
     }
+    expect(vars.size).toBe(Object.keys(cssVars).length);
+});
+
+test('theme Ant Design đồng bộ các token chính từ tokens.ts', () => {
+    expect(theme.token?.colorPrimary).toBe(color.primary);
+    expect(theme.token?.colorTextPlaceholder).toBe(color.textMuted);
+    expect(theme.token?.boxShadowSecondary).toBe(shadow.overlay);
 });
 
 /** Độ tương phản WCAG giữa hai màu hex. */
@@ -37,6 +45,10 @@ test.each([
     ['text-secondary', color.textSecondary, color.surface],
     ['text-secondary trên nền layout', color.textSecondary, color.bgLayout],
     ['text-muted', color.textMuted, color.surface],
+    ['text-muted trên nền layout', color.textMuted, color.bgLayout],
+    ['text-muted trên surface-muted', color.textMuted, color.surfaceMuted],
+    ['text-muted trên primary-soft', color.textMuted, color.primarySoft],
+    ['text-muted trên primary-subtle', color.textMuted, color.primarySubtle],
     ['primary', color.primary, color.surface],
     ['chữ trắng trên primary', color.textOnPrimary, color.primary],
     ['danger', color.danger, color.surface],

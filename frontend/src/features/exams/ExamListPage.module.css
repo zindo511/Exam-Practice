@@ -122,10 +122,11 @@
 }
 
 .search {
-    max-width: 460px;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+    max-width: 440px;
+}
+
+.searchIcon {
+    color: var(--color-text-muted);
 }
 
 .label {
@@ -203,8 +204,13 @@
 }
 
 .title {
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-md);
     font-weight: 600;
+    color: var(--color-text);
+}
+
+.title:hover {
+    color: var(--color-primary);
 }
 
 .folderLink {
@@ -216,6 +222,11 @@
     font-size: var(--font-size-sm);
     font-weight: 500;
     color: var(--color-warning-text);
+}
+
+.emptyCard {
+    composes: card from '../../shared/surface.module.css';
+    padding: 0;
 }
 
 .drawer :global(.ant-drawer-body) {

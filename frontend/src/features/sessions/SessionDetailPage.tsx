@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Alert, App, Button, Flex, Result, Select, Skeleton } from 'antd';
+import { Alert, App, Button, Flex, Select, Skeleton } from 'antd';
 import { CheckOutlined, CopyOutlined, LinkOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { QueryError } from '../../shared/QueryError';
+import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import {
     cancelSession,
@@ -47,11 +48,13 @@ export function SessionDetailPage() {
         || (session.error instanceof ApiError && session.error.code === 'SESSION_NOT_FOUND');
     if (notFound) {
         return (
-            <Result
+            <StatusView
+                centered={false}
                 status="404"
                 title="Không tìm thấy kỳ thi"
                 subTitle="Kỳ thi không tồn tại hoặc thuộc giáo viên khác."
-                extra={<Link to="/teacher/sessions">Về danh sách kỳ thi</Link>}
+                actionLabel="Về danh sách kỳ thi"
+                to="/teacher/sessions"
             />
         );
     }
@@ -74,11 +77,12 @@ function SessionDetail({ session }: { session: Session }) {
 
     /** Mọi thao tác trả về kỳ thi mới; sai trạng thái (ví dụ job vừa mở kỳ thi) thì tải lại để thấy trạng thái thật. */
     const action = useMutation({
-        mutationFn: (run: () => Promise<Session>) => run(),
-        onSuccess: (updated) => {
+        mutationFn: ({ run }: { run: () => Promise<Session>; successMessage: string }) => run(),
+        onSuccess: (updated, { successMessage }) => {
             queryClient.setQueryData(['session', session.id], updated);
             void queryClient.invalidateQueries({ queryKey: ['sessions'] });
             void queryClient.invalidateQueries({ queryKey: ['session-results', session.id] });
+            message.success(successMessage);
         },
         onError: (error) => {
             message.error(error.message);
@@ -88,14 +92,21 @@ function SessionDetail({ session }: { session: Session }) {
         },
     });
 
-    function confirm(title: string, content: string, okText: string, run: () => Promise<Session>, danger = false): void {
+    function confirm(
+        title: string,
+        content: string,
+        okText: string,
+        run: () => Promise<Session>,
+        successMessage: string,
+        danger = false,
+    ): void {
         modal.confirm({
             title,
             content,
             okText,
             okButtonProps: { danger },
-            cancelText: 'Không',
-            onOk: () => action.mutateAsync(run).catch(() => undefined),
+            cancelText: 'Hủy',
+            onOk: () => action.mutateAsync({ run, successMessage }).catch(() => undefined),
         });
     }
 
@@ -116,6 +127,7 @@ function SessionDetail({ session }: { session: Session }) {
         try {
             await navigator.clipboard.writeText(kind === 'code' ? session.accessCode : joinLink);
             setCopied(kind);
+            message.success(kind === 'code' ? `Đã sao chép mã ${session.accessCode}` : 'Đã sao chép link tham gia');
         } catch {
             message.error(kind === 'code'
                 ? 'Không sao chép được, hãy chép tay mã trên màn hình.'
@@ -144,6 +156,7 @@ function SessionDetail({ session }: { session: Session }) {
                                         'Mã tham gia hết hiệu lực. Không hoàn tác được.',
                                         'Hủy kỳ thi',
                                         () => cancelSession(session.id),
+                                        'Đã hủy kỳ thi',
                                         true,
                                     )}
                                 >
@@ -156,6 +169,7 @@ function SessionDetail({ session }: { session: Session }) {
                                         'Học sinh đã vào phòng chờ có thể bắt đầu làm bài. Đề được chụp lúc này, sửa đề sau đó không ảnh hưởng kỳ thi.',
                                         'Mở ngay',
                                         () => openSession(session.id),
+                                        'Đã mở kỳ thi',
                                     )}
                                 >
                                     Mở sớm
@@ -170,6 +184,7 @@ function SessionDetail({ session }: { session: Session }) {
                                     'Bài đang làm được chốt và chấm từ đáp án đã lưu. Không hoàn tác được.',
                                     'Kết thúc',
                                     () => closeSession(session.id),
+                                    'Đã kết thúc kỳ thi',
                                     true,
                                 )}
                             >
@@ -219,7 +234,10 @@ function SessionDetail({ session }: { session: Session }) {
                             </span>
                             <Button
                                 disabled={action.isPending}
-                                onClick={() => action.mutate(() => setJoinOpen(session.id, !session.joinOpen))}
+                                onClick={() => action.mutate({
+                                    run: () => setJoinOpen(session.id, !session.joinOpen),
+                                    successMessage: session.joinOpen ? 'Đã khóa tham gia' : 'Đã mở lại tham gia',
+                                })}
                             >
                                 {session.joinOpen ? 'Khóa tham gia' : 'Mở lại tham gia'}
                             </Button>
@@ -267,33 +285,46 @@ function SessionDetail({ session }: { session: Session }) {
                         <label htmlFor="result-visibility" className={styles.label}>Học sinh được xem sau khi thi</label>
                         <Select<ResultVisibility>
                             id="result-visibility"
+                            aria-describedby="result-visibility-help"
                             className={styles.visibility}
                             value={session.resultVisibility}
                             options={VISIBILITY_OPTIONS}
                             popupMatchSelectWidth={false}
                             disabled={action.isPending}
-                            onChange={(value) => action.mutate(() => changeResultVisibility(session.id, value))}
+                            onChange={(value) => action.mutate({
+                                run: () => changeResultVisibility(session.id, value),
+                                successMessage: 'Đã cập nhật chế độ xem sau khi thi',
+                            })}
                         />
-                        <span className={styles.help}>Đổi bất cứ lúc nào, ví dụ công bố điểm sau khi chấm xong.</span>
+                        <span id="result-visibility-help" className={styles.help}>
+                            Đổi bất cứ lúc nào, ví dụ công bố điểm sau khi chấm xong.
+                        </span>
                     </div>
                     <div className={styles.field}>
                         <label htmlFor="proctored" className={styles.label}>Giám sát</label>
                         <Select<'on' | 'off'>
                             id="proctored"
+                            aria-describedby="proctored-help"
                             className={styles.visibility}
                             value={session.proctored ? 'on' : 'off'}
                             options={PROCTORED_SELECT_OPTIONS}
                             popupMatchSelectWidth={false}
                             disabled={action.isPending}
-                            onChange={(value) => action.mutate(() => changeProctored(session.id, value === 'on'))}
+                            onChange={(value) => action.mutate({
+                                run: () => changeProctored(session.id, value === 'on'),
+                                successMessage: value === 'on' ? 'Đã bật giám sát' : 'Đã tắt giám sát',
+                            })}
                         />
-                        <span className={styles.help}>Đổi được cả khi học sinh đang làm bài; màn của học sinh theo sau tối đa 15 giây.</span>
+                        <span id="proctored-help" className={styles.help}>
+                            Đổi được cả khi học sinh đang làm bài; màn của học sinh theo sau tối đa 15 giây.
+                        </span>
                     </div>
                     <div className={styles.field}>
                         <label htmlFor="max-attempts" className={styles.label}>Số lần làm bài</label>
                         <Flex gap={8} align="center" className={styles.visibility}>
                             <MaxAttemptsInput
                                 id="max-attempts"
+                                aria-describedby="max-attempts-help"
                                 value={maxAttempts}
                                 disabled={action.isPending}
                                 onChange={setMaxAttempts}
@@ -302,13 +333,16 @@ function SessionDetail({ session }: { session: Session }) {
                                 <Button
                                     type="primary"
                                     loading={action.isPending}
-                                    onClick={() => action.mutate(() => changeMaxAttempts(session.id, maxAttempts))}
+                                    onClick={() => action.mutate({
+                                        run: () => changeMaxAttempts(session.id, maxAttempts),
+                                        successMessage: 'Đã cập nhật số lần làm bài',
+                                    })}
                                 >
                                     Lưu
                                 </Button>
                             )}
                         </Flex>
-                        <span className={styles.help}>
+                        <span id="max-attempts-help" className={styles.help}>
                             Học sinh làm lại được khi kỳ thi còn mở; điểm tính là lần cao nhất. Giảm số lần không xóa các lần đã làm.
                         </span>
                     </div>

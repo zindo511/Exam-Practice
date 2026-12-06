@@ -1,78 +1,187 @@
-/* Màn đăng nhập và đăng ký: nền ô ly như bản phác thảo. */
-.page {
-    composes: bg-grid from global;
+/* Màn đăng nhập và đăng ký: chia hai cột sắc nét trên màn rộng, gọn giữa màn hình trên màn hẹp. */
+.shell {
     min-height: 100vh;
-    box-sizing: border-box;
-    padding: var(--space-8) var(--space-4);
+    display: grid;
+    grid-template-columns: minmax(420px, 0.95fr) minmax(0, 1.05fr);
+    background: var(--color-bg-layout);
+}
+
+/* ---------- Cột giới thiệu bên trái (nền tối trang trí, dùng biến cục bộ riêng của .showcase) ---------- */
+
+.showcase {
+    --showcase-bg: linear-gradient(155deg, var(--color-text) 0%, #17153b 55%, #1e1b4b 100%);
+    --showcase-glow-primary: rgba(99, 102, 241, 0.34);
+    --showcase-glow-secondary: rgba(79, 70, 229, 0.28);
+    --showcase-grid-dot: rgba(255, 255, 255, 0.12);
+    --showcase-mask: rgba(0, 0, 0, 0.7);
+    --showcase-surface: rgba(255, 255, 255, 0.08);
+    --showcase-border: rgba(255, 255, 255, 0.16);
+    --showcase-text-soft: rgba(255, 255, 255, 0.9);
+    --showcase-text-muted: rgba(255, 255, 255, 0.72);
+    --showcase-text-subtle: rgba(255, 255, 255, 0.68);
+    --showcase-text-faint: rgba(255, 255, 255, 0.54);
+
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-8);
+    padding: var(--space-10) var(--space-12);
+    color: var(--color-text-on-primary);
+    background:
+        radial-gradient(ellipse 90% 70% at 15% 10%, var(--showcase-glow-primary), transparent 60%),
+        radial-gradient(ellipse 75% 60% at 85% 95%, var(--showcase-glow-secondary), transparent 60%),
+        var(--showcase-bg);
+}
+
+.showcase::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(var(--showcase-grid-dot) 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: linear-gradient(to bottom, var(--showcase-mask), transparent 90%);
+}
+
+.showcaseTop,
+.showcaseBody,
+.showcaseFoot {
+    position: relative;
+    z-index: 1;
+}
+
+.showcaseBody {
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+.showcaseBadge {
+    align-self: flex-start;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--showcase-border);
+    border-radius: var(--radius-pill);
+    background: var(--showcase-surface);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--showcase-text-soft);
+}
+
+.showcaseTitle {
+    margin: 0;
+    font-size: var(--font-size-3xl);
+    line-height: var(--line-height-tight);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--color-text-on-primary);
+}
+
+.showcaseDesc {
+    margin: 0;
+    font-size: var(--font-size-md);
+    line-height: var(--line-height-normal);
+    color: var(--showcase-text-muted);
+}
+
+.featureList {
+    list-style: none;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.featureItem {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.featureIcon {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--showcase-border);
+    background: var(--showcase-surface);
+    color: var(--color-primary-border);
+    font-size: var(--font-size-md);
+}
+
+.featureText {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.featureTitle {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text-on-primary);
+}
+
+.featureDesc {
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-normal);
+    color: var(--showcase-text-subtle);
+}
+
+.showcaseFoot {
+    font-size: var(--font-size-xs);
+    color: var(--showcase-text-faint);
+}
+
+/* ---------- Cột biểu mẫu bên phải ---------- */
+
+.formPane {
+    composes: bg-grid from global;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--space-5);
+    gap: var(--space-6);
+    padding: var(--space-10) var(--space-6);
+    box-sizing: border-box;
 }
 
-.brandGroup {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-1);
-    text-align: center;
-}
-
-.brand {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    font-size: var(--font-size-2xl);
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: var(--color-primary);
-}
-
-.tagline {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-}
-
-.brandMark {
-    display: inline-grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-control);
-    background: var(--color-primary);
-    color: var(--color-text-on-primary);
-    font-size: var(--font-size-sm);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    box-shadow: var(--shadow-sm);
+.mobileBrand {
+    display: none;
 }
 
 .card {
     width: 100%;
-    max-width: 440px;
+    max-width: 420px;
     box-sizing: border-box;
     padding: var(--space-8);
     background: var(--color-surface);
-    border: 1px solid var(--color-primary-border);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-overlay);
 }
 
 .cardWide {
     composes: card;
-    max-width: 560px;
+    max-width: 540px;
 }
 
 .cardHead {
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-6);
 }
 
 .card h1.title {
     margin: 0;
-    font-size: var(--font-size-3xl);
+    font-size: var(--font-size-2xl);
     line-height: var(--line-height-tight);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--color-text);
 }
 
 .subtitle {
@@ -85,9 +194,16 @@
     margin-bottom: var(--space-4);
 }
 
+.card :global(.ant-form-item-label > label) {
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--color-text);
+}
+
 .card :global(.ant-form-item-extra) {
     font-size: var(--font-size-xs);
     margin-top: var(--space-1);
+    color: var(--color-text-muted);
 }
 
 .fieldRow {
@@ -101,14 +217,35 @@
 }
 
 .switch {
-    margin: var(--space-5) 0 0;
+    margin: var(--space-6) 0 0;
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-divider);
     text-align: center;
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 
+.switchLink {
+    font-weight: 600;
+    color: var(--color-primary);
+}
+
+@media (max-width: 992px) {
+    .shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .showcase {
+        display: none;
+    }
+
+    .mobileBrand {
+        display: flex;
+    }
+}
+
 @media (max-width: 480px) {
-    .page {
+    .formPane {
         padding: var(--space-6) var(--space-4);
     }
 
@@ -117,7 +254,7 @@
     }
 
     .card h1.title {
-        font-size: var(--font-size-2xl);
+        font-size: var(--font-size-xl);
     }
 
     .fieldRow {

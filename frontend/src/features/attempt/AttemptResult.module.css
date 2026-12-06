@@ -23,8 +23,18 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+    min-height: 36px;
+    padding: var(--space-1) 0;
     font-size: var(--font-size-sm);
     font-weight: 500;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+}
+
+.backLink:hover,
+.backLink:focus-visible {
+    color: var(--color-primary);
 }
 
 /* ---------- Phần đầu: tên kỳ thi và điểm ---------- */
@@ -34,7 +44,7 @@
     border: 1px solid var(--color-primary-border);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-sm);
-    padding: var(--space-8);
+    padding: var(--space-6) var(--space-8);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -53,10 +63,10 @@
 
 h1.title {
     margin: 0;
-    font-size: var(--font-size-3xl);
+    font-size: var(--font-size-2xl);
     line-height: var(--line-height-tight);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.025em;
     overflow-wrap: anywhere;
 }
 
@@ -65,24 +75,8 @@ h1.title {
 }
 
 .retake {
+    composes: primaryLink from '../../shared/surface.module.css';
     margin-top: var(--space-3);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 40px;
-    padding: 0 var(--space-5);
-    border-radius: var(--radius-control);
-    background: var(--color-primary);
-    color: var(--color-text-on-primary);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    text-decoration: none;
-    transition: background-color var(--transition-fast);
-}
-
-.retake:hover {
-    background: var(--color-primary-hover);
-    color: var(--color-text-on-primary);
 }
 
 /* Ô điểm: nền trắng đè lên nền ô ly để số điểm nổi rõ. */
@@ -171,26 +165,7 @@ h1.title {
 }
 
 .backAction {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 40px;
-    padding: 0 var(--space-5);
-    border: 1px solid var(--color-border-control);
-    border-radius: var(--radius-control);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    text-decoration: none;
-    transition:
-        border-color var(--transition-fast),
-        color var(--transition-fast);
-}
-
-.backAction:hover {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
+    composes: secondaryLink from '../../shared/surface.module.css';
 }
 
 /* ---------- Xem lại từng câu ---------- */
@@ -228,12 +203,6 @@ h1.title {
     font-size: var(--font-size-md);
 }
 
-.allCorrect {
-    margin: 0;
-    color: var(--correct-text);
-    font-weight: 500;
-}
-
 .questionList {
     list-style: none;
     margin: 0;
@@ -250,7 +219,7 @@ h1.title {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    scroll-margin: 80px;
+    scroll-margin-top: calc(60px + var(--space-6));
     transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -348,13 +317,13 @@ h1.title {
 
 .letter {
     flex: none;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-sm);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
     font-weight: 700;
     background: var(--color-surface-muted);
     color: var(--color-text-secondary);
@@ -425,7 +394,7 @@ h1.title {
     composes: card from '../../shared/surface.module.css';
     flex: 1 1 260px;
     position: sticky;
-    top: var(--space-5);
+    top: calc(60px + var(--space-6));
     padding: var(--space-5);
     display: flex;
     flex-direction: column;
@@ -556,7 +525,7 @@ h1.title {
 
 @media (max-width: 480px) {
     h1.title {
-        font-size: var(--font-size-2xl);
+        font-size: var(--font-size-xl);
     }
 
     .bigScore {
