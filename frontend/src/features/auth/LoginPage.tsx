@@ -6,7 +6,6 @@ import { FullPageSpin } from '../../shared/CenteredPage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { useAuth } from './AuthContext';
 import styles from './AuthPage.module.css';
-import { AuthShowcase } from './AuthShowcase';
 import { safeNext, withNext } from './nextPath';
 import { HOME } from './RequireRole';
 
@@ -32,52 +31,49 @@ export function LoginPage() {
 
     return (
         <div className={styles.shell}>
-            <AuthShowcase />
-            <div className={styles.formPane}>
-                <div className={styles.mobileBrand}>
-                    <BrandLogo size="md" />
-                </div>
-                <main className={styles.card}>
-                    <div className={styles.cardHead}>
-                        <Typography.Title level={1} className={styles.title}>Đăng nhập</Typography.Title>
-                        <p className={styles.subtitle}>Nhập tài khoản để vào lớp học hoặc soạn đề.</p>
-                    </div>
-                    <Form<LoginForm> layout="vertical" size="large" requiredMark={false} onFinish={(form) => submit.mutate(form)}>
-                        {hasToken && error !== null && submit.error === null && (
-                            <Form.Item>
-                                <Alert
-                                    role="alert"
-                                    type="warning"
-                                    showIcon
-                                    title="Không thể xác thực phiên đăng nhập trước đó"
-                                    description={error.message}
-                                />
-                            </Form.Item>
-                        )}
-                        <Form.Item
-                            name="username"
-                            label="Tên đăng nhập"
-                            rules={[{ required: true, whitespace: true, message: 'Nhập tên đăng nhập' }]}
-                        >
-                            <Input autoComplete="username" placeholder="Nhập tên đăng nhập" autoFocus />
-                        </Form.Item>
-                        <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
-                            <Input.Password autoComplete="current-password" placeholder="Nhập mật khẩu" />
-                        </Form.Item>
-                        {submit.error !== null && (
-                            <Form.Item>
-                                <Alert role="alert" type="error" showIcon title={submit.error.message} />
-                            </Form.Item>
-                        )}
-                        <Button type="primary" size="large" htmlType="submit" block loading={submit.isPending} className={styles.submit}>
-                            Đăng nhập
-                        </Button>
-                    </Form>
-                    <p className={styles.switch}>
-                        Chưa có tài khoản? <Link to={withNext('/register', next)} className={styles.switchLink}>Đăng ký ngay</Link>
-                    </p>
-                </main>
+            <div className={styles.brand}>
+                <BrandLogo size="md" />
             </div>
+            <main className={styles.card}>
+                <div className={styles.cardHead}>
+                    <Typography.Title level={1} className={styles.title}>Đăng nhập</Typography.Title>
+                    <p className={styles.subtitle}>Nhập tài khoản để vào lớp học hoặc soạn đề.</p>
+                </div>
+                <Form<LoginForm> layout="vertical" size="large" requiredMark={false} onFinish={(form) => submit.mutate(form)}>
+                    {hasToken && error !== null && submit.error === null && (
+                        <Form.Item>
+                            <Alert
+                                role="alert"
+                                type="warning"
+                                showIcon
+                                title="Không thể xác thực phiên đăng nhập trước đó"
+                                description={error.message}
+                            />
+                        </Form.Item>
+                    )}
+                    <Form.Item
+                        name="username"
+                        label="Tên đăng nhập"
+                        rules={[{ required: true, whitespace: true, message: 'Nhập tên đăng nhập' }]}
+                    >
+                        <Input autoComplete="username" placeholder="Nhập tên đăng nhập" autoFocus />
+                    </Form.Item>
+                    <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
+                        <Input.Password autoComplete="current-password" placeholder="Nhập mật khẩu" />
+                    </Form.Item>
+                    {submit.error !== null && (
+                        <Form.Item>
+                            <Alert role="alert" type="error" showIcon title={submit.error.message} />
+                        </Form.Item>
+                    )}
+                    <Button type="primary" size="large" htmlType="submit" block loading={submit.isPending} className={styles.submit}>
+                        Đăng nhập
+                    </Button>
+                </Form>
+                <p className={styles.switch}>
+                    Chưa có tài khoản? <Link to={withNext('/register', next)} className={styles.switchLink}>Đăng ký</Link>
+                </p>
+            </main>
         </div>
     );
 }

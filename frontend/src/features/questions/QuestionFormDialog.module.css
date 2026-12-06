@@ -220,7 +220,7 @@
 .correctTag {
     flex: none;
     padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     background: var(--color-success-bg-strong);
     color: var(--color-success-text);
     font-size: var(--font-size-xs);

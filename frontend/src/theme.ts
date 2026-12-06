@@ -49,20 +49,21 @@ export const theme: ThemeConfig = {
             itemHoverBg: color.surfaceMuted,
             itemHoverColor: color.text,
             itemBorderRadius: radius.control,
-            itemHeight: 40,
+            itemHeight: 38,
             iconMarginInlineEnd: 10,
         },
         Button: {
-            primaryShadow: '0 1px 2px rgba(79, 70, 229, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14)',
-            defaultShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
-            dangerShadow: '0 1px 2px rgba(220, 38, 38, 0.22)',
+            // Nút phẳng: không bóng màu, không ánh sáng trong.
+            primaryShadow: 'none',
+            defaultShadow: 'none',
+            dangerShadow: 'none',
             fontWeight: 500,
             paddingInline: 16,
             paddingInlineLG: 18,
         },
         Card: { headerFontSize: fontSize.md },
         Input: {
-            activeShadow: '0 0 0 3px rgba(79, 70, 229, 0.14)',
+            activeShadow: `0 0 0 2px ${color.primarySoft}`,
             hoverBorderColor: color.borderStrong,
         },
         Select: {
@@ -89,7 +90,7 @@ export const theme: ThemeConfig = {
             headerSplitColor: 'transparent',
             rowHoverBg: color.primarySubtle,
             borderColor: color.divider,
-            cellPaddingBlock: 13,
+            cellPaddingBlock: 12,
             cellPaddingInline: 16,
             headerBorderRadius: 0,
         },
@@ -102,7 +103,7 @@ export const theme: ThemeConfig = {
         },
         Tag: {
             defaultBg: color.surfaceMuted,
-            borderRadiusSM: radius.pill,
+            borderRadiusSM: radius.sm,
         },
         Pagination: {
             itemActiveBg: color.primarySoft,

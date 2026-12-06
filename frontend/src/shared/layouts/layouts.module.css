@@ -3,7 +3,7 @@
     background: var(--color-bg-layout);
 }
 
-/* ---------- Đầu trang học sinh (mờ kính sắc nét) ---------- */
+/* ---------- Đầu trang học sinh ---------- */
 
 .page .header {
     position: sticky;
@@ -13,9 +13,7 @@
     min-height: 60px;
     padding: 0 var(--space-6);
     line-height: var(--line-height-normal);
-    background: var(--surface-glass);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: var(--color-surface);
     border-bottom: 1px solid var(--color-border);
 }
 
@@ -78,7 +76,7 @@
 }
 
 .brand:hover {
-    opacity: 0.86;
+    opacity: 0.8;
 }
 
 .headerBrand {
@@ -93,7 +91,7 @@
     gap: var(--space-2);
     padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
     border: 1px solid transparent;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-control);
     background: transparent;
     color: var(--color-text);
     font: inherit;
@@ -165,7 +163,10 @@
 }
 
 .siderTop {
-    padding: var(--space-5) var(--space-5) var(--space-4);
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    padding: 0 var(--space-5);
     border-bottom: 1px solid var(--color-divider);
 }
 
@@ -175,20 +176,11 @@
     align-items: center;
 }
 
-.siderSectionLabel {
-    padding: var(--space-4) var(--space-5) var(--space-2);
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-}
-
 /* Viền phải đã có ở .sider. */
 .sider .menu,
 .drawerMenu {
     flex: 1 1 auto;
-    padding: 0 var(--space-3);
+    padding: var(--space-3);
     border-inline-end: 0;
     background: transparent;
 }
@@ -214,11 +206,8 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    margin: var(--space-3);
-    padding: var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-control);
-    background: var(--color-surface-subtle);
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--color-divider);
 }
 
 .avatar {
@@ -228,12 +217,10 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: var(--color-primary-soft);
-    border: 1px solid var(--color-primary-border);
-    color: var(--color-primary);
+    background: var(--color-surface-muted);
+    color: var(--color-text-secondary);
     font-size: var(--font-size-xs);
-    font-weight: 700;
-    letter-spacing: 0.02em;
+    font-weight: 600;
 }
 
 .userText {
@@ -275,9 +262,7 @@
     z-index: 20;
     min-height: 58px;
     padding: var(--space-2) var(--space-4);
-    background: var(--surface-glass);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: var(--color-surface);
     border-bottom: 1px solid var(--color-border);
     align-items: center;
     justify-content: space-between;

@@ -47,15 +47,14 @@
     padding: 0;
 }
 
-/* Khung nhập mã: bề mặt lưới chấm dịu kèm điểm nhấn chàm tinh tế. */
+/* Khung nhập mã tham gia. */
 .joinPanel {
-    composes: bg-grid from global;
+    background: var(--color-surface);
     box-sizing: border-box;
     min-width: 0;
     padding: var(--space-6);
-    border: 1px solid var(--color-primary-border);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-sm);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -71,24 +70,11 @@
     min-width: 0;
 }
 
-.joinIcon {
-    flex: none;
-    display: inline-grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: var(--radius-control);
-    border: 1px solid var(--color-primary-border);
-    background: var(--color-primary-soft);
-    color: var(--color-primary);
-    font-size: var(--font-size-lg);
-}
-
 .joinTitle {
     margin: 0;
     font-size: var(--font-size-lg);
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.005em;
     color: var(--color-text);
 }
 
@@ -182,7 +168,7 @@
     align-items: center;
     gap: var(--space-2);
     padding: 2px var(--space-3);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     font-size: var(--font-size-xs);
     font-weight: 600;
     line-height: 1.5;
@@ -370,12 +356,11 @@
 }
 
 .roomPanel {
-    composes: bg-grid from global;
+    background: var(--color-surface);
     box-sizing: border-box;
     padding: var(--space-6);
-    border: 1px solid var(--color-primary-border);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-sm);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -393,7 +378,7 @@
     font-size: var(--font-size-xl);
     font-weight: 700;
     line-height: var(--line-height-tight);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
     color: var(--color-text);
 }
 
@@ -539,7 +524,7 @@
     flex: none;
     padding: var(--space-1) var(--space-3);
     border: 1px solid transparent;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -549,7 +534,7 @@
     flex: none;
     padding: var(--space-1) var(--space-3);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     background: var(--color-surface);
     font-size: var(--font-size-xs);
     font-weight: 500;

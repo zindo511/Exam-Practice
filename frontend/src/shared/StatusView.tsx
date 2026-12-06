@@ -13,7 +13,7 @@ import styles from './StatusView.module.css';
 export type StatusKind = '404' | 'info' | 'warning' | 'error';
 
 export type StatusViewProps = {
-    /** Sắc thái trạng thái: 404 / info (tím chàm), warning (cam), error (đỏ). */
+    /** Sắc thái trạng thái: 404 / info (xám), warning (cam), error (đỏ). */
     status?: StatusKind;
     /** Icon tùy chọn thay thế icon mặc định theo `status`. */
     icon?: ReactNode;

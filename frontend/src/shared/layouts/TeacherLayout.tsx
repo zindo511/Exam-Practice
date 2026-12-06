@@ -51,13 +51,12 @@ export function TeacherLayout() {
 
     return (
         <Layout className={styles.page}>
-            <Layout.Sider theme="light" width={252} className={styles.sider}>
+            <Layout.Sider theme="light" width={232} className={styles.sider}>
                 <div className={styles.siderTop}>
                     <Link to="/teacher/questions" className={styles.siderBrand}>
                         <BrandLogo size="sm" />
                     </Link>
                 </div>
-                <div className={styles.siderSectionLabel}>Không gian làm việc</div>
                 <Menu
                     mode="inline"
                     className={styles.menu}
@@ -111,7 +110,6 @@ export function TeacherLayout() {
                 )}
             >
                 <div className={styles.drawerBody}>
-                    <div className={styles.siderSectionLabel}>Không gian làm việc</div>
                     <Menu
                         mode="inline"
                         className={styles.drawerMenu}

@@ -2,49 +2,49 @@
  * Token giao diện: nguồn duy nhất cho màu, chữ, khoảng cách, bo góc. `theme.ts` (Ant Design) đọc từ đây; biến CSS
  * trong `global.css` phải khớp với `cssVars` (có test kiểm tra). Đổi giá trị thì đổi ở đây và ở `global.css`.
  *
- * Phong cách SaaS tối giản sắc nét: nền trung tính lạnh (slate), tím chàm (indigo) làm màu chủ đạo cho thao tác
- * chính, đỏ cho lỗi và thao tác nguy hiểm, cam cho cảnh báo, xanh lá cho đúng hoặc thành công.
+ * Phong cách công cụ làm việc: nền xám trung tính, mặt phẳng (không gradient, không hiệu ứng kính), viền mảnh thay
+ * cho bóng đổ. Xanh dương đậm làm màu chủ đạo cho thao tác chính, đỏ cho lỗi và thao tác nguy hiểm, cam cho cảnh
+ * báo, xanh lá cho đúng hoặc thành công.
  */
 export const color = {
-    primary: '#4f46e5',
-    primaryHover: '#4338ca',
-    primarySoft: '#eef2ff',
-    primarySubtle: '#f5f7ff',
-    primaryBorder: '#c7d2fe',
-    focusRing: '#a5b4fc',
+    primary: '#1f56b0',
+    primaryHover: '#184694',
+    primarySoft: '#eaf0f9',
+    primarySubtle: '#f4f7fb',
+    primaryBorder: '#c2d2ea',
+    focusRing: '#8eaedb',
 
-    text: '#0f172a',
-    textSecondary: '#475569',
-    textMuted: '#57657a',
+    text: '#1b1f24',
+    textSecondary: '#4a515b',
+    textMuted: '#5b626c',
     textOnPrimary: '#ffffff',
 
-    bgLayout: '#f8fafc',
+    bgLayout: '#f5f6f8',
     surface: '#ffffff',
-    surfaceSubtle: '#f8fafc',
-    surfaceMuted: '#f1f5f9',
-    border: '#e2e8f0',
-    borderStrong: '#cbd5e1',
-    borderControl: '#cbd5e1',
-    divider: '#edf2f7',
-    gridLine: '#e8edf5',
+    surfaceSubtle: '#f8f9fa',
+    surfaceMuted: '#eff1f4',
+    border: '#e0e3e8',
+    borderStrong: '#c8cdd4',
+    borderControl: '#c8cdd4',
+    divider: '#eaecef',
 
-    danger: '#dc2626',
-    dangerText: '#b91c1c',
-    dangerBg: '#fef2f2',
-    dangerBorder: '#fecaca',
+    danger: '#c0262d',
+    dangerText: '#a01e24',
+    dangerBg: '#fcf2f2',
+    dangerBorder: '#f0c8ca',
 
-    warning: '#b45309',
-    warningAccent: '#f59e0b',
-    warningText: '#92400e',
-    warningBg: '#fffbeb',
-    warningBgStrong: '#fef3c7',
-    warningBorder: '#fde68a',
+    warning: '#a15c00',
+    warningAccent: '#e0961a',
+    warningText: '#7d4709',
+    warningBg: '#fcf7ec',
+    warningBgStrong: '#f8ebcc',
+    warningBorder: '#ecd59c',
 
-    success: '#15803d',
-    successText: '#166534',
-    successBg: '#f0fdf4',
-    successBgStrong: '#dcfce7',
-    successBorder: '#bbf7d0',
+    success: '#1b7a3d',
+    successText: '#165f30',
+    successBg: '#f0f7f2',
+    successBgStrong: '#d9eedf',
+    successBorder: '#bcdcc6',
 } as const;
 
 /** Thang cỡ chữ (px). `display` dành cho số lớn như đồng hồ, điểm. */
@@ -59,16 +59,12 @@ export const font = {
 /** Thang khoảng cách bước 4px. */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 14: 56 } as const;
 
-export const radius = { sm: 6, control: 8, card: 12, lg: 16, pill: 999 } as const;
-
-export const surface = {
-    glass: 'rgba(255, 255, 255, 0.88)',
-} as const;
+export const radius = { sm: 4, control: 6, card: 8, lg: 10, pill: 999 } as const;
 
 export const shadow = {
-    sm: '0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.02)',
-    hover: '0 10px 24px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04)',
-    overlay: '0 20px 44px -12px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.05)',
+    sm: '0 1px 2px rgba(20, 26, 34, 0.04)',
+    hover: '0 2px 6px rgba(20, 26, 34, 0.08)',
+    overlay: '0 8px 24px rgba(20, 26, 34, 0.12), 0 1px 4px rgba(20, 26, 34, 0.06)',
 } as const;
 
 export const transition = {
@@ -91,7 +87,6 @@ export const cssVars: Record<string, string> = {
     ...Object.fromEntries(Object.entries(font).map(([k, v]) => [`--font-${kebab(k)}`, v])),
     ...Object.fromEntries(Object.entries(space).map(([k, v]) => [`--space-${k}`, `${v}px`])),
     ...Object.fromEntries(Object.entries(radius).map(([k, v]) => [`--radius-${kebab(k)}`, `${v}px`])),
-    ...Object.fromEntries(Object.entries(surface).map(([k, v]) => [`--surface-${kebab(k)}`, v])),
     ...Object.fromEntries(Object.entries(shadow).map(([k, v]) => [`--shadow-${kebab(k)}`, v])),
     ...Object.fromEntries(Object.entries(transition).map(([k, v]) => [`--transition-${kebab(k)}`, v])),
 };

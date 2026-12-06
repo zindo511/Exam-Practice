@@ -3,33 +3,23 @@
  * `composes: card from '../../shared/surface.module.css';` để mọi khung thẻ, tiêu đề khối trông như nhau.
  */
 
-/* Khung thẻ trắng sắc nét, viền mảnh và bóng nhẹ, tách khỏi nền xám lạnh của trang. */
+/* Khung thẻ trắng, viền mảnh, không bóng: tách khỏi nền xám của trang bằng viền. */
 .card {
     box-sizing: border-box;
     padding: var(--space-6);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-sm);
 }
 
-/* Thẻ bấm được (cả thẻ là một link hay nút): nâng nhẹ và sáng viền khi rê chuột. */
+/* Thẻ bấm được (cả thẻ là một link hay nút): đậm viền khi rê chuột. */
 .cardInteractive {
     composes: card;
-    transition:
-        transform var(--transition-fast),
-        border-color var(--transition-fast),
-        box-shadow var(--transition-fast);
+    transition: border-color var(--transition-fast);
 }
 
 .cardInteractive:hover {
-    transform: translateY(-1px);
-    border-color: var(--color-primary-border);
-    box-shadow: var(--shadow-hover);
-}
-
-.cardInteractive:active {
-    transform: translateY(0);
+    border-color: var(--color-border-strong);
 }
 
 /* Tiêu đề khối (h2) trong trang. */
@@ -38,19 +28,17 @@
     font-size: var(--font-size-lg);
     line-height: var(--line-height-tight);
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.005em;
     color: var(--color-text);
     overflow-wrap: anywhere;
 }
 
-/* Tiêu đề nhóm nhỏ (h3 hoặc nhãn nhóm), chữ phụ sắc nét kiểu SaaS. */
+/* Tiêu đề nhóm nhỏ (h3 hoặc nhãn nhóm). */
 .groupTitle {
     margin: 0;
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
 }
 
 /* Nhãn trường tự dựng (không nằm trong Form.Item). */
@@ -96,7 +84,6 @@
     composes: linkButton;
     background: var(--color-primary);
     color: var(--color-text-on-primary);
-    box-shadow: var(--shadow-sm);
 }
 
 .primaryLink:hover,
@@ -110,7 +97,6 @@
     border: 1px solid var(--color-border-control);
     background: var(--color-surface);
     color: var(--color-text);
-    box-shadow: var(--shadow-sm);
 }
 
 .secondaryLink:hover,

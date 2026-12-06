@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button, Input, Pagination, Skeleton, Tabs } from 'antd';
-import { ArrowRightOutlined, CalendarOutlined, ClockCircleOutlined, KeyOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, CalendarOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
@@ -135,7 +135,6 @@ function JoinForm() {
     return (
         <section className={styles.joinPanel} aria-labelledby="join-title">
             <div className={styles.joinHead}>
-                <span aria-hidden="true" className={styles.joinIcon}><KeyOutlined /></span>
                 <div>
                     <h2 id="join-title" className={styles.joinTitle}>Tham gia kỳ thi bằng mã</h2>
                     <p className={styles.joinSubtitle}>Mã gồm 6 ký tự do giáo viên cung cấp trước giờ thi.</p>

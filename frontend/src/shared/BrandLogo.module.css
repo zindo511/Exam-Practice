@@ -2,36 +2,20 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    font-weight: 700;
-    letter-spacing: -0.025em;
+    font-weight: 600;
     line-height: 1;
     white-space: nowrap;
-}
-
-.dark {
     color: var(--color-text);
 }
 
-.light {
-    color: var(--color-text-on-primary);
-}
-
+/* Ô vuông màu chính, phẳng; bên trong là hình phiếu trả lời trắc nghiệm. */
 .mark {
     flex: 0 0 auto;
     display: inline-grid;
     place-items: center;
-    border-radius: var(--radius-control);
-    background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
+    border-radius: var(--radius-sm);
+    background: var(--color-primary);
     color: var(--color-text-on-primary);
-    box-shadow:
-        0 2px 6px color-mix(in srgb, var(--color-primary) 28%, transparent),
-        inset 0 1px 0 color-mix(in srgb, var(--color-text-on-primary) 22%, transparent);
-}
-
-.light .mark {
-    background: color-mix(in srgb, var(--color-text-on-primary) 14%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-text-on-primary) 24%, transparent);
-    box-shadow: none;
 }
 
 .svg {
@@ -43,14 +27,13 @@
 }
 
 .sm .mark {
-    width: 28px;
-    height: 28px;
-    border-radius: var(--radius-sm);
+    width: 26px;
+    height: 26px;
 }
 
 .sm .svg {
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
 }
 
 .md {
@@ -58,29 +41,11 @@
 }
 
 .md .mark {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
 }
 
 .md .svg {
-    width: 19px;
-    height: 19px;
-}
-
-.lg {
-    font-size: var(--font-size-xl);
-}
-
-.lg .mark {
-    width: 36px;
-    height: 36px;
-}
-
-.lg .svg {
-    width: 21px;
-    height: 21px;
-}
-
-.wordmark {
-    display: inline-block;
+    width: 18px;
+    height: 18px;
 }

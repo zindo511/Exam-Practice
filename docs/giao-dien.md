@@ -12,21 +12,22 @@ Trong `*.module.css` **chỉ dùng biến**, không viết mã màu, cỡ chữ 
 |---|---|---|
 | Màu chính | `--color-primary`, `-primary-hover`, `-primary-soft` (nền mục đang chọn), `-primary-subtle` (nền rê chuột, nền nhạt), `-primary-border`, `-focus-ring` | thao tác chính, mục đang chọn |
 | Chữ | `--color-text`, `-text-secondary`, `-text-muted` (gợi ý, ghi chú phụ), `-text-on-primary` | |
-| Nền, viền | `--color-bg-layout`, `-surface`, `-surface-subtle`, `-surface-muted`, `--surface-glass` (nền mờ kính cho thanh điều hướng dính), `-border`, `-border-strong` (viền ô lựa chọn), `-border-control` (viền ô nhập), `-divider`, `-grid-line` | |
+| Nền, viền | `--color-bg-layout`, `-surface`, `-surface-subtle`, `-surface-muted`, `-border`, `-border-strong` (viền ô lựa chọn), `-border-control` (viền ô nhập), `-divider` | |
 | Nguy hiểm | `--color-danger` (nền đặc, nút), `-danger-text`, `-danger-bg`, `-danger-border` | lỗi, câu sai, xóa, nộp bài |
 | Cảnh báo | `--color-warning` (nền đặc có chữ trắng), `-warning-accent` (chỉ cho viền, vạch, chấm), `-warning-text`, `-warning-bg`, `-warning-bg-strong`, `-warning-border` | cần chú ý nhưng không phải lỗi: câu đánh dấu, rời màn hình, trùng lặp |
 | Thành công | `--color-success`, `-success-text`, `-success-bg`, `-success-bg-strong`, `-success-border` | đúng, đã nộp, đáp án đúng |
 | Kiểu & cỡ chữ | `--font-size-xs` 12, `-sm` 14, `-md` 15, `-lg` 17, `-xl` 20, `-2xl` 24, `-3xl` 28, `-display` 40; `--line-height-tight` 1.25, `--line-height-normal` 1.55; `--font-mono` | `display` cho số lớn (đồng hồ, điểm); `mono` cho mã kỳ thi, số đếm |
 | Khoảng cách | `--space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-5` 20, `-6` 24, `-8` 32, `-10` 40, `-12` 48, `-14` 56 | padding, margin, gap |
-| Bo góc | `--radius-sm` 6, `-control` 8, `-card` 12, `-lg` 16, `-pill` 999 | `50%` cho hình tròn vẫn được |
-| Khác | `--shadow-sm`, `--shadow-hover`, `--shadow-overlay`, `--transition-fast` | đổ bóng nhiều tầng và chuyển động |
+| Bo góc | `--radius-sm` 4, `-control` 6, `-card` 8, `-lg` 10, `-pill` 999 | `-sm` cho nhãn trạng thái, thẻ tag; `-pill` chỉ cho thanh tiến độ; `50%` cho hình tròn |
+| Khác | `--shadow-sm`, `--shadow-hover`, `--shadow-overlay`, `--transition-fast` | thẻ tách nền bằng viền, không bằng bóng; `overlay` cho lớp nổi (menu, hộp thoại) |
 
 **Ngoại lệ được phép**:
 - Giá trị kích thước cố định của một phần tử (chiều rộng ô, chiều cao `1px`, `2px` của viền/hairline, độ dày vạch `3px`) viết thẳng `px` được, vì không thuộc thang nào.
-- Các biến cục bộ `--showcase-*` khai báo ngay trên `.showcase` trong `features/auth/AuthPage.module.css` dùng riêng cho khối minh họa nền tối mang tính trang trí (`aria-hidden="true"`).
 - `style={{…}}` trong JSX chỉ dùng cho giá trị tính lúc chạy (như `width` phần trăm của thanh tiến độ).
 
 **Mốc màn hình** cho `@media` (CSS không dùng biến được trong `@media`): `480px` (điện thoại), `768px` (máy tính bảng, trùng `md` của Ant Design), `992px` (laptop nhỏ). Không dùng mốc khác.
+
+**Phong cách**: giao diện công cụ làm việc, phẳng và tiết chế. Không dùng gradient, nền lưới chấm, hiệu ứng kính mờ (`backdrop-filter`), ánh sáng phát quang hay bóng màu; không nhấc thẻ khi rê chuột (`translateY`); không chữ in hoa giãn cách cho tiêu đề nhóm; không đặt icon trong ô vuông màu làm trang trí. Phân tầng bằng viền mảnh và nền xám nhạt.
 
 ## 2. Mảnh giao diện dùng chung (`shared/`)
 
@@ -38,7 +39,6 @@ Trong `*.module.css` **chỉ dùng biến**, không viết mã màu, cỡ chữ 
 | `StatusView` | Trang trạng thái toàn màn hình (`404`, `info`, `warning`, `error`): bọc `CenteredPage`, hộp icon đồng bộ `EmptyState`, tiêu đề `<h1>`, phụ đề và nút điều hướng SPA (`useNavigate`). Dùng thay `Result` của Ant Design |
 | `CenteredPage`, `FullPageSpin` | Khung căn giữa màn hình, đang tải cả trang |
 | `surface.module.css` | `composes:` các lớp `card`, `cardInteractive`, `sectionTitle` (h2), `groupTitle`, `label`, `muted`, `linkButton`, `primaryLink`, `secondaryLink` (`min-height: 38px`), `modalScrollBody` |
-| `bg-grid` (global) | Nền ô ly: `composes: bg-grid from global;` |
 | `cardTable` | Bảng chuyển thành thẻ trên màn hẹp |
 
 ## 3. Quy tắc

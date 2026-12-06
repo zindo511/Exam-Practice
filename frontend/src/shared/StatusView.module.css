@@ -22,29 +22,20 @@
     place-items: center;
     width: 48px;
     height: 48px;
-    margin-bottom: var(--space-2);
-    border-radius: var(--radius-card);
-    border: 1px solid transparent;
-    font-size: var(--font-size-xl);
-    box-shadow: var(--shadow-sm);
+    margin-bottom: var(--space-1);
+    font-size: var(--font-size-3xl);
 }
 
 .icon_404,
 .icon_info {
-    border-color: var(--color-primary-border);
-    background: var(--color-primary-soft);
-    color: var(--color-primary);
+    color: var(--color-text-muted);
 }
 
 .icon_warning {
-    border-color: var(--color-warning-border);
-    background: var(--color-warning-bg);
     color: var(--color-warning-text);
 }
 
 .icon_error {
-    border-color: var(--color-danger-border);
-    background: var(--color-danger-bg);
     color: var(--color-danger-text);
 }
 
@@ -53,7 +44,7 @@ h1.title {
     font-size: var(--font-size-xl);
     font-weight: 700;
     line-height: var(--line-height-tight);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
     color: var(--color-text);
     overflow-wrap: anywhere;
 }

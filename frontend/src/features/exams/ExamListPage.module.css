@@ -107,7 +107,7 @@
     flex: none;
     min-width: 22px;
     padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     background: var(--color-surface-muted);
     color: var(--color-text-secondary);
     font-size: var(--font-size-xs);

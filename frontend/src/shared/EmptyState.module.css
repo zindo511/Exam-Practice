@@ -17,30 +17,20 @@
     place-items: center;
     width: 48px;
     height: 48px;
-    margin-bottom: var(--space-2);
-    border-radius: var(--radius-card);
-    border: 1px solid var(--color-primary-border);
-    background: var(--color-primary-soft);
-    color: var(--color-primary);
-    font-size: var(--font-size-xl);
-    box-shadow: var(--shadow-sm);
+    margin-bottom: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-3xl);
 }
 
 .compact .icon {
-    width: 40px;
-    height: 40px;
-    margin-bottom: var(--space-1);
-    border-color: var(--color-border);
-    background: var(--color-surface-muted);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-lg);
-    box-shadow: none;
+    width: 32px;
+    height: 32px;
+    font-size: var(--font-size-2xl);
 }
 
 .title {
     font-size: var(--font-size-md);
     font-weight: 600;
-    letter-spacing: -0.01em;
     line-height: var(--line-height-tight);
     color: var(--color-text);
 }
