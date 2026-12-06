@@ -11,7 +11,7 @@
 
 .subSectionTitle {
     composes: groupTitle from '../../shared/surface.module.css';
-    margin: var(--space-5) 0 var(--space-2);
+    margin: var(--space-2) 0 0;
 }
 
 .label {
@@ -40,6 +40,9 @@
 .panel {
     composes: card from '../../shared/surface.module.css';
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
 }
 
 .emptyCard {
@@ -105,6 +108,14 @@
     font-weight: 700;
     letter-spacing: 0.16em;
     font-variant-numeric: slashed-zero;
+}
+
+/* Gợi ý dùng phông và cỡ thường, màu nhạt, để không trông như một mã đã nhập sẵn. */
+.codeInput::placeholder {
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    font-size: var(--font-size-md);
+    font-weight: 400;
+    letter-spacing: 0;
 }
 
 .joinButton {
@@ -175,26 +186,22 @@
     white-space: nowrap;
 }
 
+/* Cùng quy ước màu với SessionStatusTag của giáo viên: đang diễn ra xanh lá, sắp tới xanh dương nhạt. */
 .statusLive {
+    composes: statusBadge;
+    background: var(--color-success-bg);
+    border: 1px solid var(--color-success-border);
+    color: var(--color-success-text);
+}
+
+.statusScheduled {
     composes: statusBadge;
     background: var(--color-primary-soft);
     border: 1px solid var(--color-primary-border);
     color: var(--color-primary);
 }
 
-.statusScheduled {
-    composes: statusBadge;
-    background: var(--color-surface-muted);
-    border: 1px solid var(--color-border);
-    color: var(--color-text-secondary);
-}
 
-.statusSuccess {
-    composes: statusBadge;
-    background: var(--color-success-bg);
-    border: 1px solid var(--color-success-border);
-    color: var(--color-success-text);
-}
 
 .statusWarning {
     composes: statusBadge;
@@ -203,12 +210,6 @@
     color: var(--color-warning-text);
 }
 
-.statusDanger {
-    composes: statusBadge;
-    background: var(--color-danger-bg);
-    border: 1px solid var(--color-danger-border);
-    color: var(--color-danger-text);
-}
 
 .statusDot {
     width: 6px;
@@ -423,26 +424,50 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    font-size: var(--font-size-xs);
-    font-weight: 500;
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 
+/* Đếm ngược tới giờ mở: số lớn, thẳng cột. */
+.countdown {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    margin: var(--space-1) 0;
+}
+
+.countdownLabel {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.countdownValue {
+    font-size: var(--font-size-display);
+    font-weight: 600;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+}
+
+.countdownWaiting {
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    color: var(--color-text);
+}
+
 .sseDot {
+    flex: none;
     width: 8px;
     height: 8px;
     border-radius: 50%;
     background: var(--color-success);
 }
 
+/* Hai thẻ bằng chiều cao (stretch) để mép dưới thẳng hàng. */
 .roomColumns {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    align-items: start;
+    align-items: stretch;
     gap: var(--space-6);
 }
 
@@ -515,7 +540,7 @@
 }
 
 .attemptTime {
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
     font-variant-numeric: tabular-nums;
 }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, App, Button, Skeleton } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -139,8 +139,8 @@ function WaitingRoom({
                             <span aria-hidden="true" className={styles.sseDot} />
                             {refreshing ? 'Đang kiểm tra trạng thái…' : 'Đang tự động chờ kỳ thi mở'}
                         </span>
-                        <Button icon={<ReloadOutlined />} loading={refreshing} onClick={onRefresh}>
-                            Kiểm tra lại
+                        <Button type="link" size="small" icon={<ReloadOutlined />} loading={refreshing} onClick={onRefresh}>
+                            Kiểm tra ngay
                         </Button>
                     </div>
                 )}
@@ -217,13 +217,6 @@ function WaitingRoom({
 function RoomState({ session }: { session: MySession }) {
     if (session.attemptStatus !== null) {
         const finished = session.attemptStatus !== 'IN_PROGRESS';
-        const badgeClass = session.attemptStatus === 'IN_PROGRESS'
-            ? styles.statusLive
-            : session.attemptStatus === 'SUBMITTED'
-                ? styles.statusSuccess
-                : session.attemptStatus === 'LOCKED'
-                    ? styles.statusWarning
-                    : styles.statusScheduled;
         const titleClass = session.attemptStatus === 'IN_PROGRESS'
             ? styles.roomTitleOpen
             : session.attemptStatus === 'SUBMITTED'
@@ -233,10 +226,6 @@ function RoomState({ session }: { session: MySession }) {
                     : styles.roomTitleNeutral;
         return (
             <div className={styles.roomHeaderBlock}>
-                <span className={badgeClass}>
-                    <span aria-hidden="true" className={styles.statusDot} />
-                    {ATTEMPT_LABEL[session.attemptStatus]}
-                </span>
                 <div className={titleClass}>{ATTEMPT_LABEL[session.attemptStatus]}</div>
                 {finished && session.score !== null && (
                     <div>
@@ -252,13 +241,10 @@ function RoomState({ session }: { session: MySession }) {
         case 'SCHEDULED':
             return (
                 <div className={styles.roomHeaderBlock}>
-                    <span className={styles.statusScheduled}>
-                        <span aria-hidden="true" className={styles.statusDot} />
-                        Chưa mở
-                    </span>
                     <div className={styles.roomTitleNeutral}>Kỳ thi chưa mở</div>
+                    <Countdown startAt={session.startAt} />
                     <div className={styles.muted}>
-                        Kỳ thi mở lúc {formatDateTime(session.startAt)}, hoặc sớm hơn nếu giáo viên mở. Cứ để trang này mở,
+                        Mở lúc {formatDateTime(session.startAt)}, hoặc sớm hơn nếu giáo viên mở. Cứ để trang này mở,
                         nút "Bắt đầu làm bài" sẽ tự hiện.
                     </div>
                 </div>
@@ -266,10 +252,6 @@ function RoomState({ session }: { session: MySession }) {
         case 'OPEN':
             return (
                 <div className={styles.roomHeaderBlock}>
-                    <span className={styles.statusLive}>
-                        <span aria-hidden="true" className={styles.statusDot} />
-                        Đang mở
-                    </span>
                     <div className={styles.roomTitleOpen}>Kỳ thi đã mở</div>
                     <div className={styles.muted}>Đọc luật làm bài bên dưới rồi bấm "Bắt đầu làm bài".</div>
                 </div>
@@ -277,22 +259,46 @@ function RoomState({ session }: { session: MySession }) {
         case 'CLOSED':
             return (
                 <div className={styles.roomHeaderBlock}>
-                    <span className={styles.statusScheduled}>
-                        <span aria-hidden="true" className={styles.statusDot} />
-                        Đã kết thúc
-                    </span>
                     <div className={styles.roomTitleMuted}>Kỳ thi đã kết thúc. Bạn không làm bài trong kỳ thi này.</div>
                 </div>
             );
         case 'CANCELLED':
             return (
                 <div className={styles.roomHeaderBlock}>
-                    <span className={styles.statusDanger}>
-                        <span aria-hidden="true" className={styles.statusDot} />
-                        Đã hủy
-                    </span>
                     <div className={styles.roomTitleDanger}>Giáo viên đã hủy kỳ thi này.</div>
                 </div>
             );
     }
+}
+
+/**
+ * Đếm ngược tới giờ mở theo đồng hồ máy (chỉ để tham khảo; kỳ thi thật sự mở khi server báo qua SSE). Hết giờ
+ * mà chưa có tin thì báo đang chờ mở.
+ */
+function Countdown({ startAt }: { startAt: string }) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+    }, []);
+    const ms = Date.parse(startAt) - now;
+    if (ms <= 0) {
+        return <div className={styles.countdownWaiting}>Sắp mở, đang chờ hệ thống…</div>;
+    }
+    return (
+        <div className={styles.countdown}>
+            <span className={styles.countdownLabel}>Mở sau</span>
+            <span className={styles.countdownValue}>{formatCountdown(ms)}</span>
+        </div>
+    );
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** "2 ngày 03:15:09" khi còn từ một ngày, không thì "03:15:09". */
+function formatCountdown(ms: number): string {
+    const total = Math.ceil(ms / 1000);
+    const days = Math.floor(total / 86400);
+    const clock = `${pad(Math.floor((total % 86400) / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+    return days > 0 ? `${days} ngày ${clock}` : clock;
 }

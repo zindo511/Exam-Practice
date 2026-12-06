@@ -5,12 +5,12 @@
 }
 
 .saveStatus {
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     color: var(--color-text-muted);
 }
 
 .saveError {
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     font-weight: 500;
     color: var(--color-danger-text);
 }
@@ -395,7 +395,7 @@ h1.examTitle {
 }
 
 .paletteProgress {
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 

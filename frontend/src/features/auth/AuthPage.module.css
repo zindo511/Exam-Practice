@@ -61,7 +61,7 @@
 }
 
 .card :global(.ant-form-item-extra) {
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     margin-top: var(--space-1);
     color: var(--color-text-muted);
 }

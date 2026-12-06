@@ -20,23 +20,24 @@
     background: currentColor;
 }
 
+/* Đã lên lịch: xanh dương nhạt; đang thi: xanh lá (đang diễn ra); đã kết thúc: xám; đã hủy: đỏ. */
 .SCHEDULED {
-    composes: badge;
-    background: var(--color-surface-muted);
-    border-color: var(--color-border);
-    color: var(--color-text-secondary);
-}
-
-.OPEN {
     composes: badge;
     background: var(--color-primary-soft);
     border-color: var(--color-primary-border);
     color: var(--color-primary);
 }
 
+.OPEN {
+    composes: badge;
+    background: var(--color-success-bg);
+    border-color: var(--color-success-border);
+    color: var(--color-success-text);
+}
+
 .CLOSED {
     composes: badge;
-    background: var(--color-surface-subtle);
+    background: var(--color-surface-muted);
     border-color: var(--color-border);
     color: var(--color-text-secondary);
 }

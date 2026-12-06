@@ -152,7 +152,7 @@ export function SessionListPage() {
                     columns={columns}
                     dataSource={data.content}
                     loading={sessions.isFetching && sessions.isPlaceholderData}
-                    scroll={{ x: 740 }}
+                    scroll={{ x: 700 }}
                     locale={{
                         emptyText: (
                             filter === 'ALL' ? (

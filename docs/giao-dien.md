@@ -50,3 +50,6 @@ Trong `*.module.css` **chỉ dùng biến**, không viết mã màu, cỡ chữ 
 - Không dùng `style={{…}}` trong JSX, trừ giá trị tính lúc chạy (như phần trăm của thanh tiến độ).
 - Phần tử bấm được phải là `button` hoặc `a` (hay component Ant Design tương ứng), không gắn `onClick` vào `div`. Viền focus của phần tử tự dựng đã có sẵn trong `global.css`.
 - Không truyền tải thông tin chỉ bằng màu: kèm chữ, icon hoặc vạch.
+- Màu trạng thái kỳ thi (`SessionStatusTag` và nhãn ở trang học sinh): đang thi hoặc đang làm bài **xanh lá**, đã lên lịch **xanh dương nhạt** (`primary-soft`), đã kết thúc **xám**, đã hủy **đỏ**. Không đặt nhãn trạng thái ngay trên tiêu đề nói cùng một ý.
+- `--font-size-xs` (12px) chỉ cho nhãn, thẻ, chú thích và gợi ý phụ. Thông tin người dùng cần đọc (giờ, trạng thái lưu, tiến độ, giải thích cài đặt) dùng ít nhất `--font-size-sm`.
+- Khung học sinh: logo thẳng mép với nội dung; trang dùng khung rộng (`wide`) thì thanh trên cùng nới theo.

@@ -157,7 +157,7 @@ function JoinForm() {
                         maxLength={20}
                         autoComplete="off"
                         spellCheck={false}
-                        placeholder="VD: K7Q2MX"
+                        placeholder="Nhập mã 6 ký tự"
                         value={code}
                         status={errorText === null ? undefined : 'error'}
                         aria-describedby={errorText === null ? undefined : 'access-code-error'}
