@@ -3,52 +3,41 @@
  * `composes: card from '../../shared/surface.module.css';` để mọi khung thẻ, tiêu đề khối trông như nhau.
  */
 
-/* Khung thẻ trắng có viền và bóng nhẹ, tách khỏi nền xám của trang. */
+/* Khung thẻ trắng, viền mảnh, không bóng: tách khỏi nền xám của trang bằng viền. */
 .card {
     box-sizing: border-box;
     padding: var(--space-6);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-sm);
 }
 
-/* Thẻ bấm được (cả thẻ là một link hay nút): nổi nhẹ khi rê chuột. */
+/* Thẻ bấm được (cả thẻ là một link hay nút): đậm viền khi rê chuột. */
 .cardInteractive {
     composes: card;
-    transition:
-        transform var(--transition-fast),
-        border-color var(--transition-fast),
-        box-shadow var(--transition-fast);
+    transition: border-color var(--transition-fast);
 }
 
 .cardInteractive:hover {
-    transform: translateY(-1px);
-    border-color: var(--color-primary-border);
-    box-shadow: var(--shadow-hover);
-}
-
-.cardInteractive:active {
-    transform: translateY(0);
+    border-color: var(--color-border-strong);
 }
 
 /* Tiêu đề khối (h2) trong trang. */
 .sectionTitle {
     margin: 0;
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-lg);
     line-height: var(--line-height-tight);
     font-weight: 600;
+    letter-spacing: -0.005em;
     color: var(--color-text);
     overflow-wrap: anywhere;
 }
 
-/* Tiêu đề nhóm nhỏ (h3 hoặc nhãn nhóm), chữ phụ. */
+/* Tiêu đề nhóm nhỏ (h3 hoặc nhãn nhóm). */
 .groupTitle {
     margin: 0;
     font-size: var(--font-size-sm);
     font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
     color: var(--color-text-secondary);
 }
 
@@ -63,4 +52,62 @@
 .muted {
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
+}
+
+/* Link mang dáng nút (thẻ a điều hướng), chiều cao tối thiểu 38px khớp với controlHeight của Ant Design. */
+.linkButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-height: 38px;
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-control);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    transition:
+        background-color var(--transition-fast),
+        border-color var(--transition-fast),
+        color var(--transition-fast),
+        box-shadow var(--transition-fast);
+}
+
+.linkButton:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.primaryLink {
+    composes: linkButton;
+    background: var(--color-primary);
+    color: var(--color-text-on-primary);
+}
+
+.primaryLink:hover,
+.primaryLink:focus-visible {
+    background: var(--color-primary-hover);
+    color: var(--color-text-on-primary);
+}
+
+.secondaryLink {
+    composes: linkButton;
+    border: 1px solid var(--color-border-control);
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.secondaryLink:hover,
+.secondaryLink:focus-visible {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+/* Thân modal dài (xem bài làm, đáp án, xem trước đề): cuộn gọn trong khung nhìn. */
+.modalScrollBody {
+    max-height: calc(100vh - 220px);
+    overflow-y: auto;
+    padding-right: var(--space-1);
 }

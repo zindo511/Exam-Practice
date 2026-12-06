@@ -107,7 +107,7 @@
     flex: none;
     min-width: 22px;
     padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     background: var(--color-surface-muted);
     color: var(--color-text-secondary);
     font-size: var(--font-size-xs);
@@ -122,10 +122,11 @@
 }
 
 .search {
-    max-width: 460px;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+    max-width: 440px;
+}
+
+.searchIcon {
+    color: var(--color-text-muted);
 }
 
 .label {
@@ -166,11 +167,9 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-control);
-    background: var(--color-primary-soft);
-    color: var(--color-primary);
+    width: 24px;
+    height: 24px;
+    color: var(--color-text-secondary);
     font-size: var(--font-size-xl);
 }
 
@@ -203,8 +202,13 @@
 }
 
 .title {
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-md);
     font-weight: 600;
+    color: var(--color-text);
+}
+
+.title:hover {
+    color: var(--color-primary);
 }
 
 .folderLink {
@@ -216,6 +220,11 @@
     font-size: var(--font-size-sm);
     font-weight: 500;
     color: var(--color-warning-text);
+}
+
+.emptyCard {
+    composes: card from '../../shared/surface.module.css';
+    padding: 0;
 }
 
 .drawer :global(.ant-drawer-body) {

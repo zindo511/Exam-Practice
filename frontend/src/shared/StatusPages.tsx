@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { Button, Result } from 'antd';
+import { Button } from 'antd';
 import { Navigate, useNavigate, useRouteError } from 'react-router';
 import { useAuth } from '../features/auth/AuthContext';
 import { HOME } from '../features/auth/RequireRole';
-import { CenteredPage, FullPageSpin } from './CenteredPage';
+import { FullPageSpin } from './CenteredPage';
+import { StatusView } from './StatusView';
 import { useDocumentTitle } from './useDocumentTitle';
 
 /** Trang chính theo vai trò của người đang đăng nhập; chưa đăng nhập thì là trang đăng nhập. */
@@ -29,16 +30,14 @@ export function HomeRedirect() {
 export function NotFoundPage() {
     useDocumentTitle('Không tìm thấy trang');
     const home = useHomePath();
-    const navigate = useNavigate();
     return (
-        <CenteredPage>
-            <Result
-                status="404"
-                title="Không tìm thấy trang"
-                subTitle="Địa chỉ này không tồn tại, hoặc trang đã được chuyển đi."
-                extra={<Button type="primary" size="large" onClick={() => navigate(home)}>Về trang chính</Button>}
-            />
-        </CenteredPage>
+        <StatusView
+            status="404"
+            title="Không tìm thấy trang"
+            subTitle="Địa chỉ này không tồn tại, hoặc trang đã được chuyển đi."
+            actionLabel="Về trang chính"
+            to={home}
+        />
     );
 }
 
@@ -48,24 +47,27 @@ export function NotFoundPage() {
  */
 export function ErrorPage() {
     const error = useRouteError();
+    const navigate = useNavigate();
     useDocumentTitle('Đã có lỗi');
     useEffect(() => {
         console.error(error);
     }, [error]);
 
     return (
-        <CenteredPage>
-            <Result
-                status="500"
-                title="Đã có lỗi xảy ra"
-                subTitle="Trang gặp lỗi không lường trước. Tải lại trang thường sẽ hết; nếu vẫn lỗi, hãy báo cho giáo viên hoặc quản trị."
-                extra={[
+        <StatusView
+            status="error"
+            title="Đã có lỗi xảy ra"
+            subTitle="Trang gặp lỗi không lường trước. Tải lại trang thường sẽ hết; nếu vẫn lỗi, hãy báo cho giáo viên hoặc quản trị."
+            extra={(
+                <>
                     <Button key="reload" type="primary" size="large" onClick={() => window.location.reload()}>
                         Tải lại trang
-                    </Button>,
-                    <Button key="home" size="large" href="/">Về trang chính</Button>,
-                ]}
-            />
-        </CenteredPage>
+                    </Button>
+                    <Button key="home" size="large" onClick={() => void navigate('/')}>
+                        Về trang chính
+                    </Button>
+                </>
+            )}
+        />
     );
 }

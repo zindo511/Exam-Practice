@@ -1,11 +1,13 @@
-import { useEffect } from 'react';
-import { Alert, App, Button, Result, Skeleton } from 'antd';
+import { useEffect, useState } from 'react';
+import { Alert, App, Button, Skeleton } from 'antd';
+import { ReloadOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { listenEvents } from '../../shared/sse';
+import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { enterFullscreen, exitFullscreen } from '../attempt/fullscreen';
 import { formatDateTime, formatMaxAttempts, formatScore } from '../sessions/format';
@@ -46,11 +48,13 @@ export function WaitingRoomPage() {
         || (session.error instanceof ApiError && session.error.code === 'SESSION_NOT_FOUND');
     if (notFound) {
         return (
-            <Result
+            <StatusView
+                centered={false}
                 status="404"
                 title="Không tìm thấy kỳ thi"
                 subTitle="Bạn chưa tham gia kỳ thi này. Nhập mã giáo viên đưa để tham gia."
-                extra={<Link to="/student" className={styles.primaryLink}>Về Kỳ thi của tôi</Link>}
+                actionLabel="Về Kỳ thi của tôi"
+                to="/student"
             />
         );
     }
@@ -60,10 +64,24 @@ export function WaitingRoomPage() {
         }
         return <Skeleton active paragraph={{ rows: 6 }} />;
     }
-    return <WaitingRoom session={session.data} />;
+    return (
+        <WaitingRoom
+            session={session.data}
+            refreshing={session.isFetching}
+            onRefresh={() => void session.refetch()}
+        />
+    );
 }
 
-function WaitingRoom({ session }: { session: MySession }) {
+function WaitingRoom({
+    session,
+    refreshing,
+    onRefresh,
+}: {
+    session: MySession;
+    refreshing: boolean;
+    onRefresh: () => void;
+}) {
     useDocumentTitle(`${session.title} – Phòng chờ`);
     const { modal } = App.useApp();
     const queryClient = useQueryClient();
@@ -115,6 +133,17 @@ function WaitingRoom({ session }: { session: MySession }) {
 
             <section className={styles.roomPanel} aria-live="polite">
                 <RoomState session={session} />
+                {session.attemptId === null && session.status === 'SCHEDULED' && (
+                    <div className={styles.waitingActions}>
+                        <span className={styles.sseIndicator}>
+                            <span aria-hidden="true" className={styles.sseDot} />
+                            {refreshing ? 'Đang kiểm tra trạng thái…' : 'Đang tự động chờ kỳ thi mở'}
+                        </span>
+                        <Button type="link" size="small" icon={<ReloadOutlined />} loading={refreshing} onClick={onRefresh}>
+                            Kiểm tra ngay
+                        </Button>
+                    </div>
+                )}
                 {session.attemptId === null && session.status === 'OPEN' && (
                     <Button type="primary" size="large" loading={start.isPending} onClick={confirmStart}>
                         Bắt đầu làm bài
@@ -188,9 +217,16 @@ function WaitingRoom({ session }: { session: MySession }) {
 function RoomState({ session }: { session: MySession }) {
     if (session.attemptStatus !== null) {
         const finished = session.attemptStatus !== 'IN_PROGRESS';
+        const titleClass = session.attemptStatus === 'IN_PROGRESS'
+            ? styles.roomTitleOpen
+            : session.attemptStatus === 'SUBMITTED'
+                ? styles.roomTitleSuccess
+                : session.attemptStatus === 'LOCKED'
+                    ? styles.roomTitleWarning
+                    : styles.roomTitleNeutral;
         return (
-            <div>
-                <div className={styles.roomTitle}>{ATTEMPT_LABEL[session.attemptStatus]}</div>
+            <div className={styles.roomHeaderBlock}>
+                <div className={titleClass}>{ATTEMPT_LABEL[session.attemptStatus]}</div>
                 {finished && session.score !== null && (
                     <div>
                         {session.attemptCount > 1 ? `Điểm cao nhất sau ${session.attemptCount} lần ` : 'Điểm '}
@@ -204,24 +240,65 @@ function RoomState({ session }: { session: MySession }) {
     switch (session.status) {
         case 'SCHEDULED':
             return (
-                <div>
-                    <div className={styles.roomTitle}>Kỳ thi chưa mở</div>
+                <div className={styles.roomHeaderBlock}>
+                    <div className={styles.roomTitleNeutral}>Kỳ thi chưa mở</div>
+                    <Countdown startAt={session.startAt} />
                     <div className={styles.muted}>
-                        Kỳ thi mở lúc {formatDateTime(session.startAt)}, hoặc sớm hơn nếu giáo viên mở. Cứ để trang này mở,
+                        Mở lúc {formatDateTime(session.startAt)}, hoặc sớm hơn nếu giáo viên mở. Cứ để trang này mở,
                         nút "Bắt đầu làm bài" sẽ tự hiện.
                     </div>
                 </div>
             );
         case 'OPEN':
             return (
-                <div>
-                    <div className={styles.roomTitle}>Kỳ thi đã mở</div>
+                <div className={styles.roomHeaderBlock}>
+                    <div className={styles.roomTitleOpen}>Kỳ thi đã mở</div>
                     <div className={styles.muted}>Đọc luật làm bài bên dưới rồi bấm "Bắt đầu làm bài".</div>
                 </div>
             );
         case 'CLOSED':
-            return <div className={styles.roomTitle}>Kỳ thi đã kết thúc. Bạn không làm bài trong kỳ thi này.</div>;
+            return (
+                <div className={styles.roomHeaderBlock}>
+                    <div className={styles.roomTitleMuted}>Kỳ thi đã kết thúc. Bạn không làm bài trong kỳ thi này.</div>
+                </div>
+            );
         case 'CANCELLED':
-            return <div className={styles.roomTitle}>Giáo viên đã hủy kỳ thi này.</div>;
+            return (
+                <div className={styles.roomHeaderBlock}>
+                    <div className={styles.roomTitleDanger}>Giáo viên đã hủy kỳ thi này.</div>
+                </div>
+            );
     }
+}
+
+/**
+ * Đếm ngược tới giờ mở theo đồng hồ máy (chỉ để tham khảo; kỳ thi thật sự mở khi server báo qua SSE). Hết giờ
+ * mà chưa có tin thì báo đang chờ mở.
+ */
+function Countdown({ startAt }: { startAt: string }) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+    }, []);
+    const ms = Date.parse(startAt) - now;
+    if (ms <= 0) {
+        return <div className={styles.countdownWaiting}>Sắp mở, đang chờ hệ thống…</div>;
+    }
+    return (
+        <div className={styles.countdown}>
+            <span className={styles.countdownLabel}>Mở sau</span>
+            <span className={styles.countdownValue}>{formatCountdown(ms)}</span>
+        </div>
+    );
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** "2 ngày 03:15:09" khi còn từ một ngày, không thì "03:15:09". */
+function formatCountdown(ms: number): string {
+    const total = Math.ceil(ms / 1000);
+    const days = Math.floor(total / 86400);
+    const clock = `${pad(Math.floor((total % 86400) / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+    return days > 0 ? `${days} ngày ${clock}` : clock;
 }

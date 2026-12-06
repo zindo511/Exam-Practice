@@ -1,6 +1,7 @@
 import { Button, Skeleton, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useQuery } from '@tanstack/react-query';
+import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { QueryError } from '../../shared/QueryError';
 import { listStudentAttempts, type AttemptListItem } from './api';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
@@ -32,36 +33,63 @@ export function StudentAttemptList({ sessionId, studentId, totalQuestions, bestS
     // Lần tính điểm là lần sớm nhất đạt điểm cao nhất, giống backend.
     const best = attempts.data.find((a) => bestScore !== null && a.score === bestScore);
     const columns: ColumnsType<AttemptListItem> = [
-        { title: 'Lần', key: 'number', width: 70, render: (_, a) => `Lần ${a.attemptNumber}` },
+        {
+            title: 'Lần',
+            key: 'number',
+            width: 80,
+            render: (_, a) => <span className={styles.studentName}>Lần {a.attemptNumber}</span>,
+        },
         {
             title: 'Trạng thái',
             key: 'status',
-            width: 130,
-            render: (_, a) => <span className={a.status === 'LOCKED' ? styles.warning : undefined}>{ATTEMPT_STATUS_LABEL[a.status]}</span>,
+            width: 140,
+            ...labelCell('Trạng thái'),
+            render: (_, a) => (
+                <span className={styles[`attemptTag_${a.status}`]}>{ATTEMPT_STATUS_LABEL[a.status]}</span>
+            ),
         },
         {
             title: 'Số câu đúng',
             key: 'correct',
             width: 120,
-            render: (_, a) => (a.correctCount === null ? '—' : `${a.correctCount}/${totalQuestions}`),
+            ...labelCell('Số câu đúng'),
+            render: (_, a) => (
+                <span className={styles.tabular}>
+                    {a.correctCount === null ? '—' : `${a.correctCount}/${totalQuestions}`}
+                </span>
+            ),
         },
         {
             title: 'Điểm',
             key: 'score',
-            width: 140,
+            width: 160,
+            ...labelCell('Điểm'),
             render: (_, a) => (a.score === null ? '—' : (
-                <>
-                    {a === best ? <strong>{formatScore(a.score)}</strong> : formatScore(a.score)}
-                    {a === best && <span className={styles.muted}> (tính điểm)</span>}
-                </>
+                <span className={styles.scoreCell}>
+                    <span className={styles.tabular}>
+                        {a === best ? <strong>{formatScore(a.score)}</strong> : formatScore(a.score)}
+                    </span>
+                    {a === best && <span className={styles.bestBadge}>Tính điểm</span>}
+                </span>
             )),
         },
-        { title: 'Bắt đầu lúc', key: 'startedAt', width: 170, render: (_, a) => formatDateTime(a.startedAt) },
+        {
+            title: 'Bắt đầu lúc',
+            key: 'startedAt',
+            width: 170,
+            ...labelCell('Bắt đầu lúc'),
+            render: (_, a) => <span className={styles.tabular}>{formatDateTime(a.startedAt)}</span>,
+        },
         {
             title: 'Kết thúc lúc',
             key: 'submittedAt',
             width: 170,
-            render: (_, a) => (a.submittedAt === null ? '—' : formatDateTime(a.submittedAt)),
+            ...labelCell('Kết thúc lúc'),
+            render: (_, a) => (
+                <span className={styles.tabular}>
+                    {a.submittedAt === null ? '—' : formatDateTime(a.submittedAt)}
+                </span>
+            ),
         },
         {
             key: 'actions',
@@ -77,6 +105,7 @@ export function StudentAttemptList({ sessionId, studentId, totalQuestions, bestS
 
     return (
         <Table<AttemptListItem>
+            className={cardTableClass}
             rowKey="attemptId"
             size="small"
             columns={columns}

@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import { Result, Skeleton } from 'antd';
+import { Skeleton } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { StudentLayout } from '../../shared/layouts/StudentLayout';
 import { QueryError } from '../../shared/QueryError';
+import { StatusView } from '../../shared/StatusView';
 import { getAttempt } from './api';
 import { AttemptResult } from './AttemptResult';
 import { remainingMs } from './clock';
@@ -50,13 +51,13 @@ export function AttemptPage() {
         || (attempt.error instanceof ApiError && attempt.error.code === 'ATTEMPT_NOT_FOUND');
     if (notFound) {
         return (
-            <StudentLayout>
-                <Result
-                    status="404"
-                    title="Không tìm thấy bài làm"
-                    extra={<Link to="/student">Về Kỳ thi của tôi</Link>}
-                />
-            </StudentLayout>
+            <StatusView
+                status="404"
+                title="Không tìm thấy bài làm"
+                subTitle="Bài làm không tồn tại hoặc bạn không có quyền truy cập."
+                actionLabel="Về Kỳ thi của tôi"
+                to="/student"
+            />
         );
     }
     const data = attempt.data;

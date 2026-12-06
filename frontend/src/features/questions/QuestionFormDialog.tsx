@@ -168,7 +168,11 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         acceptedAnswers: question?.acceptedAnswers ?? [''],
     };
 
-    const hasPreview = content.trim() !== '';
+    const trimmedContent = content.trim();
+    const hasPreview = trimmedContent !== '';
+    const imageAlt = hasPreview
+        ? `Hình minh họa cho câu hỏi: ${trimmedContent.slice(0, 60)}${trimmedContent.length > 60 ? '…' : ''}`
+        : 'Hình minh họa của câu hỏi đang soạn';
 
     return (
         <Modal
@@ -215,9 +219,9 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                             <FieldLabel
                                 aside={(
                                     <Tooltip title={MATH_HELP}>
-                                        <span className={styles.help}>
+                                        <button type="button" className={styles.help}>
                                             <QuestionCircleOutlined aria-hidden="true" /> Gõ công thức toán
-                                        </span>
+                                        </button>
                                     </Tooltip>
                                 )}
                             >
@@ -263,7 +267,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                             </button>
                         ) : (
                             <div className={styles.imagePreview}>
-                                <img src={image.url} alt="Hình của câu hỏi" />
+                                <img src={image.url} alt={imageAlt} />
                                 <div className={styles.imageActions}>
                                     <Button size="small" loading={upload.isPending} onClick={() => fileRef.current?.click()}>
                                         Đổi hình
@@ -274,7 +278,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                                 </div>
                             </div>
                         )}
-                        {upload.error !== null && <Alert type="error" showIcon title={upload.error} />}
+                        {upload.error !== null && <Alert role="alert" type="error" showIcon title={upload.error} />}
                     </div>
 
                     {shortAnswer ? (
@@ -285,9 +289,9 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                                         <Tooltip
                                             title={<ul className={styles.rules}>{ANSWER_RULES.map((rule) => <li key={rule}>{rule}</li>)}</ul>}
                                         >
-                                            <span className={styles.help}>
+                                            <button type="button" className={styles.help}>
                                                 <QuestionCircleOutlined aria-hidden="true" /> Cách so đáp án
-                                            </span>
+                                            </button>
                                         </Tooltip>
                                     )}
                                 >
@@ -425,7 +429,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                         </section>
                     )}
 
-                    {save.error !== null && <Alert type="error" showIcon title={save.error.message} />}
+                    {save.error !== null && <Alert role="alert" type="error" showIcon title={save.error.message} />}
                 </Form>
             </div>
         </Modal>

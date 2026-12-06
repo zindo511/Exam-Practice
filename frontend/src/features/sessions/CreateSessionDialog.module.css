@@ -110,6 +110,20 @@
     color: var(--color-text-secondary);
 }
 
+.emptyExamsNotice {
+    margin-top: calc(-1 * var(--space-1));
+}
+
+.selectEmpty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-1) 0;
+    color: var(--color-text-secondary);
+}
+
 /* ---------- thời gian ---------- */
 
 .timing {

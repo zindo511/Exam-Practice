@@ -1,7 +1,6 @@
 /* Nội dung cuộn bên trong hộp thoại, nút lưu luôn ở đáy. */
 .body {
-    max-height: calc(100vh - 220px);
-    overflow-y: auto;
+    composes: modalScrollBody from '../../shared/surface.module.css';
     margin-right: calc(-1 * var(--space-3));
     padding-right: var(--space-3);
 }
@@ -36,8 +35,14 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    cursor: help;
+    padding: 0;
+    border: 0;
     border-bottom: 1px dashed currentColor;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: help;
 }
 
 .rules {
@@ -215,7 +220,7 @@
 .correctTag {
     flex: none;
     padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     background: var(--color-success-bg-strong);
     color: var(--color-success-text);
     font-size: var(--font-size-xs);

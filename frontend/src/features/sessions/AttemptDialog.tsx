@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { MathText } from '../../shared/math/MathText';
 import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
+import surfaceStyles from '../../shared/surface.module.css';
 import { getAttempt, type AttemptItem } from './api';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
 import styles from './Sessions.module.css';
@@ -35,37 +36,45 @@ export function AttemptDialog({ sessionId, attemptId, onClose }: Props) {
             footer={<Button onClick={onClose}>Đóng</Button>}
             onCancel={onClose}
         >
-            {attempt.isError && <QueryError error={attempt.error} onRetry={() => void attempt.refetch()} />}
-            {attempt.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
-            {data !== undefined && (
-                <div className={styles.attempt}>
-                    <dl className={styles.facts}>
-                        <dt>Trạng thái</dt>
-                        <dd>{ATTEMPT_STATUS_LABEL[data.status]}</dd>
-                        <dt>Điểm</dt>
-                        <dd>
-                            {data.score === null
-                                ? `Chưa có (bài đang làm). Tạm tính: đúng ${countCorrect(data.questions)}/${data.answeredCount} câu đã trả lời`
-                                : `${formatScore(data.score)}/${data.maxScore}, đúng ${data.correctCount}/${data.totalQuestions} câu`}
-                        </dd>
-                        <dt>Đã trả lời</dt>
-                        <dd>{data.answeredCount}/{data.totalQuestions} câu</dd>
-                        <dt>Bắt đầu</dt>
-                        <dd>{formatDateTime(data.startedAt)}</dd>
-                        <dt>Hạn chót</dt>
-                        <dd>{formatDateTime(data.deadline)}</dd>
-                        {data.submittedAt !== null && (
-                            <>
-                                <dt>Kết thúc</dt>
-                                <dd>{formatDateTime(data.submittedAt)}</dd>
-                            </>
-                        )}
-                    </dl>
-                    <ol className={styles.answerList}>
-                        {data.questions.map((item) => <AnswerRow key={item.questionId} item={item} inProgress={inProgress} />)}
-                    </ol>
-                </div>
-            )}
+            <div className={surfaceStyles.modalScrollBody}>
+                {attempt.isError && <QueryError error={attempt.error} onRetry={() => void attempt.refetch()} />}
+                {attempt.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
+                {data !== undefined && (
+                    <div className={styles.attempt}>
+                        <div className={styles.attemptFacts}>
+                            <dl className={styles.facts}>
+                                <dt>Trạng thái</dt>
+                                <dd>
+                                    <span className={styles[`attemptTag_${data.status}`]}>
+                                        {ATTEMPT_STATUS_LABEL[data.status]}
+                                    </span>
+                                </dd>
+                                <dt>Điểm</dt>
+                                <dd>
+                                    {data.score === null
+                                        ? `Chưa có (bài đang làm). Tạm tính: đúng ${countCorrect(data.questions)}/${data.answeredCount} câu đã trả lời`
+                                        : `${formatScore(data.score)}/${data.maxScore}, đúng ${data.correctCount}/${data.totalQuestions} câu`}
+                                </dd>
+                                <dt>Đã trả lời</dt>
+                                <dd>{data.answeredCount}/{data.totalQuestions} câu</dd>
+                                <dt>Bắt đầu</dt>
+                                <dd>{formatDateTime(data.startedAt)}</dd>
+                                <dt>Hạn chót</dt>
+                                <dd>{formatDateTime(data.deadline)}</dd>
+                                {data.submittedAt !== null && (
+                                    <>
+                                        <dt>Kết thúc</dt>
+                                        <dd>{formatDateTime(data.submittedAt)}</dd>
+                                    </>
+                                )}
+                            </dl>
+                        </div>
+                        <ol className={styles.answerList}>
+                            {data.questions.map((item) => <AnswerRow key={item.questionId} item={item} inProgress={inProgress} />)}
+                        </ol>
+                    </div>
+                )}
+            </div>
         </Modal>
     );
 }
@@ -84,26 +93,30 @@ function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolea
         ? 'Câu đã hủy, tính đúng'
         : unanswered ? (inProgress ? 'Chưa trả lời' : 'Bỏ trống') : item.correct ? 'Đúng' : 'Sai';
     const verdictClass = item.voided
-        ? styles.right
-        : unanswered && inProgress ? styles.muted : item.correct ? styles.right : styles.wrong;
+        ? styles.verdict_voided
+        : unanswered && inProgress ? styles.verdict_muted : item.correct ? styles.verdict_right : styles.verdict_wrong;
     return (
         <li className={styles.answerRow}>
             <div className={styles.answerHead}>
-                <span className={styles.number}>{item.position}</span>
-                <span className={styles.answerContent}><MathText text={item.content} /></span>
+                <span className={styles.number}>Câu {item.position}</span>
                 <span className={verdictClass}>{verdict}</span>
             </div>
+            <div className={styles.answerContent}><MathText text={item.content} /></div>
             <QuestionImage url={item.imageUrl} alt={`Hình của câu ${item.position}`} thumbnail />
             {item.type === 'SHORT_ANSWER' ? (
                 <ul className={styles.choices}>
                     <li className={unanswered ? styles.choice : item.correct ? styles.choiceCorrect : styles.choiceWrong}>
-                        Học sinh trả lời: {unanswered ? <i>bỏ trống</i> : item.textAnswer}
+                        <span className={styles.choiceText}>
+                            Học sinh trả lời: {unanswered ? <i>bỏ trống</i> : item.textAnswer}
+                        </span>
                     </li>
                     <li className={styles.choice}>
-                        Đáp án chấp nhận:{' '}
-                        {(item.acceptedAnswers ?? []).map((answer, index) => (
-                            <span key={index}>{index > 0 && ' / '}<MathText text={answer} /></span>
-                        ))}
+                        <span className={styles.choiceText}>
+                            Đáp án chấp nhận:{' '}
+                            {(item.acceptedAnswers ?? []).map((answer, index) => (
+                                <span key={index}>{index > 0 && ' / '}<MathText text={answer} /></span>
+                            ))}
+                        </span>
                     </li>
                 </ul>
             ) : (
@@ -111,11 +124,18 @@ function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolea
                     {item.options.map((option, index) => {
                         const chosen = index === item.selectedOption;
                         const correct = index === item.correctOption;
+                        const note = chosen && correct
+                            ? 'Học sinh chọn · Đáp án đúng'
+                            : chosen
+                                ? 'Học sinh chọn'
+                                : correct
+                                    ? 'Đáp án đúng'
+                                    : null;
                         return (
                             <li key={index} className={correct ? styles.choiceCorrect : chosen ? styles.choiceWrong : styles.choice}>
-                                {LETTERS[index]}. <MathText text={option} />
-                                {chosen && <span className={styles.choiceNote}> · học sinh chọn</span>}
-                                {correct && <span className={styles.choiceNote}> · đáp án đúng</span>}
+                                <span aria-hidden="true" className={styles.choiceLetter}>{LETTERS[index]}</span>
+                                <span className={styles.choiceText}><MathText text={option} /></span>
+                                {note !== null && <span className={styles.choiceNote}>{note}</span>}
                             </li>
                         );
                     })}

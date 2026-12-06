@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { App, Button, Flex, Input, Pagination, Skeleton, Typography } from 'antd';
-import { ProfileOutlined, SearchOutlined } from '@ant-design/icons';
+import { App, Button, Flex, Input, Pagination, Skeleton, Tooltip, Typography } from 'antd';
+import { DeleteOutlined, EditOutlined, PlusOutlined, ProfileOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
@@ -79,29 +79,28 @@ export function QuestionListPage() {
     }
 
     return (
-        <Flex vertical gap={24}>
+        <Flex vertical gap={20}>
             <PageHeader
                 title="Ngân hàng câu hỏi"
                 subtitle={data !== undefined
-                    ? (search === '' ? `${data.totalElements} câu hỏi` : `${data.totalElements} câu khớp "${search}"`)
+                    ? (search === '' ? `${data.totalElements} câu hỏi trong kho` : `${data.totalElements} câu khớp "${search}"`)
                     : undefined}
                 extra={(
                     <>
-                        <Button size="large" onClick={() => setImporting(true)}>Nhập nhiều câu</Button>
-                        <Button type="primary" size="large" onClick={() => setEditing('new')}>Thêm câu hỏi</Button>
+                        <Button icon={<UploadOutlined />} onClick={() => setImporting(true)}>Nhập nhiều câu</Button>
+                        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>Thêm câu hỏi</Button>
                     </>
                 )}
             />
 
-            <div className={styles.search}>
-                <label htmlFor="question-search" className={styles.label}>Tìm theo nội dung</label>
+            <div className={styles.toolbar}>
                 <Input
                     id="question-search"
-                    size="large"
                     allowClear
-                    prefix={<SearchOutlined aria-hidden="true" />}
-                    placeholder="Ví dụ: hình lập phương"
-
+                    className={styles.searchInput}
+                    aria-label="Tìm theo nội dung"
+                    prefix={<SearchOutlined aria-hidden="true" className={styles.searchIcon} />}
+                    placeholder="Tìm câu hỏi theo nội dung (VD: hình lập phương)..."
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
                 />
@@ -120,8 +119,8 @@ export function QuestionListPage() {
                             description="Thêm từng câu, hoặc dán cả một đề soạn sẵn để nhập nhiều câu cùng lúc."
                             actions={(
                                 <>
-                                    <Button onClick={() => setImporting(true)}>Nhập nhiều câu</Button>
-                                    <Button type="primary" onClick={() => setEditing('new')}>Thêm câu hỏi</Button>
+                                    <Button icon={<UploadOutlined />} onClick={() => setImporting(true)}>Nhập nhiều câu</Button>
+                                    <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>Thêm câu hỏi</Button>
                                 </>
                             )}
                         />
@@ -138,22 +137,45 @@ export function QuestionListPage() {
             {data !== undefined && data.content.length > 0 && (
                 <>
                     <ul className={styles.list}>
-                        {data.content.map((question) => (
-                            <li key={question.id} className={styles.item}>
-                                <div className={styles.body}>
-                                    <div className={styles.content}><MathText text={question.content} /></div>
-                                    <QuestionImage url={question.imageUrl} thumbnail />
-                                    <QuestionOptions question={question} />
-                                    {deleteErrors[question.id] !== undefined && (
-                                        <div role="alert" className={styles.error}>{deleteErrors[question.id]}</div>
-                                    )}
-                                </div>
-                                <Flex gap={8}>
-                                    <Button onClick={() => setEditing(question)}>Sửa</Button>
-                                    <Button danger onClick={() => confirmDelete(question)}>Xóa</Button>
-                                </Flex>
-                            </li>
-                        ))}
+                        {data.content.map((question, index) => {
+                            const snippet = question.content.trim().slice(0, 50);
+                            const deleteLabel = snippet !== ''
+                                ? `Xóa câu hỏi ${page * PAGE_SIZE + index + 1}: ${snippet}`
+                                : `Xóa câu hỏi ${page * PAGE_SIZE + index + 1}`;
+                            return (
+                                <li key={question.id} className={styles.item}>
+                                    <div className={styles.body}>
+                                        <div className={styles.content}><MathText text={question.content} /></div>
+                                        <QuestionImage url={question.imageUrl} thumbnail />
+                                        <QuestionOptions question={question} />
+                                        {deleteErrors[question.id] !== undefined && (
+                                            <div role="alert" className={styles.error}>{deleteErrors[question.id]}</div>
+                                        )}
+                                    </div>
+                                    <div className={styles.rowActions}>
+                                        <Button
+                                            type="text"
+                                            size="small"
+                                            icon={<EditOutlined />}
+                                            className={styles.editButton}
+                                            onClick={() => setEditing(question)}
+                                        >
+                                            Sửa
+                                        </Button>
+                                        <Tooltip title="Xóa câu hỏi">
+                                            <Button
+                                                type="text"
+                                                size="small"
+                                                danger
+                                                icon={<DeleteOutlined />}
+                                                aria-label={deleteLabel}
+                                                onClick={() => confirmDelete(question)}
+                                            />
+                                        </Tooltip>
+                                    </div>
+                                </li>
+                            );
+                        })}
                     </ul>
                     <Flex wrap justify="space-between" align="center" gap={12}>
                         <Typography.Text type="secondary">{data.totalElements} câu hỏi</Typography.Text>

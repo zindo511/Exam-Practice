@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button, Input, Pagination, Skeleton, Tabs } from 'antd';
-import { CalendarOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, CalendarOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
@@ -35,7 +35,10 @@ export function MySessionsPage() {
 
     return (
         <div className={styles.page}>
-            <PageHeader title="Kỳ thi của tôi" />
+            <PageHeader
+                title="Kỳ thi của tôi"
+                subtitle="Nhập mã tham gia từ giáo viên hoặc tiếp tục các kỳ thi sắp tới."
+            />
 
             <JoinForm />
 
@@ -68,12 +71,14 @@ function UpcomingList() {
             {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
             {sessions.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
             {data !== undefined && data.content.length === 0 && (
-                <EmptyState
-                    compact
-                    icon={<CalendarOutlined />}
-                    title="Không có kỳ thi nào sắp tới."
-                    description="Nhập mã giáo viên đưa để tham gia."
-                />
+                <div className={styles.emptyCard}>
+                    <EmptyState
+                        compact
+                        icon={<CalendarOutlined />}
+                        title="Không có kỳ thi nào sắp tới"
+                        description="Nhập mã 6 ký tự giáo viên cung cấp ở khung phía trên để tham gia."
+                    />
+                </div>
             )}
             {data !== undefined && data.content.length > 0 && (
                 <>
@@ -129,7 +134,12 @@ function JoinForm() {
 
     return (
         <section className={styles.joinPanel} aria-labelledby="join-title">
-            <h2 id="join-title" className={styles.sectionTitle}>Tham gia kỳ thi</h2>
+            <div className={styles.joinHead}>
+                <div>
+                    <h2 id="join-title" className={styles.joinTitle}>Tham gia kỳ thi bằng mã</h2>
+                    <p className={styles.joinSubtitle}>Mã gồm 6 ký tự do giáo viên cung cấp trước giờ thi.</p>
+                </div>
+            </div>
             <form
                 className={styles.joinForm}
                 noValidate
@@ -138,8 +148,8 @@ function JoinForm() {
                     submit();
                 }}
             >
-                <div className={styles.joinField}>
-                    <label htmlFor="access-code" className={styles.label}>Mã tham gia</label>
+                <div className={styles.joinControls}>
+                    <label htmlFor="access-code" className={styles.srOnly}>Mã tham gia</label>
                     <Input
                         id="access-code"
                         size="large"
@@ -147,19 +157,19 @@ function JoinForm() {
                         maxLength={20}
                         autoComplete="off"
                         spellCheck={false}
-                        placeholder="VD: K7Q2MX"
+                        placeholder="Nhập mã 6 ký tự"
                         value={code}
                         status={errorText === null ? undefined : 'error'}
-                        aria-describedby={errorText === null ? 'access-code-hint' : 'access-code-error'}
+                        aria-describedby={errorText === null ? undefined : 'access-code-error'}
                         onChange={(e) => setCode(e.target.value.toUpperCase())}
                     />
-                    {errorText === null
-                        ? <div id="access-code-hint" className={styles.muted}>Mã gồm 6 ký tự, giáo viên đưa trước giờ thi.</div>
-                        : <div id="access-code-error" role="alert" className={styles.fieldError}>{errorText}</div>}
+                    <Button type="primary" size="large" htmlType="submit" loading={join.isPending} className={styles.joinButton}>
+                        Tham gia
+                    </Button>
                 </div>
-                <Button type="primary" size="large" htmlType="submit" loading={join.isPending} className={styles.joinButton}>
-                    Tham gia
-                </Button>
+                {errorText !== null && (
+                    <div id="access-code-error" role="alert" className={styles.fieldError}>{errorText}</div>
+                )}
             </form>
         </section>
     );
@@ -168,24 +178,31 @@ function JoinForm() {
 /** Thẻ của tab "Sắp tới"; bài đã làm xong nằm ở tab lịch sử nên thẻ không hiện điểm. */
 function SessionCard({ session }: { session: MySession }) {
     const step = nextStep(session);
+    const live = session.attemptStatus === 'IN_PROGRESS' || session.status === 'OPEN';
+    const label = session.attemptStatus === null
+        ? SESSION_STATUS_LABEL[session.status]
+        : ATTEMPT_LABEL[session.attemptStatus];
 
     return (
         <li className={styles.card}>
             <div className={styles.cardBody}>
-                <div className={styles.cardTitle}>{session.title}</div>
-                <div className={styles.muted}>
-                    {formatTimeRange(session.startAt, session.endAt).join(' · ')}
+                <div className={styles.cardHeadLine}>
+                    <div className={styles.cardTitle}>{session.title}</div>
+                    <span className={live ? styles.statusLive : styles.statusScheduled}>
+                        <span aria-hidden="true" className={styles.statusDot} />
+                        {label}
+                    </span>
                 </div>
-                <div className={styles.cardStatus}>
-                    {session.attemptStatus === null
-                        ? SESSION_STATUS_LABEL[session.status]
-                        : ATTEMPT_LABEL[session.attemptStatus]}
+                <div className={styles.cardMeta}>
+                    <ClockCircleOutlined aria-hidden="true" />
+                    <span>{formatTimeRange(session.startAt, session.endAt).join(' · ')}</span>
                 </div>
                 {step.note !== null && <div className={styles.muted}>{step.note}</div>}
             </div>
             {step.to !== null && (
                 <Link to={step.to} className={step.primary ? styles.primaryLink : styles.secondaryLink}>
-                    {step.label}
+                    <span>{step.label}</span>
+                    <ArrowRightOutlined aria-hidden="true" className={styles.linkArrow} />
                 </Link>
             )}
         </li>

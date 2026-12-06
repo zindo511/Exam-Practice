@@ -1,5 +1,5 @@
 import type { ThemeConfig } from 'antd';
-import { color, fontSize, radius } from './tokens';
+import { color, fontSize, radius, shadow } from './tokens';
 
 /** Theme Ant Design lấy từ token chung (tokens.ts), để component của Ant Design và CSS module cùng một bảng màu. */
 export const theme: ThemeConfig = {
@@ -25,10 +25,10 @@ export const theme: ThemeConfig = {
         colorBorder: color.borderControl,
         colorBorderSecondary: color.border,
         colorSplit: color.divider,
-        fontFamily: "'Be Vietnam Pro', system-ui, sans-serif",
-        fontSize: fontSize.md,
-        fontSizeSM: fontSize.sm,
-        fontSizeLG: fontSize.lg,
+        fontFamily: "'Be Vietnam Pro', system-ui, -apple-system, sans-serif",
+        fontSize: fontSize.sm,
+        fontSizeSM: fontSize.xs,
+        fontSizeLG: fontSize.md,
         fontSizeHeading1: fontSize['3xl'],
         fontSizeHeading2: fontSize['2xl'],
         fontSizeHeading3: fontSize.xl,
@@ -36,31 +36,77 @@ export const theme: ThemeConfig = {
         borderRadius: radius.control,
         borderRadiusSM: radius.sm,
         borderRadiusLG: radius.card,
-        controlHeight: 44,
-        controlHeightLG: 52,
-        controlHeightSM: 32,
-        boxShadowSecondary: '0 8px 24px rgba(28, 27, 51, 0.12)',
+        controlHeight: 38,
+        controlHeightLG: 44,
+        controlHeightSM: 30,
+        boxShadowSecondary: shadow.overlay,
     },
     components: {
         Layout: { headerBg: color.surface, siderBg: color.surface },
-        Menu: { itemSelectedBg: color.primarySoft, itemSelectedColor: color.primary, itemHoverBg: color.primarySubtle },
-        Button: { primaryShadow: 'none', defaultShadow: 'none', dangerShadow: 'none', fontWeight: 500 },
-        Card: { headerFontSize: fontSize.lg },
-        Input: { activeShadow: '0 0 0 3px rgba(67, 53, 154, 0.14)' },
-        Modal: { titleFontSize: fontSize.xl },
+        Menu: {
+            itemSelectedBg: color.primarySoft,
+            itemSelectedColor: color.primary,
+            itemHoverBg: color.surfaceMuted,
+            itemHoverColor: color.text,
+            itemBorderRadius: radius.control,
+            itemHeight: 38,
+            iconMarginInlineEnd: 10,
+        },
+        Button: {
+            // Nút phẳng: không bóng màu, không ánh sáng trong.
+            primaryShadow: 'none',
+            defaultShadow: 'none',
+            dangerShadow: 'none',
+            fontWeight: 500,
+            paddingInline: 16,
+            paddingInlineLG: 18,
+        },
+        Card: { headerFontSize: fontSize.md },
+        Input: {
+            activeShadow: `0 0 0 2px ${color.primarySoft}`,
+            hoverBorderColor: color.borderStrong,
+        },
+        Select: {
+            optionSelectedBg: color.primarySoft,
+            optionActiveBg: color.surfaceMuted,
+        },
+        Modal: {
+            titleFontSize: fontSize.lg,
+            borderRadiusLG: radius.lg,
+        },
         Segmented: {
             trackBg: color.surfaceMuted,
             itemSelectedBg: color.surface,
-            itemSelectedColor: color.primary,
+            itemSelectedColor: color.text,
             itemHoverColor: color.text,
+            itemColor: color.textSecondary,
+            trackPadding: 3,
+            borderRadius: radius.control,
+            borderRadiusSM: radius.sm,
         },
         Table: {
             headerBg: color.surfaceSubtle,
             headerColor: color.textSecondary,
+            headerSplitColor: 'transparent',
             rowHoverBg: color.primarySubtle,
-            cellPaddingBlock: 14,
+            borderColor: color.divider,
+            cellPaddingBlock: 12,
+            cellPaddingInline: 16,
+            headerBorderRadius: 0,
         },
-        Tabs: { titleFontSize: fontSize.md },
-        Tag: { defaultBg: color.surfaceMuted },
+        Tabs: {
+            titleFontSize: fontSize.sm,
+            inkBarColor: color.primary,
+            itemSelectedColor: color.primary,
+            itemHoverColor: color.text,
+            itemColor: color.textSecondary,
+        },
+        Tag: {
+            defaultBg: color.surfaceMuted,
+            borderRadiusSM: radius.sm,
+        },
+        Pagination: {
+            itemActiveBg: color.primarySoft,
+        },
     },
 };

@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { Button, Result, Spin } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
+import { FullPageSpin } from '../../shared/CenteredPage';
+import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { joinSession } from './api';
 import { joinErrorText } from './labels';
-import styles from './MySessions.module.css';
 
 /**
  * Link tham gia `/join/:code` giáo viên gửi: tham gia bằng mã trong link rồi vào thẳng phòng chờ, học sinh không
@@ -39,17 +39,15 @@ export function JoinByLinkPage() {
 
     if (join.error !== null) {
         return (
-            <Result
+            <StatusView
+                centered={false}
                 status="warning"
                 title="Không vào được kỳ thi"
                 subTitle={joinErrorText(join.error)}
-                extra={<Button type="primary" onClick={() => navigate('/student')}>Về Kỳ thi của tôi</Button>}
+                actionLabel="Về Kỳ thi của tôi"
+                to="/student"
             />
         );
     }
-    return (
-        <div className={styles.joinLoading}>
-            <Spin size="large" />
-        </div>
-    );
+    return <FullPageSpin />;
 }

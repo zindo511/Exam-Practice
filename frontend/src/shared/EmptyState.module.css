@@ -15,38 +15,34 @@
 .icon {
     display: inline-grid;
     place-items: center;
-    width: 56px;
-    height: 56px;
-    margin-bottom: var(--space-2);
-    border-radius: 50%;
-    background: var(--color-primary-soft);
-    color: var(--color-primary);
-    font-size: var(--font-size-2xl);
+    width: 48px;
+    height: 48px;
+    margin-bottom: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-3xl);
 }
 
 .compact .icon {
-    width: 44px;
-    height: 44px;
-    margin-bottom: var(--space-1);
-    background: var(--color-surface-muted);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xl);
+    width: 32px;
+    height: 32px;
+    font-size: var(--font-size-2xl);
 }
 
 .title {
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-md);
     font-weight: 600;
     line-height: var(--line-height-tight);
     color: var(--color-text);
 }
 
 .compact .title {
-    font-size: var(--font-size-md);
+    font-size: var(--font-size-sm);
     font-weight: 500;
 }
 
 .description {
-    max-width: 440px;
+    max-width: 420px;
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 

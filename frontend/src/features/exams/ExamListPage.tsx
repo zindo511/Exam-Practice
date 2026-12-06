@@ -5,6 +5,7 @@ import {
     FolderAddOutlined,
     FolderOutlined,
     MoreOutlined,
+    PlusOutlined,
     SearchOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
@@ -42,7 +43,7 @@ const DATE = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit'
 /** Đang chuyển một đề hoặc một thư mục. */
 type Moving = { kind: 'exam'; exam: Exam } | { kind: 'folder'; folder: ExamFolder };
 
-/** Link tới một thư mục của trang này; `null` là "Tất cả thư mục". */
+/** Link tới một thư mục của trang này; `null` là "Thư mục gốc". */
 function folderUrl(id: number | null): string {
     return id === null ? '/teacher/exams' : `/teacher/exams?folder=${id}`;
 }
@@ -222,8 +223,8 @@ export function ExamListPage() {
             return null;
         }
         return (
-            <section aria-label="Thư mục con">
-                {selectedId !== null && <h2 className={styles.sectionTitle}>Thư mục con</h2>}
+            <section aria-label={selectedId === null ? 'Thư mục gốc' : 'Thư mục con'}>
+                <h2 className={styles.sectionTitle}>{selectedId === null ? 'Thư mục gốc' : 'Thư mục con'}</h2>
                 <ul className={styles.folderGrid}>
                     {subfolders.map((folder) => {
                         const inner = childrenOf(folders, folder.id).length;
@@ -255,22 +256,44 @@ export function ExamListPage() {
             return <Skeleton active paragraph={{ rows: 4 }} />;
         }
         if (!searching && data.totalElements === 0) {
-            return subfolders.length > 0 ? null : (
-                <EmptyState
-                    icon={<FileTextOutlined />}
-                    title="Thư mục này chưa có đề"
-                    description="Tạo đề rồi chọn câu từ ngân hàng câu hỏi, hoặc chuyển đề từ thư mục khác vào đây."
-                    actions={(
-                        <>
-                            <Button type="primary" onClick={() => setCreatingExam(true)}>Tạo đề</Button>
-                            {canNest && (
-                                <Button onClick={() => setNaming({ kind: 'create', parentId: selectedId })}>
-                                    Thư mục con mới
-                                </Button>
-                            )}
-                        </>
-                    )}
-                />
+            if (subfolders.length > 0) {
+                return (
+                    <section aria-label="Đề">
+                        <h2 className={styles.sectionTitle}>Đề</h2>
+                        <div className={styles.emptyCard}>
+                            <EmptyState
+                                compact
+                                icon={<FileTextOutlined />}
+                                title="Thư mục này chưa có đề trực tiếp"
+                                description="Các đề đang nằm trong thư mục con ở trên, hoặc bạn có thể tạo đề ngay tại đây."
+                                actions={(
+                                    <Button icon={<PlusOutlined />} onClick={() => setCreatingExam(true)}>
+                                        Tạo đề trong thư mục này
+                                    </Button>
+                                )}
+                            />
+                        </div>
+                    </section>
+                );
+            }
+            return (
+                <div className={styles.emptyCard}>
+                    <EmptyState
+                        icon={<FileTextOutlined />}
+                        title="Thư mục này chưa có đề"
+                        description="Tạo đề rồi chọn câu từ ngân hàng câu hỏi, hoặc chuyển đề từ thư mục khác vào đây."
+                        actions={(
+                            <>
+                                <Button type="primary" onClick={() => setCreatingExam(true)}>Tạo đề</Button>
+                                {canNest && (
+                                    <Button onClick={() => setNaming({ kind: 'create', parentId: selectedId })}>
+                                        Thư mục con mới
+                                    </Button>
+                                )}
+                            </>
+                        )}
+                    />
+                </div>
             );
         }
         return (
@@ -322,7 +345,7 @@ export function ExamListPage() {
                     type="warning"
                     showIcon
                     title="Không tìm thấy thư mục này, có thể nó đã bị xóa."
-                    action={<Button onClick={() => openFolder(null)}>Về tất cả thư mục</Button>}
+                    action={<Button onClick={() => openFolder(null)}>Về thư mục gốc</Button>}
                 />
             );
         }
@@ -369,6 +392,9 @@ export function ExamListPage() {
                         />
                     ) : undefined}
                     title={current?.name ?? 'Đề thi'}
+                    subtitle={selectedId === null && !searching && folders.length > 0
+                        ? 'Chọn một thư mục gốc để xem đề, hoặc tìm đề trong mọi thư mục ở ô bên dưới.'
+                        : undefined}
                     tags={current !== undefined ? (
                         <Dropdown
                             trigger={['click']}
@@ -396,7 +422,6 @@ export function ExamListPage() {
                     extra={(
                         <>
                             <Button
-                                size="large"
                                 className={styles.drawerButton}
                                 icon={<FolderOutlined />}
                                 onClick={() => setDrawerOpen(true)}
@@ -405,7 +430,6 @@ export function ExamListPage() {
                             </Button>
                             {canNest && !missingFolder && (
                                 <Button
-                                    size="large"
                                     icon={<FolderAddOutlined />}
                                     onClick={() => setNaming({ kind: 'create', parentId: selectedId })}
                                 >
@@ -413,7 +437,7 @@ export function ExamListPage() {
                                 </Button>
                             )}
                             {folders.length > 0 && (
-                                <Button type="primary" size="large" onClick={() => setCreatingExam(true)}>Tạo đề</Button>
+                                <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreatingExam(true)}>Tạo đề</Button>
                             )}
                         </>
                     )}
@@ -421,13 +445,12 @@ export function ExamListPage() {
 
                 {folders.length > 0 && (
                     <div className={styles.search}>
-                        <label htmlFor="exam-search" className={styles.label}>Tìm đề trong mọi thư mục</label>
                         <Input
                             id="exam-search"
-                            size="large"
                             allowClear
-                            prefix={<SearchOutlined aria-hidden="true" />}
-                            placeholder="Ví dụ: kiểm tra 15 phút"
+                            aria-label="Tìm đề trong mọi thư mục"
+                            prefix={<SearchOutlined aria-hidden="true" className={styles.searchIcon} />}
+                            placeholder="Tìm đề trong mọi thư mục (VD: kiểm tra 15 phút)..."
                             value={keyword}
                             onChange={(e) => setKeyword(e.target.value)}
                         />
@@ -471,6 +494,8 @@ export function ExamListPage() {
                         if (naming.kind === 'create') {
                             message.success(`Đã tạo thư mục "${folder.name}"`);
                             navigate(folderUrl(folder.id));
+                        } else {
+                            message.success('Đã đổi tên thư mục');
                         }
                     }}
                 />

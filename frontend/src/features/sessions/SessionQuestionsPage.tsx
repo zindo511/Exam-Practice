@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { App, Button, Flex, Result, Skeleton, Tag, Typography } from 'antd';
+import { App, Button, Flex, Skeleton } from 'antd';
 import { FileSearchOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
 import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
+import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { QuestionOptions } from '../questions/QuestionOptions';
 import { AnswerKeyDialog } from './AnswerKeyDialog';
@@ -37,11 +38,13 @@ export function SessionQuestionsPage() {
         || (session.error instanceof ApiError && session.error.code === 'SESSION_NOT_FOUND');
     if (notFound) {
         return (
-            <Result
+            <StatusView
+                centered={false}
                 status="404"
                 title="Không tìm thấy kỳ thi"
                 subTitle="Kỳ thi không tồn tại hoặc thuộc giáo viên khác."
-                extra={<Link to="/teacher/sessions">Về danh sách kỳ thi</Link>}
+                actionLabel="Về danh sách kỳ thi"
+                to="/teacher/sessions"
             />
         );
     }
@@ -95,7 +98,7 @@ function SessionQuestions({ session }: { session: Session }) {
                 : 'Câu này sẽ lại được chấm theo đáp án hiện tại. Các bài đã nộp được chấm lại ngay.',
             okText: voided ? 'Hủy câu' : 'Bỏ hủy',
             okButtonProps: { danger: voided },
-            cancelText: 'Không',
+            cancelText: 'Hủy',
             onOk: () => voiding.mutateAsync({ question, voided }).catch(() => undefined),
         });
     }
@@ -121,10 +124,10 @@ function SessionQuestions({ session }: { session: Session }) {
                     <h2 id="session-questions-title" className={sessionStyles.panelTitle}>
                         Đề của kỳ thi
                     </h2>
-                    <Typography.Text type="secondary">
+                    <p className={styles.lead}>
                         Phát hiện câu sai đáp án thì sửa đáp án; câu sai đề hoặc không có đáp án đúng thì hủy câu (tính đúng
                         cho mọi bài). Các bài đã nộp được chấm lại ngay. Nội dung câu không sửa được ở đây.
-                    </Typography.Text>
+                    </p>
 
                     {questions.isError && <QueryError error={questions.error} onRetry={() => void questions.refetch()} />}
                     {questions.isPending && <Skeleton active />}
@@ -137,14 +140,18 @@ function SessionQuestions({ session }: { session: Session }) {
                                         <div className={styles.content}><MathText text={question.content} /></div>
                                         <QuestionImage url={question.imageUrl} alt={`Hình của câu ${question.position}`} thumbnail />
                                         <QuestionOptions question={question} />
-                                        <div>
-                                            {question.voided && <Tag color="error" variant="filled">Đã hủy, tính đúng cho mọi bài</Tag>}
-                                            {question.adjusted && question.adjustedAt !== null && (
-                                                <span className={styles.note}>
-                                                    Điều chỉnh lúc {formatDateTime(question.adjustedAt)}
-                                                </span>
-                                            )}
-                                        </div>
+                                        {(question.voided || (question.adjusted && question.adjustedAt !== null)) && (
+                                            <div className={styles.metaRow}>
+                                                {question.voided && (
+                                                    <span className={styles.voidedTag}>Đã hủy, tính đúng cho mọi bài</span>
+                                                )}
+                                                {question.adjusted && question.adjustedAt !== null && (
+                                                    <span className={styles.note}>
+                                                        Điều chỉnh lúc {formatDateTime(question.adjustedAt)}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                     <div className={styles.actions}>
                                         <Button onClick={() => setEditing(question)}>Sửa đáp án</Button>

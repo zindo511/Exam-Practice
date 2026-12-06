@@ -126,7 +126,11 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
 /** Điểm lớn tô màu theo mức, thanh tỉ lệ, và số câu đúng, sai, bỏ trống khi đã có đáp án. */
 function ScoreSummary({ attempt }: { attempt: Attempt }) {
     if (attempt.score === null) {
-        return <div className={styles.scoreHidden}>Giáo viên chưa cho xem điểm</div>;
+        return (
+            <div className={styles.score}>
+                <div className={styles.scoreHidden}>Giáo viên chưa cho xem điểm</div>
+            </div>
+        );
     }
     const level = scoreLevel(attempt.score, attempt.maxScore);
     const counts = attempt.answersRevealed ? countVerdicts(attempt.questions) : null;
@@ -185,7 +189,12 @@ function Review({ attempt }: { attempt: Attempt }) {
                     />
                 </div>
                 {shown.length === 0 ? (
-                    <p className={styles.allCorrect}>Bạn trả lời đúng tất cả các câu.</p>
+                    <EmptyState
+                        compact
+                        icon={<CheckOutlined />}
+                        title="Bạn trả lời đúng tất cả các câu"
+                        description="Chuyển sang “Tất cả” nếu bạn muốn xem lại chi tiết từng câu."
+                    />
                 ) : (
                     <ol className={styles.questionList}>
                         {shown.map((q) => (
@@ -254,7 +263,7 @@ function ChoiceReview({ question }: { question: AttemptQuestion }) {
                 const className = correct ? styles.optionCorrect : chosen ? styles.optionWrong : styles.option;
                 return (
                     <li key={index} className={className}>
-                        <span className={styles.letter}>{LETTERS[index]}</span>
+                        <span aria-hidden="true" className={styles.letter}>{LETTERS[index]}</span>
                         <span className={styles.optionText}><MathText text={option} /></span>
                         {(chosen || correct) && (
                             <span className={styles.optionNote}>

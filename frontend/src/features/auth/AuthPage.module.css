@@ -1,78 +1,47 @@
-/* Màn đăng nhập và đăng ký: nền ô ly như bản phác thảo. */
-.page {
-    composes: bg-grid from global;
+/* Màn đăng nhập và đăng ký: một khung biểu mẫu giữa màn hình trên nền phẳng, logo phía trên. */
+.shell {
     min-height: 100vh;
-    box-sizing: border-box;
-    padding: var(--space-8) var(--space-4);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--space-5);
-}
-
-.brandGroup {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-1);
-    text-align: center;
+    gap: var(--space-6);
+    padding: var(--space-10) var(--space-6);
+    box-sizing: border-box;
+    background: var(--color-bg-layout);
 }
 
 .brand {
     display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    font-size: var(--font-size-2xl);
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: var(--color-primary);
-}
-
-.tagline {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-}
-
-.brandMark {
-    display: inline-grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-control);
-    background: var(--color-primary);
-    color: var(--color-text-on-primary);
-    font-size: var(--font-size-sm);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    box-shadow: var(--shadow-sm);
 }
 
 .card {
     width: 100%;
-    max-width: 440px;
+    max-width: 420px;
     box-sizing: border-box;
     padding: var(--space-8);
     background: var(--color-surface);
-    border: 1px solid var(--color-primary-border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-overlay);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
 }
 
 .cardWide {
     composes: card;
-    max-width: 560px;
+    max-width: 540px;
 }
 
 .cardHead {
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-6);
 }
 
 .card h1.title {
     margin: 0;
-    font-size: var(--font-size-3xl);
+    font-size: var(--font-size-2xl);
     line-height: var(--line-height-tight);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
 }
 
 .subtitle {
@@ -85,9 +54,16 @@
     margin-bottom: var(--space-4);
 }
 
+.card :global(.ant-form-item-label > label) {
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--color-text);
+}
+
 .card :global(.ant-form-item-extra) {
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     margin-top: var(--space-1);
+    color: var(--color-text-muted);
 }
 
 .fieldRow {
@@ -101,15 +77,23 @@
 }
 
 .switch {
-    margin: var(--space-5) 0 0;
+    margin: var(--space-6) 0 0;
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-divider);
     text-align: center;
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 
+.switchLink {
+    font-weight: 600;
+    color: var(--color-primary);
+}
+
 @media (max-width: 480px) {
-    .page {
-        padding: var(--space-6) var(--space-4);
+    .shell {
+        justify-content: flex-start;
+        padding: var(--space-8) var(--space-4);
     }
 
     .card {
@@ -117,7 +101,7 @@
     }
 
     .card h1.title {
-        font-size: var(--font-size-2xl);
+        font-size: var(--font-size-xl);
     }
 
     .fieldRow {

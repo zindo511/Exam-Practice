@@ -11,7 +11,7 @@
 
 .subSectionTitle {
     composes: groupTitle from '../../shared/surface.module.css';
-    margin: var(--space-5) 0 var(--space-2);
+    margin: var(--space-2) 0 0;
 }
 
 .label {
@@ -20,6 +20,15 @@
 
 .muted {
     composes: muted from '../../shared/surface.module.css';
+}
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .fieldError {
@@ -31,49 +40,87 @@
 .panel {
     composes: card from '../../shared/surface.module.css';
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
 }
 
-/* Ô nhập mã trên nền ô ly như bản phác thảo. Không compose .panel để shorthand background không xóa lưới. */
+.emptyCard {
+    composes: card from '../../shared/surface.module.css';
+    padding: 0;
+}
+
+/* Khung nhập mã tham gia. */
 .joinPanel {
-    composes: bg-grid from global;
+    background: var(--color-surface);
     box-sizing: border-box;
     min-width: 0;
     padding: var(--space-6);
-    border: 1px solid var(--color-primary-border);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5) var(--space-8);
+}
+
+.joinHead {
+    flex: 1 1 280px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-width: 0;
+}
+
+.joinTitle {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--color-text);
+}
+
+.joinSubtitle {
+    margin: var(--space-1) 0 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
 }
 
 .joinForm {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: var(--space-3) var(--space-4);
-}
-
-.joinField {
-    flex: 0 1 340px;
+    flex: 0 1 420px;
+    width: 100%;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
 }
 
+.joinControls {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-2);
+}
+
 .codeInput {
-    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-    font-size: var(--font-size-2xl);
+    flex: 1 1 auto;
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xl);
     font-weight: 700;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.16em;
     font-variant-numeric: slashed-zero;
 }
 
-/* Thẳng hàng với ô nhập, bỏ qua dòng nhãn và khoảng cách phía trên. */
-.joinButton {
-    margin-top: calc(var(--font-size-sm) * var(--line-height-normal) + var(--space-2));
+/* Gợi ý dùng phông và cỡ thường, màu nhạt, để không trông như một mã đã nhập sẵn. */
+.codeInput::placeholder {
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    font-size: var(--font-size-md);
+    font-weight: 400;
+    letter-spacing: 0;
 }
 
-.joinLoading {
-    min-height: 50vh;
-    display: grid;
-    place-items: center;
+.joinButton {
+    flex: none;
+    min-width: 112px;
 }
 
 .list {
@@ -86,7 +133,7 @@
 }
 
 .card {
-    composes: cardInteractive from '../../shared/surface.module.css';
+    composes: card from '../../shared/surface.module.css';
     min-width: 0;
     padding: var(--space-5) var(--space-6);
     display: flex;
@@ -97,20 +144,78 @@
 }
 
 .cardBody {
+    flex: 1 1 280px;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-2);
+}
+
+.cardHeadLine {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
 }
 
 .cardTitle {
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-md);
     font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
     overflow-wrap: anywhere;
 }
 
-.cardStatus {
-    font-weight: 500;
+.cardMeta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.statusBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 2px var(--space-3);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+/* Cùng quy ước màu với SessionStatusTag của giáo viên: đang diễn ra xanh lá, sắp tới xanh dương nhạt. */
+.statusLive {
+    composes: statusBadge;
+    background: var(--color-success-bg);
+    border: 1px solid var(--color-success-border);
+    color: var(--color-success-text);
+}
+
+.statusScheduled {
+    composes: statusBadge;
+    background: var(--color-primary-soft);
+    border: 1px solid var(--color-primary-border);
+    color: var(--color-primary);
+}
+
+
+
+.statusWarning {
+    composes: statusBadge;
+    background: var(--color-warning-bg);
+    border: 1px solid var(--color-warning-border);
+    color: var(--color-warning-text);
+}
+
+
+.statusDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
 }
 
 .pagination {
@@ -119,7 +224,7 @@
 
 /* Lịch sử điểm: mỗi kỳ thi một thẻ, ô điểm lớn bên trái để lướt nhanh. */
 .historyCard {
-    composes: cardInteractive from '../../shared/surface.module.css';
+    composes: card from '../../shared/surface.module.css';
     min-width: 0;
     padding: var(--space-4) var(--space-5);
     display: flex;
@@ -131,12 +236,14 @@
 .historyCard > .cardBody {
     flex: 1 1 0;
     min-width: 0;
+    gap: var(--space-1);
 }
 
 /* Kỳ thi không làm bài hay bị hủy: nhạt hơn, không có nút. */
 .historyCardMuted {
     composes: historyCard;
     background: var(--color-surface-subtle);
+    box-shadow: none;
 }
 
 .historyCardMuted .cardTitle {
@@ -148,6 +255,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) 0;
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 
@@ -156,10 +264,6 @@
     content: '·';
     margin: 0 var(--space-2);
     color: var(--color-text-muted);
-}
-
-.historyMeta :global(.ant-tag) {
-    margin-inline-end: 0;
 }
 
 .historyActions {
@@ -172,9 +276,10 @@
     /* Rộng cố định để tên kỳ thi các thẻ thẳng hàng; đủ cho điểm dài nhất như "99,99/100". */
     box-sizing: border-box;
     flex: none;
-    width: 120px;
+    width: 116px;
     padding: var(--space-3) var(--space-2);
     white-space: nowrap;
+    border: 1px solid transparent;
     border-radius: var(--radius-control);
     display: flex;
     flex-direction: column;
@@ -184,14 +289,14 @@
 }
 
 .scoreValue {
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-xl);
     font-weight: 700;
     line-height: var(--line-height-tight);
 }
 
 .scoreMax {
-    margin-left: 2px;
-    font-size: var(--font-size-sm);
+    margin-left: var(--space-1);
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
 }
 
@@ -212,91 +317,157 @@
 /* Mức điểm (scoreLevel.ts): xanh khi tốt, tím khi khá, xám khi dưới một nửa thang điểm. */
 .score_high {
     background: var(--color-success-bg);
+    border-color: var(--color-success-border);
     color: var(--color-success-text);
 }
 
 .score_mid {
     background: var(--color-primary-soft);
+    border-color: var(--color-primary-border);
     color: var(--color-primary);
 }
 
 .score_low {
     background: var(--color-surface-muted);
+    border-color: var(--color-border);
     color: var(--color-text-secondary);
 }
 
 .scoreBoxEmpty {
     composes: scoreBox;
     justify-content: center;
-    min-height: 62px;
+    min-height: 58px;
     background: var(--color-surface-muted);
+    border-color: var(--color-border);
     color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
     font-weight: 500;
 }
 
-/* Link mang dáng nút: đi tới trang khác nên dùng thẻ a, không dùng button. */
-.linkButton {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 0 var(--space-5);
-    border-radius: var(--radius-control);
-    font-weight: 500;
-    white-space: nowrap;
-    text-decoration: none;
-    transition:
-        background-color var(--transition-fast),
-        border-color var(--transition-fast),
-        color var(--transition-fast);
+.linkArrow {
+    font-size: var(--font-size-xs);
 }
 
 .primaryLink {
-    composes: linkButton;
-    background: var(--color-primary);
-    color: var(--color-text-on-primary);
-}
-
-.primaryLink:hover,
-.primaryLink:focus-visible {
-    background: var(--color-primary-hover);
-    color: var(--color-text-on-primary);
+    composes: primaryLink from '../../shared/surface.module.css';
 }
 
 .secondaryLink {
-    composes: linkButton;
-    border: 1px solid var(--color-border-control);
-    background: var(--color-surface);
-    color: var(--color-text);
-}
-
-.secondaryLink:hover,
-.secondaryLink:focus-visible {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
+    composes: secondaryLink from '../../shared/surface.module.css';
 }
 
 .roomPanel {
-    composes: panel;
+    background: var(--color-surface);
+    box-sizing: border-box;
+    padding: var(--space-6);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-4);
-    border-color: var(--color-primary-border);
-    background: var(--color-primary-subtle);
+}
+
+.roomHeaderBlock {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
 }
 
 .roomTitle {
     font-size: var(--font-size-xl);
     font-weight: 700;
+    line-height: var(--line-height-tight);
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+}
+
+.roomTitleOpen {
+    composes: roomTitle;
     color: var(--color-primary);
 }
 
+.roomTitleSuccess {
+    composes: roomTitle;
+    color: var(--color-success-text);
+}
+
+.roomTitleWarning {
+    composes: roomTitle;
+    color: var(--color-warning-text);
+}
+
+.roomTitleNeutral {
+    composes: roomTitle;
+    color: var(--color-text);
+}
+
+.roomTitleMuted {
+    composes: roomTitle;
+    color: var(--color-text-secondary);
+}
+
+.roomTitleDanger {
+    composes: roomTitle;
+    color: var(--color-danger-text);
+}
+
+.waitingActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+}
+
+.sseIndicator {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+/* Đếm ngược tới giờ mở: số lớn, thẳng cột. */
+.countdown {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    margin: var(--space-1) 0;
+}
+
+.countdownLabel {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.countdownValue {
+    font-size: var(--font-size-display);
+    font-weight: 600;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+}
+
+.countdownWaiting {
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.sseDot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-success);
+}
+
+/* Hai thẻ bằng chiều cao (stretch) để mép dưới thẳng hàng. */
 .roomColumns {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    align-items: start;
+    align-items: stretch;
     gap: var(--space-6);
 }
 
@@ -322,24 +493,91 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+    color: var(--color-text-secondary);
+}
+
+.rules strong {
+    color: var(--color-text);
 }
 
 .attemptList {
+    list-style: none;
     margin: 0;
-    padding-left: var(--space-5);
+    padding: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: var(--space-2);
+}
+
+.attemptRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-subtle);
+}
+
+.attemptMain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    min-width: 0;
+}
+
+.attemptLink {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+.attemptLink:hover {
+    text-decoration: underline;
+}
+
+.attemptTime {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.attemptScoreBadge {
+    flex: none;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.attemptStatusBadge {
+    flex: none;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
 }
 
 /* Điện thoại: ô điểm và tên vẫn cùng hàng, nút xuống dòng dưới; form nhập mã xếp dọc. */
 @media (max-width: 480px) {
-    .joinField {
-        flex-basis: 100%;
+    .joinPanel {
+        padding: var(--space-5);
+    }
+
+    .joinControls {
+        flex-direction: column;
     }
 
     .joinButton {
-        margin-top: 0;
         width: 100%;
     }
 
@@ -354,7 +592,7 @@
     }
 
     .scoreValue {
-        font-size: var(--font-size-xl);
+        font-size: var(--font-size-lg);
     }
 
     .historyMeta {

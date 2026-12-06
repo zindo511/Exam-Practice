@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, App, Button, Flex, InputNumber, Modal, Result, Skeleton } from 'antd';
+import { Alert, App, Button, Drawer, Flex, InputNumber, Modal, Skeleton, Table } from 'antd';
 import { FilterOutlined, TeamOutlined } from '@ant-design/icons';
+import type { ColumnsType } from 'antd/es/table';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
 import { QueryError } from '../../shared/QueryError';
+import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { formatClock, formatTimeOfDay, remainingMs } from '../attempt/clock';
 import { SessionHeader } from '../sessions/SessionHeader';
@@ -15,6 +18,27 @@ import { eventText, FILTER_LABEL, matches, newViolators, STATE_LABEL, type Filte
 
 /** Polling 5 giây theo ADR-0020; kỳ thi đã đóng thì chỉ xem lại, không cần tải. */
 const POLL_MS = 5_000;
+const NARROW_MEDIA = '(max-width: 992px)';
+
+function useNarrowViewport(): boolean {
+    const [narrow, setNarrow] = useState(() =>
+        typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            ? window.matchMedia(NARROW_MEDIA).matches
+            : false);
+
+    useEffect(() => {
+        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+            return undefined;
+        }
+        const mql = window.matchMedia(NARROW_MEDIA);
+        const onChange = (event: MediaQueryListEvent) => setNarrow(event.matches);
+        setNarrow(mql.matches);
+        mql.addEventListener('change', onChange);
+        return () => mql.removeEventListener('change', onChange);
+    }, []);
+
+    return narrow;
+}
 
 export function MonitorPage() {
     const id = Number(useParams().sessionId);
@@ -32,11 +56,13 @@ export function MonitorPage() {
         || (monitor.error instanceof ApiError && monitor.error.code === 'SESSION_NOT_FOUND');
     if (notFound) {
         return (
-            <Result
+            <StatusView
+                centered={false}
                 status="404"
                 title="Không tìm thấy kỳ thi"
                 subTitle="Kỳ thi không tồn tại hoặc thuộc giáo viên khác."
-                extra={<Link to="/teacher/sessions">Về danh sách kỳ thi</Link>}
+                actionLabel="Về danh sách kỳ thi"
+                to="/teacher/sessions"
             />
         );
     }
@@ -55,8 +81,10 @@ function studentName(row: MonitorRow): string {
 
 function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
     useDocumentTitle(`${monitor.title} – Giám sát`);
+    const isNarrow = useNarrowViewport();
     const [filter, setFilter] = useState<Filter>('ALL');
     const [selectedId, setSelectedId] = useState<number | null>(monitor.students[0]?.studentId ?? null);
+    const [drawerOpen, setDrawerOpen] = useState(false);
     const [now, setNow] = useState(() => Date.now());
 
     // Đồng hồ "Còn lại" chạy từng giây giữa hai lần tải.
@@ -81,6 +109,9 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
 
     function select(studentId: number): void {
         setSelectedId(studentId);
+        if (isNarrow) {
+            setDrawerOpen(true);
+        }
         setFresh((old) => {
             if (!old.has(studentId)) {
                 return old;
@@ -101,6 +132,77 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
         }
         return formatClock(remainingMs(row.deadline, monitor.serverTime, monitor.receivedAt, now));
     }
+
+    const columns: ColumnsType<MonitorRow> = [
+        {
+            title: 'Học sinh',
+            key: 'student',
+            render: (_, row) => {
+                const here = row.studentId === selected?.studentId;
+                return (
+                    <button
+                        type="button"
+                        aria-pressed={here}
+                        className={styles.nameButton}
+                        onClick={() => select(row.studentId)}
+                    >
+                        {studentName(row)}
+                    </button>
+                );
+            },
+        },
+        {
+            title: 'Trạng thái',
+            key: 'status',
+            width: 140,
+            ...labelCell('Trạng thái'),
+            render: (_, row) => (
+                <span className={styles[`tag_${row.status}`]}>{STATE_LABEL[row.status]}</span>
+            ),
+        },
+        {
+            title: 'Đã làm',
+            key: 'progress',
+            width: 150,
+            ...labelCell('Đã làm'),
+            render: (_, row) => {
+                const percent = total === 0 ? 0 : Math.round((row.answeredCount / total) * 100);
+                return (
+                    <div className={styles.progress}>
+                        <div aria-hidden="true" className={styles.bar}>
+                            <div className={styles.barFill} style={{ width: `${percent}%` }} />
+                        </div>
+                        <span className={styles.tabular}>{row.answeredCount}/{total}</span>
+                    </div>
+                );
+            },
+        },
+        {
+            title: 'Còn lại',
+            key: 'timeLeft',
+            width: 120,
+            ...labelCell('Còn lại'),
+            render: (_, row) => (
+                <span className={row.status === 'IN_PROGRESS' ? styles.tabular : styles.muted}>
+                    {timeLeft(row)}
+                </span>
+            ),
+        },
+        {
+            title: 'Vi phạm',
+            key: 'violations',
+            width: 130,
+            ...labelCell('Vi phạm'),
+            render: (_, row) => (
+                <span className={styles.violationCell}>
+                    <span className={row.violationCount >= 3 ? styles.vioHigh : row.violationCount > 0 ? styles.vio : styles.vioNone}>
+                        {row.violationCount}
+                    </span>
+                    {fresh.has(row.studentId) && <span className={styles.freshBadge}>Mới</span>}
+                </span>
+            ),
+        },
+    ];
 
     return (
         <Flex vertical gap={24}>
@@ -155,59 +257,19 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
 
             <div className={styles.columns}>
                 <div className={styles.tablePanel}>
-                    <table className={styles.table}>
-                        <thead>
-                            <tr>
-                                <th scope="col">Học sinh</th>
-                                <th scope="col">Trạng thái</th>
-                                <th scope="col">Đã làm</th>
-                                <th scope="col">Còn lại</th>
-                                <th scope="col">Vi phạm</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {shown.map((row) => {
-                                const here = row.studentId === selected?.studentId;
-                                const percent = total === 0 ? 0 : Math.round((row.answeredCount / total) * 100);
-                                return (
-                                    <tr
-                                        key={row.studentId}
-                                        className={[here ? styles.rowSelected : '', fresh.has(row.studentId) ? styles.rowFresh : ''].join(' ')}
-                                    >
-                                        <td>
-                                            <button
-                                                type="button"
-                                                aria-pressed={here}
-                                                className={styles.nameButton}
-                                                onClick={() => select(row.studentId)}
-                                            >
-                                                {studentName(row)}
-                                            </button>
-                                        </td>
-                                        <td><span className={styles[`tag_${row.status}`]}>{STATE_LABEL[row.status]}</span></td>
-                                        <td>
-                                            <div className={styles.progress}>
-                                                <div aria-hidden="true" className={styles.bar}>
-                                                    <div className={styles.barFill} style={{ width: `${percent}%` }} />
-                                                </div>
-                                                <span>{row.answeredCount}/{total}</span>
-                                            </div>
-                                        </td>
-                                        <td className={row.status === 'IN_PROGRESS' ? undefined : styles.muted}>{timeLeft(row)}</td>
-                                        <td>
-                                            <span className={row.violationCount >= 3 ? styles.vioHigh : row.violationCount > 0 ? styles.vio : styles.vioNone}>
-                                                {row.violationCount}
-                                            </span>
-                                            {fresh.has(row.studentId) && <span className={styles.freshBadge}>Mới</span>}
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                    {shown.length === 0 && (
-                        <div className={styles.empty}>
-                            {students.length === 0 ? (
+                    <Table<MonitorRow>
+                        className={`${styles.table} ${cardTableClass}`}
+                        rowKey="studentId"
+                        columns={columns}
+                        dataSource={shown}
+                        pagination={false}
+                        scroll={{ x: 640 }}
+                        rowClassName={(row) => [
+                            row.studentId === selected?.studentId ? styles.rowSelected : '',
+                            fresh.has(row.studentId) ? styles.rowFresh : '',
+                        ].filter(Boolean).join(' ')}
+                        locale={{
+                            emptyText: students.length === 0 ? (
                                 <EmptyState
                                     icon={<TeamOutlined />}
                                     title="Chưa có học sinh nào nhập mã"
@@ -219,22 +281,44 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                                     icon={<FilterOutlined />}
                                     title="Không có học sinh nào trong nhóm này."
                                 />
-                            )}
-                        </div>
-                    )}
+                            ),
+                        }}
+                    />
                 </div>
 
-                {selected !== undefined && <StudentPanel key={selected.studentId} monitor={monitor} row={selected} />}
+                {!isNarrow && selected !== undefined && (
+                    <StudentPanel key={selected.studentId} monitor={monitor} row={selected} />
+                )}
             </div>
+
+            <Drawer
+                open={isNarrow && drawerOpen && selected !== undefined}
+                onClose={() => setDrawerOpen(false)}
+                placement="right"
+                size={400}
+                title={selected !== undefined ? studentName(selected) : 'Nhật ký học sinh'}
+            >
+                {selected !== undefined && (
+                    <StudentPanel key={selected.studentId} monitor={monitor} row={selected} inDrawer />
+                )}
+            </Drawer>
         </Flex>
     );
 }
 
 /** Nhật ký và thao tác cho học sinh đang chọn. */
-function StudentPanel({ monitor, row }: { monitor: ReceivedMonitor; row: MonitorRow }) {
-    const { message } = App.useApp();
+function StudentPanel({
+    monitor,
+    row,
+    inDrawer = false,
+}: {
+    monitor: ReceivedMonitor;
+    row: MonitorRow;
+    inDrawer?: boolean;
+}) {
+    const { message, modal } = App.useApp();
     const queryClient = useQueryClient();
-    const [dialog, setDialog] = useState<'extend' | 'lock' | null>(null);
+    const [extendOpen, setExtendOpen] = useState(false);
     const [minutes, setMinutes] = useState<number | null>(10);
     const attemptId = row.attemptId;
     const name = studentName(row);
@@ -247,39 +331,57 @@ function StudentPanel({ monitor, row }: { monitor: ReceivedMonitor; row: Monitor
     });
 
     const act = useMutation({
-        mutationFn: (run: () => Promise<void>) => run(),
-        onSuccess: () => {
-            setDialog(null);
+        mutationFn: ({ run }: { run: () => Promise<void>; successMessage: string }) => run(),
+        onSuccess: (_, { successMessage }) => {
+            setExtendOpen(false);
+            message.success(successMessage);
             void queryClient.invalidateQueries({ queryKey: ['monitor', monitor.sessionId] });
             void queryClient.invalidateQueries({ queryKey: ['monitor-events', monitor.sessionId, attemptId] });
             void queryClient.invalidateQueries({ queryKey: ['session-results', monitor.sessionId] });
         },
         onError: (error) => {
             // Bài vừa kết thúc (nộp, hết giờ) thì thao tác không còn hợp lệ: đóng hộp thoại và tải lại.
-            setDialog(null);
+            setExtendOpen(false);
             message.error(error.message);
             void queryClient.invalidateQueries({ queryKey: ['monitor', monitor.sessionId] });
         },
     });
 
+    function confirmLock(): void {
+        modal.confirm({
+            title: `Khóa bài của ${name}?`,
+            content: 'Bài kết thúc ngay và được chấm từ các đáp án đã lưu. Không mở lại được.',
+            okText: 'Khóa bài',
+            okButtonProps: { danger: true },
+            cancelText: 'Hủy',
+            onOk: () => act.mutateAsync({
+                run: () => lockAttempt(attemptId!),
+                successMessage: `Đã khóa bài của ${name}`,
+            }).catch(() => undefined),
+        });
+    }
+
     const log = events.data?.content ?? [];
 
     return (
-        <aside aria-label="Nhật ký học sinh" className={styles.panel}>
+        <aside aria-label="Nhật ký học sinh" className={inDrawer ? styles.drawerPanel : styles.panel}>
             <div>
-                <h2 className={styles.panelTitle}>{name}</h2>
+                {!inDrawer && <h2 className={styles.panelTitle}>{name}</h2>}
                 <div className={styles.muted}>{STATE_LABEL[row.status]}, {row.violationCount} lần vi phạm</div>
             </div>
 
             {row.status === 'IN_PROGRESS' && attemptId !== null && (
                 <div className={styles.actions}>
-                    <Button size="large" className={styles.extendButton} onClick={() => {
-                        setMinutes(10);
-                        setDialog('extend');
-                    }}>
+                    <Button
+                        className={styles.extendButton}
+                        onClick={() => {
+                            setMinutes(10);
+                            setExtendOpen(true);
+                        }}
+                    >
                         Cộng giờ
                     </Button>
-                    <Button size="large" danger onClick={() => setDialog('lock')}>Khóa bài</Button>
+                    <Button danger onClick={confirmLock}>Khóa bài</Button>
                 </div>
             )}
 
@@ -302,33 +404,33 @@ function StudentPanel({ monitor, row }: { monitor: ReceivedMonitor; row: Monitor
             )}
 
             <Modal
-                open={dialog === 'extend'}
-                title={<span className={styles.dialogTitle}>Cộng giờ cho {name}</span>}
+                open={extendOpen}
+                title={`Cộng giờ cho ${name}`}
                 okText="Cộng giờ"
                 cancelText="Hủy"
                 confirmLoading={act.isPending}
                 okButtonProps={{ disabled: minutes === null || minutes < 1 }}
-                onOk={() => act.mutate(() => extendTime(attemptId!, minutes!))}
-                onCancel={() => setDialog(null)}
+                onOk={() => act.mutate({
+                    run: () => extendTime(attemptId!, minutes!),
+                    successMessage: `Đã cộng ${minutes!} phút cho ${name}`,
+                })}
+                onCancel={() => setExtendOpen(false)}
             >
                 <div className={styles.field}>
                     <label htmlFor="extend-minutes" className={styles.label}>Số phút cộng thêm</label>
-                    <InputNumber id="extend-minutes" size="large" min={1} precision={0} value={minutes} onChange={setMinutes} />
+                    <InputNumber
+                        id="extend-minutes"
+                        aria-describedby="extend-minutes-help"
+                        size="large"
+                        min={1}
+                        precision={0}
+                        value={minutes}
+                        onChange={setMinutes}
+                    />
                 </div>
-                <p className={styles.muted}>Bài này có thể kết thúc sau giờ đóng kỳ thi. Kỳ thi sẽ chờ bài này xong mới đóng.</p>
-            </Modal>
-
-            <Modal
-                open={dialog === 'lock'}
-                title={<span className={styles.dialogTitle}>Khóa bài của {name}?</span>}
-                okText="Khóa bài"
-                cancelText="Hủy"
-                okButtonProps={{ danger: true }}
-                confirmLoading={act.isPending}
-                onOk={() => act.mutate(() => lockAttempt(attemptId!))}
-                onCancel={() => setDialog(null)}
-            >
-                <p>Bài kết thúc ngay và được chấm từ các đáp án đã lưu. Không mở lại được.</p>
+                <p id="extend-minutes-help" className={styles.muted}>
+                    Bài này có thể kết thúc sau giờ đóng kỳ thi. Kỳ thi sẽ chờ bài này xong mới đóng.
+                </p>
             </Modal>
         </aside>
     );

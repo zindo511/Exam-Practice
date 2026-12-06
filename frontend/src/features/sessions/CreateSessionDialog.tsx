@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Form, Input, InputNumber, Modal, Select, TreeSelect } from 'antd';
+import { Alert, Button, Form, Input, InputNumber, Modal, Select, TreeSelect } from 'antd';
 import {
     ClockCircleOutlined,
     EyeOutlined,
@@ -10,6 +10,7 @@ import {
     WarningOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Link, useNavigate } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { listExams, type Exam } from '../exams/api';
@@ -94,6 +95,7 @@ function Section({ icon, title, hint, children }: SectionProps) {
  * tham gia do hệ thống sinh.
  */
 export function CreateSessionDialog({ onClose, onCreated }: Props) {
+    const navigate = useNavigate();
     const [form] = Form.useForm<Values>();
     const [keyword, setKeyword] = useState('');
     // Giữ đề đã chọn riêng: tìm tên khác thì đề đó có thể không còn trong danh sách, nhưng thẻ tóm tắt vẫn cần.
@@ -105,6 +107,12 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
 
     const folders = useQuery({ queryKey: FOLDERS_KEY, queryFn: listFolders });
     const folderList = folders.data ?? [];
+
+    const allExams = useQuery({
+        queryKey: ['exams', 'any', 0, '', 1],
+        queryFn: () => listExams(0, '', undefined, 1),
+    });
+    const noExamsAnywhere = allExams.isSuccess && allExams.data.totalElements === 0;
 
     // Chọn thư mục thì hiện đề trong thư mục đó; gõ tên thì tìm trong mọi thư mục (ADR-0028).
     const listing = search !== '' || folderId !== undefined;
@@ -189,7 +197,12 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
                                 loading={exams.isFetching}
                                 notFoundContent={exams.isFetching
                                     ? 'Đang tải…'
-                                    : listing ? 'Không có đề nào' : 'Chọn thư mục để xem đề'}
+                                    : listing ? (
+                                        <div className={styles.selectEmpty}>
+                                            <span>{noExamsAnywhere ? 'Bạn chưa có đề thi nào.' : 'Không có đề nào phù hợp.'}</span>
+                                            <Link to="/teacher/exams" onClick={onClose}>Đi tới trang Đề thi</Link>
+                                        </div>
+                                    ) : 'Chọn thư mục để xem đề'}
                                 optionLabelProp="title"
                                 options={examList.map((exam) => {
                                     // Đề tìm được ở thư mục khác thì ghi kèm đường dẫn.
@@ -210,6 +223,25 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
                             />
                         </Form.Item>
                     </div>
+                    {noExamsAnywhere && (
+                        <Alert
+                            type="info"
+                            showIcon
+                            className={styles.emptyExamsNotice}
+                            title="Bạn chưa có đề thi nào"
+                            description="Hãy tạo ít nhất một đề có câu hỏi trước khi mở kỳ thi."
+                            action={(
+                                <Button
+                                    onClick={() => {
+                                        onClose();
+                                        void navigate('/teacher/exams');
+                                    }}
+                                >
+                                    Đi tới Đề thi
+                                </Button>
+                            )}
+                        />
+                    )}
                     {picked !== null && (
                         <div className={styles.examCard}>
                             <span aria-hidden="true" className={styles.examIcon}><FileTextOutlined /></span>
@@ -302,7 +334,7 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
                     </Form.Item>
                 </Section>
 
-                {errorText !== undefined && <Alert type="error" showIcon title={errorText} />}
+                {errorText !== undefined && <Alert role="alert" type="error" showIcon title={errorText} />}
             </Form>
         </Modal>
     );

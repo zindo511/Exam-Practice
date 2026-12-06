@@ -1,12 +1,53 @@
-/* Theo bản thiết kế LamBai và KetQua trên canvas phác thảo. */
+/* Màn làm bài tối giản sắc nét: tập trung vào đề, tiến độ và đồng hồ rõ ràng. */
 
 .muted {
     composes: muted from '../../shared/surface.module.css';
 }
 
+.saveStatus {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+}
+
 .saveError {
+    font-size: var(--font-size-sm);
     font-weight: 500;
     color: var(--color-danger-text);
+}
+
+.saveRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+}
+
+.retrySaveButton {
+    padding: 0 var(--space-2);
+    min-height: 24px;
+    border: 1px solid var(--color-danger-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.retrySaveButton:hover {
+    background: var(--color-surface);
+    border-color: var(--color-danger);
+}
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 /* ---------- Làm bài ---------- */
@@ -19,7 +60,7 @@
 .examHeader {
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: 20;
     background: var(--color-surface);
     border-bottom: 1px solid var(--color-border);
 }
@@ -32,45 +73,112 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3) var(--space-8);
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
 }
 
 .examTitleBox {
-    flex: 1 1 300px;
+    flex: 1 1 280px;
     min-width: 0;
-    font-size: var(--font-size-sm);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
 }
 
 h1.examTitle {
     margin: 0;
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-md);
     line-height: var(--line-height-tight);
     font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--color-text);
     overflow-wrap: anywhere;
 }
 
-.timer {
+.examActions {
     display: flex;
-    align-items: baseline;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-3);
-    font-size: var(--font-size-sm);
 }
 
-.time {
-    font-size: var(--font-size-display);
-    line-height: 1;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
+.mobilePaletteButton {
+    display: none;
+}
+
+.timer {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    min-height: 36px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-muted);
     color: var(--color-text);
 }
 
-.timeWarn {
-    composes: time;
+.timerWarn {
+    composes: timer;
+    border-color: var(--color-warning-border);
+    background: var(--color-warning-bg);
     color: var(--color-warning-text);
 }
 
+/* Dưới 1 phút: nền đỏ đặc, chữ trắng, kèm chữ "Sắp hết giờ" (không báo chỉ bằng màu). */
+.timerDanger {
+    composes: timer;
+    border-color: var(--color-danger);
+    background: var(--color-danger);
+    color: var(--color-text-on-primary);
+}
+
+.timerDanger .timerIcon,
+.timerDanger .timerLabel {
+    color: var(--color-text-on-primary);
+}
+
+.timerIcon {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.timerWarn .timerIcon {
+    color: var(--color-warning-text);
+}
+
+.timerLabel {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.timerWarn .timerLabel {
+    color: var(--color-warning-text);
+}
+
+.time {
+    font-size: var(--font-size-xl);
+    line-height: 1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+}
+
 .submitButton {
-    min-width: 120px;
+    min-width: 108px;
+}
+
+.headerProgress {
+    height: 3px;
+    background: var(--color-surface-muted);
+    overflow: hidden;
+}
+
+.headerProgressBar {
+    height: 100%;
+    background: var(--color-primary);
+    transition: width 240ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .warning {
@@ -89,16 +197,18 @@ h1.examTitle {
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2) var(--space-4);
+    font-size: var(--font-size-sm);
 }
 
 .warningButton {
-    min-height: 44px;
-    padding: 0 var(--space-4);
+    min-height: 36px;
+    padding: 0 var(--space-3);
     border: 1px solid var(--color-warning-accent);
     border-radius: var(--radius-control);
-    background: transparent;
+    background: var(--color-surface);
     color: var(--color-warning-text);
     font: inherit;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     cursor: pointer;
     transition: background-color var(--transition-fast);
@@ -106,6 +216,13 @@ h1.examTitle {
 
 .warningButton:hover {
     background: var(--color-warning-bg-strong);
+}
+
+.submitErrorBanner {
+    max-width: 1180px;
+    margin: var(--space-4) auto 0;
+    padding: 0 var(--space-6);
+    box-sizing: border-box;
 }
 
 .examBody {
@@ -116,7 +233,7 @@ h1.examTitle {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: var(--space-8);
+    gap: var(--space-6);
 }
 
 .questionColumn {
@@ -124,7 +241,7 @@ h1.examTitle {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-6);
+    gap: var(--space-5);
 }
 
 .questionCard {
@@ -138,20 +255,30 @@ h1.examTitle {
 .questionHead {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-3);
 }
 
 .questionNumber {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-primary-soft);
+    border: 1px solid var(--color-primary-border);
+    font-size: var(--font-size-xs);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     color: var(--color-primary);
 }
 
 .questionContent {
     composes: math-scroll from global;
     margin: 0;
-    font-size: var(--font-size-2xl);
-    line-height: var(--line-height-normal);
-    font-weight: 500;
+    font-size: var(--font-size-xl);
+    line-height: 1.5;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--color-text);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
@@ -162,45 +289,51 @@ h1.examTitle {
     gap: var(--space-3);
 }
 
+/* Ẩn vòng radio mặc định nhưng vẫn giữ trọn khả năng dùng bàn phím và trình đọc màn hình. */
+.optionInput {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+}
+
 .option {
-    min-height: 60px;
+    position: relative;
+    min-height: 54px;
     box-sizing: border-box;
-    padding: var(--space-3) var(--space-5);
-    border: 2px solid var(--color-border-strong);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-control);
     background: var(--color-surface);
     display: flex;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-3);
     cursor: pointer;
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-md);
+    color: var(--color-text);
     transition:
         border-color var(--transition-fast),
-        background-color var(--transition-fast);
+        background-color var(--transition-fast),
+        box-shadow var(--transition-fast);
 }
 
 .option:hover {
-    border-color: var(--color-border-control);
+    border-color: var(--color-primary-border);
     background: var(--color-primary-subtle);
 }
 
 .option:focus-within {
-    outline: 3px solid var(--color-focus-ring);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
-}
-
-.option input {
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    flex: 0 0 auto;
-    accent-color: var(--color-primary);
 }
 
 .optionChecked {
     composes: option;
     border-color: var(--color-primary);
     background: var(--color-primary-soft);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
 }
 
 .optionChecked:hover {
@@ -209,8 +342,33 @@ h1.examTitle {
 }
 
 .optionLetter {
-    width: 20px;
-    font-weight: 600;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-muted);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    transition:
+        background-color var(--transition-fast),
+        border-color var(--transition-fast),
+        color var(--transition-fast);
+}
+
+.option:hover .optionLetter {
+    border-color: var(--color-primary-border);
+    color: var(--color-primary);
+}
+
+.optionChecked .optionLetter,
+.optionChecked:hover .optionLetter {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-text-on-primary);
 }
 
 .optionText {
@@ -227,7 +385,10 @@ h1.examTitle {
 
 .palettePanel {
     composes: card from '../../shared/surface.module.css';
-    flex: 1 1 290px;
+    flex: 1 1 280px;
+    position: sticky;
+    top: 84px;
+    padding: var(--space-5);
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -243,7 +404,16 @@ h1.examTitle {
 
 .paletteTitle {
     composes: sectionTitle from '../../shared/surface.module.css';
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-md);
+}
+
+.paletteProgress {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.paletteProgress strong {
+    color: var(--color-text);
 }
 
 .palette {
@@ -253,14 +423,15 @@ h1.examTitle {
 }
 
 .cell {
-    height: 46px;
+    height: 40px;
     padding: 0;
     box-sizing: border-box;
-    border: 2px solid var(--color-border-strong);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-control);
     background: var(--color-surface);
     color: var(--color-text);
     font: inherit;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     display: flex;
@@ -268,7 +439,8 @@ h1.examTitle {
     justify-content: center;
     transition:
         border-color var(--transition-fast),
-        background-color var(--transition-fast);
+        background-color var(--transition-fast),
+        box-shadow var(--transition-fast);
 }
 
 button.cell,
@@ -288,32 +460,40 @@ button.cell:hover {
     color: var(--color-text-on-primary);
 }
 
-/* Viền cam vẫn thấy được trên ô đã trả lời màu tím. */
-.cellCurrent {
-    border-color: var(--color-warning-accent);
-    box-shadow: inset 0 0 0 2px var(--color-surface);
+/*
+ * Câu đang xem: vòng chữ đậm bao ngoài + khoảng trắng trong, nhìn rõ trên cả ô trắng lẫn ô màu chính. Không dùng cam
+ * để khỏi lẫn với câu đánh dấu xem lại.
+ */
+.cellCurrent,
+button.cellCurrent:hover {
+    border-color: var(--color-text);
+    box-shadow: inset 0 0 0 1px var(--color-surface), 0 0 0 2px var(--color-text);
 }
 
 .legend {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-divider);
     display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    font-size: var(--font-size-sm);
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
 }
 
 .legend > div {
     display: flex;
+    white-space: nowrap;
     align-items: center;
     gap: var(--space-2);
 }
 
 .swatch {
-    width: 18px;
-    height: 18px;
+    flex: none;
+    width: 14px;
+    height: 14px;
     box-sizing: border-box;
     border-radius: var(--radius-sm);
-    border: 2px solid var(--color-border-strong);
+    border: 1px solid var(--color-border-strong);
     background: var(--color-surface);
 }
 
@@ -325,24 +505,24 @@ button.cell:hover {
 
 .swatchCurrent {
     composes: swatch;
-    border-color: var(--color-warning-accent);
+    border: 2px solid var(--color-text);
 }
 
 .dialogTitle {
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-xl);
     font-weight: 700;
 }
 
 .dialogLead {
     margin: var(--space-2) 0;
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-md);
 }
 
 .dialogButtons {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: var(--space-3);
+    gap: var(--space-2);
 }
 
 /* ---------- Đánh dấu xem lại, phím tắt, danh sách câu trong hộp nộp bài ---------- */
@@ -352,7 +532,7 @@ button.cell:hover {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-1) var(--space-3);
+    gap: var(--space-2) var(--space-3);
 }
 
 .flagOff {
@@ -361,6 +541,7 @@ button.cell:hover {
 
 .flagOn {
     color: var(--color-warning-text) !important;
+    background: var(--color-warning-bg) !important;
     font-weight: 600;
 }
 
@@ -372,10 +553,10 @@ button.cell:hover {
 .cellFlagged::after {
     content: '';
     position: absolute;
-    top: -5px;
-    right: -5px;
-    width: 12px;
-    height: 12px;
+    top: -4px;
+    right: -4px;
+    width: 10px;
+    height: 10px;
     border: 2px solid var(--color-surface);
     border-radius: 50%;
     background: var(--color-warning-accent);
@@ -389,32 +570,40 @@ button.cell:hover {
 .swatchFlagged::after {
     content: '';
     position: absolute;
-    top: -5px;
-    right: -5px;
-    width: 9px;
-    height: 9px;
+    top: -4px;
+    right: -4px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--color-warning-accent);
 }
 
 /* Gợi ý phím tắt: chỉ hiện trên máy có chuột và bàn phím. */
 .keyHint {
-    margin: var(--space-1) 0 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
 }
 
 .keyHint kbd {
     display: inline-block;
-    min-width: 22px;
-    padding: 0 var(--space-1);
+    min-width: 20px;
+    padding: 1px var(--space-1);
     border: 1px solid var(--color-border);
     border-bottom-width: 2px;
     border-radius: var(--radius-sm);
     background: var(--color-surface);
+    color: var(--color-text-secondary);
     font: inherit;
     font-size: var(--font-size-xs);
+    font-weight: 600;
     text-align: center;
+}
+
+.drawerPalette {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
 }
 
 .jumpList {
@@ -423,6 +612,7 @@ button.cell:hover {
 
 .jumpTitle {
     margin-bottom: var(--space-2);
+    font-size: var(--font-size-sm);
     font-weight: 600;
 }
 
@@ -433,32 +623,40 @@ button.cell:hover {
 }
 
 .jumpCell {
-    min-width: 44px;
-    height: 40px;
+    min-width: 38px;
+    height: 36px;
     padding: 0 var(--space-2);
-    border: 2px solid var(--color-border-strong);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-control);
     background: var(--color-surface);
     color: var(--color-text);
     font: inherit;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     cursor: pointer;
     transition:
         border-color var(--transition-fast),
-        color var(--transition-fast);
+        color var(--transition-fast),
+        background-color var(--transition-fast);
 }
 
 .jumpCell:hover {
     border-color: var(--color-primary);
+    background: var(--color-primary-subtle);
     color: var(--color-primary);
 }
 
 @media (max-width: 768px) {
     .examHeaderInner,
     .examBody,
-    .warningInner {
+    .warningInner,
+    .submitErrorBanner {
         padding-left: var(--space-4);
         padding-right: var(--space-4);
+    }
+
+    .mobilePaletteButton {
+        display: inline-flex;
     }
 
     .examBody {
@@ -466,8 +664,12 @@ button.cell:hover {
         gap: var(--space-5);
     }
 
+    .timerLabel {
+        display: none;
+    }
+
     .time {
-        font-size: var(--font-size-3xl);
+        font-size: var(--font-size-lg);
     }
 
     .questionCard {
@@ -475,12 +677,16 @@ button.cell:hover {
     }
 
     .questionContent {
-        font-size: var(--font-size-xl);
+        font-size: var(--font-size-lg);
     }
 
     .option {
-        font-size: var(--font-size-md);
-        padding: var(--space-3) var(--space-4);
+        font-size: var(--font-size-sm);
+        padding: var(--space-3);
+    }
+
+    .palettePanel {
+        position: static;
     }
 }
 
