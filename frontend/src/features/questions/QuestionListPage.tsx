@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { App, Button, Flex, Input, Pagination, Skeleton, Tooltip, Typography } from 'antd';
-import { DeleteOutlined, EditOutlined, PlusOutlined, ProfileOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons';
+import { App, Button, Checkbox, Flex, Input, Pagination, Segmented, Skeleton, Tooltip, Typography } from 'antd';
+import { DeleteOutlined, EditOutlined, FilterOutlined, PlusOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
@@ -8,9 +8,11 @@ import { MathText } from '../../shared/math/MathText';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
+import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
-import { deleteQuestion, listQuestions, PAGE_SIZE, type Question } from './api';
+import { GettingStarted } from '../onboarding/GettingStarted';
+import { deleteQuestion, listQuestions, PAGE_SIZE, type Question, type QuestionType } from './api';
 import { BulkImportDialog } from './BulkImportDialog';
 import { QuestionFormDialog } from './QuestionFormDialog';
 import { QuestionOptions } from './QuestionOptions';
@@ -19,26 +21,38 @@ import styles from './QuestionListPage.module.css';
 /** Chưa mở hộp thoại; `'new'` là thêm câu mới; còn lại là câu đang sửa. */
 type Editing = Question | 'new' | null;
 
+type TypeFilter = QuestionType | 'ALL';
+
+const TYPE_FILTERS: { value: TypeFilter; label: string }[] = [
+    { value: 'ALL', label: 'Mọi loại' },
+    { value: 'SINGLE_CHOICE', label: 'Trắc nghiệm' },
+    { value: 'SHORT_ANSWER', label: 'Trả lời ngắn' },
+];
+
 export function QuestionListPage() {
     useDocumentTitle('Ngân hàng câu hỏi');
     const { message, modal } = App.useApp();
     const queryClient = useQueryClient();
     const [keyword, setKeyword] = useState('');
+    const [type, setType] = useState<TypeFilter>('ALL');
+    const [unused, setUnused] = useState(false);
     const [page, setPage] = useState(0);
     const [editing, setEditing] = useState<Editing>(null);
     const [importing, setImporting] = useState(false);
     /** Lỗi xóa của từng câu, hiện ngay dưới câu đó. */
     const [deleteErrors, setDeleteErrors] = useState<Record<number, string>>({});
     const search = useDebouncedValue(keyword.trim(), 300);
+    const filtered = search !== '' || type !== 'ALL' || unused;
+    useCreateFromUrl(true, () => setEditing('new'));
 
     const questions = useQuery({
-        queryKey: ['questions', page, search],
-        queryFn: () => listQuestions(page, search),
+        queryKey: ['questions', page, search, type, unused],
+        queryFn: () => listQuestions(page, search, { type: type === 'ALL' ? null : type, unused }),
         placeholderData: keepPreviousData,
     });
 
-    // Tìm từ khóa mới thì quay về trang đầu.
-    useEffect(() => setPage(0), [search]);
+    // Tìm từ khóa mới hoặc đổi bộ lọc thì quay về trang đầu.
+    useEffect(() => setPage(0), [search, type, unused]);
 
     // Xóa câu cuối cùng của trang cuối thì lùi về trang trước.
     const data = questions.data;
@@ -83,7 +97,7 @@ export function QuestionListPage() {
             <PageHeader
                 title="Ngân hàng câu hỏi"
                 subtitle={data !== undefined
-                    ? (search === '' ? `${data.totalElements} câu hỏi trong kho` : `${data.totalElements} câu khớp "${search}"`)
+                    ? (filtered ? `${data.totalElements} câu khớp bộ lọc` : `${data.totalElements} câu hỏi trong kho`)
                     : undefined}
                 extra={(
                     <>
@@ -104,35 +118,32 @@ export function QuestionListPage() {
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
                 />
+                <div className={styles.filterGroup}>
+                    <Segmented<TypeFilter>
+                        aria-label="Lọc theo loại câu"
+                        options={TYPE_FILTERS}
+                        value={type}
+                        onChange={setType}
+                    />
+                    <Checkbox checked={unused} onChange={(e) => setUnused(e.target.checked)}>
+                        Chưa dùng trong đề nào
+                    </Checkbox>
+                </div>
             </div>
 
             {questions.isError && <QueryError error={questions.error} onRetry={() => void questions.refetch()} />}
 
             {questions.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
 
-            {data !== undefined && data.content.length === 0 && (
+            {data !== undefined && data.content.length === 0 && (filtered ? (
                 <div className={styles.empty}>
-                    {search === '' ? (
-                        <EmptyState
-                            icon={<ProfileOutlined />}
-                            title="Ngân hàng chưa có câu hỏi nào"
-                            description="Thêm từng câu, hoặc dán cả một đề soạn sẵn để nhập nhiều câu cùng lúc."
-                            actions={(
-                                <>
-                                    <Button icon={<UploadOutlined />} onClick={() => setImporting(true)}>Nhập nhiều câu</Button>
-                                    <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>Thêm câu hỏi</Button>
-                                </>
-                            )}
-                        />
-                    ) : (
-                        <EmptyState
-                            compact
-                            icon={<SearchOutlined />}
-                            title={`Không có câu nào khớp "${search}".`}
-                        />
-                    )}
+                    <EmptyState
+                        compact
+                        icon={search === '' ? <FilterOutlined /> : <SearchOutlined />}
+                        title={search === '' ? 'Không có câu nào khớp bộ lọc.' : `Không có câu nào khớp "${search}".`}
+                    />
                 </div>
-            )}
+            ) : <GettingStarted />)}
 
             {data !== undefined && data.content.length > 0 && (
                 <>

@@ -126,6 +126,12 @@ class ExamSessionController {
         return resultService.results(user.id(), id, status, pageable);
     }
 
+    /** Phân bố điểm và tỉ lệ đúng từng câu, câu khó nhất trước; mỗi học sinh tính bằng lần điểm cao nhất. */
+    @GetMapping("/{id}/statistics")
+    SessionStatisticsResponse statistics(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
+        return resultService.statistics(user.id(), id);
+    }
+
     /**
      * Các lần làm trong kỳ thi (ADR-0026), theo học sinh rồi theo thứ tự lần làm. {@code ?studentId=} chỉ lấy
      * các lần của một học sinh, khi bấm vào dòng của học sinh đó trên bảng điểm.

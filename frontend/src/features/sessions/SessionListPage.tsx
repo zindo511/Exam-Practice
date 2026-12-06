@@ -8,7 +8,9 @@ import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
+import { GettingStarted, useIsNewTeacher } from '../onboarding/GettingStarted';
 import { listSessions, PAGE_SIZE, type Session, type SessionStatus } from './api';
 import { CreateSessionDialog } from './CreateSessionDialog';
 import { formatTimeRange, SESSION_STATUS_LABEL } from './format';
@@ -32,6 +34,8 @@ export function SessionListPage() {
     const [page, setPage] = useState(0);
     const [creating, setCreating] = useState(false);
     const [copiedId, setCopiedId] = useState<number | null>(null);
+    const newTeacher = useIsNewTeacher();
+    useCreateFromUrl(true, () => setCreating(true));
 
     const sessions = useQuery({
         queryKey: ['sessions', page, filter],
@@ -113,6 +117,19 @@ export function SessionListPage() {
             },
         },
         {
+            title: 'Đã nộp / Tham gia',
+            key: 'progress',
+            width: 150,
+            ...labelCell('Đã nộp / Tham gia'),
+            render: (_, session) => (session.status === 'SCHEDULED' && session.participantCount === 0
+                ? <span className={styles.muted}>Chưa có ai</span>
+                : (
+                    <span className={styles.progress}>
+                        <strong>{session.finishedCount}</strong>/{session.participantCount}
+                    </span>
+                )),
+        },
+        {
             title: 'Trạng thái',
             key: 'status',
             width: 156,
@@ -140,6 +157,8 @@ export function SessionListPage() {
                 extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Tạo kỳ thi</Button>}
             />
 
+            {newTeacher && <GettingStarted />}
+
             <Segmented<Filter>
                 className={styles.filter}
                 aria-label="Lọc theo trạng thái"
@@ -159,7 +178,7 @@ export function SessionListPage() {
                     columns={columns}
                     dataSource={data.content}
                     loading={sessions.isFetching && sessions.isPlaceholderData}
-                    scroll={{ x: 708 }}
+                    scroll={{ x: 858 }}
                     locale={{
                         emptyText: (
                             filter === 'ALL' ? (

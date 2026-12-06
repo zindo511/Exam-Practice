@@ -95,6 +95,19 @@ interface AttemptRepository extends JpaRepository<Attempt, Long> {
         long getAnswered();
     }
 
+    /**
+     * Số học sinh có lần làm mới nhất đã kết thúc, của từng kỳ thi trong {@code sessionIds}; cột "Đã nộp" của danh
+     * sách kỳ thi, một truy vấn cho cả trang. Kỳ thi chưa ai nộp thì không có dòng.
+     */
+    @Query("""
+            select a.sessionId as sessionId, count(a) as total
+            from Attempt a
+            where a.sessionId in :sessionIds and a.latest = true
+              and a.status <> vn.exampractice.examination.internal.AttemptStatus.IN_PROGRESS
+            group by a.sessionId""")
+    List<SessionParticipantRepository.SessionCount> countFinishedBySessionIds(
+            @Param("sessionIds") Collection<Long> sessionIds);
+
     /** Mọi lần làm của một học sinh trong nhiều kỳ thi, cho một trang "Kỳ thi của tôi" (một truy vấn). */
     List<Attempt> findByStudentIdAndSessionIdIn(Long studentId, Collection<Long> sessionIds);
 

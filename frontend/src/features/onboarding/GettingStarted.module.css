@@ -1,0 +1,75 @@
+.panel {
+    composes: card from '../../shared/surface.module.css';
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+.title {
+    composes: sectionTitle from '../../shared/surface.module.css';
+}
+
+.lead {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-secondary);
+}
+
+/* Ba bước nằm ngang trên màn rộng, xếp dọc trên điện thoại. */
+.steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-4);
+}
+
+.step {
+    position: relative;
+    padding: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-subtle);
+}
+
+.number {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-4);
+    font-size: var(--font-size-2xl);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--color-primary-border);
+    font-variant-numeric: tabular-nums;
+}
+
+.icon {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-control);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-size: var(--font-size-xl);
+}
+
+.stepTitle {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+}
+
+.description {
+    flex: 1 1 auto;
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
+.action {
+    margin-top: var(--space-2);
+}

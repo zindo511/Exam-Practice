@@ -9,6 +9,7 @@ import { QueryError } from '../../shared/QueryError';
 import { getResults, PAGE_SIZE, type ResultFilter, type Session, type StudentResultRow } from './api';
 import { AttemptDialog } from './AttemptDialog';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
+import { SessionStatistics } from './SessionStatistics';
 import { StudentAttemptList } from './StudentAttemptList';
 import styles from './Sessions.module.css';
 
@@ -143,6 +144,8 @@ export function SessionResults({ session }: { session: Session }) {
                     </dl>
                 </div>
             )}
+
+            {(session.status === 'OPEN' || session.status === 'CLOSED') && <SessionStatistics session={session} />}
 
             <Segmented<Filter>
                 className={styles.filter}

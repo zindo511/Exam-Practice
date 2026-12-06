@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import vn.exampractice.examdesign.dto.QuestionType;
 
 /**
  * Truy vấn và lưu {@link Question}. Mọi truy vấn cho giáo viên đều lọc theo {@code teacherId} và
@@ -19,15 +20,25 @@ interface QuestionRepository extends JpaRepository<Question, Long> {
     /** Câu đang dùng của một giáo viên; không có thì rỗng (không phân biệt "không có" và "của người khác"). */
     Optional<Question> findByIdAndTeacherIdAndArchivedAtIsNull(Long id, Long teacherId);
 
-    /** Ngân hàng câu hỏi của giáo viên, không lọc nội dung. */
-    Page<Question> findByTeacherIdAndArchivedAtIsNull(Long teacherId, Pageable pageable);
-
     /**
-     * Ngân hàng câu hỏi có nội dung chứa {@code keyword}, không phân biệt hoa thường. Spring Data tự
-     * thoát ký tự {@code %} và {@code _} trong keyword.
+     * Ngân hàng câu hỏi của giáo viên, lọc theo các điều kiện có giá trị.
+     *
+     * @param pattern    mẫu {@code LIKE} cho nội dung, không phân biệt hoa thường, đã thoát {@code %}, {@code _}
+     *                   bằng ký tự {@code !} ({@link QuestionService#containsPattern}); {@code "%"} là không lọc
+     * @param type       loại câu; rỗng là mọi loại
+     * @param unusedOnly chỉ lấy câu chưa nằm trong đề nào đang dùng (đề đã lưu trữ không tính)
      */
-    Page<Question> findByTeacherIdAndArchivedAtIsNullAndContentContainingIgnoreCase(
-            Long teacherId, String keyword, Pageable pageable);
+    @Query("""
+            select q from Question q
+            where q.teacherId = :teacherId and q.archivedAt is null
+              and lower(q.content) like lower(:pattern) escape '!'
+              and (:type is null or q.type = :type)
+              and (:unusedOnly = false or not exists (
+                  select 1 from Exam e join e.questions eq
+                  where e.archivedAt is null and eq.questionId = q.id))""")
+    Page<Question> search(@Param("teacherId") Long teacherId, @Param("pattern") String pattern,
+                          @Param("type") QuestionType type, @Param("unusedOnly") boolean unusedOnly,
+                          Pageable pageable);
 
     /**
      * Câu đang dùng của giáo viên có nội dung trùng một trong {@code lowerContents}, không phân biệt hoa thường.

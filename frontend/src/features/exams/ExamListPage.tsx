@@ -15,6 +15,7 @@ import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { deleteExam, listExams, moveExam, PAGE_SIZE, type Exam } from './api';
@@ -74,6 +75,14 @@ export function ExamListPage() {
     const folders = foldersQuery.data ?? [];
     const current = selectedId === null ? undefined : folders.find((folder) => folder.id === selectedId);
     const missingFolder = selectedId !== null && foldersQuery.isSuccess && current === undefined;
+    // Link từ màn bắt đầu: mỗi đề nằm trong một thư mục, nên chưa có thư mục thì tạo thư mục trước.
+    useCreateFromUrl(foldersQuery.isSuccess, () => {
+        if (folders.length === 0) {
+            setNaming({ kind: 'create', parentId: null });
+        } else {
+            setCreatingExam(true);
+        }
+    });
 
     const exams = useQuery({
         queryKey: ['exams', searching ? null : selectedId, page, search],
