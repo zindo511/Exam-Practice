@@ -1,0 +1,15 @@
+/* Mỗi nút một dòng: phần tên chiếm phần còn lại của hàng và co được để "…" hiện đúng chỗ. */
+.popup :global(.ant-select-tree-node-content-wrapper) {
+    flex: 1;
+    min-width: 0;
+}
+
+.popup :global(.ant-select-tree-title) {
+    display: block;
+    min-width: 0;
+}
+
+.title {
+    display: block;
+    color: inherit;
+}
