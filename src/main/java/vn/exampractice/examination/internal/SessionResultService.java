@@ -106,16 +106,6 @@ class SessionResultService {
         return TeacherAttemptResponse.of(attempt, session, user);
     }
 
-    /**
-     * Thống kê cho trang tổng quan: phân bố điểm và tỉ lệ đúng từng câu, tính trên lần đại diện của mỗi học sinh
-     * (xem {@link SessionStatisticsResponse}). Tải các lần đã kết thúc kèm đáp án bằng một truy vấn.
-     */
-    SessionStatisticsResponse statistics(Long teacherId, Long sessionId) {
-        ExamSession session = findOwned(teacherId, sessionId);
-        return SessionStatisticsResponse.of(session.getMaxScore(), session.getQuestions(),
-                attemptRepository.findFinishedWithAnswers(sessionId));
-    }
-
     private ExamSession findOwned(Long teacherId, Long sessionId) {
         return sessionRepository.findByIdAndTeacherId(sessionId, teacherId)
                 .orElseThrow(() -> new BusinessException(ExaminationErrorCode.SESSION_NOT_FOUND));
