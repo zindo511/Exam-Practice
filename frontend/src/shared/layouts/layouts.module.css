@@ -258,6 +258,10 @@
     padding: var(--space-8) var(--space-8) var(--space-14);
 }
 
+.teacherContentFull {
+    min-width: 0;
+}
+
 .teacherInner {
     width: 100%;
     max-width: 1200px;

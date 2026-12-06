@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, App, Breadcrumb, Button, Drawer, Dropdown, Flex, Input, Skeleton, Table } from 'antd';
+import { Alert, App, Breadcrumb, Button, Drawer, Dropdown, Flex, Input, Skeleton, Table, Typography } from 'antd';
 import {
     FileTextOutlined,
     FolderAddOutlined,
@@ -243,7 +243,12 @@ export function ExamListPage() {
                                 <Link to={folderUrl(folder.id)} className={styles.folderCard}>
                                     <FolderOutlined aria-hidden="true" className={styles.folderIcon} />
                                     <span className={styles.folderText}>
-                                        <span className={styles.folderName}>{folder.name}</span>
+                                        <Typography.Text
+                                            className={styles.folderName}
+                                            ellipsis={{ tooltip: folder.name }}
+                                        >
+                                            {folder.name}
+                                        </Typography.Text>
                                         <span className={styles.folderMeta}>
                                             {total} đề{inner > 0 ? ` · ${inner} thư mục con` : ''}
                                         </span>

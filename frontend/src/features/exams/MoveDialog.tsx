@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Alert, Modal, TreeSelect } from 'antd';
+import { Alert, Modal } from 'antd';
 import { useMutation } from '@tanstack/react-query';
+import { FolderTreeSelect } from './FolderTreeSelect';
 import { folderOptions, type ExamFolder } from './folders';
 import styles from './MoveDialog.module.css';
 
@@ -46,7 +47,7 @@ export function MoveDialog({ folders, title, currentId, allowRoot, isDisabled, o
         >
             <div className={styles.content}>
                 <label htmlFor="move-target" className={styles.label}>Chuyển tới thư mục</label>
-                <TreeSelect
+                <FolderTreeSelect
                     id="move-target"
                     className={styles.select}
                     size="large"

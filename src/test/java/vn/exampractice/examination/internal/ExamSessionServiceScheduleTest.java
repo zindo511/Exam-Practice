@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -216,7 +217,7 @@ class ExamSessionServiceScheduleTest {
                 .thenReturn(new PageImpl<>(List.of(usable, broken, open)));
         when(examDesignApi.findUsableExamIds(Set.of(EXAM, 6L), TEACHER)).thenReturn(Set.of(EXAM));
 
-        PageResponse<SessionResponse> page = service.list(TEACHER, null, PageRequest.of(0, 20));
+        PageResponse<SessionResponse> page = service.list(TEACHER, null, null, PageRequest.of(0, 20));
 
         assertThat(page.content()).extracting(SessionResponse::examUsable).containsExactly(true, false, null);
     }
@@ -231,11 +232,32 @@ class ExamSessionServiceScheduleTest {
         when(participantRepository.countBySessionIds(List.of(SESSION, 8L))).thenReturn(List.of(count(SESSION, 30)));
         when(attemptRepository.countFinishedBySessionIds(List.of(SESSION, 8L))).thenReturn(List.of(count(SESSION, 12)));
 
-        PageResponse<SessionResponse> page = service.list(TEACHER, null, PageRequest.of(0, 20));
+        PageResponse<SessionResponse> page = service.list(TEACHER, null, null, PageRequest.of(0, 20));
 
         assertThat(page.content()).extracting(SessionResponse::participantCount).containsExactly(30L, 0L);
         assertThat(page.content()).extracting(SessionResponse::finishedCount).containsExactly(12L, 0L);
         verifyNoInteractions(examDesignApi);
+    }
+
+    /** Từ khóa được cắt khoảng trắng, viết thường và bọc %, đi cùng bộ lọc trạng thái. */
+    @Test
+    void list_with_keyword_searches_title_and_code_together_with_status() {
+        when(repository.search(eq(TEACHER), eq(SessionStatus.CLOSED), eq("%15 phút%"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        service.list(TEACHER, SessionStatus.CLOSED, "  15 Phút ", PageRequest.of(0, 20));
+
+        verify(repository).search(eq(TEACHER), eq(SessionStatus.CLOSED), eq("%15 phút%"), any(Pageable.class));
+        verify(repository, never()).findByTeacherIdAndStatus(any(), any(), any());
+    }
+
+    @Test
+    void list_with_blank_keyword_does_not_search() {
+        when(repository.findByTeacherId(eq(TEACHER), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+
+        service.list(TEACHER, null, "   ", PageRequest.of(0, 20));
+
+        verify(repository, never()).search(any(), any(), any(), any());
     }
 
     private static ExamSession closedSession(long id) {

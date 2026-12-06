@@ -1,6 +1,7 @@
-import { Alert, Form, Input, InputNumber, Modal, TreeSelect } from 'antd';
+import { Alert, Form, Input, InputNumber, Modal } from 'antd';
 import { useMutation } from '@tanstack/react-query';
 import { createExam, type Exam, type NewExamInput } from './api';
+import { FolderTreeSelect } from './FolderTreeSelect';
 import { folderOptions, type ExamFolder } from './folders';
 
 type Props = {
@@ -52,7 +53,7 @@ export function CreateExamDialog({ folders, defaultFolderId, onClose, onCreated 
                     label="Thư mục"
                     rules={[{ required: true, message: 'Chọn thư mục chứa đề' }]}
                 >
-                    <TreeSelect
+                    <FolderTreeSelect
                         placeholder="Chọn thư mục"
                         treeDefaultExpandAll
                         treeData={folderOptions(folders)}

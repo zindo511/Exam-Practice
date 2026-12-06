@@ -109,30 +109,6 @@ export type SessionResults = {
     students: PageResponse<StudentResultRow>;
 };
 
-/** Một câu và số học sinh làm đúng, trong thống kê của kỳ thi. */
-export type QuestionStat = {
-    questionId: number;
-    position: number;
-    type: QuestionType;
-    content: string;
-    /** Câu đã hủy, tính đúng cho mọi bài (ADR-0027). */
-    voided: boolean;
-    correctCount: number;
-    blankCount: number;
-};
-
-/**
- * Thống kê của kỳ thi, mỗi học sinh tính bằng lần điểm cao nhất. `scoreBuckets` có 10 phần tử: số học sinh trong
- * từng phần mười của thang điểm (khoảng cuối gồm cả điểm tối đa). `questions` xếp câu khó nhất trước.
- */
-export type SessionStatistics = {
-    maxScore: number;
-    /** Số học sinh có ít nhất một lần đã kết thúc; mẫu số của tỉ lệ đúng. */
-    gradedCount: number;
-    scoreBuckets: number[];
-    questions: QuestionStat[];
-};
-
 /** Một câu trong bài làm, kèm đáp án đúng. Câu trả lời ngắn dùng `textAnswer` và `acceptedAnswers` (ADR-0025). */
 export type AttemptItem = {
     questionId: number;
@@ -203,10 +179,18 @@ export type Adjustment = { question: SessionQuestion; regradedCount: number };
 export const PAGE_SIZE = 20;
 
 /** Giờ bắt đầu muộn nhất trước. `status` rỗng thì lấy tất cả. */
-export function listSessions(page: number, status: SessionStatus | null): Promise<PageResponse<Session>> {
+/** `keyword` tìm theo tên hoặc mã tham gia; chuỗi rỗng thì không lọc. */
+export function listSessions(
+    page: number,
+    status: SessionStatus | null,
+    keyword = '',
+): Promise<PageResponse<Session>> {
     const params = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) });
     if (status !== null) {
         params.set('status', status);
+    }
+    if (keyword !== '') {
+        params.set('keyword', keyword);
     }
     return http.get(`/api/exam/sessions?${params}`);
 }
@@ -259,10 +243,6 @@ export function getResults(id: number, page: number, status: ResultFilter | null
         params.set('status', status);
     }
     return http.get(`/api/exam/sessions/${id}/results?${params}`);
-}
-
-export function getStatistics(id: number): Promise<SessionStatistics> {
-    return http.get(`/api/exam/sessions/${id}/statistics`);
 }
 
 /** Các lần làm của một học sinh trong kỳ thi, lần đầu trước. */

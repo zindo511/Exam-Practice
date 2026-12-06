@@ -1,5 +1,5 @@
 import { useEffect, useState, type Key } from 'react';
-import { Button, Tree, type TreeDataNode } from 'antd';
+import { Button, Tree, Typography, type TreeDataNode } from 'antd';
 import { AppstoreOutlined, FolderOpenOutlined, FolderOutlined, PlusOutlined } from '@ant-design/icons';
 import { childrenOf, pathOf, totalExamCount, type ExamFolder } from './folders';
 import styles from './ExamListPage.module.css';
@@ -28,7 +28,10 @@ export function FolderNav({ folders, selectedId, onSelect, onCreate }: Props) {
             icon: ({ expanded: open }: { expanded?: boolean }) => (open ? <FolderOpenOutlined /> : <FolderOutlined />),
             title: (
                 <span className={styles.nodeTitle}>
-                    <span className={styles.nodeName}>{folder.name}</span>
+                    {/* Tên dài bị cắt "…": trỏ chuột vào thì hiện tên đầy đủ (chỉ khi bị cắt). */}
+                    <Typography.Text className={styles.nodeName} ellipsis={{ tooltip: folder.name }}>
+                        {folder.name}
+                    </Typography.Text>
                     <span className={styles.nodeCount}>{totalExamCount(folders, folder.id)}</span>
                 </span>
             ),

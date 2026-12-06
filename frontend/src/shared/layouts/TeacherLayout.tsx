@@ -14,6 +14,12 @@ const MENU = [
 ];
 
 /**
+ * Trang tự chia cột có thanh bên riêng (cây thư mục của Đề thi): nội dung chiếm hết bề rộng, không đệm và không
+ * giới hạn 1200px, để thanh bên bám sát menu thay vì nổi giữa khoảng trống.
+ */
+const FULL_WIDTH_PATHS = ['/teacher/exams'];
+
+/**
  * Khung trang giáo viên: màn rộng có menu bên trái cố định khi cuộn và tài khoản ở đáy; màn hẹp (≤ 768px) đổi
  * sang thanh đầu trang gọn kèm ngăn kéo menu.
  */
@@ -22,6 +28,7 @@ export function TeacherLayout() {
     const { pathname } = useLocation();
     const [menuOpen, setMenuOpen] = useState(false);
     const current = MENU.find((item) => pathname.startsWith(item.path));
+    const fullWidth = FULL_WIDTH_PATHS.includes(pathname.replace(/\/$/, ''));
 
     const menuItems = MENU.map((item) => ({
         key: item.path,
@@ -90,11 +97,17 @@ export function TeacherLayout() {
                         />
                     </div>
                 </header>
-                <Layout.Content className={styles.teacherContent}>
-                    <div className={styles.teacherInner}>
+                {fullWidth ? (
+                    <Layout.Content className={styles.teacherContentFull}>
                         <Outlet />
-                    </div>
-                </Layout.Content>
+                    </Layout.Content>
+                ) : (
+                    <Layout.Content className={styles.teacherContent}>
+                        <div className={styles.teacherInner}>
+                            <Outlet />
+                        </div>
+                    </Layout.Content>
+                )}
             </Layout>
 
             <Drawer

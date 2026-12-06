@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Button, Form, Input, InputNumber, Modal, Select, TreeSelect } from 'antd';
+import { Alert, Button, Form, Input, InputNumber, Modal, Select } from 'antd';
 import {
     ClockCircleOutlined,
     EyeOutlined,
@@ -14,6 +14,7 @@ import { Link, useNavigate } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { listExams, type Exam } from '../exams/api';
+import { FolderTreeSelect } from '../exams/FolderTreeSelect';
 import { folderOptions, FOLDERS_KEY, listFolders, pathLabel } from '../exams/folders';
 import { createSession, type ResultVisibility, type Session } from './api';
 import { ChoiceCards, type Choice } from './ChoiceCards';
@@ -168,7 +169,7 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
                 <Section icon={<FileTextOutlined />} title="Đề thi" hint="Tên kỳ thi lấy theo tên đề">
                     <div className={styles.examRow}>
                         <Form.Item name="folderId" label="Thư mục">
-                            <TreeSelect
+                            <FolderTreeSelect
                                 placeholder="Chọn thư mục"
                                 allowClear
                                 treeDefaultExpandAll

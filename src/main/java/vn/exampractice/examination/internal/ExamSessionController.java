@@ -56,8 +56,9 @@ class ExamSessionController {
     @GetMapping
     PageResponse<SessionResponse> list(@AuthenticationPrincipal AuthenticatedUser user,
                                        @RequestParam(required = false) SessionStatus status,
+                                       @RequestParam(required = false) String keyword,
                                        @ParameterObject Pageable pageable) {
-        return sessionService.list(user.id(), status, pageable);
+        return sessionService.list(user.id(), status, keyword, pageable);
     }
 
     @GetMapping("/{id}")
@@ -124,12 +125,6 @@ class ExamSessionController {
                                    @RequestParam(required = false) ResultFilter status,
                                    @ParameterObject Pageable pageable) {
         return resultService.results(user.id(), id, status, pageable);
-    }
-
-    /** Phân bố điểm và tỉ lệ đúng từng câu, câu khó nhất trước; mỗi học sinh tính bằng lần điểm cao nhất. */
-    @GetMapping("/{id}/statistics")
-    SessionStatisticsResponse statistics(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
-        return resultService.statistics(user.id(), id);
     }
 
     /**

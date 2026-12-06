@@ -192,34 +192,6 @@ class SessionResultServiceTest {
                         .isEqualTo(ExaminationErrorCode.ATTEMPT_NOT_FOUND));
     }
 
-    /** Thống kê tính trên các lần đã kết thúc của kỳ thi, theo thang điểm và bản chụp đề của kỳ thi. */
-    @Test
-    void statistics_use_finished_attempts_of_own_session() {
-        ExamSession session = openSession(ResultVisibility.HIDDEN);
-        when(sessionRepository.findByIdAndTeacherId(SESSION, TEACHER)).thenReturn(Optional.of(session));
-        when(attemptRepository.findFinishedWithAnswers(SESSION))
-                .thenReturn(List.of(submittedAttempt(ALICE), submittedAttempt(BOB)));
-
-        SessionStatisticsResponse statistics = service.statistics(TEACHER, SESSION);
-
-        assertThat(statistics.gradedCount()).isEqualTo(2);
-        assertThat(statistics.scoreBuckets().get(5)).isEqualTo(2L);
-        // Cả hai bỏ trống câu 2 nên câu 2 khó hơn, đứng trước.
-        assertThat(statistics.questions()).extracting(SessionStatisticsResponse.QuestionStat::questionId)
-                .containsExactly(2L, 1L);
-    }
-
-    @Test
-    void statistics_of_another_teachers_session_are_not_found() {
-        when(sessionRepository.findByIdAndTeacherId(SESSION, TEACHER)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.statistics(TEACHER, SESSION))
-                .isInstanceOf(BusinessException.class)
-                .satisfies(e -> assertThat(((BusinessException) e).getErrorCode())
-                        .isEqualTo(ExaminationErrorCode.SESSION_NOT_FOUND));
-        verifyNoInteractions(attemptRepository);
-    }
-
     /** Học sinh trả lời đúng câu 1, bỏ trống câu 2, rồi nộp: 1/2 câu, 5 điểm. */
     private static Attempt submittedAttempt(Long studentId) {
         Attempt attempt = Attempt.start(SESSION, studentId, 1, 30, SESSION_END, START);
