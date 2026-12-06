@@ -101,6 +101,7 @@
 .nodeName {
     flex: 1;
     min-width: 0;
+    color: inherit;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -184,6 +185,7 @@
 
 .folderName {
     font-weight: 600;
+    color: inherit;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
