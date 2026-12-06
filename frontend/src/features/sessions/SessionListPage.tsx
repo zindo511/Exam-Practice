@@ -159,54 +159,59 @@ export function SessionListPage() {
 
             {newTeacher && <GettingStarted />}
 
-            <Segmented<Filter>
-                className={styles.filter}
-                aria-label="Lọc theo trạng thái"
-                options={FILTERS}
-                value={filter}
-                onChange={setFilter}
-            />
+            {/* Giáo viên mới chưa có kỳ thi nào: màn bắt đầu đã nói bước tiếp theo, không cần thêm bảng trống. */}
+            {!(newTeacher && filter === 'ALL' && data?.totalElements === 0) && (
+                <>
+                    <Segmented<Filter>
+                        className={styles.filter}
+                        aria-label="Lọc theo trạng thái"
+                        options={FILTERS}
+                        value={filter}
+                        onChange={setFilter}
+                    />
 
-            {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
+                    {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
 
-            {sessions.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
+                    {sessions.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
 
-            {data !== undefined && (
-                <Table<Session>
-                    className={`${styles.table} ${cardTableClass}`}
-                    rowKey="id"
-                    columns={columns}
-                    dataSource={data.content}
-                    loading={sessions.isFetching && sessions.isPlaceholderData}
-                    scroll={{ x: 858 }}
-                    locale={{
-                        emptyText: (
-                            filter === 'ALL' ? (
-                                <EmptyState
-                                    icon={<CalendarOutlined />}
-                                    title="Chưa có kỳ thi nào"
-                                    description="Tạo kỳ thi từ một đề có sẵn, đặt giờ mở và giờ đóng; hệ thống sinh mã để học sinh tham gia."
-                                    actions={<Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Tạo kỳ thi</Button>}
-                                />
-                            ) : (
-                                <EmptyState
-                                    compact
-                                    icon={<FilterOutlined />}
-                                    title="Không có kỳ thi nào ở trạng thái này."
-                                />
-                            )
-                        ),
-                    }}
-                    pagination={{
-                        current: data.page + 1,
-                        pageSize: PAGE_SIZE,
-                        total: data.totalElements,
-                        showSizeChanger: false,
-                        hideOnSinglePage: true,
-                        showTotal: (total) => `${total} kỳ thi`,
-                        onChange: (next) => setPage(next - 1),
-                    }}
-                />
+                    {data !== undefined && (
+                        <Table<Session>
+                            className={`${styles.table} ${cardTableClass}`}
+                            rowKey="id"
+                            columns={columns}
+                            dataSource={data.content}
+                            loading={sessions.isFetching && sessions.isPlaceholderData}
+                            scroll={{ x: 858 }}
+                            locale={{
+                                emptyText: (
+                                    filter === 'ALL' ? (
+                                        <EmptyState
+                                            icon={<CalendarOutlined />}
+                                            title="Chưa có kỳ thi nào"
+                                            description="Tạo kỳ thi từ một đề có sẵn, đặt giờ mở và giờ đóng; hệ thống sinh mã để học sinh tham gia."
+                                            actions={<Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Tạo kỳ thi</Button>}
+                                        />
+                                    ) : (
+                                        <EmptyState
+                                            compact
+                                            icon={<FilterOutlined />}
+                                            title="Không có kỳ thi nào ở trạng thái này."
+                                        />
+                                    )
+                                ),
+                            }}
+                            pagination={{
+                                current: data.page + 1,
+                                pageSize: PAGE_SIZE,
+                                total: data.totalElements,
+                                showSizeChanger: false,
+                                hideOnSinglePage: true,
+                                showTotal: (total) => `${total} kỳ thi`,
+                                onChange: (next) => setPage(next - 1),
+                            }}
+                        />
+                    )}
+                </>
             )}
 
             {creating && (
