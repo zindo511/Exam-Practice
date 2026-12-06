@@ -126,6 +126,19 @@ h1.examTitle {
     color: var(--color-warning-text);
 }
 
+/* Dưới 1 phút: nền đỏ đặc, chữ trắng, kèm chữ "Sắp hết giờ" (không báo chỉ bằng màu). */
+.timerDanger {
+    composes: timer;
+    border-color: var(--color-danger);
+    background: var(--color-danger);
+    color: var(--color-text-on-primary);
+}
+
+.timerDanger .timerIcon,
+.timerDanger .timerLabel {
+    color: var(--color-text-on-primary);
+}
+
 .timerIcon {
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
@@ -136,7 +149,7 @@ h1.examTitle {
 }
 
 .timerLabel {
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 

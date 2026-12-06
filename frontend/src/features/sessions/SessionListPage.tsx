@@ -13,6 +13,7 @@ import { listSessions, PAGE_SIZE, type Session, type SessionStatus } from './api
 import { CreateSessionDialog } from './CreateSessionDialog';
 import { formatTimeRange, SESSION_STATUS_LABEL } from './format';
 import styles from './Sessions.module.css';
+import { SessionRowActions } from './SessionRowActions';
 import { SessionStatusTag } from './SessionStatusTag';
 
 type Filter = SessionStatus | 'ALL';
@@ -70,7 +71,7 @@ export function SessionListPage() {
         {
             title: 'Mã tham gia',
             key: 'accessCode',
-            width: 176,
+            width: 160,
             ...labelCell('Mã tham gia'),
             render: (_, session) => {
                 const isCopied = copiedId === session.id;
@@ -99,7 +100,7 @@ export function SessionListPage() {
         {
             title: 'Thời gian',
             key: 'time',
-            width: 220,
+            width: 196,
             ...labelCell('Thời gian'),
             render: (_, session) => {
                 const [first, second] = formatTimeRange(session.startAt, session.endAt);
@@ -114,7 +115,7 @@ export function SessionListPage() {
         {
             title: 'Trạng thái',
             key: 'status',
-            width: 164,
+            width: 156,
             ...labelCell('Trạng thái'),
             render: (_, session) => (
                 <Flex vertical gap={2} align="flex-start">
@@ -122,6 +123,12 @@ export function SessionListPage() {
                     {!session.proctored && <span className={styles.muted}>Không giám sát</span>}
                 </Flex>
             ),
+        },
+        {
+            key: 'actions',
+            width: 56,
+            align: 'right',
+            render: (_, session) => <SessionRowActions session={session} />,
         },
     ];
 
@@ -152,7 +159,7 @@ export function SessionListPage() {
                     columns={columns}
                     dataSource={data.content}
                     loading={sessions.isFetching && sessions.isPlaceholderData}
-                    scroll={{ x: 700 }}
+                    scroll={{ x: 708 }}
                     locale={{
                         emptyText: (
                             filter === 'ALL' ? (

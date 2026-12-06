@@ -109,6 +109,8 @@ body {
     font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: var(--font-size-sm);
     line-height: var(--line-height-normal);
+    /* Số cùng bề rộng: điểm, giờ, đếm câu thẳng cột trong bảng và danh sách. */
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;

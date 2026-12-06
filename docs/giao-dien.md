@@ -43,7 +43,7 @@ Trong `*.module.css` **chỉ dùng biến**, không viết mã màu, cỡ chữ 
 
 ## 3. Quy tắc
 
-- Tiêu đề: mỗi trang đúng một `h1` (qua `PageHeader` hoặc `StatusView`), khối trong trang là `h2`.
+- Tiêu đề: mỗi trang đúng một `h1` (qua `PageHeader` hoặc `StatusView`), khối trong trang là `h2`. Thang chữ: tiêu đề trang `--font-size-3xl` (28px, đậm 600), tiêu đề khối `--font-size-lg`, nhãn nhóm `--font-size-sm`. Số dùng `tabular-nums` (đã đặt trên `body`).
 - Đang tải: `Skeleton` cho nội dung, `FullPageSpin` cho cả trang.
 - Báo kết quả thao tác: `message.success('Đã …')`; lỗi khi thao tác: `message.error(error.message)`.
 - Thao tác khó đảo ngược (xóa, hủy, nộp): `modal.confirm` có tiêu đề dạng câu hỏi, nút đồng ý `danger` ghi rõ hành động ("Xóa"), nút còn lại "Hủy" hoặc "Không".
@@ -53,3 +53,5 @@ Trong `*.module.css` **chỉ dùng biến**, không viết mã màu, cỡ chữ 
 - Màu trạng thái kỳ thi (`SessionStatusTag` và nhãn ở trang học sinh): đang thi hoặc đang làm bài **xanh lá**, đã lên lịch **xanh dương nhạt** (`primary-soft`), đã kết thúc **xám**, đã hủy **đỏ**. Không đặt nhãn trạng thái ngay trên tiêu đề nói cùng một ý.
 - `--font-size-xs` (12px) chỉ cho nhãn, thẻ, chú thích và gợi ý phụ. Thông tin người dùng cần đọc (giờ, trạng thái lưu, tiến độ, giải thích cài đặt) dùng ít nhất `--font-size-sm`.
 - Khung học sinh: logo thẳng mép với nội dung; trang dùng khung rộng (`wide`) thì thanh trên cùng nới theo.
+- Bảng danh sách có thao tác theo dòng: cột cuối là nút "⋯" (`Dropdown`) gom lối đi nhanh và thao tác khó đảo ngược (đặt cuối, `danger`, có `modal.confirm`), như `SessionRowActions`.
+- Đồng hồ làm bài: dưới 5 phút nền cam, dưới 1 phút nền đỏ đặc kèm chữ "Sắp hết giờ".

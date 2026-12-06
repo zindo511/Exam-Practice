@@ -456,7 +456,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const isSaving = inFlightCount > 0;
     const saveIsError = (hasFailedSaves && !timeUp) || (timeUp && submit.isError);
     const saveText = timeUp
-        ? (submit.isError ? 'Hết giờ — chưa nộp được bài.' : 'Hết giờ, đang chốt bài…')
+        ? (submit.isError ? 'Hết giờ, chưa nộp được bài.' : 'Hết giờ, đang chốt bài…')
         : hasFailedSaves ? `Chưa lưu được câu ${failedPositions}. Kiểm tra mạng rồi thử lại.`
         : isSaving ? 'Đang lưu…'
         : lastSavedAt !== null ? `Đã lưu lúc ${formatTimeOfDay(lastSavedAt)}`
@@ -529,9 +529,9 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         >
                             Danh sách câu ({done}/{total})
                         </Button>
-                        <div className={remaining < WARN_MS ? styles.timerWarn : styles.timer}>
+                        <div className={remaining < 60_000 ? styles.timerDanger : remaining < WARN_MS ? styles.timerWarn : styles.timer}>
                             <ClockCircleOutlined aria-hidden="true" className={styles.timerIcon} />
-                            <span className={styles.timerLabel}>Còn lại</span>
+                            <span className={styles.timerLabel}>{remaining < 60_000 ? 'Sắp hết giờ' : 'Còn lại'}</span>
                             <span
                                 role="timer"
                                 className={styles.time}
