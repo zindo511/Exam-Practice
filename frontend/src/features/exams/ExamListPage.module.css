@@ -167,11 +167,9 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-control);
-    background: var(--color-primary-soft);
-    color: var(--color-primary);
+    width: 24px;
+    height: 24px;
+    color: var(--color-text-secondary);
     font-size: var(--font-size-xl);
 }
 

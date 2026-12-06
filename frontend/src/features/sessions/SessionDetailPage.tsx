@@ -206,9 +206,18 @@ function SessionDetail({ session }: { session: Session }) {
 
             <div className={styles.overview}>
                 <section className={styles.codePanel} aria-labelledby="access-code-label">
-                    <div id="access-code-label" className={styles.label}>Mã tham gia</div>
-                    <Flex wrap align="center" gap={12}>
+                    <div className={styles.codeMain}>
+                        <div id="access-code-label" className={styles.label}>Mã tham gia</div>
                         <span className={styles.bigCode}>{session.accessCode}</span>
+                        {active ? (
+                            <span className={session.joinOpen ? styles.muted : styles.warning}>
+                                {session.joinOpen ? 'Học sinh đang vào được bằng mã hoặc link.' : 'Đã khóa: học sinh mới không vào được.'}
+                            </span>
+                        ) : (
+                            <span className={styles.muted}>Mã không còn dùng được.</span>
+                        )}
+                    </div>
+                    <Flex wrap align="center" gap={8}>
                         <Button
                             icon={copied === 'code' ? <CheckOutlined /> : <CopyOutlined />}
                             aria-label="Sao chép mã tham gia"
@@ -226,12 +235,7 @@ function SessionDetail({ session }: { session: Session }) {
                         >
                             {copied === 'link' ? 'Đã chép' : 'Chép link'}
                         </Button>
-                    </Flex>
-                    {active ? (
-                        <Flex wrap align="center" gap={12}>
-                            <span className={session.joinOpen ? styles.muted : styles.warning}>
-                                {session.joinOpen ? 'Học sinh đang vào được bằng mã hoặc link.' : 'Đã khóa: học sinh mới không vào được.'}
-                            </span>
+                        {active && (
                             <Button
                                 disabled={action.isPending}
                                 onClick={() => action.mutate({
@@ -241,10 +245,8 @@ function SessionDetail({ session }: { session: Session }) {
                             >
                                 {session.joinOpen ? 'Khóa tham gia' : 'Mở lại tham gia'}
                             </Button>
-                        </Flex>
-                    ) : (
-                        <span className={styles.muted}>Mã không còn dùng được.</span>
-                    )}
+                        )}
+                    </Flex>
                 </section>
 
                 <section className={styles.panel} aria-label="Thông tin kỳ thi">
@@ -279,8 +281,10 @@ function SessionDetail({ session }: { session: Session }) {
                         <dt>Số lần làm bài</dt>
                         <dd>{formatMaxAttempts(session.maxAttempts)}</dd>
                     </dl>
+                </section>
 
-                    <h2 className={styles.groupTitle}>Cài đặt</h2>
+                <section className={styles.panel} aria-labelledby="settings-title">
+                    <h2 id="settings-title" className={styles.groupTitle}>Cài đặt</h2>
                     <div className={styles.field}>
                         <label htmlFor="result-visibility" className={styles.label}>Học sinh được xem sau khi thi</label>
                         <Select<ResultVisibility>

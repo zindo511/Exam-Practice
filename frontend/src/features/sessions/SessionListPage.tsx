@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { App, Button, Flex, Segmented, Skeleton, Table, Tag, Tooltip } from 'antd';
+import { App, Button, Flex, Segmented, Skeleton, Table, Tooltip } from 'antd';
 import { CalendarOutlined, CheckOutlined, CopyOutlined, FilterOutlined, PlusOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -117,9 +117,9 @@ export function SessionListPage() {
             width: 164,
             ...labelCell('Trạng thái'),
             render: (_, session) => (
-                <Flex wrap gap={6} align="center">
+                <Flex vertical gap={2} align="flex-start">
                     <SessionStatusTag status={session.status} />
-                    {!session.proctored && <Tag variant="filled">Không giám sát</Tag>}
+                    {!session.proctored && <span className={styles.muted}>Không giám sát</span>}
                 </Flex>
             ),
         },

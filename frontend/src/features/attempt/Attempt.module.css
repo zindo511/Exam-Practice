@@ -447,25 +447,29 @@ button.cell:hover {
     color: var(--color-text-on-primary);
 }
 
-/* Viền cam đậm + khoảng trắng trong để nhìn rõ và đạt tương phản trên cả ô trắng lẫn ô tím. */
+/*
+ * Câu đang xem: vòng chữ đậm bao ngoài + khoảng trắng trong, nhìn rõ trên cả ô trắng lẫn ô màu chính. Không dùng cam
+ * để khỏi lẫn với câu đánh dấu xem lại.
+ */
 .cellCurrent,
 button.cellCurrent:hover {
-    border-color: var(--color-warning);
-    box-shadow: inset 0 0 0 1px var(--color-surface), 0 0 0 2px var(--color-warning);
+    border-color: var(--color-text);
+    box-shadow: inset 0 0 0 1px var(--color-surface), 0 0 0 2px var(--color-text);
 }
 
 .legend {
     padding-top: var(--space-3);
     border-top: 1px solid var(--color-divider);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
 }
 
 .legend > div {
     display: flex;
+    white-space: nowrap;
     align-items: center;
     gap: var(--space-2);
 }
@@ -488,7 +492,7 @@ button.cellCurrent:hover {
 
 .swatchCurrent {
     composes: swatch;
-    border: 2px solid var(--color-warning);
+    border: 2px solid var(--color-text);
 }
 
 .dialogTitle {

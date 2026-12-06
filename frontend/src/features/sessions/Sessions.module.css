@@ -100,11 +100,18 @@
     font-variant-numeric: slashed-zero;
 }
 
+/* Mã tham gia trải ngang phía trên; dưới là thông tin (hẹp) và cài đặt (rộng). Màn hẹp xếp một cột. */
 .overview {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     align-items: start;
     gap: var(--space-6);
+}
+
+@media (max-width: 992px) {
+    .overview {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .panel {
@@ -115,17 +122,23 @@
     gap: var(--space-4);
 }
 
-/* Mã tham gia để đọc hoặc chiếu cho cả lớp: chữ to, dễ đọc từ xa. */
+/* Mã tham gia để đọc hoặc chiếu cho cả lớp: chữ to, dễ đọc từ xa. Trải hết chiều ngang, nút thao tác bên phải. */
 .codePanel {
-    background: var(--color-surface);
-    box-sizing: border-box;
+    composes: card from '../../shared/surface.module.css';
+    grid-column: 1 / -1;
     min-width: 0;
-    padding: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-6);
+}
+
+.codeMain {
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
+    gap: var(--space-1);
 }
 
 .bigCode {

@@ -423,15 +423,15 @@ h1.title {
 
 .cell_correct {
     composes: cell;
-    background: var(--correct-bg);
-    border-color: var(--correct-border);
+    background: var(--color-success-bg-strong);
+    border-color: var(--color-success);
     color: var(--correct-text);
 }
 
 .cell_wrong {
     composes: cell;
     background: var(--wrong-bg);
-    border-color: var(--wrong-border);
+    border-color: var(--color-danger);
     color: var(--wrong-text);
 }
 
@@ -472,14 +472,14 @@ h1.title {
 
 .swatch_correct {
     composes: swatch;
-    background: var(--correct-bg);
-    border-color: var(--correct-border);
+    background: var(--color-success-bg-strong);
+    border-color: var(--color-success);
 }
 
 .swatch_wrong {
     composes: swatch;
     background: var(--wrong-bg);
-    border-color: var(--wrong-border);
+    border-color: var(--color-danger);
 }
 
 .swatch_blank {
