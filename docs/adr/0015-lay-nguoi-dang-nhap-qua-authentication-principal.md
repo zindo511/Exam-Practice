@@ -13,7 +13,7 @@ Cần thống nhất hai điều cho mọi module:
 
 ## Quyết định
 
-- **JWT chứa claim `userId` và `role`.** Filter của identity đọc thẳng từ token, không truy vấn database ở mỗi request.
+- **JWT chứa ID người dùng ở claim chuẩn `sub` (dạng chuỗi) và claim `role`.** Filter của identity đọc thẳng từ token, không truy vấn database ở mỗi request. Dùng `sub` thay cho claim riêng để token theo chuẩn RFC 7519, thư viện và công cụ JWT khác đọc được ngay.
 - **Kiểu principal là `shared.security.AuthenticatedUser(Long id, String role)`.** Identity tạo ra nó trong `JwtAuthenticationFilter`, kèm quyền `ROLE_<role>` để dùng được `hasRole(...)`.
 - **Controller nhận người dùng qua `@AuthenticationPrincipal AuthenticatedUser user`** và truyền `user.id()` xuống service như một tham số bình thường.
 - **Service không đọc `SecurityContextHolder`.** Mọi dữ liệu về người gọi đều đến qua tham số.
