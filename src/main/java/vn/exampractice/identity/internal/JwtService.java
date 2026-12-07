@@ -22,13 +22,13 @@ import vn.exampractice.shared.security.AuthenticatedUser;
 /**
  * Tạo token khi đăng nhập và đọc token của mỗi request.
  *
- * <p>Token chứa claim {@code userId} và {@code role} (ADR-0015), ký bằng HMAC-SHA với
- * {@code app.jwt.secret}. Server không lưu token: token hợp lệ khi chữ ký đúng và chưa hết hạn.
+ * <p>Token chứa ID người dùng ở claim chuẩn {@code sub} (dạng chuỗi) và claim {@code role} (ADR-0015),
+ * ký bằng HMAC-SHA với {@code app.jwt.secret}. Server không lưu token: token hợp lệ khi chữ ký đúng
+ * và chưa hết hạn.
  */
 @Component
 class JwtService {
 
-    static final String CLAIM_USER_ID = "userId";
     static final String CLAIM_ROLE = "role";
 
     private final SecretKey key;
@@ -69,7 +69,7 @@ class JwtService {
     String issue(Long userId, Role role) {
         Instant now = clock.instant();
         return Jwts.builder()
-                .claim(CLAIM_USER_ID, userId)
+                .subject(userId.toString())
                 .claim(CLAIM_ROLE, role.name())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(expiration)))
@@ -83,7 +83,8 @@ class JwtService {
     }
 
     /**
-     * Đọc token. Trả rỗng khi token sai chữ ký, sai định dạng, hết hạn hoặc thiếu claim.
+     * Đọc token. Trả rỗng khi token sai chữ ký, sai định dạng, hết hạn, thiếu claim hoặc {@code sub}
+     * không phải số.
      *
      * <p>Không ném lỗi: filter để request đi tiếp như chưa đăng nhập, và Security tự trả 401 nếu
      * URL cần đăng nhập.
@@ -91,13 +92,14 @@ class JwtService {
     Optional<AuthenticatedUser> parse(String token) {
         try {
             Claims claims = parser.parseSignedClaims(token).getPayload();
-            Long userId = claims.get(CLAIM_USER_ID, Long.class);
+            String subject = claims.getSubject();
             String role = claims.get(CLAIM_ROLE, String.class);
-            if (userId == null || role == null) {
+            if (subject == null || role == null) {
                 return Optional.empty();
             }
-            return Optional.of(new AuthenticatedUser(userId, role));
+            return Optional.of(new AuthenticatedUser(Long.valueOf(subject), role));
         } catch (JwtException | IllegalArgumentException e) {
+            // NumberFormatException (sub không phải số) là IllegalArgumentException.
             return Optional.empty();
         }
     }

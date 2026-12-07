@@ -1,9 +1,17 @@
 package vn.exampractice.identity.internal;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Date;
 
+import javax.crypto.SecretKey;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtBuilder;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
 import vn.exampractice.shared.security.AuthenticatedUser;
 
@@ -19,6 +27,7 @@ class JwtServiceTest {
     private static final String SECRET = "khoa-bi-mat-chi-dung-cho-test-dai-hon-32-byte-0123456789";
     private static final long ONE_HOUR_MS = 3_600_000;
     private static final Instant NOW = Instant.parse("2026-11-17T08:00:00Z");
+    private static final SecretKey KEY = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
 
     private final JwtService service = serviceAt(NOW, SECRET);
 
@@ -27,6 +36,25 @@ class JwtServiceTest {
         String token = service.issue(42L, Role.TEACHER);
 
         assertThat(service.parse(token)).contains(new AuthenticatedUser(42L, "TEACHER"));
+    }
+
+    @Test
+    void stores_user_id_in_subject_claim() {
+        String token = service.issue(42L, Role.TEACHER);
+
+        Claims claims = Jwts.parser().verifyWith(KEY).clock(() -> Date.from(NOW)).build()
+                .parseSignedClaims(token).getPayload();
+        assertThat(claims.getSubject()).isEqualTo("42");
+        assertThat(claims.get(JwtService.CLAIM_ROLE, String.class)).isEqualTo("TEACHER");
+    }
+
+    @Test
+    void rejects_token_without_numeric_subject() {
+        String oldFormat = signed(Jwts.builder().claim("userId", 42L).claim(JwtService.CLAIM_ROLE, "TEACHER"));
+        String textSubject = signed(Jwts.builder().subject("abc").claim(JwtService.CLAIM_ROLE, "TEACHER"));
+
+        assertThat(service.parse(oldFormat)).isEmpty();
+        assertThat(service.parse(textSubject)).isEmpty();
     }
 
     @Test
@@ -67,6 +95,10 @@ class JwtServiceTest {
         assertThatThrownBy(() -> serviceAt(NOW, "ngan-qua"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("32 byte");
+    }
+
+    private static String signed(JwtBuilder builder) {
+        return builder.issuedAt(Date.from(NOW)).expiration(Date.from(NOW.plusSeconds(3600))).signWith(KEY).compact();
     }
 
     private static JwtService serviceAt(Instant now, String secret) {
