@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type ClipboardEvent, type DragEvent } from '
 import { PictureOutlined } from '@ant-design/icons';
 import { Alert, Button, Checkbox, Input, Modal } from 'antd';
 import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
+import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
@@ -23,6 +24,7 @@ B. −cos x
 C. cos x
 D. tan x
 Đáp án: C
+Lời giải: Theo bảng đạo hàm cơ bản, $(\\sin x)' = \\cos x$.
 
 Câu 2: 2 + 18 bằng bao nhiêu?
 A. 20
@@ -37,8 +39,8 @@ Câu 3: Thủ đô của Việt Nam là thành phố nào?
 function toInput(q: ParsedQuestion, image: UploadedImage | undefined): QuestionInput {
     const imageKey = image?.key ?? null;
     return q.type === 'SHORT_ANSWER'
-        ? { type: 'SHORT_ANSWER', content: q.content, acceptedAnswers: q.acceptedAnswers, imageKey }
-        : { type: 'SINGLE_CHOICE', content: q.content, options: q.options, correctOption: q.correctOption!, imageKey };
+        ? { type: 'SHORT_ANSWER', content: q.content, acceptedAnswers: q.acceptedAnswers, imageKey, explanation: q.explanation }
+        : { type: 'SINGLE_CHOICE', content: q.content, options: q.options, correctOption: q.correctOption!, imageKey, explanation: q.explanation };
 }
 
 /**
@@ -297,6 +299,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                         <li>Đầu câu ghi <code>Câu 1:</code>, <code>1.</code> hoặc không ghi số đều được.</li>
                         <li>Lựa chọn bắt đầu bằng <code>A.</code>, <code>B.</code>… (hoặc <code>a)</code>), từ 2 đến 6 lựa chọn.</li>
                         <li>Cuối mỗi câu có dòng <code>Đáp án: C</code>.</li>
+                        <li>Tùy chọn ghi thêm <code>Lời giải: …</code> (hoặc <code>Giải thích: …</code>) ngay sau dòng đáp án.</li>
                         <li>
                             Câu <b>trả lời ngắn</b>: không ghi lựa chọn, ghi đáp án sau <code>Đáp án:</code>; nhiều đáp án
                             cách nhau bằng <code>|</code>, ví dụ <code>Đáp án: Hà Nội | Ha Noi</code>.
@@ -380,6 +383,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                                                 ))}
                                             </div>
                                         )}
+                                        {q.explanation !== null && <ExplanationBox text={q.explanation} compact />}
                                         {q.content !== '' && toCreate.includes(index) && (
                                             <ImageCell
                                                 number={index + 1}

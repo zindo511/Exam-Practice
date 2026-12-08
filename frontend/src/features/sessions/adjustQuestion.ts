@@ -12,10 +12,16 @@ export function sameAsBank(question: SessionQuestion, bank: Question): boolean {
         && bank.options.every((option, index) => option === question.options[index]);
 }
 
-/** Câu gốc với đáp án mới, các phần khác (nội dung, lựa chọn, hình) giữ nguyên. */
+/** Câu gốc với đáp án mới, các phần khác (nội dung, lựa chọn, hình, lời giải) giữ nguyên. */
 export function bankInput(bank: Question, key: AnswerKeyInput): QuestionInput {
     if ('acceptedAnswers' in key) {
-        return { type: 'SHORT_ANSWER', content: bank.content, acceptedAnswers: key.acceptedAnswers, imageKey: bank.imageKey };
+        return {
+            type: 'SHORT_ANSWER',
+            content: bank.content,
+            acceptedAnswers: key.acceptedAnswers,
+            imageKey: bank.imageKey,
+            explanation: bank.explanation,
+        };
     }
     return {
         type: 'SINGLE_CHOICE',
@@ -23,5 +29,27 @@ export function bankInput(bank: Question, key: AnswerKeyInput): QuestionInput {
         options: bank.options,
         correctOption: key.correctOption,
         imageKey: bank.imageKey,
+        explanation: bank.explanation,
+    };
+}
+
+/** Câu gốc với lời giải mới, giữ nguyên nội dung, lựa chọn, đáp án đúng và hình. */
+export function bankExplanationInput(bank: Question, explanation: string | null): QuestionInput {
+    if (bank.type === 'SHORT_ANSWER') {
+        return {
+            type: 'SHORT_ANSWER',
+            content: bank.content,
+            acceptedAnswers: bank.acceptedAnswers ?? [],
+            imageKey: bank.imageKey,
+            explanation,
+        };
+    }
+    return {
+        type: 'SINGLE_CHOICE',
+        content: bank.content,
+        options: bank.options,
+        correctOption: bank.correctOption ?? 0,
+        imageKey: bank.imageKey,
+        explanation,
     };
 }

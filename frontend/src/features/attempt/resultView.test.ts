@@ -14,6 +14,7 @@ function question(overrides: Partial<AttemptQuestion>): AttemptQuestion {
         textAnswer: null,
         correctOption: 0,
         acceptedAnswers: null,
+        explanation: null,
         correct: false,
         voided: false,
         ...overrides,

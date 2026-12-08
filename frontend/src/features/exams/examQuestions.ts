@@ -12,6 +12,7 @@ export type DraftQuestion = {
     options: string[];
     correctOption: number | null;
     acceptedAnswers: string[] | null;
+    explanation: string | null;
 };
 
 /** Thêm vào cuối đề. Câu đã có, hoặc đề đã đủ câu, thì giữ nguyên. */

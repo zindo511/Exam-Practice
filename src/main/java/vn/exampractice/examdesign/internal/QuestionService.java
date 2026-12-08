@@ -172,6 +172,7 @@ class QuestionService {
             question.update(request.content(), request.options(), request.correctOption(), now);
         }
         question.changeImage(imageKey, now);
+        question.changeExplanation(request.explanation(), now);
         return QuestionResponse.from(question);
     }
 
@@ -197,6 +198,7 @@ class QuestionService {
                 ? Question.createShortAnswer(teacherId, request.content(), request.acceptedAnswers(), now)
                 : Question.create(teacherId, request.content(), request.options(), request.correctOption(), now);
         question.changeImage(imageKey, now);
+        question.changeExplanation(request.explanation(), now);
         return question;
     }
 

@@ -149,4 +149,19 @@ class QuestionTest {
         assertThatThrownBy(() -> question.archive(LATER))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void explanation_is_trimmed_nullable_and_limited_to_4000_characters() {
+        Question question = Question.create(TEACHER, "Câu hỏi", OPTIONS, 0, NOW);
+        assertThat(question.getExplanation()).isNull();
+
+        question.changeExplanation("  Áp dụng công thức $x^2$.  ", LATER);
+        assertThat(question.getExplanation()).isEqualTo("Áp dụng công thức $x^2$.");
+
+        question.changeExplanation("   ", LATER);
+        assertThat(question.getExplanation()).isNull();
+
+        assertThatThrownBy(() -> question.changeExplanation("x".repeat(4001), LATER))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

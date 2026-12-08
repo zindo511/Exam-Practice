@@ -26,6 +26,8 @@ export type ExamQuestionItem = {
     correctOption: number | null;
     /** `null` với câu trắc nghiệm. */
     acceptedAnswers: string[] | null;
+    /** Lời giải / giải thích đáp án; `null` nếu chưa có. */
+    explanation: string | null;
 };
 
 export type ExamDetail = Exam & { questions: ExamQuestionItem[] };

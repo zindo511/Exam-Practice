@@ -66,6 +66,19 @@ class SessionQuestionService {
     }
 
     /**
+     * Bổ sung, sửa hoặc xóa lời giải của một câu trong kỳ thi đã mở/đóng. Không đổi điểm nên không chấm lại bài
+     * và không ghi {@code adjustedAt}.
+     */
+    @Transactional
+    SessionQuestionResponse changeExplanation(Long teacherId, Long sessionId, Long questionId, String explanation) {
+        ExamSession session = findOwned(teacherId, sessionId);
+        SessionQuestion question = session.adjustableQuestion(questionId);
+        question.changeExplanation(explanation);
+        log.info("Cập nhật lời giải câu {} của kỳ thi {}", questionId, sessionId);
+        return SessionQuestionResponse.from(question);
+    }
+
+    /**
      * Đổi câu rồi chấm lại mọi bài đã kết thúc trong cùng transaction. Bài đang làm không động tới: lúc kết
      * thúc, bài tự chấm theo bản chụp đề mới. Chạy qua {@link ConflictRetry} vì có thể đụng bài đang được ghi
      * (ADR-0017).

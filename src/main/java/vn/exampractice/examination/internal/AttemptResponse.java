@@ -56,6 +56,7 @@ record AttemptResponse(
      * @param textAnswer      đáp án đã gõ (câu trả lời ngắn), rỗng nếu chưa trả lời
      * @param correctOption   rỗng trừ khi {@code answersRevealed} và là câu trắc nghiệm
      * @param acceptedAnswers rỗng trừ khi {@code answersRevealed} và là câu trả lời ngắn
+     * @param explanation     lời giải / giải thích đáp án; rỗng trừ khi {@code answersRevealed} và câu có lời giải
      * @param correct         rỗng trừ khi {@code answersRevealed}
      * @param voided          câu đã hủy, tính đúng cho mọi bài (ADR-0027); luôn {@code false} khi bài còn đang làm
      */
@@ -70,6 +71,7 @@ record AttemptResponse(
             String textAnswer,
             Integer correctOption,
             List<String> acceptedAnswers,
+            String explanation,
             Boolean correct,
             boolean voided) {
     }
@@ -97,6 +99,7 @@ record AttemptResponse(
                     answer == null ? null : answer.getTextAnswer(),
                     correctOption,
                     showAnswers ? question.getAcceptedAnswers() : null,
+                    showAnswers ? question.getExplanation() : null,
                     showAnswers ? question.answerKey().matches(answer) : null,
                     finished && question.isVoided()));
             if (finished && question.isAdjusted()) {

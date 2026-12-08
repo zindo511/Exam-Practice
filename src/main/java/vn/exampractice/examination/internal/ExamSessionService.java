@@ -328,7 +328,7 @@ class ExamSessionService {
         return snapshot.questions().stream()
                 .map(q -> new ExamSession.SnapshotQuestion(q.position(), q.sourceQuestionId(),
                         QuestionType.valueOf(q.type().name()), q.content(), q.options(), q.correctOption(),
-                        q.acceptedAnswers(), q.imageKey()))
+                        q.acceptedAnswers(), q.imageKey(), q.explanation()))
                 .toList();
     }
 }

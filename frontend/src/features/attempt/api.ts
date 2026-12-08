@@ -18,6 +18,8 @@ export type AttemptQuestion = {
     textAnswer: string | null;
     correctOption: number | null;
     acceptedAnswers: string[] | null;
+    /** Lời giải / giải thích đáp án; chỉ có khi `answersRevealed` và câu có lời giải. */
+    explanation: string | null;
     correct: boolean | null;
     /** Câu đã hủy, tính đúng cho mọi bài (ADR-0027); luôn `false` khi bài còn đang làm. */
     voided: boolean;

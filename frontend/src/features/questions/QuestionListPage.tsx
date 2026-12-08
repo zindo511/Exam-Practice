@@ -3,6 +3,7 @@ import { App, Button, Checkbox, Flex, Input, Pagination, Segmented, Skeleton, To
 import { DeleteOutlined, EditOutlined, FilterOutlined, PlusOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '../../shared/EmptyState';
+import { ExplanationBox } from '../../shared/ExplanationBox';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
 import { PageHeader } from '../../shared/PageHeader';
@@ -159,6 +160,9 @@ export function QuestionListPage() {
                                         <div className={styles.content}><MathText text={question.content} /></div>
                                         <QuestionImage url={question.imageUrl} thumbnail />
                                         <QuestionOptions question={question} />
+                                        {question.explanation !== null && (
+                                            <ExplanationBox text={question.explanation} compact />
+                                        )}
                                         {deleteErrors[question.id] !== undefined && (
                                             <div role="alert" className={styles.error}>{deleteErrors[question.id]}</div>
                                         )}

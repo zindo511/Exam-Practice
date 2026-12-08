@@ -12,12 +12,14 @@ import {
     QuestionCircleOutlined,
 } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
+import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
 import {
     createQuestion,
     IMAGE_ACCEPT,
     MAX_ACCEPTED_ANSWERS,
     MAX_ANSWER_LENGTH,
+    MAX_EXPLANATION_LENGTH,
     updateQuestion,
     type Question,
     type QuestionInput,
@@ -40,6 +42,7 @@ type Fields = {
     options: string[];
     correctOption?: number;
     acceptedAnswers: string[];
+    explanation: string;
 };
 
 type Props = {
@@ -119,6 +122,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
     const options = (Form.useWatch('options', form) ?? []).map((option) => option ?? '');
     const correctOption = Form.useWatch('correctOption', form) ?? -1;
     const acceptedAnswers = (Form.useWatch('acceptedAnswers', form) ?? []).map((answer) => answer ?? '');
+    const explanation = Form.useWatch('explanation', form) ?? '';
 
     const save = useMutation({
         mutationFn: (input: QuestionInput) =>
@@ -129,14 +133,23 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
     function submit(fields: Fields): void {
         const content = fields.content.trim();
         const imageKey = image?.key ?? null;
+        const trimmedExplanation = fields.explanation.trim();
+        const explanationValue = trimmedExplanation === '' ? null : trimmedExplanation;
         save.mutate(fields.type === 'SHORT_ANSWER'
-            ? { type: 'SHORT_ANSWER', content, acceptedAnswers: fields.acceptedAnswers.map((a) => a.trim()), imageKey }
+            ? {
+                type: 'SHORT_ANSWER',
+                content,
+                acceptedAnswers: fields.acceptedAnswers.map((a) => a.trim()),
+                imageKey,
+                explanation: explanationValue,
+            }
             : {
                 type: 'SINGLE_CHOICE',
                 content,
                 options: fields.options.map((option) => option.trim()),
                 correctOption: fields.correctOption ?? 0,
                 imageKey,
+                explanation: explanationValue,
             });
     }
 
@@ -166,9 +179,11 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         options: question !== null && question.options.length > 0 ? question.options : ['', '', '', ''],
         correctOption: question?.correctOption ?? 0,
         acceptedAnswers: question?.acceptedAnswers ?? [''],
+        explanation: question?.explanation ?? '',
     };
 
     const trimmedContent = content.trim();
+    const trimmedExplanation = explanation.trim();
     const hasPreview = trimmedContent !== '';
     const imageAlt = hasPreview
         ? `Hình minh họa cho câu hỏi: ${trimmedContent.slice(0, 60)}${trimmedContent.length > 60 ? '…' : ''}`
@@ -415,6 +430,21 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                         </Form.Item>
                     )}
 
+                    <Form.Item
+                        name="explanation"
+                        label={<FieldLabel aside="Không bắt buộc">Lời giải / Giải thích</FieldLabel>}
+                        extra="Hỗ trợ công thức LaTeX ($...$). Tránh viết 'Chọn A' vì đáp án có thể bị đảo; hãy giải thích trực tiếp giá trị hoặc nội dung đáp án đúng."
+                        rules={[{ max: MAX_EXPLANATION_LENGTH, message: `Tối đa ${MAX_EXPLANATION_LENGTH} ký tự` }]}
+                    >
+                        <Input.TextArea
+                            className={styles.countedTextarea}
+                            autoSize={{ minRows: 2, maxRows: 8 }}
+                            showCount
+                            maxLength={MAX_EXPLANATION_LENGTH}
+                            placeholder="Ví dụ: Chuyển vế ta được $2x = 6 \Rightarrow x = 3$."
+                        />
+                    </Form.Item>
+
                     {hasPreview && (
                         <section className={styles.preview} aria-labelledby="question-preview">
                             <div id="question-preview" className={styles.previewTitle}>
@@ -426,6 +456,11 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                                     ? { options: [], correctOption: null, acceptedAnswers }
                                     : { options, correctOption, acceptedAnswers: null }}
                             />
+                            {trimmedExplanation !== '' && (
+                                <div className={styles.previewExplanation}>
+                                    <ExplanationBox text={explanation} compact />
+                                </div>
+                            )}
                         </section>
                     )}
 

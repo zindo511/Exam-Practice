@@ -127,9 +127,9 @@ Giáo viên soạn đề ─▶ mở kỳ thi (sinh mã) ─▶ học sinh nhậ
 
 - Tạo, sửa, xóa câu hỏi hai loại: **trắc nghiệm** (2–6 lựa chọn, một đáp án đúng) và **trả lời ngắn** (học sinh gõ đáp án; giáo viên liệt kê 1–10 đáp án chấp nhận được; chấm không phân biệt hoa thường, khoảng trắng thừa, dấu câu ở cuối, số viết `0,5` hay `0.5`; vẫn phân biệt dấu tiếng Việt) ([ADR-0025](docs/adr/0025-cau-hoi-tra-loi-ngan.md))
 - Gắn **một hình** cho mỗi câu hỏi bằng cách chọn file hoặc **dán ảnh** (Ctrl+V); PNG, JPEG, WebP, SVG, tối đa 2 MB; hình TikZ thì biên dịch ra SVG rồi tải lên ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md))
-- Viết **công thức toán** bằng LaTeX trong nội dung câu hỏi và lựa chọn: `$...$` trong dòng, `$$...$$` đứng riêng một dòng; form soạn câu có xem trước ([ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md))
+- Viết **công thức toán** bằng LaTeX trong nội dung câu hỏi, lựa chọn và **lời giải / giải thích đáp án** (không bắt buộc, tối đa 4.000 ký tự): `$...$` trong dòng, `$$...$$` đứng riêng một dòng; form soạn câu có xem trước ([ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md))
 - Tìm kiếm và phân trang ngân hàng câu hỏi của mình
-- **Nhập nhiều câu** bằng cách dán text theo định dạng quy ước (khối không có dòng `A.`, `B.` là câu trả lời ngắn, nhiều đáp án cách nhau bằng `|`); câu đã có trong ngân hàng hoặc lặp lại trong đoạn dán (cùng nội dung và cùng các lựa chọn, backend so) được **đánh dấu trùng** và mặc định bỏ qua (nhập từ màn soạn đề thì dùng câu có sẵn)
+- **Nhập nhiều câu** bằng cách dán text theo định dạng quy ước (khối không có dòng `A.`, `B.` là câu trả lời ngắn, nhiều đáp án cách nhau bằng `|`; tùy chọn thêm `Lời giải:` / `Giải thích:` sau dòng đáp án); câu đã có trong ngân hàng hoặc lặp lại trong đoạn dán (cùng nội dung và cùng các lựa chọn, backend so) được **đánh dấu trùng** và mặc định bỏ qua (nhập từ màn soạn đề thì dùng câu có sẵn)
 - Ghép câu hỏi thành **đề thi**: chọn câu, sắp thứ tự, đặt thời lượng làm bài (1–300 phút); tối đa 100 câu một đề
 - Xếp đề vào **thư mục** lồng nhau (khối › lớp › học kỳ, tối đa 5 cấp); mỗi đề thuộc một thư mục, tìm đề trong mọi thư mục ([ADR-0028](docs/adr/0028-thu-muc-de-thi.md))
 - **Mỗi câu 1 điểm**; điểm bài quy về thang điểm giáo viên chọn khi tạo kỳ thi: số câu đúng / tổng số câu × thang điểm, làm tròn 2 chữ số ([ADR-0016](docs/adr/0016-moi-cau-mot-diem-quy-ve-thang-10.md))
@@ -147,7 +147,7 @@ Các dòng xếp theo thứ tự diễn ra của một kỳ thi:
 | | Đồng hồ đếm ngược theo **giờ server**: hạn chót = lúc bắt đầu + thời lượng, không vượt giờ đóng kỳ thi |
 | | **Nộp bài**, hoặc hệ thống **tự nộp khi hết giờ** |
 | Xem kết quả và điểm của từng học sinh (làm nhiều lần thì mỗi học sinh một dòng với điểm cao nhất, mở ra xem **từng lần**), kể cả **bài đang làm** (từng câu đã chọn, đúng hay sai, số câu đúng tạm tính; chưa có điểm vì chỉ chấm khi chốt bài); đổi cài đặt xem kết quả bất cứ lúc nào (ví dụ công bố điểm sau khi thi) | Tùy cài đặt của kỳ thi: không thấy điểm, thấy điểm ngay khi bài kết thúc, hoặc thấy điểm và **đáp án sau khi kỳ thi đóng** |
-| Tab **Đề thi** của kỳ thi đã mở: **sửa đáp án** của câu đánh nhầm hoặc **hủy câu** sai đề (tính đúng cho mọi bài), kể cả khi học sinh đang làm; mọi bài đã nộp được **chấm lại** ngay, kèm lựa chọn sửa luôn câu gốc trong ngân hàng ([ADR-0027](docs/adr/0027-sua-dap-an-va-huy-cau-trong-ky-thi.md)) | Trang kết quả báo điểm **đã được chấm lại** và câu nào bị hủy |
+| Tab **Đề thi** của kỳ thi đã mở: **sửa đáp án** của câu đánh nhầm, **hủy câu** sai đề (tính đúng cho mọi bài; mọi bài đã nộp được **chấm lại** ngay) hoặc **thêm/sửa lời giải** (không chấm lại), kèm lựa chọn sửa luôn câu gốc trong ngân hàng ([ADR-0027](docs/adr/0027-sua-dap-an-va-huy-cau-trong-ky-thi.md)) | Trang kết quả báo điểm **đã được chấm lại**, câu nào bị hủy và hiện **lời giải** cùng đáp án sau khi kỳ thi đóng |
 | | "Kỳ thi của tôi" có hai tab: **Sắp tới** (kỳ thi chưa mở, đang mở mà chưa làm, bài đang làm dở) và **Lịch sử điểm** (bảng bài đã làm xong với lúc kết thúc, số câu đúng, điểm; cả kỳ thi đã đóng hay bị hủy mà không làm bài) |
 
 **Hệ thống tự đảm bảo:**

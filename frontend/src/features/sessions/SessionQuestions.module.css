@@ -114,6 +114,11 @@
     gap: var(--space-2);
 }
 
+.countedTextarea {
+    /* Chừa chỗ cho bộ đếm showCount của Ant Design khỏi đè lên dòng gợi ý bên dưới. */
+    margin-bottom: var(--space-5);
+}
+
 .answerRow {
     display: flex;
     align-items: flex-start;

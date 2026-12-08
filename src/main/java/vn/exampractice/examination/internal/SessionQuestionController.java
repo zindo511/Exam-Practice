@@ -46,4 +46,12 @@ class SessionQuestionController {
                                     @PathVariable Long questionId, @Valid @RequestBody VoidedRequest request) {
         return service.changeVoided(user.id(), sessionId, questionId, request.voided());
     }
+
+    /** Bổ sung, sửa hoặc xóa lời giải của câu trong kỳ thi (không chấm lại điểm). */
+    @PutMapping("/{questionId}/explanation")
+    SessionQuestionResponse changeExplanation(@AuthenticationPrincipal AuthenticatedUser user,
+                                              @PathVariable Long sessionId, @PathVariable Long questionId,
+                                              @Valid @RequestBody ExplanationRequest request) {
+        return service.changeExplanation(user.id(), sessionId, questionId, request.explanation());
+    }
 }

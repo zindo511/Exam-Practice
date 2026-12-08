@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FileTextOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { Button, Input, Modal, Switch } from 'antd';
 import { EmptyState } from '../../shared/EmptyState';
+import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { AcceptedAnswers } from '../questions/QuestionOptions';
@@ -63,10 +64,10 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
                             {durationMinutes !== null && ` · ${durationMinutes} phút`} · không lưu đáp án
                         </div>
                     </div>
-                    <label className={styles.switch}>
-                        <Switch checked={showAnswers} onChange={setShowAnswers} />
-                        Hiện đáp án đúng
-                    </label>
+                        <label className={styles.switch}>
+                            <Switch checked={showAnswers} onChange={setShowAnswers} />
+                            Hiện đáp án và lời giải
+                        </label>
                 </div>
             )}
             footer={<Button onClick={onClose}>Đóng</Button>}
@@ -130,6 +131,9 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
                                     );
                                 })}
                             </div>
+                        )}
+                        {showAnswers && question.explanation !== null && (
+                            <ExplanationBox text={question.explanation} />
                         )}
                         <div className={styles.nav}>
                             <Button

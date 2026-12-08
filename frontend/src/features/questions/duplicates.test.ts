@@ -11,6 +11,7 @@ const existing: Question = {
     acceptedAnswers: null,
     imageKey: null,
     imageUrl: null,
+    explanation: null,
     createdAt: '',
     updatedAt: '',
 };

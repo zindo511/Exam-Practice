@@ -4,6 +4,7 @@ import { FileSearchOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
+import { ExplanationBox } from '../../shared/ExplanationBox';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
 import { QueryError } from '../../shared/QueryError';
@@ -12,6 +13,7 @@ import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { QuestionOptions } from '../questions/QuestionOptions';
 import { AnswerKeyDialog } from './AnswerKeyDialog';
+import { ExplanationDialog } from './ExplanationDialog';
 import {
     changeVoided,
     getSession,
@@ -62,6 +64,7 @@ function SessionQuestions({ session }: { session: Session }) {
     const { message, modal } = App.useApp();
     const queryClient = useQueryClient();
     const [editing, setEditing] = useState<SessionQuestion | null>(null);
+    const [editingExplanation, setEditingExplanation] = useState<SessionQuestion | null>(null);
     const adjustable = session.status === 'OPEN' || session.status === 'CLOSED';
 
     const questions = useQuery({
@@ -140,6 +143,9 @@ function SessionQuestions({ session }: { session: Session }) {
                                         <div className={styles.content}><MathText text={question.content} /></div>
                                         <QuestionImage url={question.imageUrl} alt={`Hình của câu ${question.position}`} thumbnail />
                                         <QuestionOptions question={question} />
+                                        {question.explanation !== null && (
+                                            <ExplanationBox text={question.explanation} compact />
+                                        )}
                                         {(question.voided || (question.adjusted && question.adjustedAt !== null)) && (
                                             <div className={styles.metaRow}>
                                                 {question.voided && (
@@ -155,6 +161,9 @@ function SessionQuestions({ session }: { session: Session }) {
                                     </div>
                                     <div className={styles.actions}>
                                         <Button onClick={() => setEditing(question)}>Sửa đáp án</Button>
+                                        <Button onClick={() => setEditingExplanation(question)}>
+                                            {question.explanation === null ? 'Thêm lời giải' : 'Sửa lời giải'}
+                                        </Button>
                                         <Button
                                             danger={!question.voided}
                                             loading={voiding.isPending && voiding.variables.question.id === question.id}
@@ -181,6 +190,25 @@ function SessionQuestions({ session }: { session: Session }) {
                         if (bankError !== null) {
                             message.warning(`Kỳ thi đã sửa xong nhưng chưa sửa được câu gốc: ${bankError}`);
                         } else {
+                            void queryClient.invalidateQueries({ queryKey: ['questions'] });
+                        }
+                    }}
+                />
+            )}
+            {editingExplanation !== null && (
+                <ExplanationDialog
+                    sessionId={session.id}
+                    question={editingExplanation}
+                    onClose={() => setEditingExplanation(null)}
+                    onDone={(updated, bankError) => {
+                        setEditingExplanation(null);
+                        queryClient.setQueryData<SessionQuestion[]>(['session-questions', session.id],
+                            (old) => old?.map((q) => (q.id === updated.id ? updated : q)));
+                        void queryClient.invalidateQueries({ queryKey: ['attempt', session.id] });
+                        if (bankError !== null) {
+                            message.warning(`Đã lưu lời giải cho kỳ thi nhưng chưa sửa được câu gốc: ${bankError}`);
+                        } else {
+                            message.success('Đã lưu lời giải');
                             void queryClient.invalidateQueries({ queryKey: ['questions'] });
                         }
                     }}

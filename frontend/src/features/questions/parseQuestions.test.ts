@@ -25,6 +25,7 @@ test('tách nhiều câu cách nhau bằng dòng trống', () => {
             options: ['−sin x', '−cos x', 'cos x', 'tan x'],
             correctOption: 2,
             acceptedAnswers: [],
+            explanation: null,
             errors: [],
         },
         {
@@ -34,6 +35,7 @@ test('tách nhiều câu cách nhau bằng dòng trống', () => {
             options: ['20', '21'],
             correctOption: 0,
             acceptedAnswers: [],
+            explanation: null,
             errors: [],
         },
     ]);
@@ -150,6 +152,7 @@ test('khối không có lựa chọn là câu trả lời ngắn, nhiều đáp 
         options: [],
         correctOption: null,
         acceptedAnswers: ['Hà Nội', 'Ha Noi'],
+        explanation: null,
         errors: [],
     });
 });
@@ -176,4 +179,30 @@ test('câu trả lời ngắn báo thiếu đáp án và quá 10 đáp án', () 
     ].join('\n\n'));
     expect(empty!.errors).toEqual(['Thiếu đáp án sau "Đáp án:".']);
     expect(many!.errors).toEqual(['Tối đa 10 đáp án.']);
+});
+
+test('đọc dòng Lời giải / Giải thích nhiều dòng sau dòng Đáp án', () => {
+    const [choice, short] = parseQuestions([
+        'Câu 1: Đạo hàm của $x^2$ là',
+        'A. $x$',
+        'B. $2x$',
+        'Đáp án: B',
+        'Lời giải: Áp dụng $(x^n)\' = n x^{n-1}$',
+        'với $n = 2$ ta được $2x$.',
+        '',
+        'Câu 2: Thủ đô Việt Nam?',
+        'Đáp án: Hà Nội',
+        'Giải thích: Hà Nội là thủ đô của nước CHXHCN Việt Nam.',
+    ].join('\n'));
+
+    expect(choice).toMatchObject({
+        correctOption: 1,
+        explanation: 'Áp dụng $(x^n)\' = n x^{n-1}$\nvới $n = 2$ ta được $2x$.',
+        errors: [],
+    });
+    expect(short).toMatchObject({
+        acceptedAnswers: ['Hà Nội'],
+        explanation: 'Hà Nội là thủ đô của nước CHXHCN Việt Nam.',
+        errors: [],
+    });
 });

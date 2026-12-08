@@ -24,6 +24,7 @@ import vn.exampractice.examdesign.dto.QuestionType;
  *                        mà muốn giữ ảnh thì gửi lại key cũ
  * @param type            loại câu; bỏ trống là trắc nghiệm
  * @param acceptedAnswers các đáp án chấp nhận được của câu trả lời ngắn
+ * @param explanation     lời giải / giải thích đáp án (không bắt buộc, tối đa 4000 ký tự)
  */
 record QuestionRequest(
         @NotBlank(message = "Không được để trống")
@@ -44,7 +45,10 @@ record QuestionRequest(
 
         @Size(max = Question.MAX_ACCEPTED_ANSWERS, message = "Tối đa 10 đáp án")
         List<@NotBlank(message = "Đáp án không được để trống")
-             @Size(max = Question.MAX_ANSWER_LENGTH, message = "Mỗi đáp án tối đa 200 ký tự") String> acceptedAnswers) {
+             @Size(max = Question.MAX_ANSWER_LENGTH, message = "Mỗi đáp án tối đa 200 ký tự") String> acceptedAnswers,
+
+        @Size(max = Question.MAX_EXPLANATION_LENGTH, message = "Tối đa 4000 ký tự")
+        String explanation) {
 
     /** Loại câu thật sự: bỏ trống {@code type} là trắc nghiệm, để client cũ vẫn dùng được. */
     QuestionType effectiveType() {

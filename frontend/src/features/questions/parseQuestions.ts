@@ -35,6 +35,7 @@ export const MAX_CONTENT_LENGTH = 2000;
 export const MAX_OPTION_LENGTH = 500;
 export const MAX_ACCEPTED_ANSWERS = 10;
 export const MAX_ANSWER_LENGTH = 200;
+export const MAX_EXPLANATION_LENGTH = 4000;
 
 const LETTERS = 'ABCDEF';
 
@@ -51,6 +52,8 @@ export type ParsedQuestion = {
     correctOption: number | null;
     /** Các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm. */
     acceptedAnswers: string[];
+    /** Lời giải / giải thích đáp án (không bắt buộc); `null` nếu không có dòng Lời giải / Giải thích. */
+    explanation: string | null;
     errors: string[];
 };
 
@@ -65,6 +68,8 @@ const OPTION_LINE = /^([a-f])\s*[.)]\s*(.*)$/iu;
 const ANSWER_LETTER_LINE = /^(?:đáp\s*án|đa)\s*[:.]?\s*([a-z])\s*\.?$/iu;
 /** "Đáp án: Hà Nội | Ha Noi" — phải có dấu hai chấm. */
 const ANSWER_TEXT_LINE = /^(?:đáp\s*án|đa)\s*:\s*(.+)$/iu;
+/** "Lời giải: ..." hoặc "Giải thích: ..." (phải có dấu hai chấm để không nhầm với text thường). */
+const EXPLANATION_LINE = /^(?:lời\s*giải|giải\s*thích)\s*:\s*(.*)$/iu;
 
 export function parseQuestions(text: string): ParsedQuestion[] {
     const lines = text.replace(/\r\n?/g, '\n').split('\n');
@@ -103,9 +108,14 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
     const contentLines: string[] = [];
     const options: string[] = [];
     let answerText: string | null = null;
+    let explanationLines: string[] | null = null;
 
     lines.forEach((line, offset) => {
         const lineNumber = start + offset;
+        if (explanationLines !== null) {
+            explanationLines.push(line);
+            return;
+        }
         const answer = answerOf(line, offset);
         if (answer !== null) {
             if (answerText !== null) {
@@ -115,6 +125,12 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
             return;
         }
         if (answerText !== null) {
+            const match = EXPLANATION_LINE.exec(line);
+            if (match !== null) {
+                const first = match[1]!.trim();
+                explanationLines = first === '' ? [] : [first];
+                return;
+            }
             errors.push(`Dòng ${lineNumber}: không được có nội dung sau dòng Đáp án.`);
             return;
         }
@@ -147,9 +163,24 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
         errors.push('Thiếu dòng "Đáp án: …".');
     }
 
+    const rawExplanation = explanationLines === null ? '' : (explanationLines as string[]).join('\n').trim();
+    const explanation = rawExplanation === '' ? null : rawExplanation;
+    if (explanation !== null && explanation.length > MAX_EXPLANATION_LENGTH) {
+        errors.push(`Lời giải dài quá ${MAX_EXPLANATION_LENGTH} ký tự.`);
+    }
+
     if (options.length === 0) {
         const acceptedAnswers = answerText === null ? [] : shortAnswers(answerText, errors);
-        return { line: start, type: 'SHORT_ANSWER', content, options, correctOption: null, acceptedAnswers, errors };
+        return {
+            line: start,
+            type: 'SHORT_ANSWER',
+            content,
+            options,
+            correctOption: null,
+            acceptedAnswers,
+            explanation,
+            errors,
+        };
     }
     return {
         line: start,
@@ -158,6 +189,7 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
         options,
         correctOption: choiceAnswer(options, answerText, errors),
         acceptedAnswers: [],
+        explanation,
         errors,
     };
 }
