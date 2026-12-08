@@ -2,6 +2,7 @@ package vn.exampractice.identity.internal;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Date;
@@ -25,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class JwtServiceTest {
 
     private static final String SECRET = "khoa-bi-mat-chi-dung-cho-test-dai-hon-32-byte-0123456789";
-    private static final long ONE_HOUR_MS = 3_600_000;
+    private static final Duration ONE_HOUR = Duration.ofHours(1);
     private static final Instant NOW = Instant.parse("2026-11-17T08:00:00Z");
     private static final SecretKey KEY = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
 
@@ -102,6 +103,6 @@ class JwtServiceTest {
     }
 
     private static JwtService serviceAt(Instant now, String secret) {
-        return new JwtService(new JwtProperties(secret, ONE_HOUR_MS), Clock.fixed(now, ZoneOffset.UTC));
+        return new JwtService(new JwtProperties(secret, ONE_HOUR), Clock.fixed(now, ZoneOffset.UTC));
     }
 }

@@ -10,7 +10,7 @@ Khi thêm một mã lỗi mới, **bổ sung vào file này** trong cùng commit
 |---|---|---|
 | `VALIDATION_FAILED` | 400 | Dữ liệu đầu vào không hợp lệ (kèm `errors`) |
 | `MALFORMED_REQUEST` | 400 | Body không đọc được, sai kiểu tham số, thiếu tham số bắt buộc, `sort` theo field không tồn tại |
-| `UNAUTHENTICATED` | 401 | Thiếu token, token sai hoặc hết hạn |
+| `UNAUTHENTICATED` | 401 | Thiếu access token, token sai hoặc hết hạn (giao diện làm mới phiên rồi gửi lại) |
 | `FORBIDDEN` | 403 | Không đủ quyền |
 | `NOT_FOUND` | 404 | Không tìm thấy tài nguyên hoặc endpoint |
 | `METHOD_NOT_ALLOWED` | 405 | Sai HTTP method |
@@ -29,6 +29,7 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 |---|---|---|
 | `USERNAME_TAKEN` | 409 | Đăng ký với tên đăng nhập đã có (không phân biệt hoa thường) |
 | `INVALID_CREDENTIALS` | 401 | Đăng nhập sai tên đăng nhập hoặc mật khẩu; không nói rõ sai phần nào để không lộ username nào đã tồn tại |
+| `REFRESH_TOKEN_INVALID` | 401 | Làm mới phiên (`POST /api/auth/refresh`) khi thiếu cookie refresh token, token không có, đã thu hồi hoặc đã hết hạn; dùng lại token đã thu hồi thì mọi phiên của người đó bị thu hồi ([ADR-0029](adr/0029-refresh-token-trong-cookie.md)) |
 
 ### examdesign
 

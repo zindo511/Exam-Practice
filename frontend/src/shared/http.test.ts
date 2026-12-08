@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ApiError, http, setUnauthenticatedHandler } from './http';
-import { clearToken, saveToken } from './token';
+import { clearToken, getToken, saveToken } from './token';
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -76,19 +76,78 @@ test('không gọi được máy chủ', async () => {
     expect(await failure(http.get('/api/x'))).toMatchObject({ status: 0, code: 'NETWORK_ERROR' });
 });
 
-test('token hết hạn thì gọi handler', async () => {
-    saveToken('cu');
+const EXPIRED = problem(401, { code: 'UNAUTHENTICATED', detail: 'Bạn cần đăng nhập' });
+
+/** JWT giả: chỉ phần payload có nghĩa với giao diện. `n` để hai token của cùng một người khác nhau. */
+function jwt(sub: string, n = 1): string {
+    return `h.${btoa(JSON.stringify({ sub, n })).replace(/=+$/, '')}.s`;
+}
+
+function onRefresh(handle: () => Response | Promise<Response>, other: () => Response = () => Response.json({ ok: true })) {
+    fetchMock.mockImplementation(async (input, init) => {
+        if (input === '/api/auth/refresh') {
+            return handle();
+        }
+        const auth = (init?.headers as Record<string, string> | undefined)?.['Authorization'];
+        return auth === `Bearer ${jwt('1')}` ? EXPIRED.clone() : other();
+    });
+}
+
+test('token hết hạn thì làm mới rồi gửi lại request bằng token mới', async () => {
+    saveToken(jwt('1'));
+    onRefresh(() => Response.json({ accessToken: jwt('1', 2) }));
+
+    expect(await http.get('/api/x')).toEqual({ ok: true });
+
+    expect(getToken()).toBe(jwt('1', 2));
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(['/api/x', '/api/auth/refresh', '/api/x']);
+});
+
+test('nhiều request cùng hết hạn chỉ làm mới một lần', async () => {
+    saveToken(jwt('1'));
+    onRefresh(() => Response.json({ accessToken: jwt('1', 2) }));
+
+    await Promise.all([http.get('/api/a'), http.get('/api/b'), http.get('/api/c')]);
+
+    expect(fetchMock.mock.calls.filter((call) => call[0] === '/api/auth/refresh')).toHaveLength(1);
+});
+
+test('không làm mới được thì gọi handler', async () => {
+    saveToken(jwt('1'));
     const handler = vi.fn();
     setUnauthenticatedHandler(handler);
-    fetchMock.mockResolvedValue(problem(401, { code: 'UNAUTHENTICATED', detail: 'Bạn cần đăng nhập' }));
+    onRefresh(() => problem(401, { code: 'REFRESH_TOKEN_INVALID', detail: 'Hết phiên' }));
+
+    expect((await failure(http.get('/api/x'))).code).toBe('UNAUTHENTICATED');
+    expect(handler).toHaveBeenCalledOnce();
+});
+
+test('lỗi mạng khi làm mới thì giữ phiên', async () => {
+    saveToken(jwt('1'));
+    const handler = vi.fn();
+    setUnauthenticatedHandler(handler);
+    onRefresh(() => Promise.reject(new TypeError('Failed to fetch')));
+
+    await failure(http.get('/api/x'));
+
+    expect(handler).not.toHaveBeenCalled();
+    expect(getToken()).toBe(jwt('1'));
+});
+
+test('token mới là của người khác thì về đăng nhập, không đổi người', async () => {
+    saveToken(jwt('1'));
+    const handler = vi.fn();
+    setUnauthenticatedHandler(handler);
+    onRefresh(() => Response.json({ accessToken: jwt('2') }));
 
     await failure(http.get('/api/x'));
 
     expect(handler).toHaveBeenCalledOnce();
+    expect(getToken()).toBe(jwt('1'));
 });
 
 test('sai mật khẩu không phải hết hạn token', async () => {
-    saveToken('cu');
+    saveToken(jwt('1'));
     const handler = vi.fn();
     setUnauthenticatedHandler(handler);
     fetchMock.mockResolvedValue(problem(401, { code: 'INVALID_CREDENTIALS', detail: 'Sai' }));
@@ -96,19 +155,21 @@ test('sai mật khẩu không phải hết hạn token', async () => {
     await failure(http.post('/api/auth/login', {}));
 
     expect(handler).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledOnce();
 });
 
-test('lỗi 401 đến muộn của token cũ không đăng xuất lần đăng nhập mới', async () => {
-    saveToken('cu');
+test('lỗi 401 đến muộn của người trước không đăng xuất và không gửi lại bằng token của người mới', async () => {
+    saveToken(jwt('1'));
     const handler = vi.fn();
     setUnauthenticatedHandler(handler);
     fetchMock.mockImplementation(async () => {
         clearToken();
-        saveToken('moi');
-        return problem(401, { code: 'UNAUTHENTICATED', detail: 'Bạn cần đăng nhập' });
+        saveToken(jwt('2'));
+        return EXPIRED.clone();
     });
 
     await failure(http.get('/api/x'));
 
     expect(handler).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledOnce();
 });

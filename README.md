@@ -115,7 +115,7 @@ Giáo viên soạn đề ─▶ mở kỳ thi (sinh mã) ─▶ học sinh nhậ
 
 ### 3.1. Tài khoản (`identity`)
 
-- Đăng ký, đăng nhập bằng JWT
+- Đăng ký, đăng nhập bằng JWT: access token sống 15 phút, refresh token sống 24 giờ trong cookie httpOnly, giao diện tự làm mới; đăng xuất thu hồi refresh token ([ADR-0029](docs/adr/0029-refresh-token-trong-cookie.md))
 - Hai vai trò: **STUDENT** (học sinh) và **TEACHER** (giáo viên)
 - MVP: người đăng ký tự chọn vai trò, kể cả TEACHER (chưa có duyệt tài khoản giáo viên)
 
@@ -362,7 +362,7 @@ Frontend tự chuyển thời gian sang giờ địa phương khi hiển thị. 
 
 | Module | Tiền tố | Ai được gọi |
 |---|---|---|
-| `identity` | `/api/auth/**` | Công khai (đăng nhập, đăng ký) |
+| `identity` | `/api/auth/**` | Công khai (đăng ký, đăng nhập, làm mới phiên, đăng xuất) |
 | `identity` | `/api/users/**` | Mọi người đã đăng nhập (`GET /api/users/me`: người đang đăng nhập) |
 | `examdesign` | `/api/design/**` | TEACHER |
 | `shared` | `GET /api/files/{key}` | Công khai: ảnh câu hỏi, vì thẻ `<img>` không gửi được token; key không đoán được ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md)) |
@@ -384,7 +384,9 @@ Authorization: Bearer <access-token>
 | Thiếu token, token sai hoặc hết hạn | `401` với `code = UNAUTHENTICATED` |
 | Token hợp lệ nhưng không đủ quyền | `403` với `code = FORBIDDEN` |
 
-Giao diện chạy khác địa chỉ với API (khác tên miền hoặc cổng) thì thêm địa chỉ đó vào `CORS_ALLOWED_ORIGINS` ([`.env.example`](.env.example)). JWT gửi bằng header nên không dùng cookie.
+Access token sống 15 phút. Đăng nhập còn đặt cookie httpOnly `refresh_token` (sống 24 giờ, chỉ gửi tới `/api/auth`). Access token hết hạn thì gọi `POST /api/auth/refresh` để nhận access token mới; cookie được thay bằng refresh token mới. `POST /api/auth/logout` thu hồi refresh token và xóa cookie ([ADR-0029](docs/adr/0029-refresh-token-trong-cookie.md)).
+
+Giao diện chạy khác địa chỉ với API (khác tên miền hoặc cổng) thì thêm địa chỉ đó vào `CORS_ALLOWED_ORIGINS` ([`.env.example`](.env.example)). Cookie refresh token chỉ dùng được khi giao diện gọi API cùng địa chỉ (qua Vite proxy hoặc nginx).
 
 ### 6.4. HTTP method và status code khi thành công
 

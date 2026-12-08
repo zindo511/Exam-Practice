@@ -27,6 +27,11 @@ export function login(username: string, password: string): Promise<TokenResponse
     return http.post('/api/auth/login', { username, password });
 }
 
+/** Thu hồi refresh token trong cookie và xóa cookie (ADR-0029). */
+export function logout(): Promise<void> {
+    return http.post('/api/auth/logout');
+}
+
 /** Người đang đăng nhập; token không chứa tên nên phải hỏi riêng. */
 export function getCurrentUser(): Promise<CurrentUser> {
     return http.get('/api/users/me');

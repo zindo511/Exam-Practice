@@ -14,7 +14,10 @@ enum IdentityErrorCode implements ErrorCode {
      * Dùng chung cho "không có username này" và "sai mật khẩu", để không ai dò được username nào
      * đã tồn tại bằng cách thử đăng nhập.
      */
-    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Tên đăng nhập hoặc mật khẩu không đúng");
+    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Tên đăng nhập hoặc mật khẩu không đúng"),
+
+    /** Làm mới phiên khi thiếu refresh token, token không có, đã thu hồi hoặc đã hết hạn (ADR-0029). */
+    REFRESH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại");
 
     private final HttpStatus status;
     private final String defaultMessage;
