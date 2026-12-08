@@ -14,8 +14,13 @@ interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
 
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
-    /** Thu hồi mọi token còn hiệu lực của một người, khi phát hiện token đã thu hồi bị dùng lại. */
-    @Modifying
+    /**
+     * Thu hồi mọi token còn hiệu lực của một người, khi phát hiện token đã thu hồi bị dùng lại.
+     *
+     * <p>Câu UPDATE chạy thẳng trên database, bỏ qua các entity đã nạp. Xóa persistence context sau khi chạy để
+     * lần đọc sau trong cùng transaction không lấy lại token cũ còn "chưa thu hồi".
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update RefreshToken t set t.revokedAt = :now where t.userId = :userId and t.revokedAt is null")
     int revokeAllOfUser(Long userId, Instant now);
 
