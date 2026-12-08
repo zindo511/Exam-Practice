@@ -75,7 +75,7 @@ export function AttemptPage() {
     }
     return (
         <StudentLayout wide>
-            <AttemptResult attempt={data} />
+            <AttemptResult key={data.id} attempt={data} />
         </StudentLayout>
     );
 }

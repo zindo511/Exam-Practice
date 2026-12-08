@@ -1,11 +1,13 @@
-import { Pagination, Skeleton } from 'antd';
-import { HistoryOutlined } from '@ant-design/icons';
+import { useState } from 'react';
+import { Button, Pagination, Skeleton } from 'antd';
+import { DownOutlined, HistoryOutlined, UpOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
 import { formatDateTime, formatScore } from '../sessions/format';
 import { listMySessions, PAGE_SIZE, type MySession } from './api';
+import { MyAttemptList } from './MyAttemptList';
 import styles from './MySessions.module.css';
 import { canRetake, pageFromParam, retakeLabel, type BackState } from './nextStep';
 import { scoreLevel, scorePercent } from './scoreLevel';
@@ -57,7 +59,9 @@ function ScoreBox({ row }: { row: MySession }) {
 
 /** Một kỳ thi trong lịch sử. `back` là trang lịch sử đang xem, để nút quay lại từ bài làm về đúng trang. */
 function HistoryCard({ row, back }: { row: MySession; back: string }) {
+    const [expanded, setExpanded] = useState(false);
     const attempted = row.attemptId !== null;
+    const multiple = row.attemptCount > 1;
     const details = [
         statusText(row),
         row.submittedAt === null ? null : formatDateTime(row.submittedAt),
@@ -74,18 +78,34 @@ function HistoryCard({ row, back }: { row: MySession; back: string }) {
                     {details.slice(1).map((part) => <span key={part}>{part}</span>)}
                 </div>
                 {/* Làm nhiều lần thì điểm là lần cao nhất (ADR-0026). */}
-                {row.attemptCount > 1 && row.score !== null && (
+                {multiple && row.score !== null && (
                     <div className={styles.muted}>Điểm cao nhất trong {row.attemptCount} lần làm</div>
                 )}
             </div>
             {attempted && (
                 <div className={styles.historyActions}>
+                    {multiple && (
+                        <Button
+                            className={styles.attemptsToggle}
+                            icon={expanded ? <UpOutlined /> : <DownOutlined />}
+                            iconPlacement="end"
+                            aria-expanded={expanded}
+                            onClick={() => setExpanded((open) => !open)}
+                        >
+                            {row.attemptCount} lần làm
+                        </Button>
+                    )}
                     <Link className={styles.secondaryLink} to={`/student/attempts/${row.attemptId}`} state={{ back } satisfies BackState}>
-                        Xem bài làm
+                        {multiple ? 'Xem lần mới nhất' : 'Xem bài làm'}
                     </Link>
                     {canRetake(row) && (
                         <Link className={styles.primaryLink} to={`/student/sessions/${row.id}`}>{retakeLabel(row)}</Link>
                     )}
+                </div>
+            )}
+            {multiple && expanded && (
+                <div className={styles.historyAttempts}>
+                    <MyAttemptList sessionId={row.id} maxScore={row.maxScore} bestScore={row.score} back={back} />
                 </div>
             )}
         </li>

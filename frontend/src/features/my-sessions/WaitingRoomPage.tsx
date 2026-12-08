@@ -186,7 +186,7 @@ function WaitingRoom({
                     {session.attemptCount > 1 && (
                         <>
                             <h3 className={styles.subSectionTitle}>Các lần đã làm</h3>
-                            <MyAttemptList sessionId={session.id} maxScore={session.maxScore} />
+                            <MyAttemptList sessionId={session.id} maxScore={session.maxScore} bestScore={session.score} />
                         </>
                     )}
                 </section>

@@ -7,7 +7,8 @@ import { EmptyState } from '../../shared/EmptyState';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
-import { getMySession } from '../my-sessions/api';
+import { getMySession, listMyAttempts, type MyAttempt } from '../my-sessions/api';
+import { ATTEMPT_LABEL } from '../my-sessions/labels';
 import { backToHistory, canRetake, retakeLabel } from '../my-sessions/nextStep';
 import { scoreLevel, scorePercent } from '../my-sessions/scoreLevel';
 import { formatDateTime, formatScore } from '../sessions/format';
@@ -56,6 +57,13 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
         queryKey: ['my-session', attempt.sessionId],
         queryFn: () => getMySession(attempt.sessionId),
     });
+    // Kỳ thi có nhiều lần làm thì tải danh sách các lần để chuyển qua lại ngay trên trang kết quả (ADR-0026).
+    const hasMultiple = (session.data?.attemptCount ?? 0) > 1 || attempt.attemptNumber > 1;
+    const attempts = useQuery({
+        queryKey: ['my-attempts', attempt.sessionId],
+        queryFn: () => listMyAttempts(attempt.sessionId),
+        enabled: hasMultiple,
+    });
     const visibility = session.data?.resultVisibility;
     const noAnswers = visibility === 'HIDDEN'
         ? {
@@ -100,6 +108,16 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
                 </div>
                 <ScoreSummary attempt={attempt} />
             </section>
+
+            {attempts.data !== undefined && attempts.data.length > 1 && (
+                <AttemptSwitcher
+                    attempts={attempts.data}
+                    currentId={attempt.id}
+                    maxScore={attempt.maxScore}
+                    bestScore={session.data?.score ?? null}
+                    linkState={location.state}
+                />
+            )}
 
             {attempt.score !== null && attempt.adjustedPositions.length > 0 && (
                 <Alert type="info" showIcon title={adjustedText(attempt)} />
@@ -292,5 +310,56 @@ function ShortAnswerReview({ question }: { question: AttemptQuestion }) {
                 ))}
             </dd>
         </dl>
+    );
+}
+
+/** Thanh chuyển giữa các lần làm bài của học sinh trong cùng một kỳ thi (ADR-0026). */
+function AttemptSwitcher({
+    attempts,
+    currentId,
+    maxScore,
+    bestScore,
+    linkState,
+}: {
+    attempts: MyAttempt[];
+    currentId: number;
+    maxScore: number;
+    bestScore: number | null;
+    linkState: unknown;
+}) {
+    const scoredCount = attempts.filter((a) => a.score !== null).length;
+    const best = scoredCount > 1 && bestScore !== null
+        ? attempts.find((a) => a.score === bestScore)
+        : undefined;
+
+    return (
+        <nav aria-label="Các lần làm bài" className={styles.attemptSwitcher}>
+            <span className={styles.attemptSwitcherLabel}>Các lần làm ({attempts.length}):</span>
+            <ul className={styles.attemptTabs}>
+                {attempts.map((item) => {
+                    const active = item.attemptId === currentId;
+                    const isBest = item === best;
+                    return (
+                        <li key={item.attemptId}>
+                            <Link
+                                to={`/student/attempts/${item.attemptId}`}
+                                state={linkState}
+                                replace
+                                aria-current={active ? 'page' : undefined}
+                                className={active ? styles.attemptTabActive : styles.attemptTab}
+                            >
+                                <span className={styles.attemptTabNumber}>Lần {item.attemptNumber}</span>
+                                <span className={styles.attemptTabMeta}>
+                                    {item.score !== null
+                                        ? `${formatScore(item.score)}/${maxScore}`
+                                        : ATTEMPT_LABEL[item.status]}
+                                </span>
+                                {isBest && <span className={styles.bestTag}>Cao nhất</span>}
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+        </nav>
     );
 }

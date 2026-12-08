@@ -167,6 +167,90 @@ h1.title {
     composes: secondaryLink from '../../shared/surface.module.css';
 }
 
+/* ---------- Thanh chuyển giữa các lần làm bài ---------- */
+
+.attemptSwitcher {
+    composes: card from '../../shared/surface.module.css';
+    padding: var(--space-3) var(--space-5);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+}
+
+.attemptSwitcherLabel {
+    flex: none;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text-secondary);
+}
+
+.attemptTabs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.attemptTab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 36px;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+    transition:
+        border-color var(--transition-fast),
+        background-color var(--transition-fast),
+        color var(--transition-fast);
+}
+
+.attemptTab:hover {
+    border-color: var(--color-primary);
+    background: var(--color-primary-subtle);
+    color: var(--color-primary);
+}
+
+.attemptTabActive {
+    composes: attemptTab;
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+}
+
+.attemptTabNumber {
+    font-weight: 600;
+}
+
+.attemptTabMeta {
+    color: var(--color-text-secondary);
+}
+
+.attemptTabActive .attemptTabMeta {
+    color: var(--color-primary);
+}
+
+.bestTag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px var(--space-2);
+    border: 1px solid var(--color-success-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    line-height: var(--line-height-tight);
+}
+
 /* ---------- Xem lại từng câu ---------- */
 
 .columns {
