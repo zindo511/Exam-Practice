@@ -74,6 +74,17 @@ class AuthControllerTest {
     }
 
     @Test
+    void teacher_must_wait_for_approval_before_login() throws Exception {
+        register("giaovien02", PASSWORD, "A", "TEACHER")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PENDING"));
+
+        login("giaovien02", PASSWORD)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_PENDING"));
+    }
+
+    @Test
     void register_with_invalid_body_is_400_with_errors_per_field() throws Exception {
         register("a b", "ngan", "", null)
                 .andExpect(status().isBadRequest())

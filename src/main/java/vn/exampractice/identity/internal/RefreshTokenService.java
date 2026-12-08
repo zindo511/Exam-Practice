@@ -69,6 +69,12 @@ class RefreshTokenService {
         return new Rotation(current.getUserId(), issue(current.getUserId(), now));
     }
 
+    /** Thu hồi mọi refresh token còn hiệu lực của một người: bị khóa, đổi mật khẩu, không còn dùng được. */
+    @Transactional
+    void revokeAll(Long userId, Instant now) {
+        repository.revokeAllOfUser(userId, now);
+    }
+
     /** Thu hồi khi đăng xuất. Thiếu token hay token không có thì bỏ qua. */
     @Transactional
     void revoke(String token, Instant now) {

@@ -52,4 +52,7 @@ interface QuestionRepository extends JpaRepository<Question, Long> {
     /** Trong {@code ids}, những ID là câu đang dùng của giáo viên; dùng để kiểm tra câu đưa vào đề. */
     @Query("select q.id from Question q where q.id in :ids and q.teacherId = :teacherId and q.archivedAt is null")
     List<Long> findActiveIdsOwnedBy(@Param("teacherId") Long teacherId, @Param("ids") Collection<Long> ids);
+
+    /** Số câu hỏi chưa lưu trữ của mọi giáo viên, cho trang tổng quan của admin (ADR-0030). */
+    long countByArchivedAtIsNull();
 }

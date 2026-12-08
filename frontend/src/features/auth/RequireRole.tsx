@@ -10,6 +10,7 @@ import { withNext } from './nextPath';
 export const HOME: Record<Role, string> = {
     STUDENT: '/student',
     TEACHER: '/teacher',
+    ADMIN: '/admin',
 };
 
 /** Chỉ cho vai trò `role` vào các trang con. Đây chỉ là điều hướng; quyền thật do backend kiểm tra. */

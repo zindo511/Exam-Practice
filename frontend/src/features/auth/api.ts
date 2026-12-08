@@ -1,24 +1,30 @@
 import { http } from '../../shared/http';
 
-export type Role = 'STUDENT' | 'TEACHER';
+export type Role = 'STUDENT' | 'TEACHER' | 'ADMIN';
+
+/** Trạng thái tài khoản (docs/state-machines.md mục 4): giáo viên đăng ký là `PENDING`, chờ admin duyệt. */
+export type AccountStatus = 'ACTIVE' | 'PENDING' | 'LOCKED';
 
 export type CurrentUser = {
     id: number;
     username: string;
     fullName: string;
     role: Role;
+    status: AccountStatus;
+    createdAt: string;
 };
 
 type TokenResponse = { accessToken: string; tokenType: string; expiresIn: number };
 
 export type RegisterForm = {
-    role: Role;
+    /** ADMIN không đăng ký được (ADR-0030). */
+    role: Exclude<Role, 'ADMIN'>;
     fullName: string;
     username: string;
     password: string;
 };
 
-/** Tạo tài khoản; không đăng nhập luôn, phải gọi `login` sau. */
+/** Tạo tài khoản; không đăng nhập luôn, phải gọi `login` sau. Giáo viên thì chờ duyệt, chưa đăng nhập được. */
 export function register(form: RegisterForm): Promise<CurrentUser> {
     return http.post('/api/auth/register', form);
 }

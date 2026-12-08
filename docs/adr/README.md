@@ -46,3 +46,4 @@ README của dự án mô tả hệ thống **là gì** và **dùng thế nào**
 | [0027](0027-sua-dap-an-va-huy-cau-trong-ky-thi.md) | Sửa đáp án và hủy câu trong kỳ thi đã mở, chấm lại từ đáp án đã lưu | Đã chấp nhận |
 | [0028](0028-thu-muc-de-thi.md) | Xếp đề thi vào thư mục lồng nhau của từng giáo viên | Đã chấp nhận |
 | [0029](0029-refresh-token-trong-cookie.md) | Access token 15 phút, refresh token xoay vòng trong cookie httpOnly | Đã chấp nhận |
+| [0030](0030-vai-tro-quan-tri-admin.md) | Vai trò quản trị ADMIN, duyệt tài khoản giáo viên | Đề xuất |

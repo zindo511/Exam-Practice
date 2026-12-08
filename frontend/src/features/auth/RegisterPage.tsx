@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { Alert, Button, Form, Input, Radio, Typography } from 'antd';
+import { ClockCircleOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { BrandLogo } from '../../shared/BrandLogo';
 import { FullPageSpin } from '../../shared/CenteredPage';
 import { ApiError } from '../../shared/http';
+import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { register, type RegisterForm } from './api';
 import { useAuth } from './AuthContext';
@@ -22,11 +25,19 @@ export function RegisterPage() {
     const [searchParams] = useSearchParams();
     const next = safeNext(searchParams.get('next'));
     const [form] = Form.useForm<Fields>();
+    const [pending, setPending] = useState(false);
 
-    /** Tạo tài khoản rồi đăng nhập luôn, để người dùng không phải gõ lại. */
+    /**
+     * Tạo tài khoản rồi đăng nhập luôn, để người dùng không phải gõ lại. Giáo viên phải chờ admin duyệt
+     * (ADR-0030) nên chỉ báo đã gửi đăng ký.
+     */
     const submit = useMutation({
         mutationFn: async ({ role, fullName, username, password }: Fields) => {
-            await register({ role, fullName, username, password });
+            const created = await register({ role, fullName, username, password });
+            if (created.status === 'PENDING') {
+                setPending(true);
+                return;
+            }
             try {
                 await login(username, password);
             } catch {
@@ -61,6 +72,17 @@ export function RegisterPage() {
     if (hasToken && error === null) {
         return <FullPageSpin />;
     }
+    if (pending) {
+        return (
+            <StatusView
+                icon={<ClockCircleOutlined />}
+                title="Đã gửi đăng ký"
+                subTitle="Tài khoản giáo viên cần quản trị viên duyệt trước khi dùng. Khi được duyệt, bạn đăng nhập bằng tên đăng nhập và mật khẩu vừa tạo."
+                actionLabel="Về màn đăng nhập"
+                to={withNext('/login', next)}
+            />
+        );
+    }
 
     return (
         <div className={styles.shell}>
@@ -90,6 +112,13 @@ export function RegisterPage() {
                                 { value: 'TEACHER', label: 'Giáo viên' },
                             ]}
                         />
+                    </Form.Item>
+                    <Form.Item noStyle shouldUpdate={(prev, cur) => prev.role !== cur.role}>
+                        {({ getFieldValue }) => getFieldValue('role') === 'TEACHER' && (
+                            <Form.Item>
+                                <Alert type="info" showIcon title="Tài khoản giáo viên cần quản trị viên duyệt trước khi dùng." />
+                            </Form.Item>
+                        )}
                     </Form.Item>
                     <div className={styles.fieldRow}>
                         <Form.Item

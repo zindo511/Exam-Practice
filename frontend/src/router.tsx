@@ -1,4 +1,8 @@
 import { createBrowserRouter, Navigate } from 'react-router';
+import { AdminExamsPage } from './features/admin/AdminExamsPage';
+import { AdminOverviewPage } from './features/admin/AdminOverviewPage';
+import { AdminSessionsPage } from './features/admin/AdminSessionsPage';
+import { AdminUsersPage } from './features/admin/AdminUsersPage';
 import { AttemptPage } from './features/attempt/AttemptPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { MonitorPage } from './features/monitor/MonitorPage';
@@ -13,6 +17,7 @@ import { QuestionListPage } from './features/questions/QuestionListPage';
 import { SessionDetailPage } from './features/sessions/SessionDetailPage';
 import { SessionListPage } from './features/sessions/SessionListPage';
 import { SessionQuestionsPage } from './features/sessions/SessionQuestionsPage';
+import { AdminLayout } from './shared/layouts/AdminLayout';
 import { StudentLayout } from './shared/layouts/StudentLayout';
 import { TeacherLayout } from './shared/layouts/TeacherLayout';
 import { ErrorPage, HomeRedirect, NotFoundPage } from './shared/StatusPages';
@@ -57,6 +62,23 @@ export const router = createBrowserRouter([
                     },
                     // Màn làm bài có thanh trên riêng, nên nằm ngoài StudentLayout.
                     { path: 'attempts/:attemptId', element: <AttemptPage /> },
+                ],
+            },
+            {
+                // Quản trị (ADR-0030): đề thi và kỳ thi chỉ xem, không can thiệp.
+                path: '/admin',
+                element: <RequireRole role="ADMIN" />,
+                children: [
+                    {
+                        element: <AdminLayout />,
+                        children: [
+                            { index: true, element: <Navigate to="overview" replace /> },
+                            { path: 'overview', element: <AdminOverviewPage /> },
+                            { path: 'users', element: <AdminUsersPage /> },
+                            { path: 'exams', element: <AdminExamsPage /> },
+                            { path: 'sessions', element: <AdminSessionsPage /> },
+                        ],
+                    },
                 ],
             },
             {

@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import vn.exampractice.TestcontainersConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,7 +42,24 @@ class UserAccountRepositoryTest {
         assertThat(found.getPasswordHash()).isEqualTo(HASH);
         assertThat(found.getFullName()).isEqualTo("Lê Văn C");
         assertThat(found.getRole()).isEqualTo(Role.TEACHER);
+        assertThat(found.getStatus()).isEqualTo(AccountStatus.PENDING);
         assertThat(found.getCreatedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void search_filters_by_role_status_and_keyword() {
+        repository.saveAndFlush(UserAccount.register("hs.an", HASH, "Nguyễn An", Role.STUDENT, NOW));
+        repository.saveAndFlush(UserAccount.register("gv.binh", HASH, "Trần Bình", Role.TEACHER, NOW));
+        repository.saveAndFlush(UserAccount.createAdmin("quantri", HASH, "Quản trị", NOW));
+        Pageable all = PageRequest.of(0, 20);
+
+        assertThat(repository.search(null, null, "%", all).getContent()).extracting(UserAccount::getUsername)
+                .contains("hs.an", "gv.binh", "quantri");
+        assertThat(repository.search(Role.TEACHER, AccountStatus.PENDING, "%", all).getContent())
+                .extracting(UserAccount::getUsername).containsExactly("gv.binh");
+        assertThat(repository.search(null, null, "%bình%", all).getContent())
+                .extracting(UserAccount::getUsername).containsExactly("gv.binh");
+        assertThat(repository.existsByRole(Role.ADMIN)).isTrue();
     }
 
     @Test

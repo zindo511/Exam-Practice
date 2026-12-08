@@ -46,6 +46,69 @@ class UserAccountTest {
     }
 
     @Test
+    void teacher_waits_for_approval_and_student_is_active() {
+        assertThat(UserAccount.register("gv", HASH, "A", Role.TEACHER, NOW).getStatus())
+                .isEqualTo(AccountStatus.PENDING);
+        assertThat(UserAccount.register("hs", HASH, "A", Role.STUDENT, NOW).getStatus())
+                .isEqualTo(AccountStatus.ACTIVE);
+    }
+
+    @Test
+    void admin_cannot_register_but_can_be_created() {
+        assertThatThrownBy(() -> UserAccount.register("ad", HASH, "A", Role.ADMIN, NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        UserAccount admin = UserAccount.createAdmin(" QuanTri ", HASH, "Quản trị", NOW);
+        assertThat(admin.getUsername()).isEqualTo("quantri");
+        assertThat(admin.getRole()).isEqualTo(Role.ADMIN);
+        assertThat(admin.isActive()).isTrue();
+    }
+
+    @Test
+    void approve_or_reject_only_pending_account() {
+        UserAccount approved = UserAccount.register("gv1", HASH, "A", Role.TEACHER, NOW);
+        approved.approve();
+        assertThat(approved.getStatus()).isEqualTo(AccountStatus.ACTIVE);
+        assertInvalidState(approved::approve);
+        assertInvalidState(approved::reject);
+
+        UserAccount rejected = UserAccount.register("gv2", HASH, "A", Role.TEACHER, NOW);
+        rejected.reject();
+        assertThat(rejected.getStatus()).isEqualTo(AccountStatus.LOCKED);
+    }
+
+    @Test
+    void lock_active_and_unlock_locked_account() {
+        UserAccount user = UserAccount.register("hs", HASH, "A", Role.STUDENT, NOW);
+
+        user.lock();
+        assertThat(user.getStatus()).isEqualTo(AccountStatus.LOCKED);
+        assertInvalidState(user::lock);
+
+        user.unlock();
+        assertThat(user.isActive()).isTrue();
+        assertInvalidState(user::unlock);
+        assertInvalidState(UserAccount.register("gv", HASH, "A", Role.TEACHER, NOW)::lock);
+    }
+
+    @Test
+    void change_role_and_password() {
+        UserAccount user = UserAccount.register("hs", HASH, "A", Role.STUDENT, NOW);
+
+        user.changeRole(Role.TEACHER);
+        user.changePassword("moi");
+
+        assertThat(user.getRole()).isEqualTo(Role.TEACHER);
+        assertThat(user.getPasswordHash()).isEqualTo("moi");
+        assertThatThrownBy(() -> user.changePassword(" ")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static void assertInvalidState(org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {
+        assertThatThrownBy(call).isInstanceOfSatisfying(vn.exampractice.shared.error.BusinessException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(IdentityErrorCode.INVALID_ACCOUNT_STATE));
+    }
+
+    @Test
     void register_rejects_missing_role_or_time() {
         assertThatThrownBy(() -> UserAccount.register("a", HASH, "A", null, NOW))
                 .isInstanceOf(NullPointerException.class);
