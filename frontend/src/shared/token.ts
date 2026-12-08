@@ -1,19 +1,20 @@
-const KEY = 'exam-practice.token';
-
 /**
- * Access token (JWT, sống 15 phút) nằm ở sessionStorage: đóng tab là mất, hợp với máy dùng chung ở trường
- * (ADR-0020). Refresh token nằm trong cookie httpOnly, JavaScript không đọc được (ADR-0029).
+ * Access token (JWT, sống 15 phút) chỉ nằm trong bộ nhớ của trang, không lưu vào storage nào, để script lạ không
+ * đọc lại được từ storage. Tải lại trang hay mở tab mới thì token mất; giao diện lấy token mới bằng refresh token
+ * trong cookie httpOnly (ADR-0029).
  */
+let accessToken: string | null = null;
+
 export function getToken(): string | null {
-    return sessionStorage.getItem(KEY);
+    return accessToken;
 }
 
 export function saveToken(token: string): void {
-    sessionStorage.setItem(KEY, token);
+    accessToken = token;
 }
 
 export function clearToken(): void {
-    sessionStorage.removeItem(KEY);
+    accessToken = null;
 }
 
 /**

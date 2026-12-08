@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { setUnauthenticatedHandler } from '../../shared/http';
+import { FullPageSpin } from '../../shared/CenteredPage';
+import { restoreSession, setUnauthenticatedHandler } from '../../shared/http';
 import { clearToken, getToken, saveToken } from '../../shared/token';
 import { getCurrentUser, login as loginApi, logout as logoutApi, type CurrentUser } from './api';
 
@@ -23,6 +24,8 @@ const AuthContext = createContext<Auth | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
     const queryClient = useQueryClient();
     const [hasToken, setHasToken] = useState(() => getToken() !== null);
+    // Access token chỉ ở bộ nhớ: mở trang thì khôi phục phiên từ cookie trước khi hiện gì (ADR-0029).
+    const [restoring, setRestoring] = useState(() => getToken() === null);
     const { data, error, refetch } = useQuery({
         queryKey: CURRENT_USER,
         queryFn: getCurrentUser,
@@ -57,6 +60,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, [queryClient]);
 
     useEffect(() => {
+        if (!restoring) {
+            return;
+        }
+        let active = true;
+        void restoreSession().then((restored) => {
+            if (active) {
+                setHasToken(restored);
+                setRestoring(false);
+            }
+        });
+        return () => {
+            active = false;
+        };
+    }, [restoring]);
+
+    useEffect(() => {
         setUnauthenticatedHandler(clearSession);
         return () => setUnauthenticatedHandler(null);
     }, [clearSession]);
@@ -70,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout,
     }), [hasToken, data, error, refetch, login, logout]);
 
-    return <AuthContext value={auth}>{children}</AuthContext>;
+    return <AuthContext value={auth}>{restoring ? <FullPageSpin /> : children}</AuthContext>;
 }
 
 export function useAuth(): Auth {

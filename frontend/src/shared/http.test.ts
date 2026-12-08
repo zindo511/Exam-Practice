@@ -1,20 +1,15 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { ApiError, http, setUnauthenticatedHandler } from './http';
+import { ApiError, http, restoreSession, setUnauthenticatedHandler } from './http';
 import { clearToken, getToken, saveToken } from './token';
 
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
-    const store = new Map<string, string>();
-    vi.stubGlobal('sessionStorage', {
-        getItem: (key: string) => store.get(key) ?? null,
-        setItem: (key: string, value: string) => store.set(key, value),
-        removeItem: (key: string) => store.delete(key),
-    });
     vi.stubGlobal('fetch', fetchMock);
 });
 
 afterEach(() => {
+    clearToken();
     fetchMock.mockReset();
     setUnauthenticatedHandler(null);
     vi.unstubAllGlobals();
@@ -171,5 +166,29 @@ test('lỗi 401 đến muộn của người trước không đăng xuất và k
     await failure(http.get('/api/x'));
 
     expect(handler).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledOnce();
+});
+
+test('mở trang thì khôi phục phiên từ cookie', async () => {
+    fetchMock.mockResolvedValue(Response.json({ accessToken: jwt('1') }));
+
+    expect(await restoreSession()).toBe(true);
+
+    expect(getToken()).toBe(jwt('1'));
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/auth/refresh');
+});
+
+test('không có cookie hợp lệ thì chưa đăng nhập', async () => {
+    fetchMock.mockResolvedValue(problem(401, { code: 'REFRESH_TOKEN_INVALID', detail: 'Hết phiên' }));
+
+    expect(await restoreSession()).toBe(false);
+    expect(getToken()).toBeNull();
+});
+
+test('khôi phục hai lần cùng lúc chỉ gọi /refresh một lần', async () => {
+    fetchMock.mockImplementation(async () => Response.json({ accessToken: jwt('1') }));
+
+    await Promise.all([restoreSession(), restoreSession()]);
+
     expect(fetchMock).toHaveBeenCalledOnce();
 });

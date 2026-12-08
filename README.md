@@ -384,7 +384,7 @@ Authorization: Bearer <access-token>
 | Thiếu token, token sai hoặc hết hạn | `401` với `code = UNAUTHENTICATED` |
 | Token hợp lệ nhưng không đủ quyền | `403` với `code = FORBIDDEN` |
 
-Access token sống 15 phút. Đăng nhập còn đặt cookie httpOnly `refresh_token` (sống 24 giờ, chỉ gửi tới `/api/auth`). Access token hết hạn thì gọi `POST /api/auth/refresh` để nhận access token mới; cookie được thay bằng refresh token mới. `POST /api/auth/logout` thu hồi refresh token và xóa cookie ([ADR-0029](docs/adr/0029-refresh-token-trong-cookie.md)).
+Access token sống 15 phút; giao diện chỉ giữ nó trong bộ nhớ, mở lại trang thì lấy token mới bằng `POST /api/auth/refresh`. Đăng nhập còn đặt cookie httpOnly `refresh_token` (sống 24 giờ, chỉ gửi tới `/api/auth`). Access token hết hạn thì gọi `POST /api/auth/refresh` để nhận access token mới; cookie được thay bằng refresh token mới. `POST /api/auth/logout` thu hồi refresh token và xóa cookie ([ADR-0029](docs/adr/0029-refresh-token-trong-cookie.md)).
 
 Giao diện chạy khác địa chỉ với API (khác tên miền hoặc cổng) thì thêm địa chỉ đó vào `CORS_ALLOWED_ORIGINS` ([`.env.example`](.env.example)). Cookie refresh token chỉ dùng được khi giao diện gọi API cùng địa chỉ (qua Vite proxy hoặc nginx).
 
