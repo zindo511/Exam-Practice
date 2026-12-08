@@ -33,7 +33,7 @@ export function setUnauthenticatedHandler(handler: (() => void) | null): void {
 /** Kết quả gọi `/api/auth/refresh`: token mới, bị từ chối (401), hoặc lỗi mạng/máy chủ. */
 type Renewal = { token: string } | 'rejected' | 'failed';
 
-let renewing: Promise<boolean> | null = null;
+let refreshing: Promise<Renewal> | null = null;
 
 function sameUser(a: string, b: string): boolean {
     const subject = subjectOf(a);
@@ -50,17 +50,32 @@ function sameUser(a: string, b: string): boolean {
  * - Lỗi mạng hoặc máy chủ thì giữ phiên, request sau sẽ thử lại.
  * - Trong lúc làm mới mà token đã đổi (đăng xuất, đăng nhập lại) thì không ghi đè.
  */
-export function renewToken(staleToken: string): Promise<boolean> {
+export async function renewToken(staleToken: string): Promise<boolean> {
     const current = getToken();
     if (current !== staleToken) {
-        return Promise.resolve(current !== null && sameUser(current, staleToken));
+        return current !== null && sameUser(current, staleToken);
     }
-    renewing ??= withRefreshLock(fetchRenewal)
-        .then((renewal) => applyRenewal(staleToken, renewal))
-        .finally(() => {
-            renewing = null;
-        });
-    return renewing;
+    return applyRenewal(staleToken, await refreshOnce());
+}
+
+/**
+ * Mở trang (tải lại, tab mới) thì chưa có access token: thử lấy bằng refresh token trong cookie. Trả `true` khi đã
+ * có token. Không ghi đè token của lần đăng nhập xảy ra trong lúc chờ.
+ */
+export async function restoreSession(): Promise<boolean> {
+    const renewal = await refreshOnce();
+    if (getToken() === null && typeof renewal === 'object') {
+        saveToken(renewal.token);
+    }
+    return getToken() !== null;
+}
+
+/** Nhiều nơi cần làm mới cùng lúc thì chỉ gọi `/refresh` một lần, vì mỗi refresh token chỉ dùng được một lần. */
+function refreshOnce(): Promise<Renewal> {
+    refreshing ??= withRefreshLock(fetchRenewal).finally(() => {
+        refreshing = null;
+    });
+    return refreshing;
 }
 
 async function fetchRenewal(): Promise<Renewal> {
