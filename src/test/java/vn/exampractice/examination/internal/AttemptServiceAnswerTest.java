@@ -107,6 +107,27 @@ class AttemptServiceAnswerTest {
                 answer -> assertThat(answer.getSelectedOption()).isEqualTo(1));
     }
 
+    @Test
+    void option_for_shuffled_choice_question_is_stored_as_canonical_index() {
+        Instant now = Instant.now();
+        Attempt shuffled = Attempt.start(SESSION, STUDENT, 1, 30, now.plus(Duration.ofHours(1)), now, null, 2026L);
+        when(attemptRepository.findForWrite(ATTEMPT, STUDENT)).thenReturn(Optional.of(shuffled));
+
+        ExamSession session = mock(ExamSession.class);
+        SessionQuestion choice = new SessionQuestion(new ExamSession.SnapshotQuestion(1, 10L,
+                QuestionType.SINGLE_CHOICE, "Câu 1", List.of("A", "B", "C", "D"), 0, null, null));
+        when(session.question(CHOICE_QUESTION)).thenReturn(Optional.of(choice));
+        when(sessionRepository.findById(SESSION)).thenReturn(Optional.of(session));
+
+        int displayOption = 2;
+        int expectedCanonical = shuffled.order().toCanonicalOption(choice, displayOption);
+
+        service.saveAnswer(STUDENT, ATTEMPT, CHOICE_QUESTION, new AnswerRequest(displayOption, null));
+
+        assertThat(shuffled.answerTo(CHOICE_QUESTION)).hasValueSatisfying(
+                answer -> assertThat(answer.getSelectedOption()).isEqualTo(expectedCanonical));
+    }
+
     private static SessionQuestion question(boolean shortAnswer, int optionCount) {
         SessionQuestion question = mock(SessionQuestion.class);
         lenient().when(question.isShortAnswer()).thenReturn(shortAnswer);

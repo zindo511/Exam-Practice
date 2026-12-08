@@ -138,6 +138,29 @@ class ExamSessionControllerTest {
     }
 
     @Test
+    void shuffle_settings_default_to_false_and_can_be_configured_on_create_and_updated() throws Exception {
+        long exam = usableExam(TEACHER_ID, "Đề đảo");
+        long defaultSession = createSession(exam);
+        perform(get(URL + "/" + defaultSession), teacher(TEACHER_ID), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.shuffleQuestions").value(false))
+                .andExpect(jsonPath("$.shuffleOptions").value(false));
+
+        Map<String, Object> body = sessionBody(exam, hoursFromNow(1), hoursFromNow(3));
+        body.put("shuffleQuestions", true);
+        body.put("shuffleOptions", true);
+        long shuffledSession = idOf(perform(post(URL), teacher(TEACHER_ID), body)
+                .andExpect(jsonPath("$.shuffleQuestions").value(true))
+                .andExpect(jsonPath("$.shuffleOptions").value(true)));
+
+        perform(put(URL + "/" + shuffledSession + "/shuffle"), teacher(TEACHER_ID),
+                Map.of("shuffleQuestions", false, "shuffleOptions", true))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.shuffleQuestions").value(false))
+                .andExpect(jsonPath("$.shuffleOptions").value(true));
+    }
+
+    @Test
     void result_visibility_can_be_changed_after_close() throws Exception {
         long session = createSession(usableExam(TEACHER_ID, "Đề"));
         perform(post(URL + "/" + session + "/open"), teacher(TEACHER_ID), null).andExpect(status().isOk());

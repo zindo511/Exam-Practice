@@ -269,7 +269,18 @@
 .historyActions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-2);
+}
+
+.attemptsToggle {
+    min-height: 38px;
+}
+
+.historyAttempts {
+    flex: 1 1 100%;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-divider);
 }
 
 .scoreBox {
@@ -523,9 +534,41 @@
 .attemptMain {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-1) var(--space-3);
     min-width: 0;
+}
+
+.attemptBestBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px var(--space-2);
+    border: 1px solid var(--color-success-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    line-height: var(--line-height-tight);
+}
+
+.attemptRight {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.attemptViewLink {
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--color-primary);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.attemptViewLink:hover {
+    text-decoration: underline;
 }
 
 .attemptLink {

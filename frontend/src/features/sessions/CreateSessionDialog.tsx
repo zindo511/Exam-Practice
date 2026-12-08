@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Button, Form, Input, InputNumber, Modal, Select } from 'antd';
+import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select } from 'antd';
 import {
     ClockCircleOutlined,
     EyeOutlined,
     FileTextOutlined,
     InfoCircleOutlined,
     SafetyOutlined,
+    SwapOutlined,
     TrophyOutlined,
     WarningOutlined,
 } from '@ant-design/icons';
@@ -53,6 +54,8 @@ type Values = {
     endAt: string;
     maxScore: number;
     maxAttempts: number;
+    shuffleQuestions: boolean;
+    shuffleOptions: boolean;
     resultVisibility: ResultVisibility;
     proctored: boolean;
 };
@@ -64,6 +67,8 @@ function initialValues(): Partial<Values> {
         endAt: toLocalInput(new Date(start.getTime() + 60 * 60_000)),
         maxScore: 10,
         maxAttempts: 1,
+        shuffleQuestions: false,
+        shuffleOptions: false,
         resultVisibility: 'SCORE',
         proctored: true,
     };
@@ -131,6 +136,8 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
             endAt: fromLocalInput(values.endAt)!,
             maxScore: values.maxScore,
             maxAttempts: values.maxAttempts,
+            shuffleQuestions: values.shuffleQuestions,
+            shuffleOptions: values.shuffleOptions,
             resultVisibility: values.resultVisibility,
             proctored: values.proctored,
         }),
@@ -319,6 +326,27 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
                             extra="Làm nhiều lần thì điểm tính là lần cao nhất."
                         >
                             <MaxAttemptsInput />
+                        </Form.Item>
+                    </div>
+                </Section>
+
+                <Section icon={<SwapOutlined />} title="Đảo đề" hint="Mỗi lượt làm bài có thứ tự riêng">
+                    <div className={styles.choices}>
+                        <Form.Item name="shuffleQuestions" valuePropName="checked" className={styles.shuffleItem}>
+                            <Checkbox className={styles.choice}>
+                                <span className={styles.choiceTitle}>Đảo câu hỏi</span>
+                                <span className={styles.choiceDescription}>
+                                    Mỗi học sinh và mỗi lần làm bài nhận thứ tự câu hỏi khác nhau.
+                                </span>
+                            </Checkbox>
+                        </Form.Item>
+                        <Form.Item name="shuffleOptions" valuePropName="checked" className={styles.shuffleItem}>
+                            <Checkbox className={styles.choice}>
+                                <span className={styles.choiceTitle}>Đảo đáp án</span>
+                                <span className={styles.choiceDescription}>
+                                    Chỉ áp dụng cho câu trắc nghiệm; câu trả lời ngắn giữ nguyên.
+                                </span>
+                            </Checkbox>
                         </Form.Item>
                     </div>
                 </Section>

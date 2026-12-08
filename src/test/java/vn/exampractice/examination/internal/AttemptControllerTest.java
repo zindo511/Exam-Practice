@@ -266,6 +266,84 @@ class AttemptControllerTest {
     }
 
     @Test
+    void shuffled_session_maps_choice_options_and_keeps_short_answer_intact() throws Exception {
+        long q1 = idOf(perform(post("/api/design/questions"), teacher(TEACHER_ID),
+                Map.of("content", "Câu TN 1", "options", List.of("Đúng 1", "Sai 1A", "Sai 1B", "Sai 1C"), "correctOption", 0)));
+        long q2 = idOf(perform(post("/api/design/questions"), teacher(TEACHER_ID),
+                Map.of("content", "Câu TLN", "type", "SHORT_ANSWER", "acceptedAnswers", List.of("42"))));
+        long q3 = idOf(perform(post("/api/design/questions"), teacher(TEACHER_ID),
+                Map.of("content", "Câu TN 2", "options", List.of("Sai 2A", "Đúng 2", "Sai 2B", "Sai 2C"), "correctOption", 1)));
+        long exam = idOf(perform(post("/api/design/exams"), teacher(TEACHER_ID),
+                Map.of("title", "Đề đảo", "durationMinutes", 15, "folderId", folder(TEACHER_ID))));
+        perform(put("/api/design/exams/" + exam + "/questions"), teacher(TEACHER_ID),
+                Map.of("questionIds", List.of(q1, q2, q3))).andExpect(status().isOk());
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("examId", exam);
+        body.put("startAt", Instant.now().plus(Duration.ofHours(1)).toString());
+        body.put("endAt", Instant.now().plus(Duration.ofHours(3)).toString());
+        body.put("resultVisibility", "SCORE_AND_ANSWERS");
+        body.put("maxScore", 10);
+        body.put("shuffleQuestions", true);
+        body.put("shuffleOptions", true);
+        long session = idOf(perform(post("/api/exam/sessions"), teacher(TEACHER_ID), body));
+        join(session, student);
+        teacherAction(session, "open");
+
+        JsonNode attempt = start(session);
+        long attemptId = attempt.get("id").asLong();
+        JsonNode questions = attempt.get("questions");
+        assertThat(questions.size()).isEqualTo(3);
+
+        for (int i = 0; i < questions.size(); i++) {
+            JsonNode item = questions.get(i);
+            assertThat(item.get("position").asInt()).isEqualTo(i + 1);
+            long qId = item.get("questionId").asLong();
+            if ("SHORT_ANSWER".equals(item.get("type").asString())) {
+                assertThat(item.get("options").size()).isZero();
+                perform(put("/api/exam/attempts/" + attemptId + "/answers/" + qId), student(student),
+                        Map.of("textAnswer", "42")).andExpect(status().isNoContent());
+            } else {
+                String expectedRight = "Câu TN 1".equals(item.get("content").asString()) ? "Đúng 1" : "Đúng 2";
+                int displayIndex = -1;
+                for (int idx = 0; idx < item.get("options").size(); idx++) {
+                    if (expectedRight.equals(item.get("options").get(idx).asString())) {
+                        displayIndex = idx;
+                    }
+                }
+                assertThat(displayIndex).isGreaterThanOrEqualTo(0);
+                answer(attemptId, qId, displayIndex).andExpect(status().isNoContent());
+            }
+        }
+
+        // Tải lại vẫn giữ đúng thứ tự câu và đáp án đã chọn.
+        JsonNode reloaded = objectMapper.readTree(perform(get("/api/exam/attempts/" + attemptId), student(student), null)
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        for (int i = 0; i < 3; i++) {
+            assertThat(reloaded.get("questions").get(i).get("questionId").asLong())
+                    .isEqualTo(questions.get(i).get("questionId").asLong());
+        }
+
+        submit(attemptId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.correctCount").value(3))
+                .andExpect(jsonPath("$.score").value(10.0));
+
+        teacherAction(session, "close");
+
+        JsonNode revealed = objectMapper.readTree(perform(get("/api/exam/attempts/" + attemptId), student(student), null)
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        for (JsonNode item : revealed.get("questions")) {
+            assertThat(item.get("correct").asBoolean()).isTrue();
+            if ("SINGLE_CHOICE".equals(item.get("type").asString())) {
+                int correctOpt = item.get("correctOption").asInt();
+                assertThat(item.get("selectedOption").asInt()).isEqualTo(correctOpt);
+                assertThat(item.get("options").get(correctOpt).asString()).startsWith("Đúng");
+            }
+        }
+    }
+
+    @Test
     void nothing_can_be_written_after_submit() throws Exception {
         JsonNode attempt = start(openSession("SCORE", 10, student));
         long id = attempt.get("id").asLong();

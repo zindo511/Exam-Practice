@@ -19,6 +19,9 @@ import jakarta.validation.constraints.NotNull;
  * @param maxScore         thang điểm 1–100; bỏ trống là 10. Không đổi được sau khi tạo
  * @param maxAttempts      số lần mỗi học sinh được làm bài, 1–100, 0 là không giới hạn; bỏ trống là 1 (ADR-0026).
  *                         Đổi được sau
+ * @param shuffleQuestions có đảo thứ tự câu hỏi không; bỏ trống là không. Đổi được sau (áp dụng cho lượt mới)
+ * @param shuffleOptions   có đảo thứ tự lựa chọn câu trắc nghiệm không; bỏ trống là không. Đổi được sau (áp dụng cho
+ *                         lượt mới)
  */
 record SessionRequest(
         @NotNull(message = "Không được để trống")
@@ -42,7 +45,11 @@ record SessionRequest(
 
         @Min(value = ExamSession.UNLIMITED_ATTEMPTS, message = "Số lần làm bài từ 1 đến 100, hoặc 0 là không giới hạn")
         @Max(value = ExamSession.MAX_ATTEMPTS_LIMIT, message = "Số lần làm bài từ 1 đến 100, hoặc 0 là không giới hạn")
-        Integer maxAttempts) {
+        Integer maxAttempts,
+
+        Boolean shuffleQuestions,
+
+        Boolean shuffleOptions) {
 
     /** Thang điểm thật sự dùng: giá trị gửi lên, hoặc 10 nếu bỏ trống. */
     int maxScoreOrDefault() {
@@ -57,6 +64,16 @@ record SessionRequest(
     /** Có giám sát không: giá trị gửi lên, hoặc có nếu bỏ trống. */
     boolean proctoredOrDefault() {
         return proctored == null || proctored;
+    }
+
+    /** Có đảo thứ tự câu hỏi không: giá trị gửi lên, hoặc không nếu bỏ trống. */
+    boolean shuffleQuestionsOrDefault() {
+        return Boolean.TRUE.equals(shuffleQuestions);
+    }
+
+    /** Có đảo thứ tự lựa chọn câu trắc nghiệm không: giá trị gửi lên, hoặc không nếu bỏ trống. */
+    boolean shuffleOptionsOrDefault() {
+        return Boolean.TRUE.equals(shuffleOptions);
     }
 
     /** Khi một trong hai mốc còn trống thì bỏ qua, vì lỗi đã được báo ở field đó. */

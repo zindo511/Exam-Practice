@@ -91,6 +91,22 @@ class ExamSessionTest {
     }
 
     @Test
+    void shuffle_defaults_to_false_and_can_change_independently() {
+        ExamSession session = scheduled();
+        assertThat(session.isShuffleQuestions()).isFalse();
+        assertThat(session.isShuffleOptions()).isFalse();
+
+        session.changeShuffle(true, false);
+        assertThat(session.isShuffleQuestions()).isTrue();
+        assertThat(session.isShuffleOptions()).isFalse();
+
+        session.open(SNAPSHOT, 45, NOW);
+        session.changeShuffle(false, true);
+        assertThat(session.isShuffleQuestions()).isFalse();
+        assertThat(session.isShuffleOptions()).isTrue();
+    }
+
+    @Test
     void open_copies_snapshot_and_duration() {
         ExamSession session = scheduled();
 

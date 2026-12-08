@@ -38,6 +38,20 @@ export function hasAttemptsLeft(maxAttempts: number, used: number): boolean {
     return maxAttempts === UNLIMITED_ATTEMPTS || used < maxAttempts;
 }
 
+/** Tóm tắt chế độ đảo đề cho khối thông tin kỳ thi. */
+export function formatShuffle(shuffleQuestions: boolean, shuffleOptions: boolean): string {
+    if (shuffleQuestions && shuffleOptions) {
+        return 'Đảo câu hỏi và đáp án (TN)';
+    }
+    if (shuffleQuestions) {
+        return 'Đảo câu hỏi';
+    }
+    if (shuffleOptions) {
+        return 'Đảo đáp án (TN)';
+    }
+    return 'Không đảo';
+}
+
 const DATE_TIME = new Intl.DateTimeFormat('vi-VN', {
     hour: '2-digit',
     minute: '2-digit',

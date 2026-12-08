@@ -172,15 +172,21 @@
     background: var(--color-primary-subtle);
 }
 
-.choice:global(.ant-radio-wrapper-checked) {
+.choice:global(.ant-radio-wrapper-checked),
+.choice:global(.ant-checkbox-wrapper-checked) {
     border-color: var(--color-primary);
     background: var(--color-primary-soft);
     box-shadow: inset 0 0 0 1px var(--color-primary);
 }
 
-.choice :global(.ant-radio) {
+.choice :global(.ant-radio),
+.choice :global(.ant-checkbox) {
     align-self: flex-start;
     margin-top: var(--space-1);
+}
+
+.shuffleItem {
+    margin-bottom: 0;
 }
 
 .choiceTitle {

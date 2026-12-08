@@ -3,6 +3,7 @@ import {
     formatDateTime,
     formatMaxAttempts,
     formatScore,
+    formatShuffle,
     formatTimeRange,
     fromLocalInput,
     hasAttemptsLeft,
@@ -51,4 +52,11 @@ test('số lần làm bài: 0 là không giới hạn', () => {
     expect(hasAttemptsLeft(1, 1)).toBe(false);
     expect(hasAttemptsLeft(3, 2)).toBe(true);
     expect(hasAttemptsLeft(0, 500)).toBe(true);
+});
+
+test('tóm tắt chế độ đảo đề', () => {
+    expect(formatShuffle(false, false)).toBe('Không đảo');
+    expect(formatShuffle(true, false)).toBe('Đảo câu hỏi');
+    expect(formatShuffle(false, true)).toBe('Đảo đáp án (TN)');
+    expect(formatShuffle(true, true)).toBe('Đảo câu hỏi và đáp án (TN)');
 });

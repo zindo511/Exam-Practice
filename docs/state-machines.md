@@ -24,6 +24,7 @@ stateDiagram-v2
 | `cancel` | `SCHEDULED` → `CANCELLED` | Giáo viên bất cứ lúc nào trước khi mở; hoặc job khi tới `start_at` mà đề không còn dùng được, hay khi quá `end_at` mà kỳ thi chưa từng mở | — | Mã tham gia hết hiệu lực; không có bài làm nào |
 | `lockJoin` / `unlockJoin` | không đổi | Giáo viên | `SCHEDULED` hoặc `OPEN` | Đổi `join_open` |
 | `changeResultVisibility` | không đổi | Giáo viên | Mọi trạng thái | Đổi những gì học sinh được xem sau khi bài kết thúc (`HIDDEN`, `SCORE`, `SCORE_AND_ANSWERS`); đáp án chỉ hiện khi kỳ thi đã `CLOSED` |
+| `changeShuffle` | không đổi | Giáo viên | Mọi trạng thái | Bật/tắt đảo thứ tự câu hỏi và đảo thứ tự lựa chọn câu trắc nghiệm; mỗi bài làm lưu seed riêng lúc bắt đầu nên chỉ áp dụng cho các lượt bắt đầu sau đó |
 
 Mã tham gia sinh một lần khi tạo và không đổi; mã bị lộ thì giáo viên khóa tham gia ([ADR-0010](adr/0010-tham-gia-bang-ma-ky-thi.md)).
 
