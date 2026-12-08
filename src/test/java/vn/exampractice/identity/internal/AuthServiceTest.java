@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -56,8 +57,35 @@ class AuthServiceTest {
     }
 
     @Test
+    void login_tells_pending_or_locked_only_after_correct_password() {
+        UserAccount teacher = UserAccount.register("gv", "hash", "A", Role.TEACHER, Instant.now());
+        UserAccount locked = UserAccount.register("hs", "hash", "B", Role.STUDENT, Instant.now());
+        locked.lock();
+        when(repository.findByUsername("gv")).thenReturn(Optional.of(teacher));
+        when(repository.findByUsername("hs")).thenReturn(Optional.of(locked));
+        when(passwordEncoder.matches("dung", "hash")).thenReturn(true);
+
+        assertError(() -> service.login(new LoginRequest("gv", "dung")), IdentityErrorCode.ACCOUNT_PENDING);
+        assertError(() -> service.login(new LoginRequest("hs", "dung")), IdentityErrorCode.ACCOUNT_LOCKED);
+        assertError(() -> service.login(new LoginRequest("gv", "sai")), IdentityErrorCode.INVALID_CREDENTIALS);
+    }
+
+    @Test
+    void refresh_of_locked_account_revokes_all_sessions() {
+        UserAccount locked = UserAccount.register("hs", "hash", "B", Role.STUDENT, Instant.now());
+        locked.lock();
+        when(refreshTokenService.rotate(eq("cu"), any())).thenReturn(new RefreshTokenService.Rotation(9L, "moi"));
+        when(repository.findById(9L)).thenReturn(Optional.of(locked));
+
+        assertError(() -> service.refresh("cu"), IdentityErrorCode.REFRESH_TOKEN_INVALID);
+
+        verify(refreshTokenService).revokeAll(eq(locked.getId()), any());
+    }
+
+    @Test
     void refresh_gives_new_tokens_with_current_role() {
         UserAccount an = UserAccount.register("an", "hash", "Nguyễn An", Role.TEACHER, Instant.now());
+        an.approve();
         when(refreshTokenService.rotate(eq("cu"), any())).thenReturn(new RefreshTokenService.Rotation(9L, "moi"));
         when(repository.findById(9L)).thenReturn(Optional.of(an));
         when(jwtService.issue(an.getId(), Role.TEACHER)).thenReturn("access");
@@ -77,6 +105,12 @@ class AuthServiceTest {
         assertThatThrownBy(() -> service.refresh("cu"))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(IdentityErrorCode.REFRESH_TOKEN_INVALID));
+    }
+
+    private static void assertError(org.assertj.core.api.ThrowableAssert.ThrowingCallable call,
+                                    IdentityErrorCode code) {
+        assertThatThrownBy(call).isInstanceOfSatisfying(BusinessException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(code));
     }
 
     @Test

@@ -97,6 +97,16 @@ class SecurityConfigTest {
                 .andExpect(content().string("9"));
     }
 
+    @Test
+    void only_admin_can_call_admin_endpoints() throws Exception {
+        mockMvc.perform(get("/api/admin/ping").header(HttpHeaders.AUTHORIZATION, bearer(1L, Role.ADMIN)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/ping").header(HttpHeaders.AUTHORIZATION, bearer(9L, Role.TEACHER)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/design/ping").header(HttpHeaders.AUTHORIZATION, bearer(1L, Role.ADMIN)))
+                .andExpect(status().isForbidden());
+    }
+
     /** Trình duyệt hỏi trước bằng OPTIONS không kèm token; phải được trả lời chứ không phải 401. */
     @Test
     void preflight_from_allowed_origin_needs_no_token() throws Exception {
@@ -178,6 +188,11 @@ class SecurityConfigTest {
         @GetMapping("/api/files/{key}")
         String file(@PathVariable String key) {
             return key;
+        }
+
+        @GetMapping("/api/admin/ping")
+        String adminOnly() {
+            return "admin";
         }
 
         @GetMapping("/api/design/ping")

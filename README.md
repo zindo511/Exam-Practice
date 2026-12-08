@@ -116,8 +116,10 @@ Giáo viên soạn đề ─▶ mở kỳ thi (sinh mã) ─▶ học sinh nhậ
 ### 3.1. Tài khoản (`identity`)
 
 - Đăng ký, đăng nhập bằng JWT: access token sống 15 phút, refresh token sống 24 giờ trong cookie httpOnly, giao diện tự làm mới; đăng xuất thu hồi refresh token ([ADR-0029](docs/adr/0029-refresh-token-trong-cookie.md))
-- Hai vai trò: **STUDENT** (học sinh) và **TEACHER** (giáo viên)
-- MVP: người đăng ký tự chọn vai trò, kể cả TEACHER (chưa có duyệt tài khoản giáo viên)
+- Ba vai trò: **STUDENT** (học sinh), **TEACHER** (giáo viên) và **ADMIN** (quản trị viên) ([ADR-0030](docs/adr/0030-vai-tro-quan-tri-admin.md))
+- Người đăng ký chọn học sinh hoặc giáo viên. Giáo viên phải chờ admin duyệt mới đăng nhập được
+- Admin đầu tiên tạo lúc khởi động từ `ADMIN_USERNAME`, `ADMIN_PASSWORD` khi database chưa có admin nào
+- Admin xem, tìm, lọc người dùng; duyệt hoặc từ chối giáo viên; khóa, mở khóa; đổi vai trò; đặt lại mật khẩu
 
 ### 3.2. Giáo viên soạn đề (`examdesign`)
 
@@ -178,7 +180,6 @@ Sự kiện bất thường do **trình duyệt học sinh** tự báo khi xảy
 | Giám sát realtime bằng SSE/WebSocket, phát hiện học sinh mất kết nối | MVP dùng polling, không có heartbeat ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)); SSE mới dùng cho phòng chờ ([ADR-0024](docs/adr/0024-sse-cho-phong-cho.md)) |
 | Biên dịch TikZ trên server, ảnh trong từng lựa chọn, dọn ảnh không còn dùng | Hiện giáo viên tải SVG đã biên dịch, mỗi câu một ảnh ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md)) |
 | Thống kê, báo cáo nâng cao | |
-| Vai trò quản trị (ADMIN) | |
 
 ## 4. System Architecture (Kiến trúc hệ thống)
 
@@ -364,6 +365,7 @@ Frontend tự chuyển thời gian sang giờ địa phương khi hiển thị. 
 |---|---|---|
 | `identity` | `/api/auth/**` | Công khai (đăng ký, đăng nhập, làm mới phiên, đăng xuất) |
 | `identity` | `/api/users/**` | Mọi người đã đăng nhập (`GET /api/users/me`: người đang đăng nhập) |
+| `identity` | `/api/admin/users/**` | ADMIN: quản lý tài khoản ([ADR-0030](docs/adr/0030-vai-tro-quan-tri-admin.md)) |
 | `examdesign` | `/api/design/**` | TEACHER |
 | `shared` | `GET /api/files/{key}` | Công khai: ảnh câu hỏi, vì thẻ `<img>` không gửi được token; key không đoán được ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md)) |
 | `examination` | `/api/exam/**` | STUDENT và TEACHER (kiểm tra chi tiết trong từng endpoint) |

@@ -95,7 +95,27 @@ Trạng thái được lưu bằng cột `archived_at` (rỗng là `ACTIVE`), kh
 - Kỳ thi đã mở hoặc đã đóng **không bị ảnh hưởng**, vì đã chụp snapshot đề ([ADR-0003](adr/0003-snapshot-de-khi-mo-ky-thi.md)). Xóa mềm giữ được dòng gốc để truy vết `exam_id` và `source_question_id`.
 - Câu hỏi đang nằm trong một đề chưa lưu trữ thì không lưu trữ được, phải bỏ khỏi đề trước.
 
-## 4. Những thứ không phải state machine
+## 4. Tài khoản (`UserAccount`, module `identity`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> ACTIVE : học sinh đăng ký / admin đầu tiên
+    [*] --> PENDING : giáo viên đăng ký
+    PENDING --> ACTIVE : admin duyệt
+    PENDING --> LOCKED : admin từ chối
+    ACTIVE --> LOCKED : admin khóa
+    LOCKED --> ACTIVE : admin mở khóa
+```
+
+Trạng thái lưu ở cột `status` ([ADR-0030](adr/0030-vai-tro-quan-tri-admin.md)).
+
+- Chỉ `ACTIVE` đăng nhập và làm mới phiên được. Đăng nhập đúng mật khẩu mà đang `PENDING` thì báo `ACCOUNT_PENDING`, đang `LOCKED` thì báo `ACCOUNT_LOCKED`.
+- Từ chối, khóa và đặt lại mật khẩu thu hồi mọi refresh token; access token đã cấp vẫn dùng được tối đa 15 phút.
+- Từ chối là khóa, không xóa: username vẫn bị giữ, admin mở khóa được nếu từ chối nhầm.
+- Admin không khóa, không từ chối, không đổi vai trò của chính mình (`CANNOT_MODIFY_SELF`).
+- Thao tác sai trạng thái (duyệt tài khoản không chờ duyệt, khóa tài khoản đang chờ, mở khóa tài khoản không bị khóa) trả `INVALID_ACCOUNT_STATE`.
+
+## 5. Những thứ không phải state machine
 
 | Khái niệm | Vì sao không có trạng thái riêng |
 |---|---|

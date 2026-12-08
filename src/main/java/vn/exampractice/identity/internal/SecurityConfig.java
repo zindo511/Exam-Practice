@@ -41,7 +41,8 @@ import vn.exampractice.shared.security.ProblemDetailAuthenticationEntryPoint;
  */
 @Configuration
 @EnableMethodSecurity
-@EnableConfigurationProperties({JwtProperties.class, RefreshTokenProperties.class, CorsProperties.class})
+@EnableConfigurationProperties({JwtProperties.class, RefreshTokenProperties.class, CorsProperties.class,
+        AdminProperties.class})
 class SecurityConfig {
 
     private static final String[] SWAGGER = {"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"};
@@ -67,6 +68,7 @@ class SecurityConfig {
                         .requestMatchers(SWAGGER).permitAll()
                         // Ảnh câu hỏi: thẻ <img> không gửi được token; key không đoán được (ADR-0023).
                         .requestMatchers(HttpMethod.GET, "/api/files/*").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole(Role.ADMIN.name())
                         .requestMatchers("/api/design/**").hasRole(Role.TEACHER.name())
                         .requestMatchers("/api/exam/**", "/api/proctor/**")
                         .hasAnyRole(Role.STUDENT.name(), Role.TEACHER.name())

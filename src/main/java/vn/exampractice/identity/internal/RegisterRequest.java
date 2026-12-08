@@ -11,13 +11,13 @@ import jakarta.validation.constraints.Size;
  * <p>Mật khẩu tối đa 72 ký tự vì BCrypt chỉ dùng 72 byte đầu; dài hơn thì phần thừa bị bỏ qua mà
  * người dùng không biết.
  *
- * <p>MVP cho người đăng ký tự chọn {@code role}, kể cả TEACHER (README 3.1). Khi cần duyệt tài
- * khoản giáo viên thì bỏ field này và để mặc định STUDENT.
+ * <p>Người đăng ký chọn học sinh hoặc giáo viên; giáo viên phải chờ admin duyệt. Không chọn được ADMIN:
+ * {@link SignUpRole} chỉ có hai giá trị, gửi giá trị khác là body không đọc được (ADR-0030).
  */
 record RegisterRequest(
         @NotBlank(message = "Không được để trống")
         @Size(min = 3, max = UserAccount.USERNAME_MAX_LENGTH, message = "Phải dài từ 3 đến 50 ký tự")
-        @Pattern(regexp = "^[A-Za-z0-9._-]+$",
+        @Pattern(regexp = UserAccount.USERNAME_PATTERN,
                 message = "Chỉ gồm chữ cái không dấu, chữ số và các ký tự . _ -")
         String username,
 
@@ -30,5 +30,15 @@ record RegisterRequest(
         String fullName,
 
         @NotNull(message = "Không được để trống")
-        Role role) {
+        SignUpRole role) {
+
+    /** Vai trò được tự chọn khi đăng ký. */
+    enum SignUpRole {
+        STUDENT,
+        TEACHER;
+
+        Role toRole() {
+            return Role.valueOf(name());
+        }
+    }
 }

@@ -17,7 +17,21 @@ enum IdentityErrorCode implements ErrorCode {
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Tên đăng nhập hoặc mật khẩu không đúng"),
 
     /** Làm mới phiên khi thiếu refresh token, token không có, đã thu hồi hoặc đã hết hạn (ADR-0029). */
-    REFRESH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại");
+    REFRESH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"),
+
+    /** Đúng mật khẩu nhưng giáo viên chưa được duyệt (ADR-0030). */
+    ACCOUNT_PENDING(HttpStatus.FORBIDDEN, "Tài khoản giáo viên đang chờ quản trị viên duyệt"),
+
+    /** Đúng mật khẩu nhưng tài khoản bị khóa hoặc bị từ chối (ADR-0030). */
+    ACCOUNT_LOCKED(HttpStatus.FORBIDDEN, "Tài khoản đã bị khóa, hãy liên hệ quản trị viên"),
+
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng"),
+
+    /** Thao tác của admin không hợp với trạng thái hiện tại, ví dụ duyệt tài khoản không chờ duyệt. */
+    INVALID_ACCOUNT_STATE(HttpStatus.CONFLICT, "Không thể thực hiện với trạng thái hiện tại của tài khoản"),
+
+    /** Admin khóa, từ chối hoặc đổi vai trò của chính mình, để không mất admin cuối cùng. */
+    CANNOT_MODIFY_SELF(HttpStatus.CONFLICT, "Không thể khóa hoặc đổi vai trò của chính mình");
 
     private final HttpStatus status;
     private final String defaultMessage;

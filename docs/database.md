@@ -35,7 +35,8 @@ erDiagram
         varchar username UK "50 ký tự"
         varchar password_hash "BCrypt"
         varchar full_name "100 ký tự"
-        varchar role "STUDENT hoặc TEACHER"
+        varchar role "STUDENT, TEACHER hoặc ADMIN"
+        varchar status "ACTIVE, PENDING hoặc LOCKED"
         timestamptz created_at
     }
     identity_refresh_token {
@@ -51,6 +52,7 @@ erDiagram
 
 - `username` lưu dạng đã chuẩn hóa (bỏ khoảng trắng hai đầu, chữ thường), nên `UNIQUE` thường đã chặn được trùng không phân biệt hoa thường, và đăng nhập cũng không phân biệt hoa thường.
 - `password_hash` là `VARCHAR(100)`: BCrypt dài 60 ký tự, phần dư để dành nếu sau này đổi thuật toán băm.
+- `status` là trạng thái tài khoản ([state-machines.md mục 4](state-machines.md), [ADR-0030](adr/0030-vai-tro-quan-tri-admin.md)). Giáo viên đăng ký là `PENDING`; tài khoản có trước khi thêm cột đều là `ACTIVE`. Bảng nhỏ nên danh sách người dùng của admin không có index riêng.
 - `identity_refresh_token` chỉ lưu SHA-256 của refresh token, không lưu token gốc ([ADR-0029](adr/0029-refresh-token-trong-cookie.md)). Mỗi lần làm mới, token cũ có `revoked_at` và một dòng mới được thêm. Token đã thu hồi được giữ tới khi hết hạn để phát hiện bị dùng lại; mỗi lần cấp token cho một người thì xóa các token đã hết hạn của người đó.
 
 ## 4. `examdesign`
