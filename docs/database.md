@@ -68,6 +68,7 @@ erDiagram
         smallint correct_option "vị trí đáp án đúng, từ 0; rỗng với trả lời ngắn"
         text accepted_answers_json "đáp án chấp nhận được; rỗng với trắc nghiệm"
         varchar image_key "key file ảnh, rỗng nếu không có ảnh"
+        text explanation "lời giải / giải thích đáp án, hỗ trợ LaTeX; rỗng nếu chưa có"
         timestamptz created_at
         timestamptz updated_at
         timestamptz archived_at "rỗng là đang dùng"
@@ -149,6 +150,7 @@ erDiagram
         smallint correct_option "chỉ dùng để chấm, không gửi xuống trình duyệt"
         text accepted_answers_json "trả lời ngắn; chỉ dùng để chấm như correct_option"
         varchar image_key "chép từ câu gốc lúc mở"
+        text explanation "lời giải chép từ câu gốc lúc mở, giáo viên sửa được sau; không gửi khi đang làm"
         smallint original_correct_option "đáp án lúc mở kỳ thi, không đổi"
         text original_accepted_answers_json "đáp án trả lời ngắn lúc mở kỳ thi, không đổi"
         boolean voided "câu đã hủy, tính đúng cho mọi bài"

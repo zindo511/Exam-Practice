@@ -76,8 +76,8 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
     useDocumentTitle(`${title.trim() === '' ? exam.title : title.trim()} – Soạn đề`);
     const [duration, setDuration] = useState<number | null>(exam.durationMinutes);
     const [questions, setQuestions] = useState<DraftQuestion[]>(
-        exam.questions.map(({ questionId, type, content, imageUrl, options, correctOption, acceptedAnswers }) => (
-            { id: questionId, type, content, imageUrl, options, correctOption, acceptedAnswers }
+        exam.questions.map(({ questionId, type, content, imageUrl, options, correctOption, acceptedAnswers, explanation }) => (
+            { id: questionId, type, content, imageUrl, options, correctOption, acceptedAnswers, explanation }
         )),
     );
     const [saved, setSaved] = useState<Saved>({

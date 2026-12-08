@@ -111,6 +111,20 @@ class SessionQuestionServiceTest {
     @Test
     void session_of_another_teacher_is_not_found() {
         expect(ExaminationErrorCode.SESSION_NOT_FOUND, () -> service.changeVoided(2L, SESSION, QUESTION, true));
+        expect(ExaminationErrorCode.SESSION_NOT_FOUND, () -> service.changeExplanation(2L, SESSION, QUESTION, "Lời giải"));
+    }
+
+    @Test
+    void changing_explanation_updates_session_question_without_regrading_or_marking_adjusted() {
+        SessionQuestionResponse updated = service.changeExplanation(TEACHER, SESSION, QUESTION, "  Vì A đúng.  ");
+
+        assertThat(updated.explanation()).isEqualTo("Vì A đúng.");
+        assertThat(updated.adjusted()).isFalse();
+        assertThat(updated.adjustedAt()).isNull();
+        verify(attemptRepository, never()).findFinishedWithAnswers(any());
+
+        SessionQuestionResponse cleared = service.changeExplanation(TEACHER, SESSION, QUESTION, "   ");
+        assertThat(cleared.explanation()).isNull();
     }
 
     /** Bài đã nộp, trả lời câu duy nhất bằng {@code selected} ({@code null} là bỏ trống), chấm theo đáp án ban đầu. */

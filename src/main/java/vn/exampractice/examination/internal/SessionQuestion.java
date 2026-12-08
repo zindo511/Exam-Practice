@@ -27,6 +27,8 @@ import jakarta.persistence.Table;
 @Table(name = "exam_session_question")
 class SessionQuestion {
 
+    static final int MAX_EXPLANATION_LENGTH = 4000;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -63,6 +65,10 @@ class SessionQuestion {
     /** Key ảnh chép từ câu gốc (ADR-0023); rỗng nếu không có ảnh. */
     @Column(name = "image_key", updatable = false, length = 64)
     private String imageKey;
+
+    /** Lời giải / giải thích đáp án (chép từ câu gốc lúc mở, giáo viên sửa được sau mà không chấm lại). */
+    @Column(columnDefinition = "TEXT")
+    private String explanation;
 
     /** Đáp án đúng lúc chụp đề, để biết câu còn khác bản gốc không (ADR-0027); rỗng với câu trả lời ngắn. */
     @Column(name = "original_correct_option", updatable = false)
@@ -115,6 +121,7 @@ class SessionQuestion {
         this.sourceQuestionId = Objects.requireNonNull(snapshot.sourceQuestionId(), "sourceQuestionId");
         this.content = Objects.requireNonNull(snapshot.content(), "content");
         this.imageKey = snapshot.imageKey();
+        this.explanation = normalizeExplanation(snapshot.explanation());
     }
 
     /** Đáp án đúng của câu, để chấm và để so khi trả kết quả. Câu đã hủy thì mọi đáp án đều đúng. */
@@ -155,6 +162,25 @@ class SessionQuestion {
         this.adjustedAt = Objects.requireNonNull(now, "now");
     }
 
+    /**
+     * Bổ sung, sửa hoặc xóa lời giải trong bản chụp đề của kỳ thi. Không đổi điểm nên không chấm lại và không
+     * đánh dấu câu là đã điều chỉnh điểm.
+     */
+    void changeExplanation(String explanation) {
+        this.explanation = normalizeExplanation(explanation);
+    }
+
+    private static String normalizeExplanation(String explanation) {
+        if (explanation == null || explanation.isBlank()) {
+            return null;
+        }
+        String trimmed = explanation.trim();
+        if (trimmed.length() > MAX_EXPLANATION_LENGTH) {
+            throw new IllegalArgumentException("explanation must be at most " + MAX_EXPLANATION_LENGTH + " characters");
+        }
+        return trimmed;
+    }
+
     boolean isShortAnswer() {
         return type == QuestionType.SHORT_ANSWER;
     }
@@ -185,6 +211,10 @@ class SessionQuestion {
 
     String getImageKey() {
         return imageKey;
+    }
+
+    String getExplanation() {
+        return explanation;
     }
 
     /** Rỗng với câu trả lời ngắn. */

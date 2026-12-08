@@ -1,5 +1,6 @@
 import { Button, Modal, Skeleton } from 'antd';
 import { useQuery } from '@tanstack/react-query';
+import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
 import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
@@ -141,6 +142,7 @@ function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolea
                     })}
                 </ul>
             )}
+            {item.explanation !== null && <ExplanationBox text={item.explanation} compact />}
         </li>
     );
 }

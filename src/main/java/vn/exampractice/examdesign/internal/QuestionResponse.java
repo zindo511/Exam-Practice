@@ -12,8 +12,9 @@ import vn.exampractice.shared.storage.FileKey;
  * @param options         các lựa chọn; rỗng với câu trả lời ngắn
  * @param correctOption   vị trí đáp án đúng; rỗng với câu trả lời ngắn
  * @param acceptedAnswers các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm
- * @param imageKey key ảnh, gửi lại khi sửa câu để giữ ảnh; rỗng nếu không có ảnh
- * @param imageUrl đường dẫn hiện ảnh; rỗng nếu không có ảnh
+ * @param imageKey    key ảnh, gửi lại khi sửa câu để giữ ảnh; rỗng nếu không có ảnh
+ * @param imageUrl    đường dẫn hiện ảnh; rỗng nếu không có ảnh
+ * @param explanation lời giải / giải thích đáp án; rỗng nếu chưa có
  */
 record QuestionResponse(
         Long id,
@@ -24,13 +25,14 @@ record QuestionResponse(
         List<String> acceptedAnswers,
         String imageKey,
         String imageUrl,
+        String explanation,
         Instant createdAt,
         Instant updatedAt) {
 
     static QuestionResponse from(Question question) {
         return new QuestionResponse(question.getId(), question.getType(), question.getContent(),
                 question.getOptions(), question.getCorrectOption(), question.getAcceptedAnswers(),
-                question.getImageKey(), imageUrl(question.getImageKey()),
+                question.getImageKey(), imageUrl(question.getImageKey()), question.getExplanation(),
                 question.getCreatedAt(), question.getUpdatedAt());
     }
 

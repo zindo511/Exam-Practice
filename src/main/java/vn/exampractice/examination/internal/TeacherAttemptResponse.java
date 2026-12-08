@@ -48,6 +48,7 @@ record TeacherAttemptResponse(
      * @param textAnswer      đáp án học sinh gõ (câu trả lời ngắn), rỗng nếu bỏ trống
      * @param correctOption   đáp án đúng của câu trắc nghiệm; rỗng với câu trả lời ngắn
      * @param acceptedAnswers các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm
+     * @param explanation     lời giải / giải thích đáp án; rỗng nếu chưa có
      * @param correct         {@code false} cả khi học sinh bỏ trống; câu đã hủy luôn {@code true}
      * @param voided          câu đã hủy, tính đúng cho mọi bài (ADR-0027)
      */
@@ -62,6 +63,7 @@ record TeacherAttemptResponse(
             String textAnswer,
             Integer correctOption,
             List<String> acceptedAnswers,
+            String explanation,
             boolean correct,
             boolean voided) {
     }
@@ -75,7 +77,7 @@ record TeacherAttemptResponse(
                     FileKey.urlOf(question.getImageKey()), question.getOptions(),
                     answer == null ? null : answer.getSelectedOption(),
                     answer == null ? null : answer.getTextAnswer(),
-                    question.getCorrectOption(), question.getAcceptedAnswers(),
+                    question.getCorrectOption(), question.getAcceptedAnswers(), question.getExplanation(),
                     question.answerKey().matches(answer), question.isVoided()));
         }
 

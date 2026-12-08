@@ -18,6 +18,8 @@ export type Question = {
     imageKey: string | null;
     /** Đường dẫn hiện ảnh, không cần đăng nhập; `null` nếu không có ảnh. */
     imageUrl: string | null;
+    /** Lời giải / giải thích đáp án (hỗ trợ LaTeX); `null` nếu chưa có. */
+    explanation: string | null;
     createdAt: string;
     updatedAt: string;
 };
@@ -27,12 +29,26 @@ export type Question = {
  * `acceptedAnswers` và không gửi `options`. Sửa câu mà không gửi `imageKey` (hoặc gửi `null`) là bỏ ảnh.
  */
 export type QuestionInput =
-    | { type: 'SINGLE_CHOICE'; content: string; options: string[]; correctOption: number; imageKey?: string | null }
-    | { type: 'SHORT_ANSWER'; content: string; acceptedAnswers: string[]; imageKey?: string | null };
+    | {
+        type: 'SINGLE_CHOICE';
+        content: string;
+        options: string[];
+        correctOption: number;
+        imageKey?: string | null;
+        explanation?: string | null;
+    }
+    | {
+        type: 'SHORT_ANSWER';
+        content: string;
+        acceptedAnswers: string[];
+        imageKey?: string | null;
+        explanation?: string | null;
+    };
 
 /** Giống giới hạn của backend (ADR-0025). */
 export const MAX_ACCEPTED_ANSWERS = 10;
 export const MAX_ANSWER_LENGTH = 200;
+export const MAX_EXPLANATION_LENGTH = 4000;
 
 /** Ảnh vừa tải lên: `key` để gắn vào câu, `url` để xem trước. */
 export type UploadedImage = { key: string; url: string };

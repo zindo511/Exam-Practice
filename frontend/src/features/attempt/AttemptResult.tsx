@@ -4,6 +4,7 @@ import { ArrowLeftOutlined, CheckOutlined, ClockCircleOutlined, CloseOutlined, L
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
+import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
@@ -268,6 +269,7 @@ function QuestionReview({ question, focused }: { question: AttemptQuestion; focu
             <div className={styles.questionContent}><MathText text={question.content} /></div>
             <QuestionImage url={question.imageUrl} alt={`Hình của câu ${question.position}`} />
             {question.type === 'SHORT_ANSWER' ? <ShortAnswerReview question={question} /> : <ChoiceReview question={question} />}
+            {question.explanation !== null && <ExplanationBox text={question.explanation} />}
         </li>
     );
 }

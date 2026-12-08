@@ -233,6 +233,15 @@
     color: var(--color-text-secondary);
 }
 
+.countedTextarea {
+    /* Ant Design đặt bộ đếm showCount tuyệt đối ở dưới mép ô (khoảng 22px), cần chừa khoảng trống để không đè lên dòng gợi ý. */
+    margin-bottom: var(--space-6);
+}
+
+.previewExplanation {
+    margin-top: var(--space-3);
+}
+
 /* ---------- xem trước ---------- */
 
 .preview {

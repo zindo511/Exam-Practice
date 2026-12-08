@@ -103,13 +103,13 @@ class AttemptOrderTest {
 
         List<ExamSession.SnapshotQuestion> snapshot = List.of(
                 new ExamSession.SnapshotQuestion(1, 101L, QuestionType.SINGLE_CHOICE, "Câu 1",
-                        List.of("Đúng 1", "Sai 1A", "Sai 1B", "Sai 1C"), 0, null, null),
+                        List.of("Đúng 1", "Sai 1A", "Sai 1B", "Sai 1C"), 0, null, null, "Giải thích câu 1"),
                 new ExamSession.SnapshotQuestion(2, 102L, QuestionType.SINGLE_CHOICE, "Câu 2",
-                        List.of("Sai 2A", "Đúng 2", "Sai 2B", "Sai 2C"), 1, null, null),
+                        List.of("Sai 2A", "Đúng 2", "Sai 2B", "Sai 2C"), 1, null, null, null),
                 new ExamSession.SnapshotQuestion(3, 103L, QuestionType.SHORT_ANSWER, "Câu 3 TLN",
-                        List.of(), null, List.of("Hà Nội"), null),
+                        List.of(), null, List.of("Hà Nội"), null, "Thủ đô Việt Nam"),
                 new ExamSession.SnapshotQuestion(4, 104L, QuestionType.SINGLE_CHOICE, "Câu 4",
-                        List.of("Sai 4A", "Sai 4B", "Đúng 4", "Sai 4C"), 2, null, null));
+                        List.of("Sai 4A", "Sai 4B", "Đúng 4", "Sai 4C"), 2, null, null, null));
         session.open(snapshot, 30, NOW);
         for (int i = 0; i < session.getQuestions().size(); i++) {
             setId(session.getQuestions().get(i), 1000L + i);
@@ -118,8 +118,9 @@ class AttemptOrderTest {
         Attempt attempt = Attempt.start(10L, 20L, 1, 30, NOW.plus(Duration.ofHours(3)), NOW, 777L, 888L);
         AttemptOrder order = attempt.order();
 
-        // Học sinh trả lời đúng mọi câu dựa trên giao diện đã đảo.
+        // Học sinh trả lời đúng mọi câu dựa trên giao diện đã đảo; lời giải không bao giờ lộ khi đang làm.
         AttemptResponse inProgress = AttemptResponse.of(attempt, session, NOW);
+        assertThat(inProgress.questions()).extracting(AttemptResponse.Item::explanation).containsOnlyNulls();
         assertThat(inProgress.questions()).extracting(AttemptResponse.Item::position).containsExactly(1, 2, 3, 4);
         assertThat(inProgress.questions().stream().map(AttemptResponse.Item::content).toList())
                 .isNotEqualTo(List.of("Câu 1", "Câu 2", "Câu 3 TLN", "Câu 4"));
@@ -154,9 +155,10 @@ class AttemptOrderTest {
 
         for (AttemptResponse.Item item : revealed.questions()) {
             assertThat(item.correct()).isTrue();
+            SessionQuestion sq = session.question(item.questionId()).orElseThrow();
+            assertThat(item.explanation()).isEqualTo(sq.getExplanation());
             if (item.type() == QuestionType.SINGLE_CHOICE) {
                 assertThat(item.selectedOption()).isEqualTo(item.correctOption());
-                SessionQuestion sq = session.question(item.questionId()).orElseThrow();
                 assertThat(item.options().get(item.correctOption()))
                         .isEqualTo(sq.getOptions().get(sq.getCorrectOption()));
             } else {

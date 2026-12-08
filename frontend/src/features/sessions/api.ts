@@ -131,6 +131,8 @@ export type AttemptItem = {
     correctOption: number | null;
     /** `null` với câu trắc nghiệm. */
     acceptedAnswers: string[] | null;
+    /** Lời giải / giải thích đáp án; `null` nếu chưa có. */
+    explanation: string | null;
     /** Câu đã hủy luôn `true`. */
     correct: boolean;
     /** Câu đã hủy, tính đúng cho mọi bài (ADR-0027). */
@@ -168,6 +170,8 @@ export type SessionQuestion = {
     options: string[];
     correctOption: number | null;
     acceptedAnswers: string[] | null;
+    /** Lời giải / giải thích đáp án; `null` nếu chưa có. */
+    explanation: string | null;
     /** Câu đã hủy, tính đúng cho mọi bài. */
     voided: boolean;
     /** Câu đang khác bản chụp đề: đã hủy, hoặc đáp án khác đáp án gốc. Hủy rồi bỏ hủy thì lại là `false`. */
@@ -281,4 +285,13 @@ export function changeAnswerKey(sessionId: number, questionId: number, key: Answ
 /** Hủy câu (tính đúng cho mọi bài) hoặc bỏ hủy, rồi chấm lại mọi bài đã kết thúc. */
 export function changeVoided(sessionId: number, questionId: number, voided: boolean): Promise<Adjustment> {
     return http.put(`/api/exam/sessions/${sessionId}/questions/${questionId}/voided`, { voided });
+}
+
+/** Bổ sung, sửa hoặc xóa lời giải của câu trong kỳ thi (không chấm lại điểm). */
+export function changeExplanation(
+    sessionId: number,
+    questionId: number,
+    explanation: string | null,
+): Promise<SessionQuestion> {
+    return http.put(`/api/exam/sessions/${sessionId}/questions/${questionId}/explanation`, { explanation });
 }

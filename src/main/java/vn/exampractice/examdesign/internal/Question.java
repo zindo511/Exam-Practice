@@ -41,6 +41,7 @@ class Question {
     static final int MAX_OPTIONS = 6;
     static final int MAX_ACCEPTED_ANSWERS = 10;
     static final int MAX_ANSWER_LENGTH = 200;
+    static final int MAX_EXPLANATION_LENGTH = 4000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -72,6 +73,10 @@ class Question {
     /** Key ảnh đi kèm câu (ADR-0023); rỗng nếu không có ảnh. */
     @Column(name = "image_key", length = 64)
     private String imageKey;
+
+    /** Lời giải / giải thích đáp án (không bắt buộc, hỗ trợ LaTeX); rỗng nếu chưa có. */
+    @Column(columnDefinition = "TEXT")
+    private String explanation;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -136,6 +141,24 @@ class Question {
     void changeImage(String imageKey, Instant now) {
         requireActive();
         this.imageKey = imageKey;
+        this.updatedAt = Objects.requireNonNull(now, "now");
+    }
+
+    /**
+     * Thêm, sửa hoặc xóa lời giải của câu. Chuỗi rỗng hoặc toàn khoảng trắng lưu thành {@code null}.
+     */
+    void changeExplanation(String explanation, Instant now) {
+        requireActive();
+        if (explanation == null || explanation.isBlank()) {
+            this.explanation = null;
+        } else {
+            String trimmed = explanation.trim();
+            if (trimmed.length() > MAX_EXPLANATION_LENGTH) {
+                throw new IllegalArgumentException(
+                        "explanation must be at most " + MAX_EXPLANATION_LENGTH + " characters");
+            }
+            this.explanation = trimmed;
+        }
         this.updatedAt = Objects.requireNonNull(now, "now");
     }
 
@@ -264,6 +287,10 @@ class Question {
 
     String getImageKey() {
         return imageKey;
+    }
+
+    String getExplanation() {
+        return explanation;
     }
 
     Instant getCreatedAt() {
