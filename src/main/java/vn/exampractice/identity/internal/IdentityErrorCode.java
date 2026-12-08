@@ -25,13 +25,16 @@ enum IdentityErrorCode implements ErrorCode {
     /** Đúng mật khẩu nhưng tài khoản bị khóa hoặc bị từ chối (ADR-0030). */
     ACCOUNT_LOCKED(HttpStatus.FORBIDDEN, "Tài khoản đã bị khóa, hãy liên hệ quản trị viên"),
 
+    /** Tự đổi mật khẩu mà nhập sai mật khẩu hiện tại. */
+    WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "Mật khẩu hiện tại không đúng"),
+
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng"),
 
     /** Thao tác của admin không hợp với trạng thái hiện tại, ví dụ duyệt tài khoản không chờ duyệt. */
     INVALID_ACCOUNT_STATE(HttpStatus.CONFLICT, "Không thể thực hiện với trạng thái hiện tại của tài khoản"),
 
-    /** Admin khóa, từ chối hoặc đổi vai trò của chính mình, để không mất admin cuối cùng. */
-    CANNOT_MODIFY_SELF(HttpStatus.CONFLICT, "Không thể khóa hoặc đổi vai trò của chính mình");
+    /** Admin khóa hoặc từ chối chính mình, để không mất admin cuối cùng. */
+    CANNOT_MODIFY_SELF(HttpStatus.CONFLICT, "Không thể khóa chính mình");
 
     private final HttpStatus status;
     private final String defaultMessage;

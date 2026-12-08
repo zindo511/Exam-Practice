@@ -119,7 +119,8 @@ Giáo viên soạn đề ─▶ mở kỳ thi (sinh mã) ─▶ học sinh nhậ
 - Ba vai trò: **STUDENT** (học sinh), **TEACHER** (giáo viên) và **ADMIN** (quản trị viên) ([ADR-0030](docs/adr/0030-vai-tro-quan-tri-admin.md))
 - Người đăng ký chọn học sinh hoặc giáo viên. Giáo viên phải chờ admin duyệt mới đăng nhập được
 - Admin đầu tiên tạo lúc khởi động từ `ADMIN_USERNAME`, `ADMIN_PASSWORD` khi database chưa có admin nào
-- Admin xem, tìm, lọc người dùng; duyệt hoặc từ chối giáo viên; khóa, mở khóa; đổi vai trò; đặt lại mật khẩu
+- Mọi người dùng tự đổi mật khẩu (nhập mật khẩu hiện tại); các thiết bị khác bị đăng xuất
+- Admin xem, tìm, lọc người dùng; duyệt hoặc từ chối giáo viên; khóa, mở khóa; đặt lại mật khẩu (không đổi vai trò)
 - Admin xem đề và kỳ thi của mọi giáo viên (chỉ đọc, không sửa, không mở hay đóng kỳ thi), kèm số liệu tổng quan
 
 ### 3.2. Giáo viên soạn đề (`examdesign`)
@@ -365,7 +366,7 @@ Frontend tự chuyển thời gian sang giờ địa phương khi hiển thị. 
 | Module | Tiền tố | Ai được gọi |
 |---|---|---|
 | `identity` | `/api/auth/**` | Công khai (đăng ký, đăng nhập, làm mới phiên, đăng xuất) |
-| `identity` | `/api/users/**` | Mọi người đã đăng nhập (`GET /api/users/me`: người đang đăng nhập) |
+| `identity` | `/api/users/**` | Mọi người đã đăng nhập (`GET /api/users/me`: người đang đăng nhập; `PUT /api/users/me/password`: tự đổi mật khẩu) |
 | `identity` | `/api/admin/users/**` | ADMIN: quản lý tài khoản ([ADR-0030](docs/adr/0030-vai-tro-quan-tri-admin.md)) |
 | `examdesign` | `/api/admin/exams/**` | ADMIN: xem đề của mọi giáo viên, chỉ đọc |
 | `examination` | `/api/admin/sessions/**` | ADMIN: xem kỳ thi của mọi giáo viên, chỉ đọc |

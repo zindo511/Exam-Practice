@@ -92,13 +92,11 @@ class UserAccountTest {
     }
 
     @Test
-    void change_role_and_password() {
+    void change_password() {
         UserAccount user = UserAccount.register("hs", HASH, "A", Role.STUDENT, NOW);
 
-        user.changeRole(Role.TEACHER);
         user.changePassword("moi");
 
-        assertThat(user.getRole()).isEqualTo(Role.TEACHER);
         assertThat(user.getPasswordHash()).isEqualTo("moi");
         assertThatThrownBy(() -> user.changePassword(" ")).isInstanceOf(IllegalArgumentException.class);
     }

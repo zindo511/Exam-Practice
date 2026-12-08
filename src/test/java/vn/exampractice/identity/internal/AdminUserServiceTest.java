@@ -87,18 +87,10 @@ class AdminUserServiceTest {
     }
 
     @Test
-    void admin_cannot_lock_reject_or_change_role_of_self() {
+    void admin_cannot_lock_or_reject_self() {
         assertError(() -> service.lock(ADMIN_ID, ADMIN_ID), IdentityErrorCode.CANNOT_MODIFY_SELF);
         assertError(() -> service.reject(ADMIN_ID, ADMIN_ID), IdentityErrorCode.CANNOT_MODIFY_SELF);
-        assertError(() -> service.changeRole(ADMIN_ID, ADMIN_ID, Role.STUDENT), IdentityErrorCode.CANNOT_MODIFY_SELF);
         verify(repository, never()).findById(any());
-    }
-
-    @Test
-    void change_role() {
-        stored(UserAccount.register("hs", "hash", "A", Role.STUDENT, Instant.now()));
-
-        assertThat(service.changeRole(ADMIN_ID, USER_ID, Role.TEACHER).role()).isEqualTo(Role.TEACHER);
     }
 
     @Test

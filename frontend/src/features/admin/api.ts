@@ -74,10 +74,6 @@ export function changeUserStatus(id: number, action: 'approve' | 'reject' | 'loc
     return http.post(`/api/admin/users/${id}/${action}`);
 }
 
-export function changeUserRole(id: number, role: Role): Promise<AdminUser> {
-    return http.put(`/api/admin/users/${id}/role`, { role });
-}
-
 /** Đặt mật khẩu mới; mọi phiên đăng nhập của người đó bị thu hồi. */
 export function resetUserPassword(id: number, password: string): Promise<void> {
     return http.put(`/api/admin/users/${id}/password`, { password });

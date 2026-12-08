@@ -99,7 +99,7 @@ export function AdminUsersPage() {
             key: 'actions',
             width: 56,
             align: 'right',
-            // Không tự khóa hay tự hạ quyền chính mình (máy chủ cũng chặn: CANNOT_MODIFY_SELF).
+            // Không tự khóa chính mình (máy chủ cũng chặn: CANNOT_MODIFY_SELF).
             render: (_, user) => (user.id === me?.id ? null : <UserRowActions user={user} />),
         },
     ];

@@ -31,9 +31,10 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 | `INVALID_CREDENTIALS` | 401 | Đăng nhập sai tên đăng nhập hoặc mật khẩu; không nói rõ sai phần nào để không lộ username nào đã tồn tại |
 | `ACCOUNT_PENDING` | 403 | Đăng nhập đúng mật khẩu nhưng tài khoản giáo viên đang chờ admin duyệt ([ADR-0030](adr/0030-vai-tro-quan-tri-admin.md)) |
 | `ACCOUNT_LOCKED` | 403 | Đăng nhập đúng mật khẩu nhưng tài khoản bị khóa hoặc bị từ chối khi duyệt |
+| `WRONG_PASSWORD` | 400 | Tự đổi mật khẩu (`PUT /api/users/me/password`) mà nhập sai mật khẩu hiện tại |
 | `USER_NOT_FOUND` | 404 | Admin thao tác trên người dùng không tồn tại |
 | `INVALID_ACCOUNT_STATE` | 409 | Admin duyệt tài khoản không chờ duyệt, khóa tài khoản không đang dùng, mở khóa tài khoản không bị khóa |
-| `CANNOT_MODIFY_SELF` | 409 | Admin khóa, từ chối hoặc đổi vai trò của chính mình |
+| `CANNOT_MODIFY_SELF` | 409 | Admin khóa hoặc từ chối chính mình |
 | `REFRESH_TOKEN_INVALID` | 401 | Làm mới phiên (`POST /api/auth/refresh`) khi thiếu cookie refresh token, token không có, đã thu hồi hoặc đã hết hạn, hoặc tài khoản không còn `ACTIVE`; dùng lại token đã thu hồi thì mọi phiên của người đó bị thu hồi ([ADR-0029](adr/0029-refresh-token-trong-cookie.md)) |
 
 ### examdesign
