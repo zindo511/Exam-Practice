@@ -23,6 +23,8 @@ record SessionResponse(
         SessionStatus status,
         ResultVisibility resultVisibility,
         boolean proctored,
+        boolean shuffleQuestions,
+        boolean shuffleOptions,
         int maxScore,
         int maxAttempts,
         Instant startAt,
@@ -38,7 +40,8 @@ record SessionResponse(
     static SessionResponse from(ExamSession session, Boolean examUsable, long participantCount, long finishedCount) {
         return new SessionResponse(session.getId(), session.getExamId(), session.getTitle(),
                 session.getAccessCode(), session.isJoinOpen(), session.getStatus(), session.getResultVisibility(),
-                session.isProctored(), session.getMaxScore(), session.getMaxAttempts(), session.getStartAt(),
+                session.isProctored(), session.isShuffleQuestions(), session.isShuffleOptions(),
+                session.getMaxScore(), session.getMaxAttempts(), session.getStartAt(),
                 session.getEndAt(), session.getDurationMinutes(), session.getOpenedAt(), session.getClosedAt(),
                 session.getCreatedAt(), examUsable, participantCount, finishedCount);
     }

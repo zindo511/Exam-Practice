@@ -129,6 +129,8 @@ erDiagram
         varchar status "SCHEDULED, OPEN, CLOSED, CANCELLED"
         varchar result_visibility "HIDDEN, SCORE, SCORE_AND_ANSWERS"
         boolean proctored "có giám sát không, đổi được bất cứ lúc nào"
+        boolean shuffle_questions "đảo thứ tự câu hỏi theo từng bài làm"
+        boolean shuffle_options "đảo thứ tự lựa chọn câu trắc nghiệm theo từng bài làm"
         int max_score "thang điểm 1-100, cố định từ lúc tạo"
         int max_attempts "số lần làm 1-100, 0 là không giới hạn"
         timestamptz opened_at
@@ -170,6 +172,8 @@ erDiagram
         timestamptz submitted_at "rỗng khi đang làm"
         int correct_count "số câu đúng, rỗng khi đang làm"
         numeric score "theo max_score của kỳ thi, 2 chữ số thập phân, rỗng khi đang làm"
+        bigint question_order_seed "seed đảo câu hỏi của bài làm; rỗng nếu không đảo"
+        bigint option_order_seed "seed đảo lựa chọn câu trắc nghiệm của bài làm; rỗng nếu không đảo"
         bigint version
     }
     exam_answer {
@@ -197,6 +201,7 @@ erDiagram
 - **`access_code` duy nhất trên toàn bảng**, không chỉ trong các kỳ thi đang hoạt động: đơn giản hơn unique index có điều kiện, và 6 ký tự cho khoảng 2 tỷ tổ hợp nên không lo hết mã.
 - **`exam_attempt`** mỗi lần làm một dòng ([ADR-0026](adr/0026-cho-lam-bai-nhieu-lan.md)): `UNIQUE (session_id, student_id, attempt_number)` và unique index một phần `(session_id, student_id) WHERE latest` chặn hai lần bắt đầu cùng lúc ngay ở tầng database; `CHECK (latest OR status <> 'IN_PROGRESS')` giữ cho bài đang làm luôn là lần mới nhất. Truy vấn theo trạng thái của học sinh (bảng điểm, hai tab "Kỳ thi của tôi", giám sát) lọc `latest`; điểm đại diện là điểm cao nhất trong các lần.
 - **`deadline` lưu sẵn** trong từng bài làm, tính một lần lúc bắt đầu; cộng giờ chỉ sửa bài của một học sinh ([ADR-0013](adr/0013-xu-ly-het-gio-lam-bai.md)).
+- **`question_order_seed` và `option_order_seed`** lưu riêng trên từng bài làm lúc bắt đầu (rỗng nếu không bật đảo): giúp tải lại trang, nộp bài và xem lại kết quả luôn giữ đúng thứ tự học sinh đã thấy, đồng thời giáo viên đổi cài đặt đảo của kỳ thi chỉ áp dụng cho các lượt bắt đầu sau đó. Đảo đáp án chỉ áp dụng cho câu trắc nghiệm (`SINGLE_CHOICE`). Bảng `exam_answer` vẫn luôn lưu vị trí đáp án gốc trong `exam_session_question`, nên chấm điểm và chấm lại ([ADR-0027](adr/0027-sua-dap-an-va-huy-cau-trong-ky-thi.md)) không phụ thuộc thứ tự đảo.
 - **`exam_answer`**: `UNIQUE (attempt_id, session_question_id)`, mỗi câu một đáp án; đổi đáp án là sửa dòng cũ. Mỗi dòng có đúng một trong `selected_option` và `text_answer` (`CHECK`); xóa text của câu trả lời ngắn là xóa dòng. Là danh sách con của `Attempt`, không có repository riêng.
 - **`exam_participant`**: `UNIQUE (session_id, student_id)`, mỗi học sinh một dòng trong mỗi kỳ thi. Không phải danh sách con của `ExamSession` (số người tham gia lớn), nên có repository riêng.
 - **`exam_join_failure`** ghi các lần nhập sai mã để giới hạn 5 lần trong 15 phút ([ADR-0010](adr/0010-tham-gia-bang-ma-ky-thi.md)). Quyết định chặn cần đọc lại 30 phút gần nhất (15 phút đếm lần sai và 15 phút bị chặn), nên dòng cũ hơn 30 phút có thể xóa định kỳ.

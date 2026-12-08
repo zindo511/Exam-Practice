@@ -105,6 +105,13 @@ class ExamSessionController {
         return sessionService.changeMaxAttempts(user.id(), id, request.maxAttempts());
     }
 
+    /** Bật hoặc tắt đảo câu hỏi và đảo lựa chọn câu trắc nghiệm; áp dụng cho các lượt làm bài bắt đầu sau đó. */
+    @PutMapping("/{id}/shuffle")
+    SessionResponse changeShuffle(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
+                                  @Valid @RequestBody ShuffleRequest request) {
+        return sessionService.changeShuffle(user.id(), id, request.shuffleQuestions(), request.shuffleOptions());
+    }
+
     @PostMapping("/{id}/lock-join")
     SessionResponse lockJoin(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
         return sessionService.lockJoin(user.id(), id);

@@ -1,0 +1,195 @@
+package vn.exampractice.examination.internal;
+
+import java.lang.reflect.Field;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Unit test cho {@link AttemptOrder} và {@link AttemptResponse} khi bật đảo câu hỏi, đảo đáp án trắc nghiệm.
+ */
+class AttemptOrderTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-09T02:00:00Z");
+
+    @Test
+    void null_seeds_preserve_canonical_question_and_option_order() {
+        List<SessionQuestion> questions = sampleQuestions(8);
+        AttemptOrder order = new AttemptOrder(null, null);
+
+        assertThat(order.orderQuestions(questions)).containsExactlyElementsOf(questions);
+        SessionQuestion choice = questions.getFirst();
+        assertThat(order.orderOptions(choice)).containsExactly("A", "B", "C", "D");
+        for (int i = 0; i < 4; i++) {
+            assertThat(order.toCanonicalOption(choice, i)).isEqualTo(i);
+            assertThat(order.toDisplayOption(choice, i)).isEqualTo(i);
+        }
+        assertThat(order.toDisplayOption(choice, null)).isNull();
+    }
+
+    @Test
+    void question_seed_shuffles_deterministically_and_preserves_all_questions() {
+        List<SessionQuestion> questions = sampleQuestions(12);
+        AttemptOrder first = new AttemptOrder(123456789L, null);
+        AttemptOrder same = new AttemptOrder(123456789L, null);
+        AttemptOrder other = new AttemptOrder(987654321L, null);
+
+        List<SessionQuestion> ordered1 = first.orderQuestions(questions);
+        List<SessionQuestion> ordered2 = same.orderQuestions(questions);
+        List<SessionQuestion> orderedOther = other.orderQuestions(questions);
+
+        assertThat(ordered1).containsExactlyElementsOf(ordered2);
+        assertThat(ordered1).containsExactlyInAnyOrderElementsOf(questions);
+        assertThat(ordered1).isNotEqualTo(questions);
+        assertThat(ordered1).isNotEqualTo(orderedOther);
+    }
+
+    @Test
+    void option_seed_shuffles_single_choice_deterministically_and_roundtrips_indices() {
+        List<SessionQuestion> questions = sampleQuestions(6);
+        AttemptOrder order = new AttemptOrder(null, 424242L);
+        AttemptOrder same = new AttemptOrder(null, 424242L);
+
+        Set<List<String>> distinctOrders = new HashSet<>();
+        for (SessionQuestion question : questions) {
+            if (question.isShortAnswer()) {
+                assertThat(order.orderOptions(question)).isEmpty();
+                assertThat(order.toDisplayOption(question, null)).isNull();
+                continue;
+            }
+            List<String> displayed = order.orderOptions(question);
+            assertThat(displayed).containsExactlyElementsOf(same.orderOptions(question));
+            assertThat(displayed).containsExactlyInAnyOrderElementsOf(question.getOptions());
+            distinctOrders.add(displayed);
+
+            for (int displayIdx = 0; displayIdx < displayed.size(); displayIdx++) {
+                int canonicalIdx = order.toCanonicalOption(question, displayIdx);
+                assertThat(question.getOptions().get(canonicalIdx)).isEqualTo(displayed.get(displayIdx));
+                assertThat(order.toDisplayOption(question, canonicalIdx)).isEqualTo(displayIdx);
+            }
+        }
+        // Các câu khác nhau dùng seed tách theo position nên không dùng chung một hoán vị cố định.
+        assertThat(distinctOrders.size()).isGreaterThan(1);
+    }
+
+    @Test
+    void out_of_range_option_indices_are_rejected() {
+        SessionQuestion question = sampleQuestions(1).getFirst();
+        AttemptOrder order = new AttemptOrder(null, 99L);
+
+        assertThatThrownBy(() -> order.toCanonicalOption(question, -1)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> order.toCanonicalOption(question, 4)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> order.toDisplayOption(question, 4)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /**
+     * Khi bật cả đảo câu hỏi và đảo đáp án TN: bài trả về học sinh dùng số thứ tự hiển thị (kể cả
+     * {@code adjustedPositions}), câu trả lời ngắn không bị đảo đáp án, và đáp án chọn / đáp án đúng khớp
+     * đúng nội dung lựa chọn sau khi nộp và đóng kỳ thi.
+     */
+    @Test
+    void attempt_response_maps_shuffled_positions_options_and_adjusted_positions() {
+        ExamSession session = ExamSession.schedule(1L, 5L, "Kiểm tra", NOW.plus(Duration.ofHours(1)),
+                NOW.plus(Duration.ofHours(3)), ResultVisibility.SCORE_AND_ANSWERS, false, 10, "SHUF01", NOW);
+        session.changeShuffle(true, true);
+
+        List<ExamSession.SnapshotQuestion> snapshot = List.of(
+                new ExamSession.SnapshotQuestion(1, 101L, QuestionType.SINGLE_CHOICE, "Câu 1",
+                        List.of("Đúng 1", "Sai 1A", "Sai 1B", "Sai 1C"), 0, null, null),
+                new ExamSession.SnapshotQuestion(2, 102L, QuestionType.SINGLE_CHOICE, "Câu 2",
+                        List.of("Sai 2A", "Đúng 2", "Sai 2B", "Sai 2C"), 1, null, null),
+                new ExamSession.SnapshotQuestion(3, 103L, QuestionType.SHORT_ANSWER, "Câu 3 TLN",
+                        List.of(), null, List.of("Hà Nội"), null),
+                new ExamSession.SnapshotQuestion(4, 104L, QuestionType.SINGLE_CHOICE, "Câu 4",
+                        List.of("Sai 4A", "Sai 4B", "Đúng 4", "Sai 4C"), 2, null, null));
+        session.open(snapshot, 30, NOW);
+        for (int i = 0; i < session.getQuestions().size(); i++) {
+            setId(session.getQuestions().get(i), 1000L + i);
+        }
+
+        Attempt attempt = Attempt.start(10L, 20L, 1, 30, NOW.plus(Duration.ofHours(3)), NOW, 777L, 888L);
+        AttemptOrder order = attempt.order();
+
+        // Học sinh trả lời đúng mọi câu dựa trên giao diện đã đảo.
+        AttemptResponse inProgress = AttemptResponse.of(attempt, session, NOW);
+        assertThat(inProgress.questions()).extracting(AttemptResponse.Item::position).containsExactly(1, 2, 3, 4);
+        assertThat(inProgress.questions().stream().map(AttemptResponse.Item::content).toList())
+                .isNotEqualTo(List.of("Câu 1", "Câu 2", "Câu 3 TLN", "Câu 4"));
+
+        for (AttemptResponse.Item item : inProgress.questions()) {
+            SessionQuestion sq = session.question(item.questionId()).orElseThrow();
+            if (item.type() == QuestionType.SHORT_ANSWER) {
+                assertThat(item.options()).isEmpty();
+                attempt.saveTextAnswer(item.questionId(), "Hà Nội", NOW);
+            } else {
+                String expectedRightText = sq.getOptions().get(sq.getCorrectOption());
+                int displayPick = item.options().indexOf(expectedRightText);
+                assertThat(displayPick).isGreaterThanOrEqualTo(0);
+                attempt.saveAnswer(item.questionId(), order.toCanonicalOption(sq, displayPick), NOW);
+            }
+        }
+
+        attempt.submit(session.grading(), NOW.plusSeconds(60));
+        assertThat(attempt.getCorrectCount()).isEqualTo(4);
+
+        // Giáo viên hủy câu 1 gốc và đóng kỳ thi: vị trí trong adjustedPositions phải là số thứ tự hiển thị của học sinh.
+        SessionQuestion canonicalQ1 = session.getQuestions().getFirst();
+        canonicalQ1.changeVoided(true, NOW.plusSeconds(90));
+        session.close(NOW.plusSeconds(120));
+
+        AttemptResponse revealed = AttemptResponse.of(attempt, session, NOW.plusSeconds(120));
+        assertThat(revealed.answersRevealed()).isTrue();
+        int q1DisplayPos = revealed.questions().stream()
+                .filter(i -> i.questionId().equals(canonicalQ1.getId()))
+                .findFirst().orElseThrow().position();
+        assertThat(revealed.adjustedPositions()).containsExactly(q1DisplayPos);
+
+        for (AttemptResponse.Item item : revealed.questions()) {
+            assertThat(item.correct()).isTrue();
+            if (item.type() == QuestionType.SINGLE_CHOICE) {
+                assertThat(item.selectedOption()).isEqualTo(item.correctOption());
+                SessionQuestion sq = session.question(item.questionId()).orElseThrow();
+                assertThat(item.options().get(item.correctOption()))
+                        .isEqualTo(sq.getOptions().get(sq.getCorrectOption()));
+            } else {
+                assertThat(item.textAnswer()).isEqualTo("Hà Nội");
+                assertThat(item.acceptedAnswers()).containsExactly("Hà Nội");
+                assertThat(item.selectedOption()).isNull();
+                assertThat(item.correctOption()).isNull();
+            }
+        }
+    }
+
+    private static List<SessionQuestion> sampleQuestions(int count) {
+        List<SessionQuestion> list = new ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            ExamSession.SnapshotQuestion snap = i % 3 == 0
+                    ? new ExamSession.SnapshotQuestion(i, (long) i, QuestionType.SHORT_ANSWER, "TLN " + i,
+                            List.of(), null, List.of("ans" + i), null)
+                    : new ExamSession.SnapshotQuestion(i, (long) i, QuestionType.SINGLE_CHOICE, "TN " + i,
+                            List.of("A", "B", "C", "D"), 0, null, null);
+            SessionQuestion sq = new SessionQuestion(snap);
+            setId(sq, (long) i);
+            list.add(sq);
+        }
+        return list;
+    }
+
+    private static void setId(SessionQuestion question, Long id) {
+        try {
+            Field field = SessionQuestion.class.getDeclaredField("id");
+            field.setAccessible(true);
+            field.set(question, id);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

@@ -2,6 +2,7 @@ package vn.exampractice.examination.internal;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 import vn.exampractice.shared.storage.FileKey;
@@ -79,26 +80,29 @@ record AttemptResponse(
         boolean showAnswers = finished && session.getResultVisibility() == ResultVisibility.SCORE_AND_ANSWERS
                 && session.getStatus() == SessionStatus.CLOSED;
 
-        List<Item> items = session.getQuestions().stream()
-                .map(question -> {
-                    Answer answer = attempt.answerTo(question.getId()).orElse(null);
-                    return new Item(question.getId(), question.getPosition(), question.getType(),
-                            question.getContent(), FileKey.urlOf(question.getImageKey()), question.getOptions(),
-                            answer == null ? null : answer.getSelectedOption(),
-                            answer == null ? null : answer.getTextAnswer(),
-                            showAnswers ? question.getCorrectOption() : null,
-                            showAnswers ? question.getAcceptedAnswers() : null,
-                            showAnswers ? question.answerKey().matches(answer) : null,
-                            finished && question.isVoided());
-                })
-                .toList();
+        AttemptOrder order = attempt.order();
+        List<SessionQuestion> orderedQuestions = order.orderQuestions(session.getQuestions());
 
-        List<Integer> adjustedPositions = finished
-                ? session.getQuestions().stream()
-                        .filter(SessionQuestion::isAdjusted)
-                        .map(SessionQuestion::getPosition)
-                        .toList()
-                : List.of();
+        List<Item> items = new ArrayList<>(orderedQuestions.size());
+        List<Integer> adjustedPositions = new ArrayList<>();
+        for (int i = 0; i < orderedQuestions.size(); i++) {
+            SessionQuestion question = orderedQuestions.get(i);
+            int displayPosition = i + 1;
+            Answer answer = attempt.answerTo(question.getId()).orElse(null);
+            Integer selectedOption = answer == null ? null : order.toDisplayOption(question, answer.getSelectedOption());
+            Integer correctOption = showAnswers ? order.toDisplayOption(question, question.getCorrectOption()) : null;
+            items.add(new Item(question.getId(), displayPosition, question.getType(),
+                    question.getContent(), FileKey.urlOf(question.getImageKey()), order.orderOptions(question),
+                    selectedOption,
+                    answer == null ? null : answer.getTextAnswer(),
+                    correctOption,
+                    showAnswers ? question.getAcceptedAnswers() : null,
+                    showAnswers ? question.answerKey().matches(answer) : null,
+                    finished && question.isVoided()));
+            if (finished && question.isAdjusted()) {
+                adjustedPositions.add(displayPosition);
+            }
+        }
 
         return new AttemptResponse(attempt.getId(), attempt.getSessionId(), attempt.getAttemptNumber(),
                 session.getTitle(), session.isProctored(),
@@ -106,6 +110,6 @@ record AttemptResponse(
                 attempt.getStartedAt(), attempt.getDeadline(), attempt.getSubmittedAt(), now,
                 attempt.answeredCount(), items.size(), session.getMaxScore(),
                 showScore ? attempt.getCorrectCount() : null, showScore ? attempt.getScore() : null,
-                showAnswers, adjustedPositions, items);
+                showAnswers, List.copyOf(adjustedPositions), List.copyOf(items));
     }
 }

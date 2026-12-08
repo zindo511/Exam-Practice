@@ -28,6 +28,10 @@ export type Session = {
     resultVisibility: ResultVisibility;
     /** Có giám sát không (ADR-0022); đổi được bất cứ lúc nào. */
     proctored: boolean;
+    /** Có đảo thứ tự câu hỏi cho từng bài làm không. */
+    shuffleQuestions: boolean;
+    /** Có đảo thứ tự đáp án câu trắc nghiệm cho từng bài làm không (không áp dụng cho trả lời ngắn). */
+    shuffleOptions: boolean;
     maxScore: number;
     /** Số lần mỗi học sinh được làm bài; 0 là không giới hạn (ADR-0026). Đổi được bất cứ lúc nào. */
     maxAttempts: number;
@@ -50,6 +54,8 @@ export type SessionInput = {
     endAt: string;
     resultVisibility: ResultVisibility;
     proctored: boolean;
+    shuffleQuestions: boolean;
+    shuffleOptions: boolean;
     maxScore: number;
     /** 1–100, 0 là không giới hạn. */
     maxAttempts: number;
@@ -230,6 +236,11 @@ export function changeProctored(id: number, proctored: boolean): Promise<Session
 /** Đổi số lần mỗi học sinh được làm bài (1–100, 0 là không giới hạn), ở mọi trạng thái của kỳ thi. */
 export function changeMaxAttempts(id: number, maxAttempts: number): Promise<Session> {
     return http.put(`/api/exam/sessions/${id}/max-attempts`, { maxAttempts });
+}
+
+/** Bật hoặc tắt đảo câu hỏi và đảo đáp án câu trắc nghiệm; áp dụng cho các lượt làm bài bắt đầu sau đó. */
+export function changeShuffle(id: number, shuffleQuestions: boolean, shuffleOptions: boolean): Promise<Session> {
+    return http.put(`/api/exam/sessions/${id}/shuffle`, { shuffleQuestions, shuffleOptions });
 }
 
 export function changeResultVisibility(id: number, resultVisibility: ResultVisibility): Promise<Session> {

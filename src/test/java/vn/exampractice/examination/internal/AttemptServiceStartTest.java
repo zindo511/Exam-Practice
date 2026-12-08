@@ -77,6 +77,26 @@ class AttemptServiceStartTest {
     }
 
     @Test
+    void shuffle_flags_generate_independent_seeds_on_new_attempt() {
+        when(attemptRepository.findBySessionIdAndStudentIdAndLatestTrue(SESSION, STUDENT)).thenReturn(Optional.empty());
+        when(session.allowsAnotherAttempt(0)).thenReturn(true);
+        when(session.isShuffleQuestions()).thenReturn(true);
+        when(session.isShuffleOptions()).thenReturn(false);
+
+        var saved = new java.util.concurrent.atomic.AtomicReference<Attempt>();
+        when(attemptRepository.saveAndFlush(any(Attempt.class))).thenAnswer(i -> {
+            Attempt a = i.getArgument(0);
+            saved.set(a);
+            return a;
+        });
+
+        service.start(STUDENT, SESSION);
+
+        assertThat(saved.get().getQuestionOrderSeed()).isNotNull();
+        assertThat(saved.get().getOptionOrderSeed()).isNull();
+    }
+
+    @Test
     void next_attempt_takes_the_next_number_and_supersedes_the_previous_one_first() {
         Attempt previous = finished(1);
         when(attemptRepository.findBySessionIdAndStudentIdAndLatestTrue(SESSION, STUDENT)).thenReturn(Optional.of(previous));

@@ -77,6 +77,7 @@ class ExamSessionService {
                 request.endAt(), request.resultVisibility(), request.proctoredOrDefault(), request.maxScoreOrDefault(),
                 uniqueCode(), Instant.now());
         session.changeMaxAttempts(request.maxAttemptsOrDefault());
+        session.changeShuffle(request.shuffleQuestionsOrDefault(), request.shuffleOptionsOrDefault());
         return SessionResponse.from(repository.save(session), true, 0, 0);
     }
 
@@ -242,6 +243,12 @@ class ExamSessionService {
     @Transactional
     SessionResponse changeMaxAttempts(Long teacherId, Long sessionId, int maxAttempts) {
         return change(teacherId, sessionId, session -> session.changeMaxAttempts(maxAttempts));
+    }
+
+    /** Bật hoặc tắt đảo câu hỏi và đảo đáp án trắc nghiệm; áp dụng cho các lượt bắt đầu sau đó. */
+    @Transactional
+    SessionResponse changeShuffle(Long teacherId, Long sessionId, boolean shuffleQuestions, boolean shuffleOptions) {
+        return change(teacherId, sessionId, session -> session.changeShuffle(shuffleQuestions, shuffleOptions));
     }
 
     @Transactional

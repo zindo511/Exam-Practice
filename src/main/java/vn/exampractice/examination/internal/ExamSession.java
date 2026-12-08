@@ -107,6 +107,17 @@ class ExamSession {
     @Column(nullable = false)
     private boolean proctored;
 
+    /** Có đảo thứ tự câu hỏi cho từng bài làm không. Đổi được ở mọi trạng thái; chỉ áp dụng cho lượt mới. */
+    @Column(name = "shuffle_questions", nullable = false)
+    private boolean shuffleQuestions;
+
+    /**
+     * Có đảo thứ tự lựa chọn của câu trắc nghiệm cho từng bài làm không (không áp dụng cho câu trả lời ngắn).
+     * Đổi được ở mọi trạng thái; chỉ áp dụng cho lượt mới.
+     */
+    @Column(name = "shuffle_options", nullable = false)
+    private boolean shuffleOptions;
+
     /**
      * Số lần mỗi học sinh được làm bài, từ 1 tới {@value #MAX_ATTEMPTS_LIMIT}; {@value #UNLIMITED_ATTEMPTS} là
      * không giới hạn (ADR-0026). Đổi được bất cứ lúc nào.
@@ -264,6 +275,15 @@ class ExamSession {
     }
 
     /**
+     * Bật hoặc tắt đảo câu hỏi và đảo lựa chọn câu trắc nghiệm. Đổi được ở mọi trạng thái; mỗi bài làm lưu
+     * seed riêng lúc bắt đầu nên chỉ áp dụng cho các lượt bắt đầu sau đó, không xáo trộn bài đang làm hay đã nộp.
+     */
+    void changeShuffle(boolean shuffleQuestions, boolean shuffleOptions) {
+        this.shuffleQuestions = shuffleQuestions;
+        this.shuffleOptions = shuffleOptions;
+    }
+
+    /**
      * Đổi số lần mỗi học sinh được làm bài (ADR-0026). Được đổi ở mọi trạng thái; giảm xuống dưới số lần học
      * sinh đã làm thì học sinh đó chỉ không bắt đầu thêm được, các lần đã làm vẫn giữ nguyên.
      *
@@ -407,6 +427,14 @@ class ExamSession {
 
     boolean isProctored() {
         return proctored;
+    }
+
+    boolean isShuffleQuestions() {
+        return shuffleQuestions;
+    }
+
+    boolean isShuffleOptions() {
+        return shuffleOptions;
     }
 
     int getMaxScore() {

@@ -1,5 +1,6 @@
 package vn.exampractice.examination.internal;
 
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Optional;
 
@@ -19,6 +20,8 @@ import vn.exampractice.shared.error.CommonErrorCode;
  */
 @Service
 class AttemptService {
+
+    private static final SecureRandom SEED_RANDOM = new SecureRandom();
 
     private final AttemptRepository attemptRepository;
     private final ExamSessionRepository sessionRepository;
@@ -69,8 +72,10 @@ class AttemptService {
                 // cả hai lần cùng là lần mới nhất và đụng index uq_exam_attempt_latest.
                 attemptRepository.flush();
             }
+            Long questionOrderSeed = session.isShuffleQuestions() ? SEED_RANDOM.nextLong() : null;
+            Long optionOrderSeed = session.isShuffleOptions() ? SEED_RANDOM.nextLong() : null;
             Attempt attempt = attemptRepository.saveAndFlush(Attempt.start(sessionId, studentId, used + 1,
-                    session.getDurationMinutes(), session.getEndAt(), now));
+                    session.getDurationMinutes(), session.getEndAt(), now, questionOrderSeed, optionOrderSeed));
             return AttemptResponse.of(attempt, session, now);
         });
     }
@@ -108,7 +113,8 @@ class AttemptService {
                 throw new BusinessException(CommonErrorCode.MALFORMED_REQUEST,
                         "Câu hỏi chỉ có " + question.getOptions().size() + " lựa chọn");
             }
-            attempt.saveAnswer(questionId, request.selectedOption(), now);
+            int canonicalOption = attempt.order().toCanonicalOption(question, request.selectedOption());
+            attempt.saveAnswer(questionId, canonicalOption, now);
         });
     }
 

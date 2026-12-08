@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, App, Button, Flex, Select, Skeleton } from 'antd';
+import { Alert, App, Button, Checkbox, Flex, Select, Skeleton } from 'antd';
 import { CheckOutlined, CopyOutlined, LinkOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
@@ -12,6 +12,7 @@ import {
     changeMaxAttempts,
     changeProctored,
     changeResultVisibility,
+    changeShuffle,
     closeSession,
     getSession,
     openSession,
@@ -19,7 +20,7 @@ import {
     type ResultVisibility,
     type Session,
 } from './api';
-import { formatDateTime, formatMaxAttempts, PROCTORED_OPTIONS, VISIBILITY_OPTIONS } from './format';
+import { formatDateTime, formatMaxAttempts, formatShuffle, PROCTORED_OPTIONS, VISIBILITY_OPTIONS } from './format';
 import { MaxAttemptsInput } from './MaxAttemptsInput';
 import { SessionResults } from './SessionResults';
 import styles from './Sessions.module.css';
@@ -280,6 +281,8 @@ function SessionDetail({ session }: { session: Session }) {
                         <dd>{session.maxScore}</dd>
                         <dt>Số lần làm bài</dt>
                         <dd>{formatMaxAttempts(session.maxAttempts)}</dd>
+                        <dt>Đảo đề</dt>
+                        <dd>{formatShuffle(session.shuffleQuestions, session.shuffleOptions)}</dd>
                     </dl>
                 </section>
 
@@ -348,6 +351,34 @@ function SessionDetail({ session }: { session: Session }) {
                         </Flex>
                         <span id="max-attempts-help" className={styles.help}>
                             Học sinh làm lại được khi kỳ thi còn mở; điểm tính là lần cao nhất. Giảm số lần không xóa các lần đã làm.
+                        </span>
+                    </div>
+                    <div className={styles.field}>
+                        <span id="shuffle-label" className={styles.label}>Đảo đề</span>
+                        <div role="group" aria-labelledby="shuffle-label" aria-describedby="shuffle-help" className={styles.shuffleGroup}>
+                            <Checkbox
+                                checked={session.shuffleQuestions}
+                                disabled={action.isPending}
+                                onChange={(event) => action.mutate({
+                                    run: () => changeShuffle(session.id, event.target.checked, session.shuffleOptions),
+                                    successMessage: event.target.checked ? 'Đã bật đảo câu hỏi' : 'Đã tắt đảo câu hỏi',
+                                })}
+                            >
+                                Đảo thứ tự câu hỏi
+                            </Checkbox>
+                            <Checkbox
+                                checked={session.shuffleOptions}
+                                disabled={action.isPending}
+                                onChange={(event) => action.mutate({
+                                    run: () => changeShuffle(session.id, session.shuffleQuestions, event.target.checked),
+                                    successMessage: event.target.checked ? 'Đã bật đảo đáp án trắc nghiệm' : 'Đã tắt đảo đáp án trắc nghiệm',
+                                })}
+                            >
+                                Đảo thứ tự đáp án (chỉ áp dụng cho trắc nghiệm)
+                            </Checkbox>
+                        </div>
+                        <span id="shuffle-help" className={styles.help}>
+                            Áp dụng cho các lượt làm bài bắt đầu sau khi đổi; bài đang làm hoặc đã nộp giữ nguyên thứ tự ban đầu.
                         </span>
                     </div>
                 </section>

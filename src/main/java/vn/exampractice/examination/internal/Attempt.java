@@ -83,6 +83,14 @@ class Attempt {
     @Column(precision = 5, scale = Grading.SCORE_SCALE)
     private BigDecimal score;
 
+    /** Seed đảo thứ tự câu hỏi của bài làm này; rỗng nếu không đảo. */
+    @Column(name = "question_order_seed", updatable = false)
+    private Long questionOrderSeed;
+
+    /** Seed đảo thứ tự lựa chọn câu trắc nghiệm của bài làm này; rỗng nếu không đảo. */
+    @Column(name = "option_order_seed", updatable = false)
+    private Long optionOrderSeed;
+
     @Version
     @Column(nullable = false)
     private long version;
@@ -95,14 +103,25 @@ class Attempt {
     protected Attempt() {
     }
 
-    private Attempt(Long sessionId, Long studentId, int attemptNumber, Instant startedAt, Instant deadline) {
+    private Attempt(Long sessionId, Long studentId, int attemptNumber, Instant startedAt, Instant deadline,
+                    Long questionOrderSeed, Long optionOrderSeed) {
         this.sessionId = sessionId;
         this.studentId = studentId;
         this.attemptNumber = attemptNumber;
         this.latest = true;
         this.startedAt = startedAt;
         this.deadline = deadline;
+        this.questionOrderSeed = questionOrderSeed;
+        this.optionOrderSeed = optionOrderSeed;
         this.status = AttemptStatus.IN_PROGRESS;
+    }
+
+    /**
+     * Bắt đầu một lần làm bài không đảo thứ tự câu hỏi hay đáp án.
+     */
+    static Attempt start(Long sessionId, Long studentId, int attemptNumber, int durationMinutes,
+                         Instant sessionEndAt, Instant now) {
+        return start(sessionId, studentId, attemptNumber, durationMinutes, sessionEndAt, now, null, null);
     }
 
     /**
@@ -110,10 +129,12 @@ class Attempt {
      * điều kiện cần dữ liệu khác (kỳ thi đang mở, đã tham gia, lần trước đã kết thúc, còn lượt) do service
      * kiểm tra.
      *
-     * @param attemptNumber lần thứ mấy của học sinh trong kỳ thi, từ 1 (ADR-0026)
+     * @param attemptNumber     lần thứ mấy của học sinh trong kỳ thi, từ 1 (ADR-0026)
+     * @param questionOrderSeed seed đảo thứ tự câu hỏi; {@code null} nếu không đảo
+     * @param optionOrderSeed   seed đảo thứ tự lựa chọn câu trắc nghiệm; {@code null} nếu không đảo
      */
     static Attempt start(Long sessionId, Long studentId, int attemptNumber, int durationMinutes,
-                         Instant sessionEndAt, Instant now) {
+                         Instant sessionEndAt, Instant now, Long questionOrderSeed, Long optionOrderSeed) {
         Objects.requireNonNull(sessionId, "sessionId");
         Objects.requireNonNull(studentId, "studentId");
         Objects.requireNonNull(now, "now");
@@ -128,7 +149,7 @@ class Attempt {
         if (!now.isBefore(deadline)) {
             throw new IllegalArgumentException("deadline must be after start");
         }
-        return new Attempt(sessionId, studentId, attemptNumber, now, deadline);
+        return new Attempt(sessionId, studentId, attemptNumber, now, deadline, questionOrderSeed, optionOrderSeed);
     }
 
     /**
@@ -325,6 +346,19 @@ class Attempt {
 
     BigDecimal getScore() {
         return score;
+    }
+
+    Long getQuestionOrderSeed() {
+        return questionOrderSeed;
+    }
+
+    Long getOptionOrderSeed() {
+        return optionOrderSeed;
+    }
+
+    /** Thứ tự hiển thị câu hỏi và lựa chọn riêng của bài làm này. */
+    AttemptOrder order() {
+        return new AttemptOrder(questionOrderSeed, optionOrderSeed);
     }
 
     /** Không sửa được từ bên ngoài. */
