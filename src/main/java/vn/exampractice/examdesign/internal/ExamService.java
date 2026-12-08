@@ -136,8 +136,8 @@ class ExamService {
         }
     }
 
-    /** Lấy nội dung mọi câu của đề bằng một truy vấn, rồi ghép theo thứ tự trong đề. */
-    private ExamDetailResponse toDetail(Exam exam) {
+    /** Lấy nội dung mọi câu của đề bằng một truy vấn, rồi ghép theo thứ tự trong đề. Admin cũng dùng. */
+    ExamDetailResponse toDetail(Exam exam) {
         List<Long> ids = exam.getQuestions().stream().map(ExamQuestion::getQuestionId).toList();
         Map<Long, Question> questionsById = ids.isEmpty()
                 ? Map.of()
@@ -146,7 +146,8 @@ class ExamService {
         return ExamDetailResponse.from(exam, questionsById);
     }
 
-    private Map<Long, Integer> countQuestions(List<Exam> exams) {
+    /** Số câu của từng đề trong trang, một truy vấn đếm. Admin cũng dùng. */
+    Map<Long, Integer> countQuestions(List<Exam> exams) {
         if (exams.isEmpty()) {
             return Map.of();
         }

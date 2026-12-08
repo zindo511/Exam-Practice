@@ -54,6 +54,21 @@ interface ExamRepository extends JpaRepository<Exam, Long> {
     @Query("update Exam e set e.folderId = null where e.folderId = :folderId and e.archivedAt is not null")
     int detachArchivedFromFolder(@Param("folderId") Long folderId);
 
+    /**
+     * Đề chưa lưu trữ của mọi giáo viên, cho admin (ADR-0030). {@code teacherId} rỗng thì không lọc;
+     * {@code pattern} là chuỗi {@code LIKE} chữ thường, không tìm thì truyền {@code "%"}.
+     */
+    @Query("""
+            select e from Exam e
+            where e.archivedAt is null
+              and (:teacherId is null or e.teacherId = :teacherId)
+              and lower(e.title) like :pattern""")
+    Page<Exam> searchAll(@Param("teacherId") Long teacherId, @Param("pattern") String pattern, Pageable pageable);
+
+    Optional<Exam> findByIdAndArchivedAtIsNull(Long id);
+
+    long countByArchivedAtIsNull();
+
     /** Danh sách đề có tiêu đề chứa {@code keyword}, không phân biệt hoa thường. */
     Page<Exam> findByTeacherIdAndArchivedAtIsNullAndTitleContainingIgnoreCase(
             Long teacherId, String keyword, Pageable pageable);
