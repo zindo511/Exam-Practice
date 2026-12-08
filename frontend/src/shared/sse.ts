@@ -1,3 +1,4 @@
+import { renewToken } from './http';
 import { getToken } from './token';
 
 /** Một sự kiện SSE: `event` là tên sự kiện (mặc định `message`), `data` là nội dung. */
@@ -57,11 +58,12 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
  * Nghe một stream SSE của backend tới khi `signal` bị hủy (ADR-0024). Đọc bằng `fetch` để gửi JWT qua header
  * như mọi API khác (`EventSource` không đặt được header).
  *
- * Stream kết thúc hay rớt mạng thì tự mở lại, chờ tăng dần. Lỗi 4xx (chưa đăng nhập, không có quyền, không có
- * kỳ thi) thì dừng hẳn, vì thử lại cũng vậy.
+ * Stream kết thúc hay rớt mạng thì tự mở lại, chờ tăng dần. Access token hết hạn (401) thì làm mới một lần rồi mở
+ * lại (ADR-0029). Lỗi 4xx khác (không có quyền, không có kỳ thi) thì dừng hẳn, vì thử lại cũng vậy.
  */
 export async function listenEvents(path: string, onEvent: (event: SseEvent) => void, signal: AbortSignal): Promise<void> {
     let failures = 0;
+    let renewed = false;
     while (!signal.aborted) {
         try {
             const token = getToken();
@@ -72,11 +74,16 @@ export async function listenEvents(path: string, onEvent: (event: SseEvent) => v
                 },
                 signal,
             });
+            if (response.status === 401 && token !== null && !renewed && await renewToken(token)) {
+                renewed = true;
+                continue;
+            }
             if (response.status >= 400 && response.status < 500) {
                 return;
             }
             if (response.ok && response.body !== null) {
                 failures = 0;
+                renewed = false;
                 await readStream(response.body, onEvent, signal);
             } else {
                 failures++;

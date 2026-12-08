@@ -1,5 +1,6 @@
 package vn.exampractice.identity.internal;
 
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,6 +20,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -96,7 +98,10 @@ class AuthControllerTest {
         String body = login("HOCSINH02", PASSWORD)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
-                .andExpect(jsonPath("$.expiresIn").value(86400))
+                .andExpect(jsonPath("$.expiresIn").value(900))
+                .andExpect(cookie().httpOnly(RefreshCookie.NAME, true))
+                .andExpect(cookie().path(RefreshCookie.NAME, RefreshCookie.PATH))
+                .andExpect(cookie().sameSite(RefreshCookie.NAME, "Strict"))
                 .andReturn().getResponse().getContentAsString();
         String token = objectMapper.readTree(body).get("accessToken").asString();
 
@@ -124,6 +129,45 @@ class AuthControllerTest {
     }
 
     @Test
+    void refresh_rotates_cookie_and_old_cookie_cannot_be_reused() throws Exception {
+        register("hocsinh04", PASSWORD, "A", "STUDENT").andExpect(status().isCreated());
+        Cookie first = login("hocsinh04", PASSWORD).andExpect(status().isOk())
+                .andReturn().getResponse().getCookie(RefreshCookie.NAME);
+
+        Cookie second = refresh(first)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken", notNullValue()))
+                .andReturn().getResponse().getCookie(RefreshCookie.NAME);
+        assertThat(second.getValue()).isNotEqualTo(first.getValue());
+
+        // Dùng lại token đã thu hồi: bị từ chối, và token mới nhất cũng bị thu hồi theo (ADR-0029).
+        refresh(first)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("REFRESH_TOKEN_INVALID"));
+        refresh(second).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refresh_without_cookie_is_401() throws Exception {
+        mockMvc.perform(post("/api/auth/refresh"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("REFRESH_TOKEN_INVALID"));
+    }
+
+    @Test
+    void logout_revokes_refresh_token_and_clears_cookie() throws Exception {
+        register("hocsinh05", PASSWORD, "A", "STUDENT").andExpect(status().isCreated());
+        Cookie refreshCookie = login("hocsinh05", PASSWORD).andReturn().getResponse().getCookie(RefreshCookie.NAME);
+
+        mockMvc.perform(post("/api/auth/logout").cookie(refreshCookie))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().maxAge(RefreshCookie.NAME, 0));
+
+        refresh(refreshCookie).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/logout")).andExpect(status().isNoContent());
+    }
+
+    @Test
     void login_with_blank_fields_is_400() throws Exception {
         login("", "")
                 .andExpect(status().isBadRequest())
@@ -142,6 +186,10 @@ class AuthControllerTest {
 
     private ResultActions login(String username, String password) throws Exception {
         return postJson("/api/auth/login", java.util.Map.of("username", username, "password", password));
+    }
+
+    private ResultActions refresh(Cookie refreshCookie) throws Exception {
+        return mockMvc.perform(post("/api/auth/refresh").cookie(refreshCookie));
     }
 
     private ResultActions postJson(String url, Object body) throws Exception {

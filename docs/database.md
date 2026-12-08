@@ -21,7 +21,7 @@ Database duy nhất là PostgreSQL ([ADR-0014](adr/0014-chi-dung-postgresql-test
 
 | Module | Bảng |
 |---|---|
-| `identity` | `identity_user` |
+| `identity` | `identity_user`, `identity_refresh_token` |
 | `examdesign` | `design_question`, `design_exam_folder`, `design_exam`, `design_exam_question` |
 | `examination` | `exam_session`, `exam_session_question`, `exam_participant`, `exam_attempt`, `exam_answer`, `exam_join_failure` |
 | `proctoring` | `proctor_event` |
@@ -38,10 +38,20 @@ erDiagram
         varchar role "STUDENT hoặc TEACHER"
         timestamptz created_at
     }
+    identity_refresh_token {
+        bigint id PK
+        bigint user_id FK
+        varchar token_hash UK "SHA-256 hex, 64 ký tự"
+        timestamptz expires_at
+        timestamptz revoked_at "null khi còn dùng được"
+        timestamptz created_at
+    }
+    identity_user ||--o{ identity_refresh_token : "có"
 ```
 
 - `username` lưu dạng đã chuẩn hóa (bỏ khoảng trắng hai đầu, chữ thường), nên `UNIQUE` thường đã chặn được trùng không phân biệt hoa thường, và đăng nhập cũng không phân biệt hoa thường.
 - `password_hash` là `VARCHAR(100)`: BCrypt dài 60 ký tự, phần dư để dành nếu sau này đổi thuật toán băm.
+- `identity_refresh_token` chỉ lưu SHA-256 của refresh token, không lưu token gốc ([ADR-0029](adr/0029-refresh-token-trong-cookie.md)). Mỗi lần làm mới, token cũ có `revoked_at` và một dòng mới được thêm. Token đã thu hồi được giữ tới khi hết hạn để phát hiện bị dùng lại; mỗi lần cấp token cho một người thì xóa các token đã hết hạn của người đó.
 
 ## 4. `examdesign`
 
@@ -232,6 +242,7 @@ Các cột dưới đây chỉ lưu ID, không có foreign key. Module sở hữ
 | Bảng | Index | Phục vụ |
 |---|---|---|
 | `identity_user` | `UNIQUE (username)` | Đăng nhập |
+| `identity_refresh_token` | `UNIQUE (token_hash)`, `(user_id)` | Làm mới phiên; thu hồi và dọn token của một người |
 | `design_question` | `(teacher_id, created_at)` | Danh sách câu hỏi của giáo viên, phân trang |
 | `design_exam_folder` | `(teacher_id)`, `(parent_id)` | Cây thư mục của giáo viên; foreign key tới thư mục cha |
 | `design_exam` | `(teacher_id, created_at)`, `(folder_id) WHERE archived_at IS NULL` | Danh sách đề của giáo viên; đề trong một thư mục |

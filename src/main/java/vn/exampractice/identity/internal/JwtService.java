@@ -20,11 +20,12 @@ import org.springframework.stereotype.Component;
 import vn.exampractice.shared.security.AuthenticatedUser;
 
 /**
- * Tạo token khi đăng nhập và đọc token của mỗi request.
+ * Tạo access token khi đăng nhập hoặc làm mới, và đọc token của mỗi request.
  *
  * <p>Token chứa ID người dùng ở claim chuẩn {@code sub} (dạng chuỗi) và claim {@code role} (ADR-0015),
  * ký bằng HMAC-SHA với {@code app.jwt.secret}. Server không lưu token: token hợp lệ khi chữ ký đúng
- * và chưa hết hạn.
+ * và chưa hết hạn. Token sống ngắn ({@code app.jwt.access-token-ttl}); hết hạn thì giao diện đổi refresh token
+ * lấy token mới (ADR-0029).
  */
 @Component
 class JwtService {
@@ -44,7 +45,7 @@ class JwtService {
     /** Cho test truyền đồng hồ cố định để kiểm tra token hết hạn. */
     JwtService(JwtProperties properties, Clock clock) {
         this.key = signingKey(properties.secret());
-        this.expiration = Duration.ofMillis(properties.expirationMs());
+        this.expiration = properties.accessTokenTtl();
         this.clock = clock;
         this.parser = Jwts.parser()
                 .verifyWith(key)

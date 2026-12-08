@@ -27,9 +27,10 @@ import vn.exampractice.shared.security.ProblemDetailAuthenticationEntryPoint;
  * Cấu hình Spring Security cho toàn ứng dụng.
  *
  * <ul>
- *   <li>Stateless: không session, không cookie, nên tắt CSRF; mỗi request tự mang JWT.</li>
+ *   <li>Stateless: không session; mỗi request tự mang JWT. Tắt CSRF: cookie duy nhất là refresh token, có
+ *       {@code SameSite=Strict} và chỉ gửi tới {@code /api/auth} (ADR-0029).</li>
  *   <li>CORS: chỉ các địa chỉ giao diện trong {@link CorsProperties} được gọi API từ trình duyệt. Không cho
- *       gửi cookie vì JWT nằm trong header.</li>
+ *       gửi cookie: giao diện gọi API cùng địa chỉ (proxy) nên cookie refresh token không cần CORS.</li>
  *   <li>Phân quyền thô theo tiền tố URL (README 6.2). Quyền theo dữ liệu do từng module tự kiểm
  *       tra.</li>
  *   <li>401/403 trả {@code ProblemDetail} qua hai handler của shared.security (README 6.3).</li>
@@ -40,7 +41,7 @@ import vn.exampractice.shared.security.ProblemDetailAuthenticationEntryPoint;
  */
 @Configuration
 @EnableMethodSecurity
-@EnableConfigurationProperties({JwtProperties.class, CorsProperties.class})
+@EnableConfigurationProperties({JwtProperties.class, RefreshTokenProperties.class, CorsProperties.class})
 class SecurityConfig {
 
     private static final String[] SWAGGER = {"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"};

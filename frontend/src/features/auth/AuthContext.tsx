@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { setUnauthenticatedHandler } from '../../shared/http';
 import { clearToken, getToken, saveToken } from '../../shared/token';
-import { getCurrentUser, login as loginApi, type CurrentUser } from './api';
+import { getCurrentUser, login as loginApi, logout as logoutApi, type CurrentUser } from './api';
 
 const CURRENT_USER = ['current-user'];
 
@@ -14,6 +14,7 @@ type Auth = {
     error: Error | null;
     retry: () => void;
     login: (username: string, password: string) => Promise<void>;
+    /** Đăng xuất chủ động: thu hồi refresh token ở server rồi xóa phiên trong tab. */
     logout: () => void;
 };
 
@@ -29,11 +30,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         staleTime: Infinity,
     });
 
-    const logout = useCallback(() => {
+    /** Xóa phiên trong tab. Tự đăng xuất vì 401 chỉ làm bước này: cookie lúc đó có thể của người khác (ADR-0029). */
+    const clearSession = useCallback(() => {
         clearToken();
         setHasToken(false);
         queryClient.clear();
     }, [queryClient]);
+
+    /** Không chờ server: lỗi mạng thì bỏ qua, refresh token tự hết hạn. */
+    const logout = useCallback(() => {
+        void logoutApi().catch(() => undefined);
+        clearSession();
+    }, [clearSession]);
 
     /** Tải xong thông tin người dùng mới coi là đã đăng nhập; lỗi giữa chừng thì bỏ token. */
     const login = useCallback(async (username: string, password: string) => {
@@ -49,9 +57,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, [queryClient]);
 
     useEffect(() => {
-        setUnauthenticatedHandler(logout);
+        setUnauthenticatedHandler(clearSession);
         return () => setUnauthenticatedHandler(null);
-    }, [logout]);
+    }, [clearSession]);
 
     const auth = useMemo<Auth>(() => ({
         user: hasToken ? data ?? null : null,

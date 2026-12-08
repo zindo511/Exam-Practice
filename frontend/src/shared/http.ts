@@ -1,4 +1,4 @@
-import { getToken } from './token';
+import { getToken, saveToken, subjectOf } from './token';
 
 /** Lỗi theo từng field của form (README 6.6). */
 export type FieldError = { field: string; message: string };
@@ -25,12 +25,84 @@ type ProblemDetail = { code?: string; detail?: string; errors?: FieldError[] };
 
 let onUnauthenticated: (() => void) | null = null;
 
-/** Hàm được gọi khi token không còn dùng được; AuthProvider dùng để về trang đăng nhập. */
+/** Hàm được gọi khi không làm mới được phiên; AuthProvider dùng để về trang đăng nhập. */
 export function setUnauthenticatedHandler(handler: (() => void) | null): void {
     onUnauthenticated = handler;
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** Kết quả gọi `/api/auth/refresh`: token mới, bị từ chối (401), hoặc lỗi mạng/máy chủ. */
+type Renewal = { token: string } | 'rejected' | 'failed';
+
+let renewing: Promise<boolean> | null = null;
+
+function sameUser(a: string, b: string): boolean {
+    const subject = subjectOf(a);
+    return subject !== null && subject === subjectOf(b);
+}
+
+/**
+ * Access token `staleToken` bị từ chối: đổi refresh token (cookie) lấy token mới (ADR-0029). Trả `true` khi đã có
+ * token mới của cùng người, để gửi lại request.
+ *
+ * - Nhiều request cùng hết hạn chỉ gọi `/refresh` một lần; request đến sau lần làm mới thì dùng luôn token mới.
+ * - `/refresh` trả 401 hoặc token mới là của người khác (tab khác vừa đăng nhập tài khoản khác) thì gọi
+ *   `onUnauthenticated` để về màn đăng nhập.
+ * - Lỗi mạng hoặc máy chủ thì giữ phiên, request sau sẽ thử lại.
+ * - Trong lúc làm mới mà token đã đổi (đăng xuất, đăng nhập lại) thì không ghi đè.
+ */
+export function renewToken(staleToken: string): Promise<boolean> {
+    const current = getToken();
+    if (current !== staleToken) {
+        return Promise.resolve(current !== null && sameUser(current, staleToken));
+    }
+    renewing ??= withRefreshLock(fetchRenewal)
+        .then((renewal) => applyRenewal(staleToken, renewal))
+        .finally(() => {
+            renewing = null;
+        });
+    return renewing;
+}
+
+async function fetchRenewal(): Promise<Renewal> {
+    try {
+        const response = await fetch('/api/auth/refresh', { method: 'POST' });
+        if (response.ok) {
+            return { token: ((await response.json()) as { accessToken: string }).accessToken };
+        }
+        return response.status === 401 ? 'rejected' : 'failed';
+    } catch {
+        return 'failed';
+    }
+}
+
+function applyRenewal(staleToken: string, renewal: Renewal): boolean {
+    const current = getToken();
+    if (current !== staleToken) {
+        return current !== null && sameUser(current, staleToken);
+    }
+    if (renewal === 'failed') {
+        return false;
+    }
+    if (renewal === 'rejected' || !sameUser(renewal.token, staleToken)) {
+        onUnauthenticated?.();
+        return false;
+    }
+    saveToken(renewal.token);
+    return true;
+}
+
+/**
+ * Các tab dùng chung cookie: khóa giữa các tab để hai tab không cùng gửi một refresh token, vì server coi token
+ * đã thu hồi bị dùng lại là bị đánh cắp và thu hồi mọi phiên.
+ */
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+    if (typeof navigator !== 'undefined' && 'locks' in navigator) {
+        return navigator.locks.request('exam-practice.refresh', task);
+    }
+    return task();
+}
+
+async function request<T>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
     const token = getToken();
     const headers: Record<string, string> = {};
     if (token !== null) {
@@ -58,9 +130,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     }
 
     const error = await toApiError(response);
-    // So lại token để lỗi 401 đến muộn của lần đăng nhập trước không đăng xuất lần đăng nhập mới.
-    if (error.code === 'UNAUTHENTICATED' && token !== null && token === getToken()) {
-        onUnauthenticated?.();
+    if (error.code === 'UNAUTHENTICATED' && token !== null && !retried && await renewToken(token)) {
+        return request<T>(method, path, body, true);
     }
     throw error;
 }

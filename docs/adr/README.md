@@ -45,3 +45,4 @@ README của dự án mô tả hệ thống **là gì** và **dùng thế nào**
 | [0026](0026-cho-lam-bai-nhieu-lan.md) | Cho làm bài nhiều lần trong một kỳ thi, điểm tính là lần cao nhất | Đã chấp nhận |
 | [0027](0027-sua-dap-an-va-huy-cau-trong-ky-thi.md) | Sửa đáp án và hủy câu trong kỳ thi đã mở, chấm lại từ đáp án đã lưu | Đã chấp nhận |
 | [0028](0028-thu-muc-de-thi.md) | Xếp đề thi vào thư mục lồng nhau của từng giáo viên | Đã chấp nhận |
+| [0029](0029-refresh-token-trong-cookie.md) | Access token 15 phút, refresh token xoay vòng trong cookie httpOnly | Đã chấp nhận |
