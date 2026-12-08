@@ -14,10 +14,11 @@ import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.web.PageResponse;
 
 /**
- * Admin quản lý tài khoản (ADR-0030): xem, duyệt giáo viên, khóa, đổi vai trò, đặt lại mật khẩu.
+ * Admin quản lý tài khoản (ADR-0030): xem, duyệt giáo viên, khóa, đặt lại mật khẩu. Không đổi vai trò:
+ * muốn dùng vai trò khác thì tạo tài khoản mới.
  *
  * <p>Khóa, từ chối và đặt lại mật khẩu thu hồi mọi refresh token của người đó; access token đã cấp vẫn dùng được
- * tới khi hết hạn (tối đa 15 phút). Admin không khóa, không từ chối, không đổi vai trò của chính mình.
+ * tới khi hết hạn (tối đa 15 phút). Admin không khóa, không từ chối chính mình.
  */
 @Service
 class AdminUserService {
@@ -83,14 +84,6 @@ class AdminUserService {
     UserResponse unlock(Long userId) {
         UserAccount user = find(userId);
         user.unlock();
-        return UserResponse.from(user);
-    }
-
-    /** Có hiệu lực ở lần làm mới phiên sau, chậm nhất 15 phút; dữ liệu cũ của người đó giữ nguyên. */
-    @Transactional
-    UserResponse changeRole(Long adminId, Long userId, Role role) {
-        UserAccount user = findOther(adminId, userId);
-        user.changeRole(role);
         return UserResponse.from(user);
     }
 

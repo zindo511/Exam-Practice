@@ -66,12 +66,6 @@ class AdminUserController {
         return service.unlock(id);
     }
 
-    @PutMapping("/{id}/role")
-    UserResponse changeRole(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable Long id,
-                            @Valid @RequestBody ChangeRoleRequest request) {
-        return service.changeRole(admin.id(), id, request.role());
-    }
-
     @PutMapping("/{id}/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void resetPassword(@PathVariable Long id, @Valid @RequestBody ResetPasswordRequest request) {

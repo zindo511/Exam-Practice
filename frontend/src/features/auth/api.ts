@@ -42,3 +42,11 @@ export function logout(): Promise<void> {
 export function getCurrentUser(): Promise<CurrentUser> {
     return http.get('/api/users/me');
 }
+
+/**
+ * Tự đổi mật khẩu. Sai mật khẩu hiện tại báo `WRONG_PASSWORD`. Các thiết bị khác bị đăng xuất; máy chủ đặt cookie
+ * refresh token mới nên phiên này vẫn dùng tiếp.
+ */
+export function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    return http.put('/api/users/me/password', { currentPassword, newPassword });
+}

@@ -24,7 +24,7 @@ Ràng buộc:
   - `LOCKED`: bị admin khóa, hoặc bị từ chối khi duyệt.
 - Học sinh đăng ký là `ACTIVE` ngay. Giáo viên đăng ký là `PENDING`. Tài khoản đã có trước khi thêm cột đều là `ACTIVE`.
 - Đăng nhập: kiểm tra mật khẩu trước, đúng mật khẩu mới báo trạng thái, để không lộ username nào đang chờ duyệt. `PENDING` trả `403 ACCOUNT_PENDING`, `LOCKED` trả `403 ACCOUNT_LOCKED`.
-- Làm mới phiên: tài khoản không còn `ACTIVE` thì trả `401 REFRESH_TOKEN_INVALID`. Role của access token mới lấy từ database, nên đổi vai trò có hiệu lực chậm nhất sau 15 phút.
+- Làm mới phiên: tài khoản không còn `ACTIVE` thì trả `401 REFRESH_TOKEN_INVALID`.
 
 ### Admin đầu tiên
 
@@ -38,9 +38,10 @@ Ràng buộc:
 - Danh sách người dùng, phân trang, lọc theo vai trò và trạng thái, tìm theo username hoặc họ tên.
 - Duyệt giáo viên: `PENDING` sang `ACTIVE`. Từ chối: `PENDING` sang `LOCKED`.
 - Khóa, mở khóa. Khóa thì thu hồi mọi refresh token của người đó; access token đã cấp vẫn dùng được tối đa 15 phút.
-- Đổi vai trò giữa STUDENT, TEACHER, ADMIN. Dữ liệu cũ (đề, kỳ thi, bài làm) giữ nguyên.
+- Không đổi vai trò: đề, kỳ thi, bài làm gắn với vai trò của tài khoản, nên ai cần vai trò khác thì tạo tài khoản mới.
 - Đặt lại mật khẩu: admin nhập mật khẩu mới (cùng luật như khi đăng ký), mọi refresh token của người đó bị thu hồi.
-- Admin không khóa, không đổi vai trò của chính mình, để hệ thống không mất admin cuối cùng.
+- Mọi người dùng, kể cả admin, tự đổi mật khẩu bằng `PUT /api/users/me/password` (nhập mật khẩu hiện tại). Mọi phiên bị thu hồi, phiên đang dùng nhận refresh token mới nên không bị đăng xuất.
+- Admin không khóa, không từ chối chính mình, để hệ thống không mất admin cuối cùng.
 
 **Xem mọi đề thi và kỳ thi**, chỉ đọc:
 - `examdesign`: danh sách đề của mọi giáo viên (tìm theo tên, lọc theo giáo viên), xem chi tiết một đề.
@@ -69,6 +70,6 @@ Admin không sửa đề, không mở, đóng hay hủy kỳ thi của giáo vi�
 - (+) Không còn ai tự làm giáo viên được; có người xử lý tài khoản khi có sự cố.
 - (+) Admin xem được toàn bộ đề và kỳ thi mà không chạm vào luồng của giáo viên.
 - (−) Giáo viên mới phải chờ duyệt mới dùng được hệ thống.
-- (−) Khóa hay đổi vai trò có hiệu lực chậm nhất sau 15 phút.
+- (−) Khóa có hiệu lực chậm nhất sau 15 phút.
 - (−) Mỗi module có thêm controller admin; số liệu tổng quan cần ba request.
 - Xem lại khi cần nhật ký thao tác của admin, phân quyền admin chi tiết hơn, hoặc admin can thiệp vào kỳ thi.

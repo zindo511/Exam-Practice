@@ -1,13 +1,20 @@
 import { useState, type ReactNode } from 'react';
-import { Button, Drawer, Layout, Menu, Tooltip } from 'antd';
-import { LogoutOutlined, MenuOutlined } from '@ant-design/icons';
+import { Badge, Button, Drawer, Layout, Menu, Tooltip } from 'antd';
+import { KeyOutlined, LogoutOutlined, MenuOutlined } from '@ant-design/icons';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../features/auth/AuthContext';
+import { ChangePasswordDialog } from '../../features/auth/ChangePasswordDialog';
 import { BrandLogo } from '../BrandLogo';
 import { initials } from '../initials';
 import styles from './layouts.module.css';
 
-export type SidebarMenuItem = { path: string; label: string; icon: ReactNode };
+export type SidebarMenuItem = {
+    path: string;
+    label: string;
+    icon: ReactNode;
+    /** Số việc đang chờ (ví dụ tài khoản chờ duyệt); 0 hoặc không có thì không hiện. */
+    badge?: number;
+};
 
 type Props = {
     menu: SidebarMenuItem[];
@@ -30,13 +37,21 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
     const { user, logout } = useAuth();
     const { pathname } = useLocation();
     const [menuOpen, setMenuOpen] = useState(false);
+    const [changingPassword, setChangingPassword] = useState(false);
     const current = menu.find((item) => pathname.startsWith(item.path));
     const fullWidth = fullWidthPaths.includes(pathname.replace(/\/$/, ''));
 
     const menuItems = menu.map((item) => ({
         key: item.path,
         icon: item.icon,
-        label: <Link to={item.path} onClick={() => setMenuOpen(false)}>{item.label}</Link>,
+        label: (
+            <Link to={item.path} onClick={() => setMenuOpen(false)} className={styles.menuLink}>
+                <span>{item.label}</span>
+                {item.badge !== undefined && item.badge > 0 && (
+                    <Badge count={item.badge} overflowCount={99} aria-label={`${item.badge} việc đang chờ`} />
+                )}
+            </Link>
+        ),
     }));
 
     const userCard = (
@@ -46,6 +61,19 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
                 <div className={styles.userName}>{user?.fullName}</div>
                 <div className={styles.userRole}>{roleLabel}</div>
             </div>
+            <Tooltip title="Đổi mật khẩu">
+                <Button
+                    type="text"
+                    size="small"
+                    className={styles.userAction}
+                    icon={<KeyOutlined />}
+                    aria-label="Đổi mật khẩu"
+                    onClick={() => {
+                        setMenuOpen(false);
+                        setChangingPassword(true);
+                    }}
+                />
+            </Tooltip>
             <Tooltip title="Đăng xuất">
                 <Button
                     type="text"
@@ -135,6 +163,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
                     {userCard}
                 </div>
             </Drawer>
+            {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
         </Layout>
     );
 }

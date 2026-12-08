@@ -1,21 +1,17 @@
 import { useState } from 'react';
-import { App, Button, Dropdown, Form, Input, Modal, Radio, type MenuProps } from 'antd';
+import { App, Button, Dropdown, Form, Input, Modal, type MenuProps } from 'antd';
 import { EllipsisOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Role } from '../auth/api';
-import { changeUserRole, changeUserStatus, resetUserPassword, type AdminUser } from './api';
-import { ROLE_LABEL } from './format';
-
-type Dialog = 'role' | 'password' | null;
+import { changeUserStatus, resetUserPassword, type AdminUser } from './api';
 
 /**
- * Menu "⋯" cuối mỗi dòng người dùng: duyệt hoặc từ chối giáo viên chờ duyệt, khóa và mở khóa, đổi vai trò, đặt
- * lại mật khẩu. Thao tác làm người đó mất quyền truy cập (khóa, từ chối) hỏi xác nhận trước.
+ * Menu "⋯" cuối mỗi dòng người dùng: duyệt hoặc từ chối giáo viên chờ duyệt, khóa và mở khóa, đặt lại mật khẩu.
+ * Không có đổi vai trò (ADR-0030). Thao tác làm người đó mất quyền truy cập (khóa, từ chối) hỏi xác nhận trước.
  */
 export function UserRowActions({ user }: { user: AdminUser }) {
     const { message, modal } = App.useApp();
     const queryClient = useQueryClient();
-    const [dialog, setDialog] = useState<Dialog>(null);
+    const [resetting, setResetting] = useState(false);
 
     const action = useMutation({
         mutationFn: ({ run }: { run: () => Promise<unknown>; successMessage: string }) => run(),
@@ -82,8 +78,7 @@ export function UserRowActions({ user }: { user: AdminUser }) {
     }
     items.push(
         { type: 'divider' },
-        { key: 'role', label: 'Đổi vai trò', onClick: () => setDialog('role') },
-        { key: 'password', label: 'Đặt lại mật khẩu', onClick: () => setDialog('password') },
+        { key: 'password', label: 'Đặt lại mật khẩu', onClick: () => setResetting(true) },
     );
 
     return (
@@ -91,17 +86,10 @@ export function UserRowActions({ user }: { user: AdminUser }) {
             <Dropdown menu={{ items }} trigger={['click']} placement="bottomRight">
                 <Button type="text" icon={<EllipsisOutlined />} aria-label={`Thao tác với ${name}`} loading={action.isPending} />
             </Dropdown>
-            {dialog === 'role' && (
-                <ChangeRoleDialog
-                    user={user}
-                    onClose={() => setDialog(null)}
-                    onSubmit={(role) => run(() => changeUserRole(user.id, role), `Đã đổi ${name} thành ${ROLE_LABEL[role].toLowerCase()}`)}
-                />
-            )}
-            {dialog === 'password' && (
+            {resetting && (
                 <ResetPasswordDialog
                     user={user}
-                    onClose={() => setDialog(null)}
+                    onClose={() => setResetting(false)}
                     onSubmit={(password) => run(() => resetUserPassword(user.id, password), `Đã đặt lại mật khẩu cho ${name}`)}
                 />
             )}
@@ -110,36 +98,6 @@ export function UserRowActions({ user }: { user: AdminUser }) {
 }
 
 type DialogProps<T> = { user: AdminUser; onClose: () => void; onSubmit: (value: T) => Promise<unknown> };
-
-function ChangeRoleDialog({ user, onClose, onSubmit }: DialogProps<Role>) {
-    const [role, setRole] = useState<Role>(user.role);
-    const [saving, setSaving] = useState(false);
-
-    function submit(): void {
-        setSaving(true);
-        onSubmit(role).then(onClose, () => setSaving(false));
-    }
-
-    return (
-        <Modal
-            open
-            title={`Đổi vai trò của ${user.fullName}`}
-            okText="Lưu"
-            cancelText="Hủy"
-            okButtonProps={{ disabled: role === user.role }}
-            confirmLoading={saving}
-            onOk={submit}
-            onCancel={onClose}
-        >
-            <Radio.Group
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                options={(['STUDENT', 'TEACHER', 'ADMIN'] as const).map((value) => ({ value, label: ROLE_LABEL[value] }))}
-            />
-            <p>Người này phải đăng nhập lại để dùng vai trò mới.</p>
-        </Modal>
-    );
-}
 
 type PasswordFields = { password: string; confirmPassword: string };
 

@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Dropdown, Layout } from 'antd';
-import { DownOutlined, LogoutOutlined } from '@ant-design/icons';
+import { DownOutlined, KeyOutlined, LogoutOutlined } from '@ant-design/icons';
 import { Link, Outlet } from 'react-router';
 import { useAuth } from '../../features/auth/AuthContext';
+import { ChangePasswordDialog } from '../../features/auth/ChangePasswordDialog';
 import { BrandLogo } from '../BrandLogo';
 import { initials } from '../initials';
 import styles from './layouts.module.css';
@@ -15,6 +16,7 @@ import styles from './layouts.module.css';
  */
 export function StudentLayout({ children, wide = false }: { children?: ReactNode; wide?: boolean }) {
     const { user, logout } = useAuth();
+    const [changingPassword, setChangingPassword] = useState(false);
 
     return (
         <Layout className={styles.page}>
@@ -40,6 +42,12 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
                                 },
                                 { type: 'divider' },
                                 {
+                                    key: 'password',
+                                    icon: <KeyOutlined />,
+                                    label: 'Đổi mật khẩu',
+                                    onClick: () => setChangingPassword(true),
+                                },
+                                {
                                     key: 'logout',
                                     icon: <LogoutOutlined />,
                                     label: 'Đăng xuất',
@@ -60,6 +68,7 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
             <Layout.Content className={wide ? styles.studentContentWide : styles.studentContent}>
                 {children ?? <Outlet />}
             </Layout.Content>
+            {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
         </Layout>
     );
 }

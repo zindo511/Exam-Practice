@@ -10,7 +10,7 @@ import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.error.CommonErrorCode;
 
 /**
- * Đăng ký, đăng nhập, làm mới phiên, đăng xuất và người đang đăng nhập.
+ * Đăng ký, đăng nhập, làm mới phiên, đăng xuất, người đang đăng nhập và tự đổi mật khẩu.
  */
 @Service
 class AuthService {
@@ -75,9 +75,8 @@ class AuthService {
     }
 
     /**
-     * Đổi refresh token lấy access token và refresh token mới. Vai trò lấy lại từ database, nên admin đổi vai trò
-     * thì có hiệu lực ở lần làm mới sau. Tài khoản không còn {@code ACTIVE} thì thu hồi mọi refresh token của
-     * người đó.
+     * Đổi refresh token lấy access token và refresh token mới. Tài khoản không còn {@code ACTIVE} thì thu hồi mọi
+     * refresh token của người đó.
      *
      * <p>Không rollback khi ném lỗi để việc thu hồi vẫn được lưu (xem {@link RefreshTokenService#rotate}).
      */
@@ -101,6 +100,26 @@ class AuthService {
 
     private TokenResponse accessToken(UserAccount user) {
         return TokenResponse.bearer(jwtService.issue(user.getId(), user.getRole()), jwtService.expirationSeconds());
+    }
+
+    /**
+     * Người đang đăng nhập tự đổi mật khẩu. Mọi phiên bị thu hồi (các thiết bị khác phải đăng nhập lại), rồi phát
+     * refresh token mới cho phiên đang dùng để người đổi không bị đăng xuất.
+     *
+     * @return refresh token mới, đặt vào cookie
+     */
+    @Transactional
+    String changePassword(Long userId, String currentPassword, String newPassword) {
+        UserAccount user = repository.findById(userId)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.UNAUTHENTICATED));
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new BusinessException(IdentityErrorCode.WRONG_PASSWORD);
+        }
+        user.changePassword(passwordEncoder.encode(newPassword));
+        Instant now = Instant.now();
+        // Câu UPDATE thu hồi ghi thay đổi mật khẩu đang chờ trước (RefreshTokenRepository#revokeAllOfUser).
+        refreshTokenService.revokeAll(user.getId(), now);
+        return refreshTokenService.issue(user.getId(), now);
     }
 
     /** Người đang đăng nhập. Token còn hạn mà tài khoản không còn thì coi như chưa đăng nhập. */

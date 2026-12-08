@@ -130,10 +130,6 @@ class UserAccount {
         status = AccountStatus.ACTIVE;
     }
 
-    void changeRole(Role newRole) {
-        role = Objects.requireNonNull(newRole, "role");
-    }
-
     /** @param newPasswordHash mật khẩu mới <b>đã băm</b> */
     void changePassword(String newPasswordHash) {
         passwordHash = requireText(newPasswordHash, "passwordHash");
