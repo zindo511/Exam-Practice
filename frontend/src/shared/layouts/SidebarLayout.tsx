@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { Badge, Button, Drawer, Layout, Menu, Tooltip } from 'antd';
-import { KeyOutlined, LogoutOutlined, MenuOutlined } from '@ant-design/icons';
+import { Badge, Button, Drawer, Dropdown, Layout, Menu } from 'antd';
+import { EditOutlined, KeyOutlined, LogoutOutlined, MenuOutlined, MoreOutlined } from '@ant-design/icons';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../features/auth/AuthContext';
 import { ChangePasswordDialog } from '../../features/auth/ChangePasswordDialog';
+import { EditProfileDialog } from '../../features/auth/EditProfileDialog';
 import { BrandLogo } from '../BrandLogo';
 import { initials } from '../initials';
 import styles from './layouts.module.css';
@@ -37,6 +38,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
     const { user, logout } = useAuth();
     const { pathname } = useLocation();
     const [menuOpen, setMenuOpen] = useState(false);
+    const [editingProfile, setEditingProfile] = useState(false);
     const [changingPassword, setChangingPassword] = useState(false);
     const current = menu.find((item) => pathname.startsWith(item.path));
     const fullWidth = fullWidthPaths.includes(pathname.replace(/\/$/, ''));
@@ -54,36 +56,59 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
         ),
     }));
 
+    const userMenu = {
+        items: [
+            {
+                key: 'info',
+                disabled: true,
+                label: (
+                    <div className={styles.menuUserHeader}>
+                        <div className={styles.menuUserName}>{user?.fullName}</div>
+                        <div className={styles.menuUserRole}>@{user?.username} · {roleLabel}</div>
+                    </div>
+                ),
+            },
+            { type: 'divider' as const },
+            {
+                key: 'profile',
+                icon: <EditOutlined />,
+                label: 'Cập nhật họ tên',
+                onClick: () => {
+                    setMenuOpen(false);
+                    setEditingProfile(true);
+                },
+            },
+            {
+                key: 'password',
+                icon: <KeyOutlined />,
+                label: 'Đổi mật khẩu',
+                onClick: () => {
+                    setMenuOpen(false);
+                    setChangingPassword(true);
+                },
+            },
+            {
+                key: 'logout',
+                icon: <LogoutOutlined />,
+                label: 'Đăng xuất',
+                danger: true,
+                onClick: logout,
+            },
+        ],
+    };
+
     const userCard = (
         <div className={styles.siderUser}>
-            <span aria-hidden="true" className={styles.avatar}>{initials(user?.fullName)}</span>
-            <div className={styles.userText}>
-                <div className={styles.userName}>{user?.fullName}</div>
-                <div className={styles.userRole}>{roleLabel}</div>
-            </div>
-            <Tooltip title="Đổi mật khẩu">
-                <Button
-                    type="text"
-                    size="small"
-                    className={styles.userAction}
-                    icon={<KeyOutlined />}
-                    aria-label="Đổi mật khẩu"
-                    onClick={() => {
-                        setMenuOpen(false);
-                        setChangingPassword(true);
-                    }}
-                />
-            </Tooltip>
-            <Tooltip title="Đăng xuất">
-                <Button
-                    type="text"
-                    size="small"
-                    className={styles.logoutIcon}
-                    icon={<LogoutOutlined />}
-                    aria-label="Đăng xuất"
-                    onClick={logout}
-                />
-            </Tooltip>
+            <Dropdown trigger={['click']} placement="topLeft" menu={userMenu}>
+                <button type="button" className={styles.siderUserTrigger} aria-label="Tài khoản">
+                    <span aria-hidden="true" className={styles.avatar}>{initials(user?.fullName)}</span>
+                    <div className={styles.userText}>
+                        <div className={styles.userName}>{user?.fullName}</div>
+                        <div className={styles.userRole}>{roleLabel}</div>
+                    </div>
+                    <MoreOutlined aria-hidden="true" className={styles.userChevron} />
+                </button>
+            </Dropdown>
         </div>
     );
 
@@ -118,14 +143,11 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
                         </Link>
                     </div>
                     <div className={styles.mobileBarRight}>
-                        <span aria-hidden="true" className={styles.avatar}>{initials(user?.fullName)}</span>
-                        <Button
-                            type="text"
-                            icon={<LogoutOutlined />}
-                            aria-label="Đăng xuất"
-                            title="Đăng xuất"
-                            onClick={logout}
-                        />
+                        <Dropdown trigger={['click']} placement="bottomRight" menu={userMenu}>
+                            <button type="button" className={styles.mobileUserTrigger} aria-label="Tài khoản">
+                                <span aria-hidden="true" className={styles.avatar}>{initials(user?.fullName)}</span>
+                            </button>
+                        </Dropdown>
                     </div>
                 </header>
                 {fullWidth ? (
@@ -163,6 +185,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
                     {userCard}
                 </div>
             </Drawer>
+            {editingProfile && <EditProfileDialog onClose={() => setEditingProfile(false)} />}
             {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
         </Layout>
     );

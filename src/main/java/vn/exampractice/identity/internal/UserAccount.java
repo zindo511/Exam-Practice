@@ -135,6 +135,15 @@ class UserAccount {
         passwordHash = requireText(newPasswordHash, "passwordHash");
     }
 
+    /** Đổi họ tên hiển thị. */
+    void updateFullName(String newFullName) {
+        String trimmed = requireText(newFullName, "fullName").trim();
+        if (trimmed.length() > FULL_NAME_MAX_LENGTH) {
+            throw new IllegalArgumentException("fullName must be at most " + FULL_NAME_MAX_LENGTH + " characters");
+        }
+        fullName = trimmed;
+    }
+
     boolean isActive() {
         return status == AccountStatus.ACTIVE;
     }

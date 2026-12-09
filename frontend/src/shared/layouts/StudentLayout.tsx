@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { Dropdown, Layout } from 'antd';
-import { DownOutlined, KeyOutlined, LogoutOutlined } from '@ant-design/icons';
+import { DownOutlined, EditOutlined, KeyOutlined, LogoutOutlined } from '@ant-design/icons';
 import { Link, Outlet } from 'react-router';
 import { useAuth } from '../../features/auth/AuthContext';
 import { ChangePasswordDialog } from '../../features/auth/ChangePasswordDialog';
+import { EditProfileDialog } from '../../features/auth/EditProfileDialog';
 import { BrandLogo } from '../BrandLogo';
 import { initials } from '../initials';
 import styles from './layouts.module.css';
@@ -16,6 +17,7 @@ import styles from './layouts.module.css';
  */
 export function StudentLayout({ children, wide = false }: { children?: ReactNode; wide?: boolean }) {
     const { user, logout } = useAuth();
+    const [editingProfile, setEditingProfile] = useState(false);
     const [changingPassword, setChangingPassword] = useState(false);
 
     return (
@@ -41,6 +43,12 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
                                     ),
                                 },
                                 { type: 'divider' },
+                                {
+                                    key: 'profile',
+                                    icon: <EditOutlined />,
+                                    label: 'Cập nhật họ tên',
+                                    onClick: () => setEditingProfile(true),
+                                },
                                 {
                                     key: 'password',
                                     icon: <KeyOutlined />,
@@ -68,6 +76,7 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
             <Layout.Content className={wide ? styles.studentContentWide : styles.studentContent}>
                 {children ?? <Outlet />}
             </Layout.Content>
+            {editingProfile && <EditProfileDialog onClose={() => setEditingProfile(false)} />}
             {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
         </Layout>
     );
