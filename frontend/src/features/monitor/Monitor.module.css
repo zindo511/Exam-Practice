@@ -99,6 +99,10 @@
     box-shadow: inset 3px 0 0 var(--color-warning-accent);
 }
 
+.table :global(.ant-table-tbody) > tr.rowOffline > td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-danger);
+}
+
 @keyframes freshPulse {
     50% {
         background: var(--color-warning-bg-strong);
@@ -174,10 +178,64 @@
     color: var(--color-warning-text);
 }
 
+.statusCell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+}
+
+.conn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-tight);
+}
+
+.connOnline {
+    composes: conn;
+    color: var(--color-success-text);
+}
+
+.connOffline {
+    composes: conn;
+    color: var(--color-danger-text);
+    font-weight: 600;
+}
+
+.dot {
+    width: 7px;
+    height: 7px;
+    border-radius: var(--radius-pill);
+    flex: 0 0 auto;
+}
+
+.dotOnline {
+    composes: dot;
+    background: var(--color-success);
+}
+
+.dotOffline {
+    composes: dot;
+    background: var(--color-danger);
+}
+
+.progressCell {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
 .progress {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+}
+
+.currentQuestion {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
 }
 
 .bar {
@@ -264,6 +322,16 @@
     composes: sectionTitle from '../../shared/surface.module.css';
 }
 
+.presenceLine {
+    margin-top: var(--space-1);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
 .actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -319,11 +387,16 @@ h3.logTitle {
 }
 
 @media (max-width: 768px) {
-    .table :global(.ant-table-tbody) > tr.rowFresh > td:first-child {
+    .table :global(.ant-table-tbody) > tr.rowFresh > td:first-child,
+    .table :global(.ant-table-tbody) > tr.rowOffline > td:first-child {
         box-shadow: none;
     }
 
     .table :global(.ant-table-tbody) > tr.rowFresh {
         box-shadow: inset 3px 0 0 var(--color-warning-accent);
+    }
+
+    .table :global(.ant-table-tbody) > tr.rowOffline {
+        box-shadow: inset 3px 0 0 var(--color-danger);
     }
 }

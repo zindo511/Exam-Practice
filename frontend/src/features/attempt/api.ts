@@ -81,5 +81,10 @@ export function reportEvent(attemptId: number, type: BrowserEvent): Promise<void
     return http.post(`/api/proctor/attempts/${attemptId}/events`, { type, occurredAt: new Date().toISOString() });
 }
 
+/** Gửi tín hiệu còn kết nối kèm thứ tự câu đang mở (từ 1); tắt giám sát hoặc bài kết thúc thì backend bỏ qua (ADR-0031). */
+export function sendHeartbeat(attemptId: number, currentQuestion: number): Promise<void> {
+    return http.post(`/api/proctor/attempts/${attemptId}/heartbeat`, { currentQuestion });
+}
+
 /** Các mã lỗi cho biết bài đã kết thúc; gặp thì tải lại để chuyển sang màn kết quả. */
 export const FINISHED_CODES = ['ATTEMPT_ALREADY_SUBMITTED', 'ATTEMPT_EXPIRED', 'ATTEMPT_LOCKED'];

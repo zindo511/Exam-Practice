@@ -59,6 +59,9 @@ class MonitorServiceTest {
     @Mock
     private ProctorEventRepository eventRepository;
 
+    @Mock
+    private ProctorPresenceRepository presenceRepository;
+
     @InjectMocks
     private MonitorService service;
 
@@ -74,6 +77,10 @@ class MonitorServiceTest {
                 BINH, new UserSummary(BINH, "binh", "Trần Bình"),
                 CHI, new UserSummary(CHI, "chi", "Lê Chi")));
         when(eventRepository.countBySession(eq(SESSION), any())).thenReturn(List.of(count(AN_ATTEMPT, 3)));
+        Instant recentSeen = Instant.now();
+        when(presenceRepository.findBySessionId(SESSION)).thenReturn(List.of(
+                ProctorPresence.of(AN_ATTEMPT, SESSION, AN, recentSeen, 15),
+                ProctorPresence.of(BINH_ATTEMPT, SESSION, BINH, SUBMITTED, 40)));
         Instant before = Instant.now();
 
         MonitorResponse response = service.monitor(TEACHER, SESSION);
@@ -87,10 +94,44 @@ class MonitorServiceTest {
         assertThat(response.serverTime()).isBetween(before, Instant.now());
         assertThat(response.students()).containsExactly(
                 new MonitorRow(AN, "an", "Nguyễn An", AN_ATTEMPT, AttemptState.IN_PROGRESS, 12, START, DEADLINE,
-                        null, 3),
+                        null, 3, ConnectionStatus.ONLINE, recentSeen, 15),
                 new MonitorRow(BINH, "binh", "Trần Bình", BINH_ATTEMPT, AttemptState.SUBMITTED, 40, START, DEADLINE,
-                        SUBMITTED, 0),
-                new MonitorRow(CHI, "chi", "Lê Chi", null, AttemptState.NOT_STARTED, 0, null, null, null, 0));
+                        SUBMITTED, 0, null, null, null),
+                new MonitorRow(CHI, "chi", "Lê Chi", null, AttemptState.NOT_STARTED, 0, null, null, null, 0,
+                        null, null, null));
+    }
+
+    @Test
+    void marks_in_progress_student_offline_when_heartbeat_is_stale_or_missing_after_grace() {
+        givenSession(inProgress(AN, AN_ATTEMPT), inProgress(BINH, BINH_ATTEMPT));
+        Instant staleSeen = Instant.now().minusSeconds(60);
+        when(presenceRepository.findBySessionId(SESSION)).thenReturn(List.of(
+                ProctorPresence.of(AN_ATTEMPT, SESSION, AN, staleSeen, 9)));
+
+        MonitorResponse response = service.monitor(TEACHER, SESSION);
+
+        MonitorRow an = response.students().get(0);
+        assertThat(an.connectionStatus()).isEqualTo(ConnectionStatus.OFFLINE);
+        assertThat(an.lastSeenAt()).isEqualTo(staleSeen);
+        assertThat(an.currentQuestion()).isEqualTo(9);
+
+        MonitorRow binh = response.students().get(1);
+        assertThat(binh.connectionStatus()).isEqualTo(ConnectionStatus.OFFLINE);
+        assertThat(binh.lastSeenAt()).isNull();
+        assertThat(binh.currentQuestion()).isNull();
+    }
+
+    @Test
+    void not_proctored_session_skips_presence_lookup_and_returns_null_connection_fields() {
+        givenSession(false, inProgress(AN, AN_ATTEMPT));
+
+        MonitorResponse response = service.monitor(TEACHER, SESSION);
+
+        verifyNoInteractions(presenceRepository);
+        MonitorRow row = response.students().get(0);
+        assertThat(row.connectionStatus()).isNull();
+        assertThat(row.lastSeenAt()).isNull();
+        assertThat(row.currentQuestion()).isNull();
     }
 
     @Test
@@ -127,7 +168,7 @@ class MonitorServiceTest {
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ProctoringErrorCode.SESSION_NOT_FOUND));
 
-        verifyNoInteractions(identityApi, eventRepository);
+        verifyNoInteractions(identityApi, eventRepository, presenceRepository);
     }
 
     /** Client gửi sort khác thì bỏ qua: nhật ký luôn xếp mới nhất trước. */
@@ -177,8 +218,12 @@ class MonitorServiceTest {
     }
 
     private void givenSession(AttemptSummary... attempts) {
+        givenSession(true, attempts);
+    }
+
+    private void givenSession(boolean proctored, AttemptSummary... attempts) {
         when(examinationApi.getSessionAttempts(SESSION, TEACHER)).thenReturn(Optional.of(new SessionAttempts(SESSION,
-                "Kiểm tra 45 phút", SessionState.OPEN, START, END, true, 40, List.of(attempts))));
+                "Kiểm tra 45 phút", SessionState.OPEN, START, END, proctored, 40, List.of(attempts))));
     }
 
     private static AttemptSummary inProgress(long studentId, long attemptId) {

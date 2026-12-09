@@ -5,6 +5,9 @@ import type { SessionStatus } from '../sessions/api';
 /** Trạng thái bài làm nhìn từ màn giám sát; `NOT_STARTED` là đã vào phòng chờ mà chưa làm. */
 export type MonitorState = 'NOT_STARTED' | 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED' | 'LOCKED';
 
+/** Trạng thái kết nối tính từ heartbeat (ADR-0031). */
+export type ConnectionStatus = 'ONLINE' | 'OFFLINE';
+
 /** Một học sinh đã tham gia; các field bài làm rỗng nếu chưa bắt đầu. */
 export type MonitorRow = {
     studentId: number;
@@ -18,6 +21,12 @@ export type MonitorRow = {
     submittedAt: string | null;
     /** Số lần rời tab và thoát toàn màn hình. */
     violationCount: number;
+    /** `null` khi tắt giám sát hoặc bài không còn `IN_PROGRESS`. */
+    connectionStatus: ConnectionStatus | null;
+    /** Thời điểm nhận heartbeat gần nhất; `null` nếu chưa có tín hiệu hoặc `connectionStatus` rỗng. */
+    lastSeenAt: string | null;
+    /** Thứ tự câu học sinh đang xem (từ 1); `null` nếu chưa có hoặc `connectionStatus` rỗng. */
+    currentQuestion: number | null;
 };
 
 /** Cả lớp cùng lúc, không phân trang; `serverTime` để tính thời gian còn lại theo giờ server. */

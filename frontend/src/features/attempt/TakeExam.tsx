@@ -13,7 +13,7 @@ import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
-import { FINISHED_CODES, reportEvent, saveAnswer, submitAttempt, type ReceivedAttempt } from './api';
+import { FINISHED_CODES, reportEvent, saveAnswer, sendHeartbeat, submitAttempt, type ReceivedAttempt } from './api';
 import styles from './Attempt.module.css';
 import { formatClock, formatTimeOfDay, remainingMs } from './clock';
 import { keyAction, loadFlags, saveFlags } from './examKeys';
@@ -32,6 +32,12 @@ const WARN_MS = 5 * 60_000;
 
 /** Mất focus quá bao lâu thì mới báo giáo viên (giám sát), để lỡ bấm ra ngoài một chút không bị tính. */
 const FOCUS_GRACE_MS = 2000;
+
+/** Gửi tín hiệu còn kết nối mỗi 15 giây khi bật giám sát (ADR-0031); quá 45 giây không thấy nhịp thì giáo viên thấy mất kết nối. */
+const HEARTBEAT_INTERVAL_MS = 15_000;
+
+/** Đợi bao lâu sau khi đổi câu thì gửi nhịp cập nhật câu đang xem, tránh spam khi bấm chuyển câu liên tiếp. */
+const QUESTION_HEARTBEAT_DEBOUNCE_MS = 400;
 
 type FailedSave = {
     position: number;
@@ -404,6 +410,55 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const progressPct = total > 0 ? Math.round((done / total) * 100) : 0;
 
     const timeUp = remaining === 0;
+
+    // Giữ thứ tự câu đang xem (từ 1) và câu vừa gửi gần nhất trong ref để đồng bộ giữa nhịp 15s và lúc đổi câu.
+    const currentQuestion = current + 1;
+    const currentQuestionRef = useRef(currentQuestion);
+    currentQuestionRef.current = currentQuestion;
+    const lastHeartbeatQuestionRef = useRef<number | null>(null);
+
+    // Gửi heartbeat định kỳ khi kỳ thi bật giám sát để giáo viên phát hiện rớt mạng (ADR-0031).
+    // Lỗi mạng thì bỏ qua im lặng — chính việc vắng nhịp quá 45 giây là tín hiệu mất kết nối ở phía server.
+    useEffect(() => {
+        if (!proctored || timeUp) {
+            lastHeartbeatQuestionRef.current = null;
+            return undefined;
+        }
+        const beat = () => {
+            const q = currentQuestionRef.current;
+            lastHeartbeatQuestionRef.current = q;
+            sendHeartbeat(attempt.id, q).catch(() => undefined);
+        };
+        beat();
+        const timer = window.setInterval(beat, HEARTBEAT_INTERVAL_MS);
+        const onVisibility = () => {
+            if (document.visibilityState === 'visible') {
+                beat();
+            }
+        };
+        document.addEventListener('visibilitychange', onVisibility);
+        window.addEventListener('online', beat);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', onVisibility);
+            window.removeEventListener('online', beat);
+        };
+    }, [attempt.id, proctored, timeUp]);
+
+    // Khi đổi câu thì gửi nhịp bổ sung sau một khoảng debounce ngắn để "Đang xem câu X" cập nhật theo kịp "Đã làm x/y".
+    useEffect(() => {
+        if (!proctored || timeUp || lastHeartbeatQuestionRef.current === currentQuestion) {
+            return undefined;
+        }
+        const timer = window.setTimeout(() => {
+            if (lastHeartbeatQuestionRef.current === currentQuestion) {
+                return;
+            }
+            lastHeartbeatQuestionRef.current = currentQuestion;
+            sendHeartbeat(attempt.id, currentQuestion).catch(() => undefined);
+        }, QUESTION_HEARTBEAT_DEBOUNCE_MS);
+        return () => window.clearTimeout(timer);
+    }, [attempt.id, proctored, timeUp, currentQuestion]);
 
     // Phím tắt: A–F chọn đáp án, ← → chuyển câu. Không bắt khi hộp nộp bài đang mở hay đã hết giờ. Đang đứng ở
     // một lựa chọn (radio) thì để mũi tên chạy như mặc định của trình duyệt.

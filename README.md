@@ -82,7 +82,7 @@ Lý do của các quyết định kỹ thuật (bối cảnh, phương án đã 
 |---|---|
 | Giáo viên sửa đề trong lúc kỳ thi đang diễn ra | Chụp **snapshot đề** khi mở kỳ thi; sửa đề gốc chỉ áp dụng cho các kỳ thi sau |
 | Học sinh mất kết nối hoặc tải lại trang | Đáp án **tự động lưu** lên server; quay lại thì làm tiếp từ chỗ cũ |
-| Mất kết nối chưa chắc là gian lận | Hệ thống **không tự động xử lý** (MVP chưa phát hiện mất kết nối); giáo viên quyết định cộng giờ hay khóa bài |
+| Mất kết nối chưa chắc là gian lận | Hệ thống phát hiện mất kết nối qua heartbeat nhưng **không tự động xử lý** và không tính vi phạm ([ADR-0012](docs/adr/0012-mat-ket-noi-khong-tu-dong-xu-ly.md), [ADR-0031](docs/adr/0031-heartbeat-phat-hien-mat-ket-noi.md)); giáo viên quyết định cộng giờ hay khóa bài |
 | Học sinh chỉnh đồng hồ máy để kéo dài thời gian | Thời gian tính theo **giờ server**; hết giờ thì tự nộp |
 | Hết giờ nhưng học sinh không bấm nộp (đóng trình duyệt, mất mạng) | **Job trên server tự chốt bài** khoảng mỗi 30 giây và chấm điểm từ đáp án đã lưu; không phụ thuộc vào trình duyệt |
 | Đáp án đúng bị lộ qua API khi đang làm bài | Dữ liệu gửi xuống trình duyệt **không chứa đáp án đúng**; chỉ server chấm |
@@ -164,10 +164,11 @@ Màn hình giám sát của giáo viên, cập nhật định kỳ bằng pollin
 | Giáo viên xem được | Giáo viên can thiệp được |
 |---|---|
 | Ai đang ở phòng chờ, đang làm, đã nộp | **Cộng thêm giờ** cho một học sinh |
-| Tiến độ từng học sinh (đã trả lời bao nhiêu câu) và thời gian còn lại | **Khóa bài** của học sinh vi phạm |
+| Tiến độ từng học sinh (đã trả lời bao nhiêu câu, đang xem câu nào) và thời gian còn lại | **Khóa bài** của học sinh vi phạm |
+| **Trạng thái kết nối** (trực tuyến / mất kết nối qua heartbeat 15 giây, ngưỡng 45 giây) và bộ lọc học sinh mất kết nối | |
 | **Sự kiện bất thường** (rời tab, thoát toàn màn hình, mở ứng dụng khác) và nhật ký chi tiết của từng học sinh | |
 
-Sự kiện bất thường do **trình duyệt học sinh** tự báo khi xảy ra, và chỉ khi kỳ thi đang **bật giám sát**: kỳ thi tắt giám sát thì học sinh làm bài không cần toàn màn hình và không bị ghi rời tab; vi phạm đã ghi trước khi tắt vẫn còn ([ADR-0022](docs/adr/0022-che-do-giam-sat-cua-ky-thi.md)). MVP không có heartbeat nên chưa biết ai mất kết nối ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)).
+Sự kiện bất thường và nhịp heartbeat do **trình duyệt học sinh** tự báo, và chỉ hoạt động khi kỳ thi đang **bật giám sát**: kỳ thi tắt giám sát thì học sinh làm bài không cần toàn màn hình, không bị ghi rời tab và không theo dõi kết nối; vi phạm đã ghi trước khi tắt vẫn còn ([ADR-0022](docs/adr/0022-che-do-giam-sat-cua-ky-thi.md), [ADR-0031](docs/adr/0031-heartbeat-phat-hien-mat-ket-noi.md)). Mất kết nối chỉ hiển thị trạng thái để giáo viên hỗ trợ (không ghi vào nhật ký vi phạm).
 
 ### 3.5. Ngoài phạm vi MVP
 
