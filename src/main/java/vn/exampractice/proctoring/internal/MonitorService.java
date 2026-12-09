@@ -6,6 +6,8 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -30,11 +32,14 @@ class MonitorService {
     private final ExaminationApi examinationApi;
     private final IdentityApi identityApi;
     private final ProctorEventRepository eventRepository;
+    private final ProctorPresenceRepository presenceRepository;
 
-    MonitorService(ExaminationApi examinationApi, IdentityApi identityApi, ProctorEventRepository eventRepository) {
+    MonitorService(ExaminationApi examinationApi, IdentityApi identityApi,
+                   ProctorEventRepository eventRepository, ProctorPresenceRepository presenceRepository) {
         this.examinationApi = examinationApi;
         this.identityApi = identityApi;
         this.eventRepository = eventRepository;
+        this.presenceRepository = presenceRepository;
     }
 
     /**
@@ -44,24 +49,29 @@ class MonitorService {
      *   <li>Hỏi examination: học sinh nào đã tham gia, trạng thái và tiến độ từng bài.</li>
      *   <li>Hỏi identity: tên của các học sinh, một lần gọi.</li>
      *   <li>Đếm vi phạm của từng bài từ nhật ký, một truy vấn.</li>
-     *   <li>Ghép lại thành từng dòng.</li>
+     *   <li>Nếu kỳ thi bật giám sát, đọc heartbeat gần nhất từ {@code proctor_presence}, một truy vấn.</li>
+     *   <li>Ghép lại thành từng dòng và tính trạng thái kết nối theo giờ server hiện tại.</li>
      * </ol>
      */
     @Transactional(readOnly = true)
     MonitorResponse monitor(Long teacherId, Long sessionId) {
         SessionAttempts session = findOwned(teacherId, sessionId);
+        Instant now = Instant.now();
 
         List<Long> studentIds = session.attempts().stream().map(AttemptSummary::studentId).toList();
         Map<Long, UserSummary> users = identityApi.findUsers(studentIds);
         Map<Long, Long> violationsByAttempt = countViolations(sessionId);
+        Map<Long, ProctorPresence> presenceByAttempt = session.proctored() ? loadPresence(sessionId) : Map.of();
 
         List<MonitorRow> rows = new ArrayList<>();
         for (AttemptSummary attempt : session.attempts()) {
             UserSummary user = users.get(attempt.studentId());
             long violations = violationsByAttempt.getOrDefault(attempt.attemptId(), 0L);
-            rows.add(MonitorRow.from(attempt, user, violations));
+            ProctorPresence presence = attempt.attemptId() == null ? null : presenceByAttempt.get(attempt.attemptId());
+            ConnectionStatus connectionStatus = ProctorPresence.statusOf(attempt, presence, session.proctored(), now);
+            rows.add(MonitorRow.from(attempt, user, violations, connectionStatus, presence));
         }
-        return MonitorResponse.from(session, Instant.now(), rows);
+        return MonitorResponse.from(session, now, rows);
     }
 
     /**
@@ -94,5 +104,11 @@ class MonitorService {
             violationsByAttempt.put(count.getAttemptId(), count.getTotal());
         }
         return violationsByAttempt;
+    }
+
+    /** Tín hiệu heartbeat gần nhất theo ID bài làm; bài chưa có tín hiệu thì không có trong map. */
+    private Map<Long, ProctorPresence> loadPresence(Long sessionId) {
+        return presenceRepository.findBySessionId(sessionId).stream()
+                .collect(Collectors.toMap(ProctorPresence::getAttemptId, Function.identity()));
     }
 }

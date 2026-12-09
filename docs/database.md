@@ -24,7 +24,7 @@ Database duy nhất là PostgreSQL ([ADR-0014](adr/0014-chi-dung-postgresql-test
 | `identity` | `identity_user`, `identity_refresh_token` |
 | `examdesign` | `design_question`, `design_exam_folder`, `design_exam`, `design_exam_question` |
 | `examination` | `exam_session`, `exam_session_question`, `exam_participant`, `exam_attempt`, `exam_answer`, `exam_join_failure` |
-| `proctoring` | `proctor_event` |
+| `proctoring` | `proctor_event`, `proctor_presence` |
 
 ## 3. `identity`
 
@@ -223,10 +223,17 @@ erDiagram
         timestamptz occurred_at "giờ trình duyệt báo, chỉ để tham khảo"
         timestamptz received_at "giờ server nhận"
     }
+    proctor_presence {
+        bigint attempt_id PK "ID exam_attempt, mỗi bài tối đa một dòng"
+        bigint session_id "ID exam_session"
+        bigint student_id "ID identity_user"
+        timestamptz last_seen_at "giờ server nhận heartbeat gần nhất"
+        int current_question "thứ tự câu học sinh đang mở, từ 1; có thể rỗng"
+    }
 ```
 
-- Trạng thái bài làm luôn hỏi qua `ExaminationApi` ([ADR-0011](adr/0011-giam-sat-hoi-qua-examination-api.md)). Mỗi sự kiện từ trình duyệt đều được xác nhận bài làm thuộc về học sinh đang gửi.
-- MVP không có heartbeat, không có bảng tình trạng kết nối ([ADR-0019](adr/0019-mvp-khong-co-heartbeat.md)).
+- Trạng thái bài làm luôn hỏi qua `ExaminationApi` ([ADR-0011](adr/0011-giam-sat-hoi-qua-examination-api.md)). Mỗi sự kiện hoặc nhịp heartbeat từ trình duyệt đều được xác nhận bài làm thuộc về học sinh đang gửi.
+- **`proctor_presence`** lưu nhịp heartbeat mới nhất của từng bài làm ([ADR-0031](adr/0031-heartbeat-phat-hien-mat-ket-noi.md)), cập nhật bằng UPSERT theo `attempt_id`. Trạng thái `ONLINE`/`OFFLINE` được tính lúc đọc (ngưỡng 45 giây, 3 nhịp 15 giây) và không ghi dòng vi phạm vào `proctor_event`. Khi kỳ thi tắt giám sát (`proctored = false`), hệ thống ngừng ghi và không hiển thị trạng thái kết nối.
 - **`proctor_event.type`**:
   - Từ trình duyệt: `TAB_HIDDEN`, `TAB_VISIBLE`, `FULLSCREEN_EXIT`, `FOCUS_LOST`, `FOCUS_RETURNED`. `FOCUS_LOST` là trang vẫn hiển thị nhưng trình duyệt mất focus quá 2 giây (học sinh dùng ứng dụng khác đè lên); rời tab không ghi thêm `FOCUS_LOST` vì đã có `TAB_HIDDEN`.
   - Thao tác của giáo viên: `TEACHER_EXTENDED_TIME`, `TEACHER_LOCKED`, ghi sau khi lời gọi `ExaminationApi` thành công, để có nhật ký kiểm tra.
@@ -244,7 +251,7 @@ Các cột dưới đây chỉ lưu ID, không có foreign key. Module sở hữ
 | `exam_participant.student_id`, `exam_attempt.student_id`, `exam_join_failure.student_id` | `identity_user.id` | Lấy từ người đang đăng nhập |
 | `exam_session.exam_id` | `design_exam.id` | Khi tạo và khi mở kỳ thi, qua `ExamDesignApi` |
 | `exam_session_question.source_question_id` | `design_question.id` | Không kiểm tra; chỉ để truy vết |
-| `proctor_event` (`attempt_id`, `session_id`, `student_id`) | `exam_attempt`, `exam_session`, `identity_user` | Mỗi khi nhận sự kiện, qua `ExaminationApi` |
+| `proctor_event`, `proctor_presence` (`attempt_id`, `session_id`, `student_id`) | `exam_attempt`, `exam_session`, `identity_user` | Mỗi khi nhận sự kiện hoặc heartbeat, qua `ExaminationApi` |
 
 ## 8. Index
 
@@ -263,3 +270,4 @@ Các cột dưới đây chỉ lưu ID, không có foreign key. Module sở hữ
 | `exam_answer` | `UNIQUE (attempt_id, session_question_id)` | Mỗi câu một đáp án |
 | `exam_join_failure` | `(student_id, failed_at)` | Đếm số lần nhập sai gần đây |
 | `proctor_event` | `(session_id, received_at)`, `(attempt_id, received_at)` | Đếm vi phạm của cả kỳ thi; nhật ký của một học sinh |
+| `proctor_presence` | `PK (attempt_id)`, `(session_id)` | Upsert heartbeat theo bài làm; đọc trạng thái kết nối cả kỳ thi |

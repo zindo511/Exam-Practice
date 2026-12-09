@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { MonitorRow } from './api';
-import { eventText, matches, newViolators } from './monitorFilters';
+import { eventText, formatOfflineDuration, matches, newViolators } from './monitorFilters';
 
 function row(overrides: Partial<MonitorRow>): MonitorRow {
     return {
@@ -14,6 +14,9 @@ function row(overrides: Partial<MonitorRow>): MonitorRow {
         deadline: null,
         submittedAt: null,
         violationCount: 0,
+        connectionStatus: null,
+        lastSeenAt: null,
+        currentQuestion: null,
         ...overrides,
     };
 }
@@ -53,4 +56,21 @@ test('vi phạm mới là số vi phạm tăng so với lần tải trước', (
 
 test('lần tải đầu không có vi phạm mới', () => {
     expect(newViolators(null, [row({ studentId: 1, violationCount: 5 })])).toEqual([]);
+});
+
+test('lọc mất kết nối chỉ khớp dòng có connectionStatus là OFFLINE', () => {
+    expect(matches('OFFLINE', row({ status: 'IN_PROGRESS', connectionStatus: 'OFFLINE' }))).toBe(true);
+    expect(matches('OFFLINE', row({ status: 'IN_PROGRESS', connectionStatus: 'ONLINE' }))).toBe(false);
+    expect(matches('OFFLINE', row({ status: 'IN_PROGRESS', connectionStatus: null }))).toBe(false);
+});
+
+test('tính thời gian mất tín hiệu theo giờ server', () => {
+    const serverTime = '2026-12-09T08:05:00Z';
+    const receivedAt = 1_000_000;
+
+    expect(formatOfflineDuration(null, serverTime, receivedAt, receivedAt)).toBeNull();
+    expect(formatOfflineDuration('2026-12-09T08:04:12Z', serverTime, receivedAt, receivedAt)).toBe('48 giây');
+    expect(formatOfflineDuration('2026-12-09T08:02:00Z', serverTime, receivedAt, receivedAt + 5_000)).toBe('3 phút');
+    expect(formatOfflineDuration('2026-12-09T07:05:00Z', serverTime, receivedAt, receivedAt)).toBe('1 giờ');
+    expect(formatOfflineDuration('2026-12-09T06:40:00Z', serverTime, receivedAt, receivedAt)).toBe('1 giờ 25 phút');
 });

@@ -1,10 +1,11 @@
 import type { EventType, MonitorRow, MonitorState } from './api';
 
-export type Filter = 'ALL' | 'IN_PROGRESS' | 'VIOLATION' | 'NOT_STARTED' | 'ENDED';
+export type Filter = 'ALL' | 'IN_PROGRESS' | 'OFFLINE' | 'VIOLATION' | 'NOT_STARTED' | 'ENDED';
 
 export const FILTER_LABEL: Record<Filter, string> = {
     ALL: 'Tất cả',
     IN_PROGRESS: 'Đang làm',
+    OFFLINE: 'Mất kết nối',
     VIOLATION: 'Có vi phạm',
     NOT_STARTED: 'Chưa bắt đầu',
     ENDED: 'Đã kết thúc',
@@ -13,6 +14,7 @@ export const FILTER_LABEL: Record<Filter, string> = {
 const TESTS: Record<Filter, (row: MonitorRow) => boolean> = {
     ALL: () => true,
     IN_PROGRESS: (row) => row.status === 'IN_PROGRESS',
+    OFFLINE: (row) => row.connectionStatus === 'OFFLINE',
     VIOLATION: (row) => row.violationCount > 0,
     NOT_STARTED: (row) => row.status === 'NOT_STARTED',
     ENDED: (row) => row.status === 'SUBMITTED' || row.status === 'EXPIRED' || row.status === 'LOCKED',
@@ -62,4 +64,31 @@ export function newViolators(previous: Map<number, number> | null, rows: Monitor
     return rows
         .filter((row) => row.violationCount > (previous.get(row.studentId) ?? 0))
         .map((row) => row.studentId);
+}
+
+/**
+ * Thời gian đã trôi qua từ tín hiệu heartbeat cuối cùng, tính theo giờ server để không lệch giờ máy giáo viên.
+ * Trả chuỗi rỗng nếu chưa từng nhận được nhịp nào.
+ */
+export function formatOfflineDuration(
+    lastSeenAt: string | null,
+    serverTime: string,
+    receivedAt: number,
+    now: number,
+): string | null {
+    if (lastSeenAt === null) {
+        return null;
+    }
+    const serverNow = now + (Date.parse(serverTime) - receivedAt);
+    const seconds = Math.max(0, Math.floor((serverNow - Date.parse(lastSeenAt)) / 1000));
+    if (seconds < 60) {
+        return `${seconds} giây`;
+    }
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) {
+        return `${minutes} phút`;
+    }
+    const hours = Math.floor(minutes / 60);
+    const remMinutes = minutes % 60;
+    return remMinutes > 0 ? `${hours} giờ ${remMinutes} phút` : `${hours} giờ`;
 }
