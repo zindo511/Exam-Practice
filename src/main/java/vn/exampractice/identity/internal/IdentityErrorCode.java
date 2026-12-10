@@ -25,7 +25,7 @@ enum IdentityErrorCode implements ErrorCode {
     /** Đúng mật khẩu nhưng tài khoản bị khóa hoặc bị từ chối (ADR-0030). */
     ACCOUNT_LOCKED(HttpStatus.FORBIDDEN, "Tài khoản đã bị khóa, hãy liên hệ quản trị viên"),
 
-    /** Tự đổi mật khẩu mà nhập sai mật khẩu hiện tại. */
+    /** Tự đổi mật khẩu hoặc yêu cầu liên kết/đổi email mà nhập sai mật khẩu hiện tại. */
     WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "Mật khẩu hiện tại không đúng"),
 
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng"),
@@ -49,7 +49,13 @@ enum IdentityErrorCode implements ErrorCode {
     OTP_ATTEMPTS_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "Nhập sai mã quá số lần cho phép, vui lòng yêu cầu mã mới"),
 
     /** Gửi email qua máy chủ SMTP thất bại. */
-    EMAIL_SEND_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "Không thể gửi email xác thực lúc này, vui lòng thử lại sau");
+    EMAIL_SEND_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "Không thể gửi email xác thực lúc này, vui lòng thử lại sau"),
+
+    /** Liên kết hoặc đổi sang email đã được gắn cho tài khoản khác. */
+    EMAIL_TAKEN(HttpStatus.CONFLICT, "Email này đã được sử dụng cho tài khoản khác"),
+
+    /** Yêu cầu liên kết đúng email đang gắn sẵn với tài khoản hiện tại. */
+    EMAIL_ALREADY_LINKED(HttpStatus.CONFLICT, "Email này đã được liên kết với tài khoản của bạn");
 
     private final HttpStatus status;
     private final String defaultMessage;

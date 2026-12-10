@@ -31,7 +31,7 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 | `INVALID_CREDENTIALS` | 401 | Đăng nhập sai tên đăng nhập hoặc mật khẩu; không nói rõ sai phần nào để không lộ username nào đã tồn tại |
 | `ACCOUNT_PENDING` | 403 | Đăng nhập đúng mật khẩu nhưng tài khoản giáo viên đang chờ admin duyệt ([ADR-0030](adr/0030-vai-tro-quan-tri-admin.md)) |
 | `ACCOUNT_LOCKED` | 403 | Đăng nhập đúng mật khẩu nhưng tài khoản bị khóa hoặc bị từ chối khi duyệt |
-| `WRONG_PASSWORD` | 400 | Tự đổi mật khẩu (`PUT /api/users/me/password`) mà nhập sai mật khẩu hiện tại |
+| `WRONG_PASSWORD` | 400 | Tự đổi mật khẩu (`PUT /api/users/me/password`) hoặc yêu cầu liên kết/đổi email (`POST /api/users/me/email/request-code`) mà nhập sai mật khẩu hiện tại |
 | `USER_NOT_FOUND` | 404 | Admin thao tác trên người dùng không tồn tại |
 | `INVALID_ACCOUNT_STATE` | 409 | Admin duyệt tài khoản không chờ duyệt, khóa tài khoản không đang dùng, mở khóa tài khoản không bị khóa |
 | `CANNOT_MODIFY_SELF` | 409 | Admin khóa hoặc từ chối chính mình |
@@ -41,6 +41,8 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 | `OTP_RATE_LIMITED` | 429 | Yêu cầu gửi mã OTP vượt quá giới hạn trong 1 giờ (mặc định 5 lần) |
 | `OTP_ATTEMPTS_EXCEEDED` | 429 | Nhập sai mã OTP quá số lần cho phép (mặc định 5 lần); mã bị vô hiệu hóa, phải yêu cầu mã mới |
 | `EMAIL_SEND_FAILED` | 503 | Không gửi được email qua máy chủ SMTP |
+| `EMAIL_TAKEN` | 409 | Liên kết hoặc đổi sang email đã thuộc về một tài khoản khác |
+| `EMAIL_ALREADY_LINKED` | 409 | Yêu cầu liên kết đúng email đang gắn sẵn với tài khoản hiện tại |
 
 ### examdesign
 
