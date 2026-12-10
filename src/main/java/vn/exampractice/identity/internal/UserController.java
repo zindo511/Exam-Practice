@@ -33,6 +33,13 @@ class UserController {
         return authService.currentUser(user.id());
     }
 
+    /** Cập nhật họ tên hiển thị của người đang đăng nhập. */
+    @PutMapping("/me")
+    UserResponse updateProfile(@AuthenticationPrincipal AuthenticatedUser user,
+                               @Valid @RequestBody UpdateProfileRequest request) {
+        return authService.updateProfile(user.id(), request.fullName());
+    }
+
     /**
      * Tự đổi mật khẩu. Các thiết bị khác bị đăng xuất; phiên này nhận cookie refresh token mới (ADR-0030), access
      * token đang dùng vẫn còn hạn.

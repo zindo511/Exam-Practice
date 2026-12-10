@@ -129,4 +129,16 @@ class AuthService {
                 .orElseThrow(() -> new BusinessException(CommonErrorCode.UNAUTHENTICATED));
         return UserResponse.from(user);
     }
+
+    /**
+     * Người đang đăng nhập tự cập nhật họ tên hiển thị. Không ảnh hưởng JWT hay refresh token vì token không chứa
+     * họ tên; các module khác đọc tên qua {@code IdentityApi}.
+     */
+    @Transactional
+    UserResponse updateProfile(Long userId, String fullName) {
+        UserAccount user = repository.findById(userId)
+                .orElseThrow(() -> new BusinessException(CommonErrorCode.UNAUTHENTICATED));
+        user.updateFullName(fullName);
+        return UserResponse.from(user);
+    }
 }

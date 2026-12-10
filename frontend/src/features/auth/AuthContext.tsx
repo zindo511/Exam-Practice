@@ -15,6 +15,8 @@ type Auth = {
     error: Error | null;
     retry: () => void;
     login: (username: string, password: string) => Promise<void>;
+    /** Cập nhật cache người dùng hiện tại sau khi sửa hồ sơ (không cần tải lại trang). */
+    updateUser: (next: CurrentUser) => void;
     /** Đăng xuất chủ động: thu hồi refresh token ở server rồi xóa phiên trong tab. */
     logout: () => void;
 };
@@ -80,14 +82,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return () => setUnauthenticatedHandler(null);
     }, [clearSession]);
 
+    const updateUser = useCallback((next: CurrentUser) => {
+        queryClient.setQueryData(CURRENT_USER, next);
+    }, [queryClient]);
+
     const auth = useMemo<Auth>(() => ({
         user: hasToken ? data ?? null : null,
         hasToken,
         error,
         retry: () => void refetch(),
         login,
+        updateUser,
         logout,
-    }), [hasToken, data, error, refetch, login, logout]);
+    }), [hasToken, data, error, refetch, login, updateUser, logout]);
 
     return <AuthContext value={auth}>{restoring ? <FullPageSpin /> : children}</AuthContext>;
 }

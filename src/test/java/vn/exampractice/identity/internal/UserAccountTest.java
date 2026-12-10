@@ -101,6 +101,19 @@ class UserAccountTest {
         assertThatThrownBy(() -> user.changePassword(" ")).isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void update_full_name_trims_and_validates() {
+        UserAccount user = UserAccount.register("hs", HASH, "Nguyễn An", Role.STUDENT, NOW);
+
+        user.updateFullName("  Nguyễn Văn An  ");
+
+        assertThat(user.getFullName()).isEqualTo("Nguyễn Văn An");
+        assertThatThrownBy(() -> user.updateFullName("   ")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> user.updateFullName(null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> user.updateFullName("a".repeat(UserAccount.FULL_NAME_MAX_LENGTH + 1)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     private static void assertInvalidState(org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {
         assertThatThrownBy(call).isInstanceOfSatisfying(vn.exampractice.shared.error.BusinessException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(IdentityErrorCode.INVALID_ACCOUNT_STATE));

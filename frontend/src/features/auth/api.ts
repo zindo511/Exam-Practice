@@ -43,6 +43,11 @@ export function getCurrentUser(): Promise<CurrentUser> {
     return http.get('/api/users/me');
 }
 
+/** Cập nhật họ tên hiển thị của người đang đăng nhập. */
+export function updateProfile(fullName: string): Promise<CurrentUser> {
+    return http.put('/api/users/me', { fullName });
+}
+
 /**
  * Tự đổi mật khẩu. Sai mật khẩu hiện tại báo `WRONG_PASSWORD`. Các thiết bị khác bị đăng xuất; máy chủ đặt cookie
  * refresh token mới nên phiên này vẫn dùng tiếp.

@@ -164,4 +164,25 @@ class AuthServiceTest {
         assertThat(an.getPasswordHash()).isEqualTo("hash");
         verifyNoInteractions(refreshTokenService);
     }
+
+    @Test
+    void update_profile_updates_full_name_and_returns_updated_user() {
+        UserAccount an = UserAccount.register("an", "hash", "Nguyễn An", Role.STUDENT, Instant.now());
+        when(repository.findById(9L)).thenReturn(Optional.of(an));
+
+        UserResponse response = service.updateProfile(9L, "  Nguyễn Văn An  ");
+
+        assertThat(response.fullName()).isEqualTo("Nguyễn Văn An");
+        assertThat(an.getFullName()).isEqualTo("Nguyễn Văn An");
+        verifyNoInteractions(refreshTokenService);
+    }
+
+    @Test
+    void update_profile_for_missing_account_is_unauthenticated() {
+        when(repository.findById(9L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.updateProfile(9L, "Nguyễn Văn An"))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(CommonErrorCode.UNAUTHENTICATED));
+    }
 }
