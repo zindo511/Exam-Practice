@@ -79,6 +79,12 @@ app:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:}
     from-name: ${MAIL_FROM_NAME:Exam-Practice}
+  otp:
+    # Mã OTP 6 chữ số dùng cho liên kết email và quên mật khẩu.
+    ttl: ${OTP_TTL:10m}
+    resend-cooldown: ${OTP_RESEND_COOLDOWN:60s}
+    max-failed-attempts: ${OTP_MAX_FAILED_ATTEMPTS:5}
+    max-requests-per-hour: ${OTP_MAX_REQUESTS_PER_HOUR:5}
   examination:
     job:
       # Job mở kỳ thi, chốt bài hết giờ, đóng kỳ thi (ADR-0013). Test tắt job và tự gọi ExaminationJob.runOnce.
