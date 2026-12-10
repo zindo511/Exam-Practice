@@ -79,4 +79,19 @@ class UserAccountRepositoryTest {
                 UserAccount.register("Trung", HASH, "B", Role.TEACHER, NOW)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
+
+    @Test
+    void database_rejects_duplicate_email_but_allows_multiple_null_emails() {
+        UserAccount a = repository.saveAndFlush(UserAccount.register("user.a", HASH, "A", Role.STUDENT, NOW));
+        UserAccount b = repository.saveAndFlush(UserAccount.register("user.b", HASH, "B", Role.STUDENT, NOW));
+        assertThat(a.getEmail()).isNull();
+        assertThat(b.getEmail()).isNull();
+
+        a.linkEmail("  Shared@Example.com ");
+        repository.saveAndFlush(a);
+
+        b.linkEmail("shared@example.com");
+        assertThatThrownBy(() -> repository.saveAndFlush(b))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
 }

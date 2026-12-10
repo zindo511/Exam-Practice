@@ -31,6 +31,7 @@ class UserAccount {
 
     static final int USERNAME_MAX_LENGTH = 50;
     static final int FULL_NAME_MAX_LENGTH = 100;
+    static final int EMAIL_MAX_LENGTH = 255;
     /** Ký tự được dùng trong username; dùng chung cho form đăng ký và admin tạo từ biến môi trường. */
     static final String USERNAME_PATTERN = "^[A-Za-z0-9._-]+$";
 
@@ -46,6 +47,9 @@ class UserAccount {
 
     @Column(name = "full_name", nullable = false, length = FULL_NAME_MAX_LENGTH)
     private String fullName;
+
+    @Column(unique = true, length = EMAIL_MAX_LENGTH)
+    private String email;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -144,6 +148,11 @@ class UserAccount {
         fullName = trimmed;
     }
 
+    /** Gắn hoặc đổi email đã xác thực cho tài khoản. */
+    void linkEmail(String newEmail) {
+        email = normalizeEmail(newEmail);
+    }
+
     boolean isActive() {
         return status == AccountStatus.ACTIVE;
     }
@@ -157,6 +166,15 @@ class UserAccount {
     /** Dùng chung cho đăng ký và đăng nhập, để hai nơi chuẩn hóa giống nhau. */
     static String normalizeUsername(String username) {
         return requireText(username, "username").trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** Chuẩn hóa email (bỏ khoảng trắng hai đầu, chữ thường) dùng chung khi lưu và tra cứu. */
+    static String normalizeEmail(String email) {
+        String normalized = requireText(email, "email").trim().toLowerCase(Locale.ROOT);
+        if (normalized.length() > EMAIL_MAX_LENGTH) {
+            throw new IllegalArgumentException("email must be at most " + EMAIL_MAX_LENGTH + " characters");
+        }
+        return normalized;
     }
 
     private static String requireText(String value, String name) {
@@ -180,6 +198,10 @@ class UserAccount {
 
     String getFullName() {
         return fullName;
+    }
+
+    String getEmail() {
+        return email;
     }
 
     Role getRole() {
