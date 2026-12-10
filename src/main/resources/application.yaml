@@ -58,6 +58,7 @@ app:
     # Để trống nếu thiếu biến, để JwtService báo rõ "chưa được cấu hình" và dừng khởi động.
     secret: ${JWT_SECRET:}
     access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
+    reset-token-ttl: ${PASSWORD_RESET_TOKEN_TTL:5m}
   # Refresh token xoay vòng, nằm trong cookie httpOnly (ADR-0029).
   refresh-token:
     ttl: ${REFRESH_TOKEN_TTL:24h}

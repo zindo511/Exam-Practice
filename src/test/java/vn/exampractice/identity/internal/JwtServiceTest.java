@@ -27,6 +27,7 @@ class JwtServiceTest {
 
     private static final String SECRET = "khoa-bi-mat-chi-dung-cho-test-dai-hon-32-byte-0123456789";
     private static final Duration ONE_HOUR = Duration.ofHours(1);
+    private static final Duration FIVE_MINUTES = Duration.ofMinutes(5);
     private static final Instant NOW = Instant.parse("2026-11-17T08:00:00Z");
     private static final SecretKey KEY = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
 
@@ -98,11 +99,34 @@ class JwtServiceTest {
                 .hasMessageContaining("32 byte");
     }
 
+    @Test
+    void password_reset_token_parses_only_as_reset_token_and_never_as_access_token() {
+        String resetToken = service.issuePasswordResetToken(42L, "$2a$10$hash-cu");
+        String accessToken = service.issue(42L, Role.STUDENT);
+
+        assertThat(service.resetTokenExpirationSeconds()).isEqualTo(300);
+        assertThat(service.parse(resetToken)).isEmpty();
+        assertThat(service.parsePasswordResetToken(accessToken)).isEmpty();
+
+        JwtService.PasswordResetClaims claims = service.parsePasswordResetToken(resetToken).orElseThrow();
+        assertThat(claims.userId()).isEqualTo(42L);
+        assertThat(JwtService.matchesPasswordFingerprint(claims.passwordFingerprint(), "$2a$10$hash-cu")).isTrue();
+        assertThat(JwtService.matchesPasswordFingerprint(claims.passwordFingerprint(), "$2a$10$hash-moi")).isFalse();
+    }
+
+    @Test
+    void password_reset_token_expires_after_reset_ttl() {
+        String resetToken = service.issuePasswordResetToken(42L, "$2a$10$hash-cu");
+
+        assertThat(serviceAt(NOW.plusSeconds(299), SECRET).parsePasswordResetToken(resetToken)).isPresent();
+        assertThat(serviceAt(NOW.plusSeconds(301), SECRET).parsePasswordResetToken(resetToken)).isEmpty();
+    }
+
     private static String signed(JwtBuilder builder) {
         return builder.issuedAt(Date.from(NOW)).expiration(Date.from(NOW.plusSeconds(3600))).signWith(KEY).compact();
     }
 
     private static JwtService serviceAt(Instant now, String secret) {
-        return new JwtService(new JwtProperties(secret, ONE_HOUR), Clock.fixed(now, ZoneOffset.UTC));
+        return new JwtService(new JwtProperties(secret, ONE_HOUR, FIVE_MINUTES), Clock.fixed(now, ZoneOffset.UTC));
     }
 }

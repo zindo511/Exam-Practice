@@ -55,7 +55,11 @@ enum IdentityErrorCode implements ErrorCode {
     EMAIL_TAKEN(HttpStatus.CONFLICT, "Email này đã được sử dụng cho tài khoản khác"),
 
     /** Yêu cầu liên kết đúng email đang gắn sẵn với tài khoản hiện tại. */
-    EMAIL_ALREADY_LINKED(HttpStatus.CONFLICT, "Email này đã được liên kết với tài khoản của bạn");
+    EMAIL_ALREADY_LINKED(HttpStatus.CONFLICT, "Email này đã được liên kết với tài khoản của bạn"),
+
+    /** Token đặt lại mật khẩu sai, đã hết hạn, tài khoản bị khóa hoặc đã được dùng để đổi mật khẩu. */
+    RESET_TOKEN_INVALID(HttpStatus.BAD_REQUEST,
+            "Phiên đặt lại mật khẩu không hợp lệ hoặc đã hết hạn, vui lòng thực hiện lại");
 
     private final HttpStatus status;
     private final String defaultMessage;

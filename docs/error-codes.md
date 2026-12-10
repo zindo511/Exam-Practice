@@ -43,6 +43,7 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 | `EMAIL_SEND_FAILED` | 503 | Không gửi được email qua máy chủ SMTP |
 | `EMAIL_TAKEN` | 409 | Liên kết hoặc đổi sang email đã thuộc về một tài khoản khác |
 | `EMAIL_ALREADY_LINKED` | 409 | Yêu cầu liên kết đúng email đang gắn sẵn với tài khoản hiện tại |
+| `RESET_TOKEN_INVALID` | 400 | Token đặt lại mật khẩu (`POST /api/auth/reset-password`) sai, hết hạn, tài khoản bị khóa hoặc mật khẩu đã đổi trước đó |
 
 ### examdesign
 
