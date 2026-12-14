@@ -67,6 +67,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
                     <div className={styles.menuUserHeader}>
                         <div className={styles.menuUserName}>{user?.fullName}</div>
                         <div className={styles.menuUserRole}>@{user?.username} · {roleLabel}</div>
+                        {user?.email && <div className={styles.menuUserEmail}>{user.email}</div>}
                     </div>
                 ),
             },

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Form, Input, Steps, Typography } from 'antd';
+import { Alert, Button, Form, Input, Typography } from 'antd';
 import { CheckCircleOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
 import { Link, Navigate } from 'react-router';
@@ -12,6 +12,7 @@ import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { forgotPassword, resetPassword, verifyResetOtp } from './api';
 import { useAuth } from './AuthContext';
 import styles from './AuthPage.module.css';
+import flowStyles from './EmailFlow.module.css';
 import { maskEmail } from './maskEmail';
 import { HOME } from './RequireRole';
 
@@ -27,7 +28,26 @@ type Stage =
     | { step: 'password'; email: string; resetToken: string }
     | { step: 'done' };
 
-const STEP_INDEX: Record<Stage['step'], number> = { email: 0, code: 1, password: 2, done: 3 };
+const STEP_META: Record<Exclude<Stage['step'], 'done'>, { index: number; label: string; title: string; subtitle: string }> = {
+    email: {
+        index: 1,
+        label: 'Nhập email',
+        title: 'Quên mật khẩu',
+        subtitle: 'Nhập email đã liên kết với tài khoản để nhận mã xác thực 6 số.',
+    },
+    code: {
+        index: 2,
+        label: 'Xác thực mã',
+        title: 'Nhập mã xác thực',
+        subtitle: 'Nếu email này đã liên kết với một tài khoản, mã 6 số đã được gửi tới hộp thư đó.',
+    },
+    password: {
+        index: 3,
+        label: 'Mật khẩu mới',
+        title: 'Đặt mật khẩu mới',
+        subtitle: 'Tạo mật khẩu mới cho tài khoản của bạn. Hoàn tất trong vòng 5 phút.',
+    },
+};
 
 /**
  * Quên mật khẩu 3 bước, không cần đăng nhập: nhập email đã liên kết → nhập mã OTP 6 số → đặt mật khẩu mới.
@@ -111,6 +131,7 @@ export function ForgotPasswordPage() {
         );
     }
 
+    const meta = STEP_META[stage.step];
     const verifyError = verify.error instanceof ApiError && verify.error.code === 'OTP_INVALID'
         ? null
         : verify.error?.message ?? null;
@@ -126,16 +147,22 @@ export function ForgotPasswordPage() {
                 <BrandLogo size="md" />
             </div>
             <main className={styles.card}>
-                <div className={styles.cardHead}>
-                    <Typography.Title level={1} className={styles.title}>Quên mật khẩu</Typography.Title>
-                    <p className={styles.subtitle}>Lấy lại mật khẩu bằng email đã liên kết với tài khoản.</p>
+                <div className={flowStyles.progress} aria-label={`Bước ${meta.index} trên 3`}>
+                    <div className={flowStyles.progressHeader}>
+                        <span className={flowStyles.progressLabel}>Bước {meta.index} / 3</span>
+                        <span className={flowStyles.progressLabel}>{meta.label}</span>
+                    </div>
+                    <div className={flowStyles.progressTrack} aria-hidden="true">
+                        <span className={flowStyles.progressSegmentActive} />
+                        <span className={meta.index >= 2 ? flowStyles.progressSegmentActive : flowStyles.progressSegment} />
+                        <span className={meta.index >= 3 ? flowStyles.progressSegmentActive : flowStyles.progressSegment} />
+                    </div>
                 </div>
-                <Steps
-                    size="small"
-                    current={STEP_INDEX[stage.step]}
-                    className={styles.steps}
-                    items={[{ title: 'Email' }, { title: 'Mã xác thực' }, { title: 'Mật khẩu mới' }]}
-                />
+
+                <div className={styles.cardHead}>
+                    <Typography.Title level={1} className={styles.title}>{meta.title}</Typography.Title>
+                    <p className={styles.subtitle}>{meta.subtitle}</p>
+                </div>
 
                 {stage.step === 'email' && (
                     <Form<EmailFields>
@@ -149,7 +176,7 @@ export function ForgotPasswordPage() {
                         <Form.Item
                             name="email"
                             label="Email đã liên kết"
-                            extra="Chưa liên kết email thì nhờ quản trị viên đặt lại mật khẩu."
+                            extra="Tài khoản chưa liên kết email thì nhờ quản trị viên đặt lại mật khẩu."
                             rules={[
                                 { required: true, whitespace: true, message: 'Nhập email' },
                                 { type: 'email', message: 'Email không đúng định dạng' },
@@ -177,17 +204,21 @@ export function ForgotPasswordPage() {
                         requiredMark={false}
                         onFinish={({ code }) => verify.mutate({ email: stage.email, code })}
                     >
-                        <Form.Item>
-                            <Alert
-                                type="info"
-                                showIcon
-                                title={`Nếu ${maskEmail(stage.email)} đã liên kết với một tài khoản, mã 6 số đã được gửi tới đó.`}
-                                description="Mã có hiệu lực trong 10 phút. Không thấy thư thì kiểm tra cả mục Spam."
-                            />
-                        </Form.Item>
+                        <div className={flowStyles.emailStrip}>
+                            <div className={flowStyles.emailStripInfo}>
+                                <span className={flowStyles.emailStripLabel}>Hộp thư nhận mã</span>
+                                <span className={flowStyles.emailStripValue}>{maskEmail(stage.email)}</span>
+                            </div>
+                            <button type="button" className={flowStyles.emailStripAction} onClick={restart}>
+                                Đổi email
+                            </button>
+                        </div>
+
                         <Form.Item
                             name="code"
                             label="Mã xác thực"
+                            className={flowStyles.otpField}
+                            extra="Mã có hiệu lực trong 10 phút. Không thấy thư thì kiểm tra mục Spam."
                             rules={[
                                 { required: true, message: 'Nhập mã xác thực' },
                                 { pattern: /^\d{6}$/, message: 'Mã gồm 6 chữ số' },
@@ -201,6 +232,7 @@ export function ForgotPasswordPage() {
                                 onInput={(cells) => codeForm.setFieldValue('code', cells.join(''))}
                             />
                         </Form.Item>
+
                         {verifyError !== null && (
                             <Form.Item>
                                 <Alert role="alert" type="error" showIcon title={verifyError} />
@@ -222,19 +254,23 @@ export function ForgotPasswordPage() {
                         >
                             Xác nhận mã
                         </Button>
-                        <div className={styles.inlineActions}>
-                            <Button
-                                type="link"
+                        <div className={flowStyles.resendRow}>
+                            <span>Chưa nhận được mã?</span>
+                            <button
+                                type="button"
+                                className={flowStyles.resendButton}
                                 disabled={countdown.remaining > 0 || sendCode.isPending}
-                                loading={sendCode.isPending}
                                 onClick={() => {
                                     verify.reset();
                                     sendCode.mutate(stage.email);
                                 }}
                             >
-                                {countdown.remaining > 0 ? `Gửi lại mã sau ${countdown.remaining} giây` : 'Gửi lại mã'}
-                            </Button>
-                            <Button type="link" onClick={restart}>Đổi email</Button>
+                                {sendCode.isPending
+                                    ? 'Đang gửi...'
+                                    : countdown.remaining > 0
+                                        ? `Gửi lại sau ${countdown.remaining} giây`
+                                        : 'Gửi lại mã'}
+                            </button>
                         </div>
                     </Form>
                 )}
@@ -248,10 +284,17 @@ export function ForgotPasswordPage() {
                         requiredMark={false}
                         onFinish={({ newPassword }) => reset.mutate({ resetToken: stage.resetToken, newPassword })}
                     >
+                        <div className={flowStyles.emailStrip}>
+                            <div className={flowStyles.emailStripInfo}>
+                                <span className={flowStyles.emailStripLabel}>Đã xác thực hộp thư</span>
+                                <span className={flowStyles.emailStripValue}>{maskEmail(stage.email)}</span>
+                            </div>
+                        </div>
+
                         <Form.Item
                             name="newPassword"
                             label="Mật khẩu mới"
-                            extra="Từ 8 đến 72 ký tự. Cần hoàn tất trong 5 phút."
+                            extra="Từ 8 đến 72 ký tự. Mọi thiết bị đang đăng nhập sẽ bị đăng xuất."
                             rules={[
                                 { required: true, message: 'Nhập mật khẩu mới' },
                                 { min: 8, max: 72, message: 'Từ 8 đến 72 ký tự' },
@@ -272,7 +315,7 @@ export function ForgotPasswordPage() {
                                 }),
                             ]}
                         >
-                            <Input.Password autoComplete="new-password" />
+                            <Input.Password autoComplete="new-password" placeholder="Nhập lại mật khẩu mới" />
                         </Form.Item>
                         {reset.error !== null && !(reset.error instanceof ApiError && reset.error.code === 'VALIDATION_FAILED') && (
                             <Form.Item>
@@ -300,7 +343,7 @@ export function ForgotPasswordPage() {
                 )}
 
                 <p className={styles.switch}>
-                    Nhớ ra mật khẩu? <Link to="/login" className={styles.switchLink}>Đăng nhập</Link>
+                    Nhớ mật khẩu rồi? <Link to="/login" className={styles.switchLink}>Đăng nhập</Link>
                 </p>
             </main>
         </div>

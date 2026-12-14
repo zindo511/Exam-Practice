@@ -98,20 +98,6 @@
     font-size: var(--font-size-sm);
 }
 
-.steps {
-    margin-bottom: var(--space-6);
-}
-
-.inlineActions {
-    display: flex;
-    justify-content: space-between;
-    margin-top: var(--space-3);
-}
-
-.inlineActions :global(.ant-btn-link) {
-    padding-inline: 0;
-}
-
 @media (max-width: 480px) {
     .shell {
         justify-content: flex-start;

@@ -41,6 +41,7 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
                                         <div className={styles.menuUserHeader}>
                                             <div className={styles.menuUserName}>{user?.fullName}</div>
                                             <div className={styles.menuUserRole}>Tài khoản học sinh</div>
+                                            {user?.email && <div className={styles.menuUserEmail}>{user.email}</div>}
                                         </div>
                                     ),
                                 },
