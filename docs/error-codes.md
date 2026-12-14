@@ -36,7 +36,7 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 | `INVALID_ACCOUNT_STATE` | 409 | Admin duyệt tài khoản không chờ duyệt, khóa tài khoản không đang dùng, mở khóa tài khoản không bị khóa |
 | `CANNOT_MODIFY_SELF` | 409 | Admin khóa hoặc từ chối chính mình |
 | `REFRESH_TOKEN_INVALID` | 401 | Làm mới phiên (`POST /api/auth/refresh`) khi thiếu cookie refresh token, token không có, đã thu hồi hoặc đã hết hạn, hoặc tài khoản không còn `ACTIVE`; dùng lại token đã thu hồi thì mọi phiên của người đó bị thu hồi ([ADR-0029](adr/0029-refresh-token-trong-cookie.md)) |
-| `OTP_INVALID` | 400 | Mã OTP không đúng, không khớp email đích, đã dùng hoặc đã hết hạn |
+| `OTP_INVALID` | 400 | Mã OTP không đúng, không khớp email đích, đã dùng hoặc đã hết hạn ([ADR-0032](adr/0032-lien-ket-email-va-quen-mat-khau-bang-otp.md)) |
 | `OTP_COOLDOWN` | 429 | Gửi lại mã OTP khi chưa hết thời gian chờ tối thiểu giữa hai lần gửi (mặc định 60 giây) |
 | `OTP_RATE_LIMITED` | 429 | Yêu cầu gửi mã OTP vượt quá giới hạn trong 1 giờ (mặc định 5 lần) |
 | `OTP_ATTEMPTS_EXCEEDED` | 429 | Nhập sai mã OTP quá số lần cho phép (mặc định 5 lần); mã bị vô hiệu hóa, phải yêu cầu mã mới |

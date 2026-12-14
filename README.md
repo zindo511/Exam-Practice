@@ -120,6 +120,8 @@ Giáo viên soạn đề ─▶ mở kỳ thi (sinh mã) ─▶ học sinh nhậ
 - Người đăng ký chọn học sinh hoặc giáo viên. Giáo viên phải chờ admin duyệt mới đăng nhập được
 - Admin đầu tiên tạo lúc khởi động từ `ADMIN_USERNAME`, `ADMIN_PASSWORD` khi database chưa có admin nào
 - Mọi người dùng tự **cập nhật họ tên** và tự **đổi mật khẩu** (nhập mật khẩu hiện tại; đổi mật khẩu sẽ đăng xuất các thiết bị khác)
+- Mọi người dùng **liên kết email** (hoặc đổi sang email khác) bằng mật khẩu hiện tại và mã OTP 6 số gửi tới email đó; không có hủy liên kết ([ADR-0032](docs/adr/0032-lien-ket-email-va-quen-mat-khau-bang-otp.md))
+- **Quên mật khẩu** 3 bước, không cần đăng nhập: nhập email đã liên kết → nhập mã OTP → đặt mật khẩu mới trong 5 phút; xong thì mọi thiết bị bị đăng xuất. Không tiết lộ email nào đã đăng ký. Mã sống 10 phút, gửi lại sau 60 giây, tối đa 5 lần/giờ, sai 5 lần phải xin mã mới
 - Admin xem, tìm, lọc người dùng; duyệt hoặc từ chối giáo viên; khóa, mở khóa; đặt lại mật khẩu (không đổi vai trò)
 - Admin xem đề và kỳ thi của mọi giáo viên (chỉ đọc, không sửa, không mở hay đóng kỳ thi), kèm số liệu tổng quan
 
@@ -206,7 +208,7 @@ flowchart RL
 - `examdesign` không gọi module nào: ID giáo viên lấy từ token ([ADR-0015](docs/adr/0015-lay-nguoi-dang-nhap-qua-authentication-principal.md)). Thứ tự `identity` ◀ `examdesign` ◀ `examination` ◀ `proctoring` ([ADR-0004](docs/adr/0004-public-api-va-chieu-phu-thuoc.md)) là chiều **được phép** phụ thuộc: sau này `examdesign` cần gọi `identity` thì được, nhưng không module nào được gọi ngược chiều.
 - Mọi giao tiếp giữa module là gọi Api đồng bộ; MVP **chưa dùng event** ([ADR-0011](docs/adr/0011-giam-sat-hoi-qua-examination-api.md)).
 - Không có mũi tên nào đi ra từ `examination` tới `proctoring`: `examination` không biết `proctoring` tồn tại.
-- Mọi module được dùng `shared` (`ErrorCode`, `BusinessException`, `PageResponse`, `GlobalExceptionHandler`). `shared` không phụ thuộc module nào và không chứa logic nghiệp vụ.
+- Mọi module được dùng `shared` (`ErrorCode`, `BusinessException`, `PageResponse`, `GlobalExceptionHandler`, `FileStorage`, `EmailSender`). `shared` không phụ thuộc module nào và không chứa logic nghiệp vụ.
 
 ### 4.3. Cấu trúc bên trong một module
 
@@ -311,6 +313,8 @@ Chạy ứng dụng (Flyway tự tạo bảng khi khởi động):
 
 Ảnh câu hỏi lưu trong thư mục `STORAGE_DIR` (mặc định `./data/uploads`, không commit). Trên server, đặt thư mục này **ngoài thư mục code** để deploy không làm mất ảnh, và sao lưu cùng database.
 
+Gửi email (mã OTP liên kết email và quên mật khẩu, [ADR-0032](docs/adr/0032-lien-ket-email-va-quen-mat-khau-bang-otp.md)): mặc định `MAIL_ENABLED=false`, email **không được gửi** mà được ghi ra log server (dòng `[MAIL-LOG]`, có cả mã OTP), đủ để thử trên máy. Muốn gửi thật thì đặt `MAIL_ENABLED=true` và điền `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` theo nhà cung cấp SMTP (Brevo, Resend, Gmail App Password…). Gmail phải bật xác minh 2 bước và dùng mật khẩu ứng dụng, không dùng mật khẩu đăng nhập.
+
 Chạy test (tự bật PostgreSQL trong Docker bằng Testcontainers, không đụng tới database trên máy):
 
 ```bash
@@ -366,8 +370,8 @@ Frontend tự chuyển thời gian sang giờ địa phương khi hiển thị. 
 
 | Module | Tiền tố | Ai được gọi |
 |---|---|---|
-| `identity` | `/api/auth/**` | Công khai (đăng ký, đăng nhập, làm mới phiên, đăng xuất) |
-| `identity` | `/api/users/**` | Mọi người đã đăng nhập (`GET /api/users/me`: người đang đăng nhập; `PUT /api/users/me/password`: tự đổi mật khẩu) |
+| `identity` | `/api/auth/**` | Công khai (đăng ký, đăng nhập, làm mới phiên, đăng xuất; quên mật khẩu: `POST /api/auth/forgot-password`, `/verify-reset-otp`, `/reset-password`) |
+| `identity` | `/api/users/**` | Mọi người đã đăng nhập (`GET /api/users/me`: người đang đăng nhập; `PUT /api/users/me/password`: tự đổi mật khẩu; `POST /api/users/me/email/request-code` và `/confirm`: liên kết hoặc đổi email) |
 | `identity` | `/api/admin/users/**` | ADMIN: quản lý tài khoản ([ADR-0030](docs/adr/0030-vai-tro-quan-tri-admin.md)) |
 | `examdesign` | `/api/admin/exams/**` | ADMIN: xem đề của mọi giáo viên, chỉ đọc |
 | `examination` | `/api/admin/sessions/**` | ADMIN: xem kỳ thi của mọi giáo viên, chỉ đọc |
