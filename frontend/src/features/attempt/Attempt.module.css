@@ -255,29 +255,27 @@ h1.examTitle {
 .questionHead {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-4);
 }
 
-.questionNumber {
-    display: inline-flex;
-    align-items: center;
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: var(--color-primary-soft);
-    border: 1px solid var(--color-primary-border);
-    font-size: var(--font-size-xs);
-    font-weight: 600;
+/* Số câu là thông tin định hướng chính nên viết thành chữ to, không đóng khung nhãn. */
+h2.questionNumber {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    line-height: var(--line-height-tight);
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: var(--color-primary);
+    color: var(--color-text);
 }
 
+/* Đề bài chữ thường (không đậm cả đoạn) và giới hạn độ dài dòng để đề dài, đề có công thức dễ đọc. */
 .questionContent {
     composes: math-scroll from global;
     margin: 0;
-    font-size: var(--font-size-xl);
-    line-height: 1.5;
-    font-weight: 600;
-    letter-spacing: -0.005em;
+    max-width: 68ch;
+    font-size: var(--font-size-lg);
+    line-height: 1.6;
+    font-weight: 500;
     color: var(--color-text);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -308,10 +306,11 @@ h1.examTitle {
     border-radius: var(--radius-control);
     background: var(--color-surface);
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--space-3);
     cursor: pointer;
     font-size: var(--font-size-md);
+    line-height: var(--line-height-normal);
     color: var(--color-text);
     transition:
         border-color var(--transition-fast),
@@ -345,13 +344,13 @@ h1.examTitle {
     flex: none;
     display: inline-grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--color-border);
     background: var(--color-surface-muted);
     color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     font-weight: 700;
     transition:
         background-color var(--transition-fast),
@@ -373,8 +372,52 @@ h1.examTitle {
 
 .optionText {
     composes: math-scroll from global;
+    flex: 1 1 auto;
     min-width: 0;
+    padding-top: 4px;
     overflow-wrap: anywhere;
+}
+
+.optionCheck {
+    flex: none;
+    margin-top: 7px;
+    font-size: var(--font-size-sm);
+    color: var(--color-primary);
+}
+
+.shortAnswerBox {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.shortAnswerLabel {
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--color-text-secondary);
+}
+
+.textMeta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+}
+
+.textMetaSaved {
+    color: var(--color-success-text);
+    font-weight: 500;
+}
+
+.textMetaError {
+    font-weight: 500;
+    color: var(--color-danger-text);
+}
+
+.textCount {
+    font-variant-numeric: tabular-nums;
 }
 
 .navButtons {
@@ -388,6 +431,8 @@ h1.examTitle {
     flex: 1 1 280px;
     position: sticky;
     top: 84px;
+    max-height: calc(100vh - 104px);
+    box-sizing: border-box;
     padding: var(--space-5);
     display: flex;
     flex-direction: column;
@@ -416,10 +461,14 @@ h1.examTitle {
     color: var(--color-text);
 }
 
+/* Đệm 4px để chấm cam đánh dấu (-4px) và viền câu đang xem không bị cắt khi danh sách câu dài cần cuộn. */
 .palette {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: var(--space-2);
+    padding: 4px;
+    margin: -4px;
+    overflow-y: auto;
 }
 
 .cell {
@@ -473,8 +522,8 @@ button.cellCurrent:hover {
 .legend {
     padding-top: var(--space-3);
     border-top: 1px solid var(--color-divider);
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2) var(--space-4);
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
@@ -513,9 +562,39 @@ button.cellCurrent:hover {
     font-weight: 700;
 }
 
-.dialogLead {
-    margin: var(--space-2) 0;
-    font-size: var(--font-size-md);
+.dialogStats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin: var(--space-3) 0;
+}
+
+.dialogStat {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    background: var(--color-surface-subtle);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+}
+
+.dialogStatLabel {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+}
+
+.dialogStatValue {
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-tight);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+}
+
+.dialogStatWarn {
+    composes: dialogStatValue;
+    color: var(--color-warning-text);
 }
 
 .dialogButtons {
@@ -533,16 +612,48 @@ button.cellCurrent:hover {
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2) var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-divider);
 }
 
 .flagOff {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 32px;
+    padding: 0 var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: transparent;
     color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+        background-color var(--transition-fast),
+        border-color var(--transition-fast),
+        color var(--transition-fast);
+}
+
+.flagOff:hover {
+    background: var(--color-surface-muted);
+    border-color: var(--color-border);
+    color: var(--color-text);
 }
 
 .flagOn {
-    color: var(--color-warning-text) !important;
-    background: var(--color-warning-bg) !important;
+    composes: flagOff;
+    border-color: var(--color-warning-border);
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
     font-weight: 600;
+}
+
+.flagOn:hover {
+    background: var(--color-warning-bg-strong);
+    border-color: var(--color-warning-accent);
+    color: var(--color-warning-text);
 }
 
 /* Câu đánh dấu: chấm cam ở góc ô, thấy được cả trên ô tím đã trả lời. */
@@ -646,6 +757,19 @@ button.cellCurrent:hover {
     color: var(--color-primary);
 }
 
+.jumpCellFlagged {
+    composes: jumpCell;
+    border-color: var(--color-warning-border);
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+}
+
+.jumpCellFlagged:hover {
+    border-color: var(--color-warning-accent);
+    background: var(--color-warning-bg-strong);
+    color: var(--color-warning-text);
+}
+
 @media (max-width: 768px) {
     .examHeaderInner,
     .examBody,
@@ -655,12 +779,71 @@ button.cellCurrent:hover {
         padding-right: var(--space-4);
     }
 
+    /*
+     * Header điện thoại gọn còn một hàng: đồng hồ, nút "Danh sách câu" (mở ngăn kéo), Nộp bài. Tên bài và trạng thái
+     * lưu chỉ còn cho trình đọc màn hình; lỗi lưu thì hiện thành hàng thứ hai.
+     */
+    .examHeaderInner {
+        padding-top: var(--space-2);
+        padding-bottom: var(--space-2);
+        row-gap: 0;
+    }
+
+    .examTitleBox {
+        order: 1;
+        flex-basis: 100%;
+    }
+
+    .examTitleBox:has(.saveError) {
+        padding-top: var(--space-2);
+    }
+
+    h1.examTitle,
+    .saveStatus {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .examActions {
+        flex: 1 1 100%;
+        min-width: 0;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        gap: var(--space-2);
+    }
+
     .mobilePaletteButton {
         display: inline-flex;
+        order: 1;
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        padding-inline: var(--space-3);
+    }
+
+    .mobilePaletteButton > span:last-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .timer {
+        padding-inline: var(--space-2);
+    }
+
+    .submitButton {
+        order: 2;
+        flex: none;
+        min-width: 0;
+        padding-inline: var(--space-3);
     }
 
     .examBody {
         padding-top: var(--space-5);
+        padding-bottom: var(--space-6);
         gap: var(--space-5);
     }
 
@@ -676,22 +859,61 @@ button.cellCurrent:hover {
         padding: var(--space-5);
     }
 
-    .questionContent {
+    h2.questionNumber {
         font-size: var(--font-size-lg);
     }
 
     .option {
-        font-size: var(--font-size-sm);
         padding: var(--space-3);
     }
 
+    /* Nút chuyển câu dính đáy màn hình, trong tầm ngón cái; không phải cuộn hết câu dài mới bấm được. */
+    .navButtons {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        margin: 0 calc(-1 * var(--space-4));
+        padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+        background: var(--color-surface);
+        border-top: 1px solid var(--color-border);
+    }
+
+    .navButtons > * {
+        flex: 1 1 0;
+        min-height: 44px;
+    }
+
+    /* Danh sách câu đã có trong ngăn kéo mở từ header, không lặp lại dưới bài. */
     .palettePanel {
-        position: static;
+        display: none;
     }
 }
 
 @media (hover: none), (max-width: 768px) {
     .keyHint {
         display: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .dialogStats {
+        grid-template-columns: 1fr;
+    }
+
+    .dialogStat {
+        flex-direction: row;
+        align-items: baseline;
+        justify-content: space-between;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .headerProgressBar,
+    .option,
+    .optionLetter,
+    .cell,
+    .flagOff,
+    .jumpCell {
+        transition: none;
     }
 }

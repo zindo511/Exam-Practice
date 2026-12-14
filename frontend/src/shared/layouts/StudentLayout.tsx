@@ -1,11 +1,9 @@
-import { useState, type ReactNode } from 'react';
-import { Dropdown, Layout } from 'antd';
-import { DownOutlined, EditOutlined, KeyOutlined, LogoutOutlined, MailOutlined } from '@ant-design/icons';
+import type { ReactNode } from 'react';
+import { Layout } from 'antd';
+import { DownOutlined } from '@ant-design/icons';
 import { Link, Outlet } from 'react-router';
+import { AccountMenu } from '../../features/auth/AccountMenu';
 import { useAuth } from '../../features/auth/AuthContext';
-import { ChangePasswordDialog } from '../../features/auth/ChangePasswordDialog';
-import { EditProfileDialog } from '../../features/auth/EditProfileDialog';
-import { LinkEmailDialog } from '../../features/auth/LinkEmailDialog';
 import { BrandLogo } from '../BrandLogo';
 import { initials } from '../initials';
 import styles from './layouts.module.css';
@@ -17,10 +15,7 @@ import styles from './layouts.module.css';
  * nội dung luôn thẳng một mép) cho trang nhiều nội dung, như xem lại bài làm có bảng câu bên cạnh.
  */
 export function StudentLayout({ children, wide = false }: { children?: ReactNode; wide?: boolean }) {
-    const { user, logout } = useAuth();
-    const [editingProfile, setEditingProfile] = useState(false);
-    const [changingPassword, setChangingPassword] = useState(false);
-    const [linkingEmail, setLinkingEmail] = useState(false);
+    const { user } = useAuth();
 
     return (
         <Layout className={styles.page}>
@@ -29,65 +24,22 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
                     <Link to="/student" className={styles.headerBrand} aria-label="Kỳ thi của tôi">
                         <BrandLogo size="sm" />
                     </Link>
-                    <Dropdown
-                        trigger={['click']}
+                    <AccountMenu
+                        roleLabel="Học sinh"
                         placement="bottomRight"
-                        menu={{
-                            items: [
-                                {
-                                    key: 'info',
-                                    disabled: true,
-                                    label: (
-                                        <div className={styles.menuUserHeader}>
-                                            <div className={styles.menuUserName}>{user?.fullName}</div>
-                                            <div className={styles.menuUserRole}>Tài khoản học sinh</div>
-                                            {user?.email && <div className={styles.menuUserEmail}>{user.email}</div>}
-                                        </div>
-                                    ),
-                                },
-                                { type: 'divider' },
-                                {
-                                    key: 'profile',
-                                    icon: <EditOutlined />,
-                                    label: 'Cập nhật họ tên',
-                                    onClick: () => setEditingProfile(true),
-                                },
-                                {
-                                    key: 'email',
-                                    icon: <MailOutlined />,
-                                    label: user?.email ? 'Đổi email' : 'Liên kết email',
-                                    onClick: () => setLinkingEmail(true),
-                                },
-                                {
-                                    key: 'password',
-                                    icon: <KeyOutlined />,
-                                    label: 'Đổi mật khẩu',
-                                    onClick: () => setChangingPassword(true),
-                                },
-                                {
-                                    key: 'logout',
-                                    icon: <LogoutOutlined />,
-                                    label: 'Đăng xuất',
-                                    danger: true,
-                                    onClick: logout,
-                                },
-                            ],
-                        }}
+                        openClassName={styles.triggerOpen}
                     >
                         <button type="button" className={styles.userTrigger} aria-label="Tài khoản">
                             <span aria-hidden="true" className={styles.avatar}>{initials(user?.fullName)}</span>
                             <span className={styles.userName}>{user?.fullName}</span>
                             <DownOutlined aria-hidden="true" className={styles.userChevron} />
                         </button>
-                    </Dropdown>
+                    </AccountMenu>
                 </div>
             </Layout.Header>
             <Layout.Content className={wide ? styles.studentContentWide : styles.studentContent}>
                 {children ?? <Outlet />}
             </Layout.Content>
-            {editingProfile && <EditProfileDialog onClose={() => setEditingProfile(false)} />}
-            {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
-            {linkingEmail && <LinkEmailDialog onClose={() => setLinkingEmail(false)} />}
         </Layout>
     );
 }

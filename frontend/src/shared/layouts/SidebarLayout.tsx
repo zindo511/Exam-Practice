@@ -1,11 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { Badge, Button, Drawer, Dropdown, Layout, Menu } from 'antd';
-import { EditOutlined, KeyOutlined, LogoutOutlined, MailOutlined, MenuOutlined, MoreOutlined } from '@ant-design/icons';
+import { Badge, Button, Drawer, Layout, Menu } from 'antd';
+import { MenuOutlined, MoreOutlined } from '@ant-design/icons';
 import { Link, Outlet, useLocation } from 'react-router';
+import { AccountDialogs, AccountMenu, type AccountAction } from '../../features/auth/AccountMenu';
 import { useAuth } from '../../features/auth/AuthContext';
-import { ChangePasswordDialog } from '../../features/auth/ChangePasswordDialog';
-import { EditProfileDialog } from '../../features/auth/EditProfileDialog';
-import { LinkEmailDialog } from '../../features/auth/LinkEmailDialog';
 import { BrandLogo } from '../BrandLogo';
 import { initials } from '../initials';
 import styles from './layouts.module.css';
@@ -36,14 +34,17 @@ type Props = {
  * màn hẹp (≤ 768px) đổi sang thanh đầu trang gọn kèm ngăn kéo menu.
  */
 export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }: Props) {
-    const { user, logout } = useAuth();
+    const { user } = useAuth();
     const { pathname } = useLocation();
     const [menuOpen, setMenuOpen] = useState(false);
-    const [editingProfile, setEditingProfile] = useState(false);
-    const [changingPassword, setChangingPassword] = useState(false);
-    const [linkingEmail, setLinkingEmail] = useState(false);
+    const [accountDialog, setAccountDialog] = useState<AccountAction | null>(null);
     const current = menu.find((item) => pathname.startsWith(item.path));
     const fullWidth = fullWidthPaths.includes(pathname.replace(/\/$/, ''));
+
+    function openAccountDialog(action: AccountAction) {
+        setMenuOpen(false);
+        setAccountDialog(action);
+    }
 
     const menuItems = menu.map((item) => ({
         key: item.path,
@@ -58,60 +59,14 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
         ),
     }));
 
-    const userMenu = {
-        items: [
-            {
-                key: 'info',
-                disabled: true,
-                label: (
-                    <div className={styles.menuUserHeader}>
-                        <div className={styles.menuUserName}>{user?.fullName}</div>
-                        <div className={styles.menuUserRole}>@{user?.username} · {roleLabel}</div>
-                        {user?.email && <div className={styles.menuUserEmail}>{user.email}</div>}
-                    </div>
-                ),
-            },
-            { type: 'divider' as const },
-            {
-                key: 'profile',
-                icon: <EditOutlined />,
-                label: 'Cập nhật họ tên',
-                onClick: () => {
-                    setMenuOpen(false);
-                    setEditingProfile(true);
-                },
-            },
-            {
-                key: 'email',
-                icon: <MailOutlined />,
-                label: user?.email ? 'Đổi email' : 'Liên kết email',
-                onClick: () => {
-                    setMenuOpen(false);
-                    setLinkingEmail(true);
-                },
-            },
-            {
-                key: 'password',
-                icon: <KeyOutlined />,
-                label: 'Đổi mật khẩu',
-                onClick: () => {
-                    setMenuOpen(false);
-                    setChangingPassword(true);
-                },
-            },
-            {
-                key: 'logout',
-                icon: <LogoutOutlined />,
-                label: 'Đăng xuất',
-                danger: true,
-                onClick: logout,
-            },
-        ],
-    };
-
     const userCard = (
         <div className={styles.siderUser}>
-            <Dropdown trigger={['click']} placement="topLeft" menu={userMenu}>
+            <AccountMenu
+                roleLabel={roleLabel}
+                placement="topLeft"
+                openClassName={styles.triggerOpen}
+                onAction={openAccountDialog}
+            >
                 <button type="button" className={styles.siderUserTrigger} aria-label="Tài khoản">
                     <span aria-hidden="true" className={styles.avatar}>{initials(user?.fullName)}</span>
                     <div className={styles.userText}>
@@ -120,7 +75,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
                     </div>
                     <MoreOutlined aria-hidden="true" className={styles.userChevron} />
                 </button>
-            </Dropdown>
+            </AccountMenu>
         </div>
     );
 
@@ -155,11 +110,16 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
                         </Link>
                     </div>
                     <div className={styles.mobileBarRight}>
-                        <Dropdown trigger={['click']} placement="bottomRight" menu={userMenu}>
+                        <AccountMenu
+                            roleLabel={roleLabel}
+                            placement="bottomRight"
+                            openClassName={styles.mobileTriggerOpen}
+                            onAction={openAccountDialog}
+                        >
                             <button type="button" className={styles.mobileUserTrigger} aria-label="Tài khoản">
                                 <span aria-hidden="true" className={styles.avatar}>{initials(user?.fullName)}</span>
                             </button>
-                        </Dropdown>
+                        </AccountMenu>
                     </div>
                 </header>
                 {fullWidth ? (
@@ -197,9 +157,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
                     {userCard}
                 </div>
             </Drawer>
-            {editingProfile && <EditProfileDialog onClose={() => setEditingProfile(false)} />}
-            {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
-            {linkingEmail && <LinkEmailDialog onClose={() => setLinkingEmail(false)} />}
+            <AccountDialogs active={accountDialog} onClose={() => setAccountDialog(null)} />
         </Layout>
     );
 }

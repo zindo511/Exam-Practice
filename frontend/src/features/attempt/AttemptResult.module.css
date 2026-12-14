@@ -78,12 +78,14 @@ h1.title {
     margin-top: var(--space-3);
 }
 
-/* Ô điểm: nền trắng đè lên nền ô ly để số điểm nổi rõ. */
+/* Ô điểm: nền trung tính nhẹ trong thẻ đầu trang, tránh lồng thẻ trắng trong thẻ trắng. */
 .score {
-    composes: card from '../../shared/surface.module.css';
     flex: 0 0 auto;
-    min-width: 240px;
+    min-width: 248px;
     padding: var(--space-5) var(--space-6);
+    background: var(--color-surface-subtle);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-control);
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -151,11 +153,6 @@ h1.title {
 
 .countBlank {
     color: var(--blank-text);
-}
-
-.scoreHidden {
-    font-size: var(--font-size-lg);
-    font-weight: 600;
 }
 
 .note {
@@ -361,7 +358,9 @@ h1.title {
 
 .questionContent {
     composes: math-scroll from global;
+    max-width: 68ch;
     font-size: var(--font-size-lg);
+    line-height: 1.6;
     font-weight: 500;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -377,12 +376,13 @@ h1.title {
 }
 
 .option {
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
     border: 1px solid var(--color-divider);
     border-radius: var(--radius-control);
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
     gap: var(--space-3);
+    line-height: var(--line-height-normal);
     overflow-wrap: anywhere;
 }
 
@@ -426,10 +426,12 @@ h1.title {
     composes: math-scroll from global;
     flex: 1 1 auto;
     min-width: 0;
+    padding-top: 1px;
 }
 
 .optionNote {
     flex: none;
+    padding-top: 2px;
     font-size: var(--font-size-sm);
     font-weight: 600;
 }
@@ -444,6 +446,10 @@ h1.title {
 
 .facts {
     margin: 0;
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface-subtle);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-control);
     display: grid;
     grid-template-columns: 150px minmax(0, 1fr);
     gap: var(--space-2) var(--space-4);
@@ -478,6 +484,8 @@ h1.title {
     flex: 1 1 260px;
     position: sticky;
     top: calc(60px + var(--space-6));
+    max-height: calc(100vh - 60px - var(--space-10));
+    box-sizing: border-box;
     padding: var(--space-5);
     display: flex;
     flex-direction: column;
@@ -488,6 +496,7 @@ h1.title {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
     gap: var(--space-2);
+    overflow-y: auto;
 }
 
 .cell {
@@ -534,10 +543,12 @@ h1.title {
 }
 
 .legend {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    font-size: var(--font-size-sm);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-divider);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
 }
 
@@ -601,6 +612,7 @@ h1.title {
     /* Màn hẹp: bảng câu lên trước danh sách để bấm nhảy tới câu, không dính khi cuộn. */
     .palettePanel {
         position: static;
+        max-height: none;
         order: -1;
     }
 }
@@ -612,5 +624,14 @@ h1.title {
 
     .bigScore {
         font-size: var(--font-size-3xl);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .questionCard,
+    .cell,
+    .attemptTab,
+    .backLink {
+        transition: none;
     }
 }
