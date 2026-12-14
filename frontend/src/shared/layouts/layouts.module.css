@@ -82,39 +82,6 @@
     color: var(--color-text-secondary);
 }
 
-.menuUserHeader {
-    min-width: 180px;
-    max-width: 240px;
-    padding: 2px 0;
-    cursor: default;
-}
-
-.menuUserName {
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    color: var(--color-text);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.menuUserRole {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.menuUserEmail {
-    margin-top: 2px;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .studentContent {
     width: 100%;
     max-width: 1080px;
@@ -206,7 +173,8 @@
         border-color var(--transition-fast);
 }
 
-.siderUserTrigger:hover {
+.siderUserTrigger:hover,
+.triggerOpen {
     background: var(--color-surface-muted);
     border-color: var(--color-border);
 }
@@ -222,7 +190,8 @@
     transition: border-color var(--transition-fast);
 }
 
-.mobileUserTrigger:hover {
+.mobileUserTrigger:hover,
+.mobileTriggerOpen {
     border-color: var(--color-border-strong);
 }
 
