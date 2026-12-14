@@ -42,7 +42,7 @@ import vn.exampractice.shared.security.ProblemDetailAuthenticationEntryPoint;
 @Configuration
 @EnableMethodSecurity
 @EnableConfigurationProperties({JwtProperties.class, RefreshTokenProperties.class, CorsProperties.class,
-        AdminProperties.class})
+        AdminProperties.class, OtpProperties.class})
 class SecurityConfig {
 
     private static final String[] SWAGGER = {"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"};

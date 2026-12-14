@@ -61,6 +61,9 @@ export function LoginPage() {
                     <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
                         <Input.Password autoComplete="current-password" placeholder="Nhập mật khẩu" />
                     </Form.Item>
+                    <div className={styles.forgotRow}>
+                        <Link to="/forgot-password" className={styles.switchLink}>Quên mật khẩu?</Link>
+                    </div>
                     {submit.error !== null && (
                         <Form.Item>
                             <Alert role="alert" type="error" showIcon title={submit.error.message} />

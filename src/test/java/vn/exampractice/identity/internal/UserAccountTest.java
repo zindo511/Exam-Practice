@@ -23,6 +23,7 @@ class UserAccountTest {
         assertThat(user.getUsername()).isEqualTo("hocsinh01");
         assertThat(user.getPasswordHash()).isEqualTo(HASH);
         assertThat(user.getFullName()).isEqualTo("Nguyễn Văn A");
+        assertThat(user.getEmail()).isNull();
         assertThat(user.getRole()).isEqualTo(Role.STUDENT);
         assertThat(user.getCreatedAt()).isEqualTo(NOW);
     }
@@ -111,6 +112,22 @@ class UserAccountTest {
         assertThatThrownBy(() -> user.updateFullName("   ")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> user.updateFullName(null)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> user.updateFullName("a".repeat(UserAccount.FULL_NAME_MAX_LENGTH + 1)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void link_email_normalizes_and_validates() {
+        UserAccount user = UserAccount.register("hs", HASH, "Nguyễn An", Role.STUDENT, NOW);
+
+        user.linkEmail("  HocSinh.An@Example.COM  ");
+        assertThat(user.getEmail()).isEqualTo("hocsinh.an@example.com");
+
+        user.linkEmail("moi@example.com");
+        assertThat(user.getEmail()).isEqualTo("moi@example.com");
+
+        assertThatThrownBy(() -> user.linkEmail("   ")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> user.linkEmail(null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> user.linkEmail("a".repeat(UserAccount.EMAIL_MAX_LENGTH) + "@b.com"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

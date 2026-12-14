@@ -1,10 +1,13 @@
 package vn.exampractice.identity.internal;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
+import java.util.HexFormat;
 import java.util.Optional;
 
 import javax.crypto.SecretKey;
@@ -31,11 +34,19 @@ import vn.exampractice.shared.security.AuthenticatedUser;
 class JwtService {
 
     static final String CLAIM_ROLE = "role";
+    static final String CLAIM_PURPOSE = "purpose";
+    static final String CLAIM_PASSWORD_FINGERPRINT = "pwdFp";
+    static final String PURPOSE_PASSWORD_RESET = "PASSWORD_RESET";
 
     private final SecretKey key;
     private final Duration expiration;
+    private final Duration resetTokenExpiration;
     private final Clock clock;
     private final JwtParser parser;
+
+    /** Thông tin đọc được từ token đặt lại mật khẩu ngắn hạn (bước 2 → bước 3 quên mật khẩu). */
+    record PasswordResetClaims(Long userId, String passwordFingerprint) {
+    }
 
     @Autowired
     JwtService(JwtProperties properties) {
@@ -46,6 +57,7 @@ class JwtService {
     JwtService(JwtProperties properties, Clock clock) {
         this.key = signingKey(properties.secret());
         this.expiration = properties.accessTokenTtl();
+        this.resetTokenExpiration = properties.resetTokenTtl();
         this.clock = clock;
         this.parser = Jwts.parser()
                 .verifyWith(key)
@@ -84,8 +96,8 @@ class JwtService {
     }
 
     /**
-     * Đọc token. Trả rỗng khi token sai chữ ký, sai định dạng, hết hạn, thiếu claim hoặc {@code sub}
-     * không phải số.
+     * Đọc access token. Trả rỗng khi token sai chữ ký, sai định dạng, hết hạn, mang {@code purpose} riêng
+     * (ví dụ token đặt lại mật khẩu), thiếu claim hoặc {@code sub} không phải số.
      *
      * <p>Không ném lỗi: filter để request đi tiếp như chưa đăng nhập, và Security tự trả 401 nếu
      * URL cần đăng nhập.
@@ -93,6 +105,9 @@ class JwtService {
     Optional<AuthenticatedUser> parse(String token) {
         try {
             Claims claims = parser.parseSignedClaims(token).getPayload();
+            if (claims.get(CLAIM_PURPOSE, String.class) != null) {
+                return Optional.empty();
+            }
             String subject = claims.getSubject();
             String role = claims.get(CLAIM_ROLE, String.class);
             if (subject == null || role == null) {
@@ -103,5 +118,68 @@ class JwtService {
             // NumberFormatException (sub không phải số) là IllegalArgumentException.
             return Optional.empty();
         }
+    }
+
+    /**
+     * Cấp token ngắn hạn sau khi xác thực OTP quên mật khẩu. Token không có {@code role}, gắn
+     * {@code purpose=PASSWORD_RESET} và dấu vân tay của {@code passwordHash} hiện tại để tự hết hiệu lực ngay
+     * khi mật khẩu được đổi (chỉ dùng được một lần).
+     */
+    String issuePasswordResetToken(Long userId, String passwordHash) {
+        Instant now = clock.instant();
+        return Jwts.builder()
+                .subject(userId.toString())
+                .claim(CLAIM_PURPOSE, PURPOSE_PASSWORD_RESET)
+                .claim(CLAIM_PASSWORD_FINGERPRINT, passwordFingerprint(passwordHash))
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plus(resetTokenExpiration)))
+                .signWith(key)
+                .compact();
+    }
+
+    /** Thời gian sống của token đặt lại mật khẩu tính bằng giây. */
+    long resetTokenExpirationSeconds() {
+        return resetTokenExpiration.toSeconds();
+    }
+
+    /** Đọc token đặt lại mật khẩu; từ chối access token hoặc token sai mục đích, sai chữ ký, hết hạn. */
+    Optional<PasswordResetClaims> parsePasswordResetToken(String token) {
+        if (token == null || token.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            Claims claims = parser.parseSignedClaims(token).getPayload();
+            if (!PURPOSE_PASSWORD_RESET.equals(claims.get(CLAIM_PURPOSE, String.class))) {
+                return Optional.empty();
+            }
+            String subject = claims.getSubject();
+            String fingerprint = claims.get(CLAIM_PASSWORD_FINGERPRINT, String.class);
+            if (subject == null || fingerprint == null || fingerprint.isBlank()) {
+                return Optional.empty();
+            }
+            return Optional.of(new PasswordResetClaims(Long.valueOf(subject), fingerprint));
+        } catch (JwtException | IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    static String passwordFingerprint(String passwordHash) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(passwordHash.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("JVM không có SHA-256", e);
+        }
+    }
+
+    static boolean matchesPasswordFingerprint(String expectedFingerprint, String currentPasswordHash) {
+        if (expectedFingerprint == null || currentPasswordHash == null) {
+            return false;
+        }
+        String current = passwordFingerprint(currentPasswordHash);
+        return MessageDigest.isEqual(
+                expectedFingerprint.getBytes(StandardCharsets.UTF_8),
+                current.getBytes(StandardCharsets.UTF_8));
     }
 }

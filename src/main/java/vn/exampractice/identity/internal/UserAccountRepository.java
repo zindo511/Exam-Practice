@@ -26,6 +26,12 @@ interface UserAccountRepository extends JpaRepository<UserAccount, Long> {
     /** Dùng khi đăng ký, để báo username đã tồn tại trước khi lưu. */
     boolean existsByUsername(String username);
 
+    /** Kiểm tra email (đã chuẩn hóa) đã thuộc tài khoản nào chưa, trước khi liên kết hoặc đổi email. */
+    boolean existsByEmail(String email);
+
+    /** Tìm tài khoản theo email đã chuẩn hóa, dùng cho luồng quên mật khẩu. */
+    Optional<UserAccount> findByEmail(String email);
+
     /** Lúc khởi động: đã có admin thì không tạo admin đầu tiên nữa (ADR-0030). */
     boolean existsByRole(Role role);
 

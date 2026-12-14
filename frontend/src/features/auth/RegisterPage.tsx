@@ -156,7 +156,7 @@ export function RegisterPage() {
                         >
                             <Input.Password autoComplete="new-password" placeholder="Tối thiểu 8 ký tự" />
                         </Form.Item>
-                        {/* Chưa có chức năng lấy lại mật khẩu, nên bắt gõ lại để tránh gõ nhầm. */}
+                        {/* Bắt gõ lại để tránh gõ nhầm; lấy lại mật khẩu cần liên kết email trước. */}
                         <Form.Item
                             name="confirmPassword"
                             label="Nhập lại mật khẩu"

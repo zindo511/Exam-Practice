@@ -2,12 +2,15 @@ package vn.exampractice.identity.internal;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.exampractice.shared.security.AuthenticatedUser;
 
@@ -20,10 +23,12 @@ import vn.exampractice.shared.security.AuthenticatedUser;
 class UserController {
 
     private final AuthService authService;
+    private final EmailLinkService emailLinkService;
     private final RefreshCookie refreshCookie;
 
-    UserController(AuthService authService, RefreshCookie refreshCookie) {
+    UserController(AuthService authService, EmailLinkService emailLinkService, RefreshCookie refreshCookie) {
         this.authService = authService;
+        this.emailLinkService = emailLinkService;
         this.refreshCookie = refreshCookie;
     }
 
@@ -49,5 +54,20 @@ class UserController {
                                         @Valid @RequestBody ChangePasswordRequest request) {
         String refreshToken = authService.changePassword(user.id(), request.currentPassword(), request.newPassword());
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, refreshCookie.of(refreshToken)).build();
+    }
+
+    /** Gửi mã OTP 6 chữ số tới email muốn liên kết hoặc thay thế; yêu cầu mật khẩu hiện tại để chống chiếm tài khoản. */
+    @PostMapping("/me/email/request-code")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void requestLinkEmail(@AuthenticationPrincipal AuthenticatedUser user,
+                          @Valid @RequestBody RequestLinkEmailRequest request) {
+        emailLinkService.requestCode(user.id(), request.email(), request.currentPassword());
+    }
+
+    /** Xác nhận mã OTP để chính thức gắn hoặc đổi email cho người đang đăng nhập. */
+    @PostMapping("/me/email/confirm")
+    UserResponse confirmLinkEmail(@AuthenticationPrincipal AuthenticatedUser user,
+                                  @Valid @RequestBody ConfirmLinkEmailRequest request) {
+        return emailLinkService.confirm(user.id(), request.email(), request.code());
     }
 }
