@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Drawer, Input, Modal } from 'antd';
 import {
+    CheckOutlined,
     ClockCircleOutlined,
     FlagFilled,
     FlagOutlined,
@@ -685,27 +686,30 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         <div className={styles.questionHead}>
                             <div className={styles.questionTop}>
                                 <h2 className={styles.questionNumber}>Câu {current + 1}</h2>
-                                <Button
-                                    type="text"
-                                    size="small"
-                                    icon={flagged ? <FlagFilled /> : <FlagOutlined />}
+                                <button
+                                    type="button"
                                     className={flagged ? styles.flagOn : styles.flagOff}
                                     aria-pressed={flagged}
                                     onClick={() => toggleFlag(question.questionId)}
                                 >
-                                    {flagged ? 'Đã đánh dấu xem lại' : 'Đánh dấu xem lại'}
-                                </Button>
+                                    {flagged ? <FlagFilled aria-hidden="true" /> : <FlagOutlined aria-hidden="true" />}
+                                    <span>{flagged ? 'Đã đánh dấu xem lại' : 'Đánh dấu xem lại'}</span>
+                                </button>
                             </div>
                             <p id="question" className={styles.questionContent}><MathText text={question.content} /></p>
                             <QuestionImage url={question.imageUrl} alt={`Hình của câu ${current + 1}`} />
                         </div>
                         {question.type === 'SHORT_ANSWER' ? (
-                            <div className={styles.options}>
+                            <div className={styles.shortAnswerBox}>
+                                <label htmlFor={`short-answer-${question.questionId}`} className={styles.shortAnswerLabel}>
+                                    Câu trả lời của bạn
+                                </label>
                                 <Input
+                                    id={`short-answer-${question.questionId}`}
                                     key={question.questionId}
                                     size="large"
                                     aria-labelledby="question"
-                                    placeholder="Gõ câu trả lời của bạn"
+                                    placeholder="Nhập đáp án ngắn gọn"
                                     maxLength={MAX_TEXT_ANSWER}
                                     autoComplete="off"
                                     spellCheck={false}
@@ -717,8 +721,15 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                     onPressEnter={() => flushText(current)}
                                 />
                                 <div id="text-answer-meta" className={styles.textMeta}>
-                                    <span className={textState === 'failed' ? styles.textMetaError : undefined}>
-                                        {textStateLabel}
+                                    <span className={
+                                        textState === 'failed'
+                                            ? styles.textMetaError
+                                            : textState === 'saved'
+                                                ? styles.textMetaSaved
+                                                : undefined
+                                    }
+                                    >
+                                        {textState === 'saved' && <CheckOutlined aria-hidden="true" />} {textStateLabel}
                                     </span>
                                     <span className={styles.textCount}>{textValue.length}/{MAX_TEXT_ANSWER} ký tự</span>
                                 </div>
@@ -739,6 +750,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                             />
                                             <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
                                             <span className={styles.optionText}><MathText text={option} /></span>
+                                            {checked && <CheckOutlined aria-hidden="true" className={styles.optionCheck} />}
                                         </label>
                                     );
                                 })}
@@ -835,12 +847,25 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     </div>
                 )}
             >
-                <p className={styles.dialogLead}>
-                    {left === 0 ? `Bạn đã trả lời hết ${total} câu.` : `Bạn còn ${left} câu chưa trả lời.`}
-                </p>
+                <div className={styles.dialogStats}>
+                    <div className={styles.dialogStat}>
+                        <span className={styles.dialogStatLabel}>Đã trả lời</span>
+                        <strong className={styles.dialogStatValue}>{done}/{total}</strong>
+                    </div>
+                    <div className={styles.dialogStat}>
+                        <span className={styles.dialogStatLabel}>Chưa trả lời</span>
+                        <strong className={left > 0 ? styles.dialogStatWarn : styles.dialogStatValue}>{left}</strong>
+                    </div>
+                    <div className={styles.dialogStat}>
+                        <span className={styles.dialogStatLabel}>Đánh dấu xem lại</span>
+                        <strong className={flaggedIndexes.length > 0 ? styles.dialogStatWarn : styles.dialogStatValue}>
+                            {flaggedIndexes.length}
+                        </strong>
+                    </div>
+                </div>
                 <JumpList title="Câu chưa trả lời" indexes={unansweredIndexes} disabled={submit.isPending} onJump={goTo} />
-                <JumpList title="Câu đánh dấu xem lại" indexes={flaggedIndexes} disabled={submit.isPending} onJump={goTo} />
-                <p className={styles.muted}>Nộp rồi thì không sửa đáp án được nữa.</p>
+                <JumpList title="Câu đánh dấu xem lại" variant="flagged" indexes={flaggedIndexes} disabled={submit.isPending} onJump={goTo} />
+                <p className={styles.muted}>Nộp bài rồi sẽ không sửa đáp án được nữa.</p>
                 {submit.error !== null && <p role="alert" className={styles.saveError}>{submit.error.message}</p>}
             </Modal>
         </div>
@@ -850,11 +875,13 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
 /** Các số câu bấm được để quay lại câu đó; không có câu nào thì không hiện. */
 function JumpList({
     title,
+    variant = 'default',
     indexes,
     disabled = false,
     onJump,
 }: {
     title: string;
+    variant?: 'default' | 'flagged';
     indexes: number[];
     disabled?: boolean;
     onJump: (index: number) => void;
@@ -871,7 +898,7 @@ function JumpList({
                         key={index}
                         type="button"
                         disabled={disabled}
-                        className={styles.jumpCell}
+                        className={variant === 'flagged' ? styles.jumpCellFlagged : styles.jumpCell}
                         aria-label={`Quay lại câu ${index + 1}`}
                         onClick={() => onJump(index)}
                     >
