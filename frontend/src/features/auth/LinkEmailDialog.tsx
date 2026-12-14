@@ -100,6 +100,7 @@ export function LinkEmailDialog({ onClose }: { onClose: () => void }) {
         >
             {step === 'request' ? (
                 <Form
+                    key="request"
                     form={requestForm}
                     layout="vertical"
                     requiredMark={false}
@@ -133,9 +134,11 @@ export function LinkEmailDialog({ onClose }: { onClose: () => void }) {
                         <Input.Password autoComplete="current-password" />
                     </Form.Item>
                     {requestError !== null && <Alert role="alert" type="error" showIcon title={requestError} />}
+                    <button type="submit" hidden />
                 </Form>
             ) : (
                 <Form
+                    key="confirm"
                     form={confirmForm}
                     layout="vertical"
                     requiredMark={false}
@@ -153,7 +156,13 @@ export function LinkEmailDialog({ onClose }: { onClose: () => void }) {
                             { pattern: /^\d{6}$/, message: 'Mã gồm 6 chữ số' },
                         ]}
                     >
-                        <Input.OTP length={6} autoFocus disabled={attemptsExceeded} />
+                        <Input.OTP
+                            length={6}
+                            inputMode="numeric"
+                            autoFocus
+                            disabled={attemptsExceeded}
+                            onInput={(cells) => confirmForm.setFieldValue('code', cells.join(''))}
+                        />
                     </Form.Item>
                     {confirmError !== null && (
                         <Alert role="alert" type="error" showIcon title={confirmError} style={{ marginBottom: 12 }} />
@@ -176,6 +185,7 @@ export function LinkEmailDialog({ onClose }: { onClose: () => void }) {
                     <Button type="link" style={{ paddingInline: 0, display: 'block' }} onClick={backToRequest}>
                         Đổi email khác
                     </Button>
+                    <button type="submit" hidden />
                 </Form>
             )}
         </Modal>

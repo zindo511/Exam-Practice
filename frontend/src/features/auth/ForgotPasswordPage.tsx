@@ -139,6 +139,7 @@ export function ForgotPasswordPage() {
 
                 {stage.step === 'email' && (
                     <Form<EmailFields>
+                        key="email"
                         form={emailForm}
                         layout="vertical"
                         size="large"
@@ -169,6 +170,7 @@ export function ForgotPasswordPage() {
 
                 {stage.step === 'code' && (
                     <Form<CodeFields>
+                        key="code"
                         form={codeForm}
                         layout="vertical"
                         size="large"
@@ -191,7 +193,13 @@ export function ForgotPasswordPage() {
                                 { pattern: /^\d{6}$/, message: 'Mã gồm 6 chữ số' },
                             ]}
                         >
-                            <Input.OTP length={6} autoFocus disabled={attemptsExceeded} />
+                            <Input.OTP
+                                length={6}
+                                inputMode="numeric"
+                                autoFocus
+                                disabled={attemptsExceeded}
+                                onInput={(cells) => codeForm.setFieldValue('code', cells.join(''))}
+                            />
                         </Form.Item>
                         {verifyError !== null && (
                             <Form.Item>
@@ -233,6 +241,7 @@ export function ForgotPasswordPage() {
 
                 {stage.step === 'password' && (
                     <Form<PasswordFields>
+                        key="password"
                         form={passwordForm}
                         layout="vertical"
                         size="large"
