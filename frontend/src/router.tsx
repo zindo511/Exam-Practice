@@ -4,6 +4,7 @@ import { AdminOverviewPage } from './features/admin/AdminOverviewPage';
 import { AdminSessionsPage } from './features/admin/AdminSessionsPage';
 import { AdminUsersPage } from './features/admin/AdminUsersPage';
 import { AttemptPage } from './features/attempt/AttemptPage';
+import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { MonitorPage } from './features/monitor/MonitorPage';
 import { JoinByLinkPage } from './features/my-sessions/JoinByLinkPage';
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
             { path: '/', element: <HomeRedirect /> },
             { path: '/login', element: <LoginPage /> },
             { path: '/register', element: <RegisterPage /> },
+            { path: '/forgot-password', element: <ForgotPasswordPage /> },
             {
                 path: '/teacher',
                 element: <RequireRole role="TEACHER" />,

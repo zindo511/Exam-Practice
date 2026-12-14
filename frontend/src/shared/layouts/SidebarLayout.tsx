@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { Badge, Button, Drawer, Dropdown, Layout, Menu } from 'antd';
-import { EditOutlined, KeyOutlined, LogoutOutlined, MenuOutlined, MoreOutlined } from '@ant-design/icons';
+import { EditOutlined, KeyOutlined, LogoutOutlined, MailOutlined, MenuOutlined, MoreOutlined } from '@ant-design/icons';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../features/auth/AuthContext';
 import { ChangePasswordDialog } from '../../features/auth/ChangePasswordDialog';
 import { EditProfileDialog } from '../../features/auth/EditProfileDialog';
+import { LinkEmailDialog } from '../../features/auth/LinkEmailDialog';
 import { BrandLogo } from '../BrandLogo';
 import { initials } from '../initials';
 import styles from './layouts.module.css';
@@ -40,6 +41,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
     const [menuOpen, setMenuOpen] = useState(false);
     const [editingProfile, setEditingProfile] = useState(false);
     const [changingPassword, setChangingPassword] = useState(false);
+    const [linkingEmail, setLinkingEmail] = useState(false);
     const current = menu.find((item) => pathname.startsWith(item.path));
     const fullWidth = fullWidthPaths.includes(pathname.replace(/\/$/, ''));
 
@@ -76,6 +78,15 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
                 onClick: () => {
                     setMenuOpen(false);
                     setEditingProfile(true);
+                },
+            },
+            {
+                key: 'email',
+                icon: <MailOutlined />,
+                label: user?.email ? 'Đổi email' : 'Liên kết email',
+                onClick: () => {
+                    setMenuOpen(false);
+                    setLinkingEmail(true);
                 },
             },
             {
@@ -187,6 +198,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
             </Drawer>
             {editingProfile && <EditProfileDialog onClose={() => setEditingProfile(false)} />}
             {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
+            {linkingEmail && <LinkEmailDialog onClose={() => setLinkingEmail(false)} />}
         </Layout>
     );
 }

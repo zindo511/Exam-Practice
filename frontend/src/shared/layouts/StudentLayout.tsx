@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { Dropdown, Layout } from 'antd';
-import { DownOutlined, EditOutlined, KeyOutlined, LogoutOutlined } from '@ant-design/icons';
+import { DownOutlined, EditOutlined, KeyOutlined, LogoutOutlined, MailOutlined } from '@ant-design/icons';
 import { Link, Outlet } from 'react-router';
 import { useAuth } from '../../features/auth/AuthContext';
 import { ChangePasswordDialog } from '../../features/auth/ChangePasswordDialog';
 import { EditProfileDialog } from '../../features/auth/EditProfileDialog';
+import { LinkEmailDialog } from '../../features/auth/LinkEmailDialog';
 import { BrandLogo } from '../BrandLogo';
 import { initials } from '../initials';
 import styles from './layouts.module.css';
@@ -19,6 +20,7 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
     const { user, logout } = useAuth();
     const [editingProfile, setEditingProfile] = useState(false);
     const [changingPassword, setChangingPassword] = useState(false);
+    const [linkingEmail, setLinkingEmail] = useState(false);
 
     return (
         <Layout className={styles.page}>
@@ -50,6 +52,12 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
                                     onClick: () => setEditingProfile(true),
                                 },
                                 {
+                                    key: 'email',
+                                    icon: <MailOutlined />,
+                                    label: user?.email ? 'Đổi email' : 'Liên kết email',
+                                    onClick: () => setLinkingEmail(true),
+                                },
+                                {
                                     key: 'password',
                                     icon: <KeyOutlined />,
                                     label: 'Đổi mật khẩu',
@@ -78,6 +86,7 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
             </Layout.Content>
             {editingProfile && <EditProfileDialog onClose={() => setEditingProfile(false)} />}
             {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
+            {linkingEmail && <LinkEmailDialog onClose={() => setLinkingEmail(false)} />}
         </Layout>
     );
 }

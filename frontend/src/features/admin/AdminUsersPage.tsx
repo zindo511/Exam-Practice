@@ -71,6 +71,7 @@ export function AdminUsersPage() {
                 <>
                     <div className={styles.name}>{user.fullName}{user.id === me?.id && ' (bạn)'}</div>
                     <div className={styles.muted}>{user.username}</div>
+                    {user.email !== null && <div className={styles.muted}>{user.email}</div>}
                 </>
             ),
         },

@@ -9,6 +9,8 @@ export type CurrentUser = {
     id: number;
     username: string;
     fullName: string;
+    /** Email đã xác thực dùng để lấy lại mật khẩu; `null` khi chưa liên kết. */
+    email: string | null;
     role: Role;
     status: AccountStatus;
     createdAt: string;
@@ -54,4 +56,34 @@ export function updateProfile(fullName: string): Promise<CurrentUser> {
  */
 export function changePassword(currentPassword: string, newPassword: string): Promise<void> {
     return http.put('/api/users/me/password', { currentPassword, newPassword });
+}
+
+/**
+ * Gửi mã OTP 6 số tới email muốn liên kết hoặc thay thế. Lỗi thường gặp: `WRONG_PASSWORD`, `EMAIL_TAKEN`,
+ * `EMAIL_ALREADY_LINKED`, `OTP_COOLDOWN`, `OTP_RATE_LIMITED`, `EMAIL_SEND_FAILED`.
+ */
+export function requestLinkEmailCode(email: string, currentPassword: string): Promise<void> {
+    return http.post('/api/users/me/email/request-code', { email, currentPassword });
+}
+
+/** Xác nhận mã OTP để gắn email; trả người dùng đã cập nhật email. */
+export function confirmLinkEmail(email: string, code: string): Promise<CurrentUser> {
+    return http.post('/api/users/me/email/confirm', { email, code });
+}
+
+/** Quên mật khẩu bước 1: luôn thành công với email hợp lệ (không tiết lộ email có tồn tại hay không). */
+export function forgotPassword(email: string): Promise<void> {
+    return http.post('/api/auth/forgot-password', { email });
+}
+
+export type ResetToken = { resetToken: string; expiresIn: number };
+
+/** Quên mật khẩu bước 2: đổi mã OTP lấy token đặt lại mật khẩu sống ngắn. */
+export function verifyResetOtp(email: string, code: string): Promise<ResetToken> {
+    return http.post('/api/auth/verify-reset-otp', { email, code });
+}
+
+/** Quên mật khẩu bước 3: đặt mật khẩu mới; mọi phiên đăng nhập cũ bị thu hồi. */
+export function resetPassword(resetToken: string, newPassword: string): Promise<void> {
+    return http.post('/api/auth/reset-password', { resetToken, newPassword });
 }
