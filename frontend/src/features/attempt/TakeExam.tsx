@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Drawer, Input, Modal } from 'antd';
 import {
     ClockCircleOutlined,
-    DownOutlined,
     FlagFilled,
     FlagOutlined,
     LeftOutlined,
     RightOutlined,
+    UnorderedListOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
@@ -604,12 +604,10 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     <div className={styles.examActions}>
                         <Button
                             className={styles.mobilePaletteButton}
-                            icon={<DownOutlined />}
-                            iconPlacement="end"
-                            aria-label={`Danh sách câu: đang xem câu ${current + 1} trên ${total}, đã làm ${done}`}
+                            icon={<UnorderedListOutlined />}
                             onClick={() => setPaletteOpen(true)}
                         >
-                            Câu {current + 1}/{total}
+                            Danh sách câu
                         </Button>
                         <div className={remaining < 60_000 ? styles.timerDanger : remaining < WARN_MS ? styles.timerWarn : styles.timer}>
                             <ClockCircleOutlined aria-hidden="true" className={styles.timerIcon} />
@@ -686,10 +684,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     <div className={styles.questionCard}>
                         <div className={styles.questionHead}>
                             <div className={styles.questionTop}>
-                                <h2 className={styles.questionNumber}>
-                                    Câu {current + 1}
-                                    <span className={styles.questionTotal}> /{total}</span>
-                                </h2>
+                                <h2 className={styles.questionNumber}>Câu {current + 1}</h2>
                                 <Button
                                     type="text"
                                     size="small"
@@ -792,7 +787,8 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
             </div>
 
             <Drawer
-                title={`Danh sách câu (${done}/${total})`}
+                title="Danh sách câu"
+                extra={<span className={styles.paletteProgress}>Đã làm <strong>{done}/{total}</strong></span>}
                 placement="bottom"
                 height="auto"
                 open={paletteOpen}

@@ -268,12 +268,6 @@ h2.questionNumber {
     color: var(--color-text);
 }
 
-.questionTotal {
-    font-size: var(--font-size-md);
-    font-weight: 500;
-    color: var(--color-text-muted);
-}
-
 /* Đề bài chữ thường (không đậm cả đoạn) và giới hạn độ dài dòng để đề dài, đề có công thức dễ đọc. */
 .questionContent {
     composes: math-scroll from global;
@@ -495,8 +489,8 @@ button.cellCurrent:hover {
 .legend {
     padding-top: var(--space-3);
     border-top: 1px solid var(--color-divider);
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2) var(--space-4);
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
@@ -708,6 +702,7 @@ button.cellCurrent:hover {
 
     .examActions {
         flex: 1 1 100%;
+        min-width: 0;
         flex-wrap: nowrap;
         justify-content: space-between;
         gap: var(--space-2);
@@ -716,12 +711,26 @@ button.cellCurrent:hover {
     .mobilePaletteButton {
         display: inline-flex;
         order: 1;
-        font-variant-numeric: tabular-nums;
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        padding-inline: var(--space-3);
+    }
+
+    .mobilePaletteButton > span:last-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .timer {
+        padding-inline: var(--space-2);
     }
 
     .submitButton {
         order: 2;
+        flex: none;
         min-width: 0;
+        padding-inline: var(--space-3);
     }
 
     .examBody {
@@ -766,8 +775,9 @@ button.cellCurrent:hover {
         min-height: 44px;
     }
 
+    /* Danh sách câu đã có trong ngăn kéo mở từ header, không lặp lại dưới bài. */
     .palettePanel {
-        position: static;
+        display: none;
     }
 }
 
