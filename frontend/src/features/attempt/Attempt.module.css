@@ -258,26 +258,30 @@ h1.examTitle {
     gap: var(--space-3);
 }
 
-.questionNumber {
-    display: inline-flex;
-    align-items: center;
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: var(--color-primary-soft);
-    border: 1px solid var(--color-primary-border);
-    font-size: var(--font-size-xs);
-    font-weight: 600;
+/* Số câu là thông tin định hướng chính nên viết thành chữ to, không đóng khung nhãn. */
+h2.questionNumber {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    line-height: var(--line-height-tight);
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: var(--color-primary);
+    color: var(--color-text);
 }
 
+.questionTotal {
+    font-size: var(--font-size-md);
+    font-weight: 500;
+    color: var(--color-text-muted);
+}
+
+/* Đề bài chữ thường (không đậm cả đoạn) và giới hạn độ dài dòng để đề dài, đề có công thức dễ đọc. */
 .questionContent {
     composes: math-scroll from global;
     margin: 0;
-    font-size: var(--font-size-xl);
-    line-height: 1.5;
-    font-weight: 600;
-    letter-spacing: -0.005em;
+    max-width: 68ch;
+    font-size: var(--font-size-lg);
+    line-height: 1.6;
+    font-weight: 500;
     color: var(--color-text);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -345,13 +349,13 @@ h1.examTitle {
     flex: none;
     display: inline-grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--color-border);
     background: var(--color-surface-muted);
     color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     font-weight: 700;
     transition:
         background-color var(--transition-fast),
@@ -375,6 +379,24 @@ h1.examTitle {
     composes: math-scroll from global;
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+.textMeta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+}
+
+.textMetaError {
+    font-weight: 500;
+    color: var(--color-danger-text);
+}
+
+.textCount {
+    font-variant-numeric: tabular-nums;
 }
 
 .navButtons {
@@ -655,12 +677,56 @@ button.cellCurrent:hover {
         padding-right: var(--space-4);
     }
 
+    /*
+     * Header điện thoại gọn còn một hàng: đồng hồ, "Câu x/y" (mở danh sách câu), Nộp bài. Tên bài và trạng thái lưu
+     * chỉ còn cho trình đọc màn hình; lỗi lưu thì hiện thành hàng thứ hai.
+     */
+    .examHeaderInner {
+        padding-top: var(--space-2);
+        padding-bottom: var(--space-2);
+        row-gap: 0;
+    }
+
+    .examTitleBox {
+        order: 1;
+        flex-basis: 100%;
+    }
+
+    .examTitleBox:has(.saveError) {
+        padding-top: var(--space-2);
+    }
+
+    h1.examTitle,
+    .saveStatus {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .examActions {
+        flex: 1 1 100%;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        gap: var(--space-2);
+    }
+
     .mobilePaletteButton {
         display: inline-flex;
+        order: 1;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .submitButton {
+        order: 2;
+        min-width: 0;
     }
 
     .examBody {
         padding-top: var(--space-5);
+        padding-bottom: var(--space-6);
         gap: var(--space-5);
     }
 
@@ -676,13 +742,28 @@ button.cellCurrent:hover {
         padding: var(--space-5);
     }
 
-    .questionContent {
+    h2.questionNumber {
         font-size: var(--font-size-lg);
     }
 
     .option {
-        font-size: var(--font-size-sm);
         padding: var(--space-3);
+    }
+
+    /* Nút chuyển câu dính đáy màn hình, trong tầm ngón cái; không phải cuộn hết câu dài mới bấm được. */
+    .navButtons {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        margin: 0 calc(-1 * var(--space-4));
+        padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+        background: var(--color-surface);
+        border-top: 1px solid var(--color-border);
+    }
+
+    .navButtons > * {
+        flex: 1 1 0;
+        min-height: 44px;
     }
 
     .palettePanel {

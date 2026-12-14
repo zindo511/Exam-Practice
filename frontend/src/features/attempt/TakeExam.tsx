@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Drawer, Input, Modal } from 'antd';
 import {
     ClockCircleOutlined,
+    DownOutlined,
     FlagFilled,
     FlagOutlined,
     LeftOutlined,
     RightOutlined,
-    UnorderedListOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
@@ -517,6 +517,31 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         : lastSavedAt !== null ? `Đã lưu lúc ${formatTimeOfDay(lastSavedAt)}`
             : 'Đáp án được lưu ngay khi bạn chọn hoặc ngừng gõ.';
 
+    function openConfirm(): void {
+        if (!submit.isPending) {
+            submit.reset();
+            setConfirming(true);
+        }
+    }
+
+    const isLast = current === total - 1;
+    const allAnswered = left === 0;
+
+    // Trạng thái lưu ngay dưới ô trả lời ngắn, để học sinh không phải nhìn lên header. Đọc ref trong lúc render được
+    // vì mỗi lần gõ, bắt đầu hay xong một lần lưu đều đổi state và vẽ lại.
+    const textValue = typeof answers[question.questionId] === 'string' ? answers[question.questionId] as string : '';
+    const textState = failedSaves[question.questionId] !== undefined ? 'failed'
+        : pendingText.current?.questionId === question.questionId || (queuedCount.current[question.questionId] ?? 0) > 0
+            ? 'saving'
+            : textValue !== '' && textValue === (sentText.current[question.questionId] ?? '') ? 'saved'
+                : 'idle';
+    const textStateLabel = {
+        failed: 'Chưa lưu được, kiểm tra mạng',
+        saving: 'Đang lưu…',
+        saved: 'Đã lưu',
+        idle: 'Tự lưu khi bạn ngừng gõ',
+    }[textState];
+
     const paletteContent = (onSelect: (index: number) => void) => (
         <>
             <nav aria-label="Danh sách câu" className={styles.palette}>
@@ -579,10 +604,12 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     <div className={styles.examActions}>
                         <Button
                             className={styles.mobilePaletteButton}
-                            icon={<UnorderedListOutlined />}
+                            icon={<DownOutlined />}
+                            iconPlacement="end"
+                            aria-label={`Danh sách câu: đang xem câu ${current + 1} trên ${total}, đã làm ${done}`}
                             onClick={() => setPaletteOpen(true)}
                         >
-                            Danh sách câu ({done}/{total})
+                            Câu {current + 1}/{total}
                         </Button>
                         <div className={remaining < 60_000 ? styles.timerDanger : remaining < WARN_MS ? styles.timerWarn : styles.timer}>
                             <ClockCircleOutlined aria-hidden="true" className={styles.timerIcon} />
@@ -596,17 +623,13 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                             </span>
                         </div>
                         <span className={styles.srOnly} aria-live="polite">{timerAnnouncement}</span>
+                        {/* Chưa làm hết thì nút viền, để thao tác chính lúc làm bài là "Câu tiếp"; làm hết thì nổi lên. */}
                         <Button
-                            type="primary"
+                            type={allAnswered ? 'primary' : 'default'}
                             className={styles.submitButton}
                             loading={submit.isPending}
                             disabled={timeUp}
-                            onClick={() => {
-                                if (!submit.isPending) {
-                                    submit.reset();
-                                    setConfirming(true);
-                                }
-                            }}
+                            onClick={openConfirm}
                         >
                             Nộp bài
                         </Button>
@@ -663,7 +686,10 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     <div className={styles.questionCard}>
                         <div className={styles.questionHead}>
                             <div className={styles.questionTop}>
-                                <div className={styles.questionNumber}>Câu {current + 1} / {total}</div>
+                                <h2 className={styles.questionNumber}>
+                                    Câu {current + 1}
+                                    <span className={styles.questionTotal}> /{total}</span>
+                                </h2>
                                 <Button
                                     type="text"
                                     size="small"
@@ -688,12 +714,19 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                     maxLength={MAX_TEXT_ANSWER}
                                     autoComplete="off"
                                     spellCheck={false}
+                                    aria-describedby="text-answer-meta"
                                     disabled={timeUp}
-                                    value={typeof answers[question.questionId] === 'string' ? answers[question.questionId] as string : ''}
+                                    value={textValue}
                                     onChange={(event) => typeAnswer(question.questionId, current + 1, event.target.value)}
                                     onBlur={() => flushText(current)}
                                     onPressEnter={() => flushText(current)}
                                 />
+                                <div id="text-answer-meta" className={styles.textMeta}>
+                                    <span className={textState === 'failed' ? styles.textMetaError : undefined}>
+                                        {textStateLabel}
+                                    </span>
+                                    <span className={styles.textCount}>{textValue.length}/{MAX_TEXT_ANSWER} ký tự</span>
+                                </div>
                             </div>
                         ) : (
                             <div role="radiogroup" aria-labelledby="question" className={styles.options}>
@@ -721,9 +754,21 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         <Button icon={<LeftOutlined />} disabled={current === 0} onClick={() => setCurrent(current - 1)}>
                             Câu trước
                         </Button>
-                        <Button icon={<RightOutlined />} iconPlacement="end" disabled={current === total - 1} onClick={() => setCurrent(current + 1)}>
-                            Câu tiếp
-                        </Button>
+                        {/* Câu cuối: không để nút mờ thành ngõ cụt mà dẫn sang bước xem lại và nộp. */}
+                        {isLast ? (
+                            <Button type="primary" disabled={timeUp} loading={submit.isPending} onClick={openConfirm}>
+                                Xem lại và nộp bài
+                            </Button>
+                        ) : (
+                            <Button
+                                type={allAnswered ? 'default' : 'primary'}
+                                icon={<RightOutlined />}
+                                iconPlacement="end"
+                                onClick={() => setCurrent(current + 1)}
+                            >
+                                Câu tiếp
+                            </Button>
+                        )}
                     </div>
                     <p className={styles.keyHint}>
                         {question.options.length > 0 ? (
