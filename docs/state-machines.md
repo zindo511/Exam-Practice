@@ -112,6 +112,7 @@ Trạng thái lưu ở cột `status` ([ADR-0030](adr/0030-vai-tro-quan-tri-admi
 
 - Chỉ `ACTIVE` đăng nhập và làm mới phiên được. Đăng nhập đúng mật khẩu mà đang `PENDING` thì báo `ACCOUNT_PENDING`, đang `LOCKED` thì báo `ACCOUNT_LOCKED`.
 - Từ chối, khóa và đặt lại mật khẩu thu hồi mọi refresh token; access token đã cấp vẫn dùng được tối đa 15 phút.
+- Tự lấy lại mật khẩu qua email ([ADR-0032](adr/0032-lien-ket-email-va-quen-mat-khau-bang-otp.md)) không đổi trạng thái: `ACTIVE` và `PENDING` làm được (`PENDING` vẫn phải chờ duyệt mới đăng nhập), `LOCKED` thì không được gửi mã. Đặt lại xong cũng thu hồi mọi refresh token.
 - Từ chối là khóa, không xóa: username vẫn bị giữ, admin mở khóa được nếu từ chối nhầm.
 - Admin không khóa, không từ chối chính mình (`CANNOT_MODIFY_SELF`).
 - Thao tác sai trạng thái (duyệt tài khoản không chờ duyệt, khóa tài khoản đang chờ, mở khóa tài khoản không bị khóa) trả `INVALID_ACCOUNT_STATE`.

@@ -48,3 +48,4 @@ README của dự án mô tả hệ thống **là gì** và **dùng thế nào**
 | [0029](0029-refresh-token-trong-cookie.md) | Access token 15 phút, refresh token xoay vòng trong cookie httpOnly | Đã chấp nhận |
 | [0030](0030-vai-tro-quan-tri-admin.md) | Vai trò quản trị ADMIN, duyệt tài khoản giáo viên | Đề xuất |
 | [0031](0031-heartbeat-phat-hien-mat-ket-noi.md) | Heartbeat HTTP phát hiện mất kết nối và câu học sinh đang xem | Đã chấp nhận |
+| [0032](0032-lien-ket-email-va-quen-mat-khau-bang-otp.md) | Liên kết email và quên mật khẩu bằng mã OTP gửi qua SMTP | Đã chấp nhận |

@@ -1,0 +1,198 @@
+/* Kiểu dùng chung cho luồng xác thực email và quên mật khẩu (LinkEmailDialog, ForgotPasswordPage). */
+
+/* Thanh tiến độ phẳng phân đoạn: chỉ dùng bo tròn --radius-pill cho thanh tiến độ (docs/giao-dien.md). */
+.progress {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-5);
+}
+
+.progressHeader {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.progressLabel {
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    color: var(--color-text-muted);
+}
+
+.progressTrack {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: var(--space-2);
+}
+
+.progressSegment {
+    height: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-muted);
+    transition: background-color var(--transition-fast);
+}
+
+.progressSegmentActive {
+    composes: progressSegment;
+    background: var(--color-primary);
+}
+
+/* Ghi chú ngắn mở đầu hộp thoại (không dùng Alert xanh nặng cho thông tin thường). */
+.lead {
+    margin: 0 0 var(--space-4);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-normal);
+    color: var(--color-text-secondary);
+}
+
+/* Thanh tóm tắt email hiện tại hoặc email vừa gửi mã, tách nền bằng viền mảnh. */
+.emailStrip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-5);
+    background: var(--color-surface-subtle);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+}
+
+.emailStripInfo {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.emailStripLabel {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+}
+
+.emailStripValue {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.emailStripAction {
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--color-primary);
+    cursor: pointer;
+    transition: color var(--transition-fast);
+}
+
+.emailStripAction:hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+}
+
+/* Điểm nhấn chính của bước xác thực: 6 ô mã OTP cỡ lớn, chữ đơn cách, cân đều bề rộng. */
+.otpField :global(.ant-otp) {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+.otpField :global(.ant-otp-input) {
+    width: 100%;
+    height: 48px;
+    padding: 0;
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--color-text);
+    border-radius: var(--radius-control);
+    border-color: var(--color-border-control);
+    transition:
+        border-color var(--transition-fast),
+        background-color var(--transition-fast);
+}
+
+.otpField :global(.ant-otp-input:focus),
+.otpField :global(.ant-otp-input-focused) {
+    border-color: var(--color-primary);
+    background: var(--color-primary-subtle);
+}
+
+.otpHint {
+    margin: var(--space-2) 0 0;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-normal);
+    color: var(--color-text-muted);
+}
+
+.resendRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-divider);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.resendButton {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-primary);
+    cursor: pointer;
+    transition: color var(--transition-fast);
+}
+
+.resendButton:hover:not(:disabled) {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+}
+
+.resendButton:disabled {
+    color: var(--color-text-muted);
+    font-weight: 400;
+    cursor: default;
+}
+
+.alertBlock {
+    margin-top: var(--space-3);
+}
+
+@media (max-width: 480px) {
+    .otpField :global(.ant-otp) {
+        gap: var(--space-1);
+    }
+
+    .otpField :global(.ant-otp-input) {
+        height: 44px;
+        font-size: var(--font-size-lg);
+    }
+
+    .emailStrip {
+        padding: var(--space-3);
+    }
+
+    .resendRow {
+        flex-wrap: wrap;
+        gap: var(--space-2);
+    }
+}
