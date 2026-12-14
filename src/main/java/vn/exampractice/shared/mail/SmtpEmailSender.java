@@ -42,11 +42,16 @@ class SmtpEmailSender implements EmailSender {
         Objects.requireNonNull(message, "message");
         try {
             MimeMessage mimeMessage = javaMailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, false, StandardCharsets.UTF_8.name());
+            boolean hasHtml = message.htmlBody() != null;
+            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, hasHtml, StandardCharsets.UTF_8.name());
             helper.setFrom(from, fromName);
             helper.setTo(message.to());
             helper.setSubject(message.subject());
-            helper.setText(message.body(), false);
+            if (hasHtml) {
+                helper.setText(message.body(), message.htmlBody());
+            } else {
+                helper.setText(message.body(), false);
+            }
             javaMailSender.send(mimeMessage);
         } catch (MailException | MessagingException | UnsupportedEncodingException e) {
             throw new EmailDeliveryException("Không gửi được email tới " + message.to(), e);

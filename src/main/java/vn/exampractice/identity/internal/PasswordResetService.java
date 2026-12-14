@@ -1,6 +1,5 @@
 package vn.exampractice.identity.internal;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
@@ -11,7 +10,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.mail.EmailDeliveryException;
-import vn.exampractice.shared.mail.EmailMessage;
 import vn.exampractice.shared.mail.EmailSender;
 
 /**
@@ -65,7 +63,7 @@ class PasswordResetService {
         UserAccount user = found.get();
         String code = otpService.issue(user.getId(), OtpPurpose.RESET_PASSWORD, normalizedEmail, Instant.now());
         try {
-            emailSender.send(buildResetEmailMessage(user, normalizedEmail, code, otpService.ttl()));
+            emailSender.send(OtpEmailTemplate.resetPassword(user, normalizedEmail, code, otpService.ttl()));
         } catch (EmailDeliveryException e) {
             log.error("Không gửi được email OTP đặt lại mật khẩu cho tài khoản id={}", user.getId(), e);
             throw new BusinessException(IdentityErrorCode.EMAIL_SEND_FAILED);
@@ -109,21 +107,5 @@ class PasswordResetService {
         // Đổi entity trước rồi mới thu hồi: câu UPDATE thu hồi ghi thay đổi mật khẩu trước khi xóa persistence context.
         refreshTokenService.revokeAll(user.getId(), now);
         otpService.invalidateActive(user.getId(), OtpPurpose.RESET_PASSWORD, now);
-    }
-
-    private static EmailMessage buildResetEmailMessage(UserAccount user, String targetEmail, String code, Duration ttl) {
-        String subject = "[Exam-Practice] Mã xác thực đặt lại mật khẩu";
-        String body = """
-                Xin chào %s,
-
-                Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản Exam-Practice (@%s).
-                Mã xác thực của bạn là:
-
-                    %s
-
-                Mã có hiệu lực trong %s và chỉ sử dụng được một lần.
-                Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này — mật khẩu của bạn vẫn không thay đổi.
-                """.formatted(user.getFullName(), user.getUsername(), code, EmailLinkService.formatDuration(ttl));
-        return new EmailMessage(targetEmail, subject, body);
     }
 }

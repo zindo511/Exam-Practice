@@ -1,6 +1,5 @@
 package vn.exampractice.identity.internal;
 
-import java.time.Duration;
 import java.time.Instant;
 
 import org.slf4j.Logger;
@@ -14,7 +13,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.error.CommonErrorCode;
 import vn.exampractice.shared.mail.EmailDeliveryException;
-import vn.exampractice.shared.mail.EmailMessage;
 import vn.exampractice.shared.mail.EmailSender;
 
 /**
@@ -62,7 +60,7 @@ class EmailLinkService {
 
         String code = otpService.issue(user.getId(), OtpPurpose.LINK_EMAIL, normalizedEmail, Instant.now());
         try {
-            emailSender.send(buildLinkEmailMessage(user, normalizedEmail, code, otpService.ttl()));
+            emailSender.send(OtpEmailTemplate.linkEmail(user, normalizedEmail, code, otpService.ttl()));
         } catch (EmailDeliveryException e) {
             log.error("Không gửi được email OTP liên kết email cho tài khoản id={}", user.getId(), e);
             throw new BusinessException(IdentityErrorCode.EMAIL_SEND_FAILED);
@@ -111,28 +109,5 @@ class EmailLinkService {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
         }
-    }
-
-    private static EmailMessage buildLinkEmailMessage(UserAccount user, String targetEmail, String code, Duration ttl) {
-        String subject = "[Exam-Practice] Mã xác thực liên kết email";
-        String body = """
-                Xin chào %s,
-
-                Mã xác thực để liên kết email với tài khoản Exam-Practice (@%s) của bạn là:
-
-                    %s
-
-                Mã có hiệu lực trong %s và chỉ sử dụng được một lần.
-                Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này và kiểm tra lại bảo mật tài khoản.
-                """.formatted(user.getFullName(), user.getUsername(), code, formatDuration(ttl));
-        return new EmailMessage(targetEmail, subject, body);
-    }
-
-    static String formatDuration(Duration ttl) {
-        long minutes = ttl.toMinutes();
-        if (minutes > 0 && ttl.toSecondsPart() == 0) {
-            return minutes + " phút";
-        }
-        return ttl.toSeconds() + " giây";
     }
 }

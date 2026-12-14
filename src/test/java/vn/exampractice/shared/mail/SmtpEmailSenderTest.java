@@ -1,8 +1,12 @@
 package vn.exampractice.shared.mail;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Properties;
 
+import jakarta.mail.BodyPart;
 import jakarta.mail.Message;
+import jakarta.mail.Multipart;
 import jakarta.mail.Session;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
@@ -61,6 +65,46 @@ class SmtpEmailSenderTest {
         assertThat(sent.getRecipients(Message.RecipientType.TO)[0].toString()).isEqualTo("user@example.com");
         assertThat(sent.getSubject()).isEqualTo("[Exam-Practice] Mã xác thực");
         assertThat(sent.getContent()).isEqualTo("Mã của bạn là 123456");
+    }
+
+    @Test
+    void sends_multipart_alternative_when_html_body_is_present() throws Exception {
+        MimeMessage mime = new MimeMessage(Session.getInstance(new Properties()));
+        when(javaMailSender.createMimeMessage()).thenReturn(mime);
+        MailProperties properties = new MailProperties(true, "no-reply@example.com", "Exam-Practice");
+        SmtpEmailSender sender = new SmtpEmailSender(javaMailSender, properties, "smtp.example.com");
+
+        sender.send(new EmailMessage(
+                "user@example.com",
+                "[Exam-Practice] Mã xác thực",
+                "Mã của bạn là 123456",
+                "<p>Mã của bạn là <strong>123456</strong></p>"));
+
+        ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(javaMailSender).send(captor.capture());
+        MimeMessage sent = captor.getValue();
+        sent.saveChanges();
+
+        Map<String, String> parts = collectTextParts(sent.getContent());
+        assertThat(parts).containsEntry("text/plain", "Mã của bạn là 123456");
+        assertThat(parts).containsEntry("text/html", "<p>Mã của bạn là <strong>123456</strong></p>");
+    }
+
+    private static Map<String, String> collectTextParts(Object content) throws Exception {
+        Map<String, String> result = new LinkedHashMap<>();
+        if (content instanceof Multipart multipart) {
+            for (int i = 0; i < multipart.getCount(); i++) {
+                BodyPart part = multipart.getBodyPart(i);
+                Object partContent = part.getContent();
+                if (partContent instanceof Multipart) {
+                    result.putAll(collectTextParts(partContent));
+                } else {
+                    String mimeType = part.getContentType().split(";")[0].trim().toLowerCase();
+                    result.put(mimeType, String.valueOf(partContent));
+                }
+            }
+        }
+        return result;
     }
 
     @Test
