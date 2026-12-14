@@ -155,11 +155,6 @@ h1.title {
     color: var(--blank-text);
 }
 
-.scoreHidden {
-    font-size: var(--font-size-lg);
-    font-weight: 600;
-}
-
 .note {
     composes: card from '../../shared/surface.module.css';
     padding: var(--space-4);

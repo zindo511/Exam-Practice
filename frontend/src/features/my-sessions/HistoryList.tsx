@@ -151,7 +151,7 @@ export function HistoryList() {
                     <EmptyState
                         compact
                         icon={<HistoryOutlined />}
-                        title="Chưa có bài nào làm xong."
+                        title="Chưa có bài nào làm xong"
                         description="Các kỳ thi bạn đã nộp bài hoặc đã kết thúc sẽ hiện ở đây."
                     />
                 </div>

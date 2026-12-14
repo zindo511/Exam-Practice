@@ -35,10 +35,7 @@ export function MySessionsPage() {
 
     return (
         <div className={styles.page}>
-            <PageHeader
-                title="Kỳ thi của tôi"
-                subtitle="Nhập mã tham gia từ giáo viên hoặc tiếp tục các kỳ thi sắp tới."
-            />
+            <PageHeader title="Kỳ thi của tôi" />
 
             <JoinForm />
 
@@ -75,8 +72,8 @@ function UpcomingList() {
                     <EmptyState
                         compact
                         icon={<CalendarOutlined />}
-                        title="Không có kỳ thi nào sắp tới"
-                        description="Nhập mã 6 ký tự giáo viên cung cấp ở khung phía trên để tham gia."
+                        title="Chưa có kỳ thi nào sắp tới"
+                        description="Kỳ thi bạn tham gia sẽ hiện ở đây."
                     />
                 </div>
             )}
@@ -136,8 +133,8 @@ function JoinForm() {
         <section className={styles.joinPanel} aria-labelledby="join-title">
             <div className={styles.joinHead}>
                 <div>
-                    <h2 id="join-title" className={styles.joinTitle}>Tham gia kỳ thi bằng mã</h2>
-                    <p className={styles.joinSubtitle}>Mã gồm 6 ký tự do giáo viên cung cấp trước giờ thi.</p>
+                    <h2 id="join-title" className={styles.joinTitle}>Tham gia kỳ thi</h2>
+                    <p className={styles.joinSubtitle}>Nhập mã 6 ký tự giáo viên cung cấp trước giờ thi.</p>
                 </div>
             </div>
             <form
@@ -157,7 +154,7 @@ function JoinForm() {
                         maxLength={20}
                         autoComplete="off"
                         spellCheck={false}
-                        placeholder="Nhập mã 6 ký tự"
+                        placeholder="Ví dụ: AB12CD"
                         value={code}
                         status={errorText === null ? undefined : 'error'}
                         aria-describedby={errorText === null ? undefined : 'access-code-error'}

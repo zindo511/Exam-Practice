@@ -66,7 +66,7 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
         enabled: hasMultiple,
     });
     const visibility = session.data?.resultVisibility;
-    const noAnswers = visibility === 'HIDDEN'
+    const noAnswers = attempt.score === null || visibility === 'HIDDEN'
         ? {
             icon: <ClockCircleOutlined />,
             title: 'Điểm chưa được công bố',
@@ -107,7 +107,7 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
                         </Link>
                     )}
                 </div>
-                <ScoreSummary attempt={attempt} />
+                {attempt.score !== null && <ScoreSummary attempt={attempt} />}
             </section>
 
             {attempts.data !== undefined && attempts.data.length > 1 && (
@@ -145,11 +145,7 @@ export function AttemptResult({ attempt }: { attempt: Attempt }) {
 /** Điểm lớn tô màu theo mức, thanh tỉ lệ, và số câu đúng, sai, bỏ trống khi đã có đáp án. */
 function ScoreSummary({ attempt }: { attempt: Attempt }) {
     if (attempt.score === null) {
-        return (
-            <div className={styles.score}>
-                <div className={styles.scoreHidden}>Giáo viên chưa cho xem điểm</div>
-            </div>
-        );
+        return null;
     }
     const level = scoreLevel(attempt.score, attempt.maxScore);
     const counts = attempt.answersRevealed ? countVerdicts(attempt.questions) : null;
