@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="800" viewBox="-10 -10 920 800" font-family="Arial, sans-serif">
+<rect x="-10" y="-10" width="920" height="800" fill="#FFFFFF"/>
+<rect x="0.0" y="0.0" width="900.0" height="780.0" rx="15.6" fill="#FFFFFF" stroke="#333333"/>
+<rect x="0.0" y="0.0" width="900.0" height="30.0" rx="0.0" fill="#E6E6E6" stroke="#333333"/>
+<text x="60.0" y="15.0" font-size="11.0" fill="#555555" text-anchor="start" dominant-baseline="central">/student/attempts/:attemptId</text>
+<text x="10.0" y="15.0" font-size="14.0" fill="#999999" text-anchor="start" dominant-baseline="central">● ● ●</text>
+<text x="30.0" y="52.5" font-size="12.0" fill="#000000" text-anchor="start" dominant-baseline="central" font-weight="bold">Khi đang làm bài</text>
+<text x="30.0" y="80.0" font-size="18.0" fill="#000000" text-anchor="start" dominant-baseline="central" font-weight="bold">Kiểm tra 15 phút Toán</text>
+<text x="560.0" y="80.0" font-size="12.0" fill="#000000" text-anchor="start" dominant-baseline="central">Còn lại</text>
+<text x="630.0" y="80.0" font-size="24.0" fill="#000000" text-anchor="start" dominant-baseline="central" font-weight="bold">12:34</text>
+<rect x="750.0" y="63.0" width="110.0" height="34.0" rx="6.8" fill="#F8CECC" stroke="#B85450"/>
+<text x="805.0" y="80.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central" font-weight="bold">Nộp bài</text>
+<text x="560.0" y="110.0" font-size="10.0" fill="#888888" text-anchor="start" dominant-baseline="central" font-style="italic">txtTimer : Text, btnSubmit : button</text>
+<text x="30.0" y="137.5" font-size="12.0" fill="#000000" text-anchor="start" dominant-baseline="central">Câu hỏi (đã trả lời 6/10)</text>
+<rect x="30.0" y="155.0" width="34.0" height="32.0" rx="3.2" fill="#FFFFFF" stroke="#666666"/>
+<text x="47.0" y="171.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">1</text>
+<rect x="72.0" y="155.0" width="34.0" height="32.0" rx="3.2" fill="#FFFFFF" stroke="#666666"/>
+<text x="89.0" y="171.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">2</text>
+<rect x="114.0" y="155.0" width="34.0" height="32.0" rx="3.2" fill="#DAE8FC" stroke="#6C8EBF"/>
+<text x="131.0" y="171.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central" font-weight="bold">3</text>
+<rect x="156.0" y="155.0" width="34.0" height="32.0" rx="3.2" fill="#FFFFFF" stroke="#666666"/>
+<text x="173.0" y="171.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">4</text>
+<rect x="198.0" y="155.0" width="34.0" height="32.0" rx="3.2" fill="#FFFFFF" stroke="#666666"/>
+<text x="215.0" y="171.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">5</text>
+<rect x="30.0" y="195.0" width="34.0" height="32.0" rx="3.2" fill="#FFFFFF" stroke="#666666"/>
+<text x="47.0" y="211.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">6</text>
+<rect x="72.0" y="195.0" width="34.0" height="32.0" rx="3.2" fill="#FFFFFF" stroke="#666666"/>
+<text x="89.0" y="211.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">7</text>
+<rect x="114.0" y="195.0" width="34.0" height="32.0" rx="3.2" fill="#FFFFFF" stroke="#666666"/>
+<text x="131.0" y="211.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">8</text>
+<rect x="156.0" y="195.0" width="34.0" height="32.0" rx="3.2" fill="#FFFFFF" stroke="#666666"/>
+<text x="173.0" y="211.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">9</text>
+<rect x="198.0" y="195.0" width="34.0" height="32.0" rx="3.2" fill="#FFFFFF" stroke="#666666"/>
+<text x="215.0" y="211.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">10</text>
+<text x="30.0" y="250.0" font-size="10.0" fill="#888888" text-anchor="start" dominant-baseline="central" font-style="italic">listQuestionNav : button[]</text>
+<rect x="280.0" y="125.0" width="580.0" height="215.0" rx="4.3" fill="#FAFAFA" stroke="#B3B3B3"/>
+<text x="295.0" y="147.5" font-size="12.0" fill="#000000" text-anchor="start" dominant-baseline="central" font-weight="bold">Câu 3 (trắc nghiệm)</text>
+<text x="295.0" y="172.5" font-size="12.0" fill="#000000" text-anchor="start" dominant-baseline="central">Giá trị của biểu thức 2 + 3 × 4 là</text>
+<text x="700.0" y="172.5" font-size="10.0" fill="#888888" text-anchor="start" dominant-baseline="central" font-style="italic">txtQuestion : Text</text>
+<text x="310.0" y="202.5" font-size="12.0" fill="#000000" text-anchor="start" dominant-baseline="central">○ 20</text>
+<text x="310.0" y="227.5" font-size="12.0" fill="#000000" text-anchor="start" dominant-baseline="central">◉ 14</text>
+<text x="310.0" y="252.5" font-size="12.0" fill="#000000" text-anchor="start" dominant-baseline="central">○ 24</text>
+<text x="310.0" y="277.5" font-size="12.0" fill="#000000" text-anchor="start" dominant-baseline="central">○ 10</text>
+<text x="520.0" y="202.5" font-size="10.0" fill="#888888" text-anchor="start" dominant-baseline="central" font-style="italic">radioOption : Radio</text>
+<text x="295.0" y="315.0" font-size="12.0" fill="#000000" text-anchor="start" dominant-baseline="central">Câu trả lời ngắn: gõ đáp án</text>
+<rect x="480.0" y="300.0" width="140.0" height="30.0" rx="3.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="488.0" y="315.0" font-size="12.0" fill="#333333" text-anchor="start" dominant-baseline="central">0,5</text>
+<text x="630.0" y="315.0" font-size="10.0" fill="#888888" text-anchor="start" dominant-baseline="central" font-style="italic">txtAnswer : TextInput</text>
+<text x="30.0" y="280.0" font-size="10.0" fill="#888888" text-anchor="start" dominant-baseline="central" font-style="italic">attempt : Attempt</text>
+<text x="30.0" y="387.5" font-size="12.0" fill="#000000" text-anchor="start" dominant-baseline="central" font-weight="bold">Khi bài đã kết thúc</text>
+<text x="30.0" y="415.0" font-size="18.0" fill="#000000" text-anchor="start" dominant-baseline="central" font-weight="bold">Kết quả: Kiểm tra 15 phút Toán</text>
+<text x="30.0" y="458.0" font-size="12.0" fill="#000000" text-anchor="start" dominant-baseline="central">Điểm</text>
+<text x="80.0" y="458.0" font-size="24.0" fill="#000000" text-anchor="start" dominant-baseline="central" font-weight="bold">8.00 / 10</text>
+<text x="240.0" y="458.0" font-size="12.0" fill="#000000" text-anchor="start" dominant-baseline="central">Số câu đúng 8/10, lần làm 1/2</text>
+<text x="560.0" y="458.0" font-size="10.0" fill="#888888" text-anchor="start" dominant-baseline="central" font-style="italic">txtScore : Text</text>
+<rect x="30.0" y="490.0" width="60.0" height="30.0" rx="0.0" fill="#DDDDDD" stroke="#666666"/>
+<text x="60.0" y="505.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central" font-weight="bold">Câu</text>
+<rect x="90.0" y="490.0" width="160.0" height="30.0" rx="0.0" fill="#DDDDDD" stroke="#666666"/>
+<text x="170.0" y="505.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central" font-weight="bold">Bạn trả lời</text>
+<rect x="250.0" y="490.0" width="160.0" height="30.0" rx="0.0" fill="#DDDDDD" stroke="#666666"/>
+<text x="330.0" y="505.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central" font-weight="bold">Đáp án đúng</text>
+<rect x="410.0" y="490.0" width="120.0" height="30.0" rx="0.0" fill="#DDDDDD" stroke="#666666"/>
+<text x="470.0" y="505.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central" font-weight="bold">Kết quả</text>
+<rect x="30.0" y="520.0" width="60.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="60.0" y="535.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">1</text>
+<rect x="90.0" y="520.0" width="160.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="170.0" y="535.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">B</text>
+<rect x="250.0" y="520.0" width="160.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="330.0" y="535.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">B</text>
+<rect x="410.0" y="520.0" width="120.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="470.0" y="535.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">Đúng</text>
+<rect x="30.0" y="550.0" width="60.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="60.0" y="565.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">2</text>
+<rect x="90.0" y="550.0" width="160.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="170.0" y="565.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">A</text>
+<rect x="250.0" y="550.0" width="160.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="330.0" y="565.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">C</text>
+<rect x="410.0" y="550.0" width="120.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="470.0" y="565.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">Sai</text>
+<rect x="30.0" y="580.0" width="60.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="60.0" y="595.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">4</text>
+<rect x="90.0" y="580.0" width="160.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="170.0" y="595.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">D</text>
+<rect x="250.0" y="580.0" width="160.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="330.0" y="595.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">(câu bị hủy)</text>
+<rect x="410.0" y="580.0" width="120.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="470.0" y="595.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">Tính đúng</text>
+<rect x="30.0" y="610.0" width="60.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<rect x="90.0" y="610.0" width="160.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<rect x="250.0" y="610.0" width="160.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<rect x="410.0" y="610.0" width="120.0" height="30.0" rx="0.0" fill="#FFFFFF" stroke="#666666"/>
+<text x="30.0" y="655.0" font-size="10.0" fill="#888888" text-anchor="start" dominant-baseline="central" font-style="italic">tableAnswer : Table</text>
+<rect x="30.0" y="675.0" width="110.0" height="34.0" rx="6.8" fill="#DAE8FC" stroke="#6C8EBF"/>
+<text x="85.0" y="692.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central" font-weight="bold">Làm lại</text>
+<rect x="150.0" y="675.0" width="170.0" height="34.0" rx="6.8" fill="#FFFFFF" stroke="#666666"/>
+<text x="235.0" y="692.0" font-size="12.0" fill="#000000" text-anchor="middle" dominant-baseline="central">Về Kỳ thi của tôi</text>
+<text x="330.0" y="692.0" font-size="10.0" fill="#888888" text-anchor="start" dominant-baseline="central" font-style="italic">btnRetake : button</text>
+</svg>

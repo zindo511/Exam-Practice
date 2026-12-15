@@ -1,8 +1,11 @@
 # Thiết kế tĩnh
 
-Thiết kế tĩnh cho ba modul Làm bài thi, Quản lý kỳ thi và Giám sát kỳ thi. Đầu vào là biểu đồ lớp phân tích và biểu đồ lớp thực thể pha thiết kế trong [bieu-do-lop.md](bieu-do-lop.md). Mỗi modul gồm: thiết kế giao diện (wireframe PlantUML Salt), biểu đồ lớp thiết kế và bảng đối chiếu phương thức pha phân tích với phương thức trong code. Cuối tài liệu là biểu đồ gói.
+Thiết kế tĩnh cho ba modul Làm bài thi, Quản lý kỳ thi và Giám sát kỳ thi. Đầu vào là biểu đồ lớp phân tích và biểu đồ lớp thực thể pha thiết kế trong [bieu-do-lop.md](bieu-do-lop.md). Mỗi modul gồm: thiết kế giao diện (wireframe draw.io), biểu đồ lớp thiết kế và bảng đối chiếu phương thức pha phân tích với phương thức trong code. Cuối tài liệu là biểu đồ gói.
 
-Tên lớp và phương thức lấy đúng từ code. Nguồn PlantUML: wireframe trong [`docs/images/giao-dien/`](images/giao-dien/), biểu đồ lớp `docs/images/lop-thiet-ke-*.puml`, biểu đồ gói `docs/images/goi.puml`; sửa xong render lại PNG.
+Tên lớp và phương thức lấy đúng từ code. Nguồn:
+
+- Wireframe: `docs/images/giao-dien/<số>_giao_dien_<modul>.drawio`, mỗi trang React là một tab trùng tên lớp trang trong biểu đồ lớp thiết kế. Mở bằng app.diagrams.net, draw.io desktop hoặc extension VS Code *Draw.io Integration*. Ảnh SVG trong tài liệu là bản xem trước dựng từ file `.drawio` bằng `python docs/tools/drawio_to_svg.py docs/images/giao-dien docs/images/giao-dien/*.drawio`; sửa `.drawio` xong thì chạy lại lệnh này (hoặc xuất PNG bằng draw.io desktop).
+- Biểu đồ lớp thiết kế `docs/images/lop-thiet-ke-*.puml`, biểu đồ gói `docs/images/goi.puml` (PlantUML); sửa xong render lại PNG.
 
 Giáo trình thiết kế 3 tầng JSP – DAO – thực thể; dự án dùng React + Spring Boot nên các tầng đổi như sau:
 
@@ -14,38 +17,37 @@ Giáo trình thiết kế 3 tầng JSP – DAO – thực thể; dự án dùng 
 | `XxxDAO` kế thừa `DAO` | `XxxController` → `XxxService` → `XxxRepository extends JpaRepository<Xxx, Long>` |
 | Gọi DAO của phần khác | Service gọi interface công khai của module khác (`ExamDesignApi`, `ExaminationApi`, `IdentityApi`), không gọi repository của module đó |
 
+Quy ước wireframe: chữ trên giao diện tiếng Việt; cạnh mỗi thành phần có nhãn nghiêng xám `tenThuocTinh : Kieu` (`tableSession : Table`, `btnCreate : button`) khớp thuộc tính của lớp trang; thanh địa chỉ ghi route React.
+
 Quy ước trong biểu đồ lớp thiết kế:
 - Trang nối trang bằng đường liền (luồng chuyển trang); trang `..>` controller kèm endpoint; controller `..>` service `..>` repository `..>` thực thể; repository `--|>` `JpaRepository`.
 - Repository chỉ vẽ các phương thức tự thêm (derived query, `@Query`); `findById`, `save` vẽ một lần ở `JpaRepository`.
 - Service ghi dữ liệu có `@Transactional` (`join`, `start`, `submit`, `create`, `open`, `cancel`, các hàm `change...`).
 - Thực thể chỉ ghi các thuộc tính liên quan modul; đầy đủ xem mục 1 của [bieu-do-lop.md](bieu-do-lop.md).
-- Kiểu Java giữ như code: khóa `Long`, một số tham số kiểu nguyên thủy (`int`, `boolean`). Controller trả DTO (`XxxResponse`), không trả thực thể.
+- Kiểu Java giữ như code: khóa `Long`, một số tham số kiểu nguyên thủy (`int`, `boolean`) nơi code dùng chúng. Controller trả DTO (`XxxResponse`), không trả thực thể.
+- Tên phương thức service là tên trong code, khác tên pha phân tích (ví dụ `getSessionsByStudent()` ↔ `mySessions(...)`); bảng đối chiếu ở mỗi modul ghi rõ từng cặp.
 
 ## 1. Làm bài thi (Học sinh)
 
 ### 1.1. Thiết kế giao diện
 
-**Đăng nhập** (`LoginPage`, dùng chung cho mọi actor)
+File [`1_giao_dien_lam_bai_thi.drawio`](images/giao-dien/1_giao_dien_lam_bai_thi.drawio), mỗi trang một tab.
 
-![Wireframe trang đăng nhập](images/giao-dien/login-page.png)
+**`LoginPage`** (`/login`, dùng chung cho mọi actor)
 
-**Kỳ thi của tôi** (`MySessionsPage`): ô nhập mã tham gia, tab Sắp tới và Lịch sử điểm
+![Wireframe LoginPage](images/giao-dien/1_giao_dien_lam_bai_thi_LoginPage.svg)
 
-![Wireframe Kỳ thi của tôi, tab Sắp tới](images/giao-dien/my-sessions-page.png)
+**`MySessionsPage`** (`/student`): ô nhập mã tham gia, tab Sắp tới và Lịch sử điểm
 
-![Wireframe Kỳ thi của tôi, tab Lịch sử điểm](images/giao-dien/my-sessions-history.png)
+![Wireframe MySessionsPage](images/giao-dien/1_giao_dien_lam_bai_thi_MySessionsPage.svg)
 
-**Phòng chờ** (`WaitingRoomPage`): nút "Bắt đầu làm bài" tự hiện khi kỳ thi mở (nhận tin qua SSE)
+**`WaitingRoomPage`** (`/student/sessions/:sessionId`): nút "Bắt đầu làm bài" tự hiện khi kỳ thi mở (nhận tin qua SSE)
 
-![Wireframe phòng chờ](images/giao-dien/waiting-room-page.png)
+![Wireframe WaitingRoomPage](images/giao-dien/1_giao_dien_lam_bai_thi_WaitingRoomPage.svg)
 
-**Làm bài** (`AttemptPage`, phần `TakeExam`): đồng hồ theo giờ server, lưới câu hỏi, đáp án tự lưu
+**`AttemptPage`** (`/student/attempts/:attemptId`): nửa trên là lúc đang làm bài (đồng hồ theo giờ server, lưới câu hỏi, đáp án tự lưu), nửa dưới là lúc bài đã kết thúc (điểm, đáp án, lời giải tùy cài đặt của kỳ thi)
 
-![Wireframe màn làm bài](images/giao-dien/attempt-page-take.png)
-
-**Kết quả bài làm** (`AttemptPage`, phần `AttemptResult`): hiện điểm, đáp án, lời giải tùy cài đặt của kỳ thi
-
-![Wireframe kết quả bài làm](images/giao-dien/attempt-page-result.png)
+![Wireframe AttemptPage](images/giao-dien/1_giao_dien_lam_bai_thi_AttemptPage.svg)
 
 Luồng: `LoginPage` → `MySessionsPage` → (nhập mã hoặc chọn kỳ thi) `WaitingRoomPage` → `AttemptPage` (làm bài → nộp → kết quả → làm lại).
 
@@ -74,17 +76,23 @@ Phương thức pha phân tích gán cho `SessionQuestion`, `Answer` hay `Sessio
 
 ### 2.1. Thiết kế giao diện
 
-**Danh sách kỳ thi** (`SessionListPage` trong `TeacherLayout`)
+File [`2_giao_dien_quan_ly_ky_thi.drawio`](images/giao-dien/2_giao_dien_quan_ly_ky_thi.drawio), mỗi trang một tab.
 
-![Wireframe danh sách kỳ thi](images/giao-dien/session-list-page.png)
+**`TeacherLayout`** (`/teacher`): menu bên trái của giáo viên
 
-**Tạo kỳ thi** (`CreateSessionDialog`)
+![Wireframe TeacherLayout](images/giao-dien/2_giao_dien_quan_ly_ky_thi_TeacherLayout.svg)
 
-![Wireframe hộp thoại tạo kỳ thi](images/giao-dien/create-session-dialog.png)
+**`SessionListPage`** (`/teacher/sessions`)
 
-**Chi tiết kỳ thi** (`SessionDetailPage`, tab Tổng quan): mã và link tham gia, cài đặt sửa được, các nút mở sớm, kết thúc sớm, hủy, khóa cho vào
+![Wireframe SessionListPage](images/giao-dien/2_giao_dien_quan_ly_ky_thi_SessionListPage.svg)
 
-![Wireframe chi tiết kỳ thi](images/giao-dien/session-detail-page.png)
+**`CreateSessionDialog`** (hộp thoại trên `SessionListPage`)
+
+![Wireframe CreateSessionDialog](images/giao-dien/2_giao_dien_quan_ly_ky_thi_CreateSessionDialog.svg)
+
+**`SessionDetailPage`** (`/teacher/sessions/:sessionId`, tab Tổng quan): mã và link tham gia, cài đặt sửa được, các nút mở sớm, kết thúc sớm, hủy, khóa cho vào
+
+![Wireframe SessionDetailPage](images/giao-dien/2_giao_dien_quan_ly_ky_thi_SessionDetailPage.svg)
 
 Luồng: `TeacherLayout` (menu Kỳ thi) → `SessionListPage` → `CreateSessionDialog` hoặc `SessionDetailPage`.
 
@@ -110,15 +118,21 @@ Luồng: `TeacherLayout` (menu Kỳ thi) → `SessionListPage` → `CreateSessio
 
 ### 3.1. Thiết kế giao diện
 
-**Màn giám sát** (`MonitorPage`, tab Giám sát của kỳ thi): cảnh báo mất kết nối và vi phạm mới, bộ lọc, bảng học sinh
+File [`3_giao_dien_giam_sat_ky_thi.drawio`](images/giao-dien/3_giao_dien_giam_sat_ky_thi.drawio), mỗi trang một tab.
 
-![Wireframe màn giám sát](images/giao-dien/monitor-page.png)
+**`SessionListPage`**: như mục 2, ở modul này chỉ dùng bảng kỳ thi và liên kết "Giám sát"
 
-**Nhật ký một học sinh** (`StudentPanel`, ngăn kéo mở khi chọn một dòng): sự kiện bất thường, cộng giờ, khóa bài
+![Wireframe SessionListPage cho giám sát](images/giao-dien/3_giao_dien_giam_sat_ky_thi_SessionListPage.svg)
 
-![Wireframe nhật ký học sinh](images/giao-dien/student-log-panel.png)
+**`MonitorPage`** (`/teacher/sessions/:sessionId/monitor`): cảnh báo mất kết nối và vi phạm mới, bộ lọc, bảng học sinh
 
-Luồng: `SessionListPage` (nút Giám sát) → `MonitorPage` → `StudentPanel`. Trang tự tải lại định kỳ (polling).
+![Wireframe MonitorPage](images/giao-dien/3_giao_dien_giam_sat_ky_thi_MonitorPage.svg)
+
+**`StudentPanel`** (ngăn kéo mở khi chọn một học sinh): sự kiện bất thường, cộng giờ, khóa bài
+
+![Wireframe StudentPanel](images/giao-dien/3_giao_dien_giam_sat_ky_thi_StudentPanel.svg)
+
+Luồng: `SessionListPage` (liên kết Giám sát) → `MonitorPage` → `StudentPanel`. Trang tự tải lại định kỳ (polling).
 
 ### 3.2. Biểu đồ lớp thiết kế
 
