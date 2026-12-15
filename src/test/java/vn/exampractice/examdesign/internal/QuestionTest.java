@@ -62,6 +62,42 @@ class QuestionTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /** ADR-0033: vị trí đúng được bỏ trùng và sắp xếp. */
+    @Test
+    void multiple_choice_keeps_sorted_distinct_correct_options() {
+        Question question = Question.createMultipleChoice(TEACHER, " Thành phố trực thuộc trung ương? ", OPTIONS,
+                List.of(2, 0, 2), NOW);
+
+        assertThat(question.getType()).isEqualTo(QuestionType.MULTIPLE_CHOICE);
+        assertThat(question.getCorrectOptions()).containsExactly(0, 2);
+        assertThat(question.getCorrectOption()).isNull();
+        assertThat(question.getAcceptedAnswers()).isNull();
+    }
+
+    @Test
+    void multiple_choice_needs_at_least_one_correct_option_inside_options() {
+        assertThatThrownBy(() -> Question.createMultipleChoice(TEACHER, "Câu", OPTIONS, List.of(), NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Question.createMultipleChoice(TEACHER, "Câu", OPTIONS, List.of(0, 3), NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Question.createMultipleChoice(TEACHER, "Câu", OPTIONS, List.of(-1), NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void switching_from_multiple_choice_clears_correct_options() {
+        Question question = Question.createMultipleChoice(TEACHER, "Câu", OPTIONS, List.of(0, 1), NOW);
+
+        question.update("Câu", OPTIONS, 1, LATER);
+
+        assertThat(question.getType()).isEqualTo(QuestionType.SINGLE_CHOICE);
+        assertThat(question.getCorrectOptions()).isNull();
+
+        question.updateMultipleChoice("Câu", OPTIONS, List.of(1, 2), LATER);
+        assertThat(question.getCorrectOption()).isNull();
+        assertThat(question.getCorrectOptions()).containsExactly(1, 2);
+    }
+
     @Test
     void update_can_switch_question_type() {
         Question question = Question.create(TEACHER, "Câu", OPTIONS, 1, NOW);

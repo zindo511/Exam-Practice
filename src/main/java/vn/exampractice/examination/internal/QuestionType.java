@@ -9,6 +9,9 @@ enum QuestionType {
     /** Trắc nghiệm: học sinh chọn một lựa chọn. */
     SINGLE_CHOICE,
 
+    /** Trắc nghiệm nhiều đáp án (ADR-0033): học sinh chọn mọi lựa chọn đúng. */
+    MULTIPLE_CHOICE,
+
     /** Trả lời ngắn: học sinh gõ đáp án. */
     SHORT_ANSWER
 }

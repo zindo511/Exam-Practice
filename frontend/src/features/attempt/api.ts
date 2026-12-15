@@ -3,8 +3,9 @@ import type { QuestionType } from '../questions/api';
 import type { AttemptStatus } from '../sessions/api';
 
 /**
- * Một câu trong bài làm. `correctOption`, `acceptedAnswers` và `correct` chỉ có khi `answersRevealed`. Câu trắc
- * nghiệm dùng `options` và `selectedOption`; câu trả lời ngắn dùng `textAnswer` (ADR-0025).
+ * Một câu trong bài làm. `correctOption`, `correctOptions`, `acceptedAnswers` và `correct` chỉ có khi
+ * `answersRevealed`. Câu trắc nghiệm dùng `options` và `selectedOption`; câu nhiều đáp án dùng `options` và
+ * `selectedOptions` (ADR-0033); câu trả lời ngắn dùng `textAnswer` (ADR-0025). Vị trí lựa chọn là vị trí hiển thị.
  */
 export type AttemptQuestion = {
     questionId: number;
@@ -17,6 +18,9 @@ export type AttemptQuestion = {
     selectedOption: number | null;
     textAnswer: string | null;
     correctOption: number | null;
+    /** Các lựa chọn đã lưu của câu nhiều đáp án; `null` nếu chưa trả lời. */
+    selectedOptions: number[] | null;
+    correctOptions: number[] | null;
     acceptedAnswers: string[] | null;
     /** Lời giải / giải thích đáp án; chỉ có khi `answersRevealed` và câu có lời giải. */
     explanation: string | null;
@@ -62,13 +66,23 @@ export async function getAttempt(id: number): Promise<ReceivedAttempt> {
 }
 
 /**
- * Lưu hoặc đổi đáp án một câu: số là lựa chọn của câu trắc nghiệm, chuỗi là đáp án gõ của câu trả lời ngắn (chuỗi
- * rỗng là xóa đáp án). Bài đã kết thúc báo `ATTEMPT_ALREADY_SUBMITTED`, `ATTEMPT_EXPIRED` hoặc `ATTEMPT_LOCKED`.
+ * Lưu hoặc đổi đáp án một câu: số là lựa chọn của câu trắc nghiệm, mảng là các lựa chọn của câu nhiều đáp án (mảng
+ * rỗng là xóa đáp án), chuỗi là đáp án gõ của câu trả lời ngắn (chuỗi rỗng là xóa đáp án). Bài đã kết thúc báo `ATTEMPT_ALREADY_SUBMITTED`, `ATTEMPT_EXPIRED` hoặc `ATTEMPT_LOCKED`.
  */
-export function saveAnswer(attemptId: number, questionId: number, answer: number | string): Promise<void> {
-    const body = typeof answer === 'number' ? { selectedOption: answer } : { textAnswer: answer };
+export function saveAnswer(attemptId: number, questionId: number, answer: AnswerValue): Promise<void> {
+    let body;
+    if (typeof answer === 'number') {
+        body = { selectedOption: answer };
+    } else if (typeof answer === 'string') {
+        body = { textAnswer: answer };
+    } else {
+        body = { selectedOptions: answer };
+    }
     return http.put(`/api/exam/attempts/${attemptId}/answers/${questionId}`, body);
 }
+
+/** Đáp án của một câu: lựa chọn, các lựa chọn (câu nhiều đáp án) hoặc text. */
+export type AnswerValue = number | number[] | string;
 
 export function submitAttempt(attemptId: number): Promise<Attempt> {
     return http.post(`/api/exam/attempts/${attemptId}/submit`);

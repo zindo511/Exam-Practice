@@ -168,6 +168,8 @@ class QuestionService {
         Instant now = Instant.now();
         if (request.isShortAnswer()) {
             question.updateShortAnswer(request.content(), request.acceptedAnswers(), now);
+        } else if (request.isMultipleChoice()) {
+            question.updateMultipleChoice(request.content(), request.options(), request.correctOptions(), now);
         } else {
             question.update(request.content(), request.options(), request.correctOption(), now);
         }
@@ -194,9 +196,15 @@ class QuestionService {
 
     private Question newQuestion(Long teacherId, QuestionRequest request, Instant now) {
         String imageKey = requireImage(request.imageKey());
-        Question question = request.isShortAnswer()
-                ? Question.createShortAnswer(teacherId, request.content(), request.acceptedAnswers(), now)
-                : Question.create(teacherId, request.content(), request.options(), request.correctOption(), now);
+        Question question;
+        if (request.isShortAnswer()) {
+            question = Question.createShortAnswer(teacherId, request.content(), request.acceptedAnswers(), now);
+        } else if (request.isMultipleChoice()) {
+            question = Question.createMultipleChoice(teacherId, request.content(), request.options(),
+                    request.correctOptions(), now);
+        } else {
+            question = Question.create(teacherId, request.content(), request.options(), request.correctOption(), now);
+        }
         question.changeImage(imageKey, now);
         question.changeExplanation(request.explanation(), now);
         return question;

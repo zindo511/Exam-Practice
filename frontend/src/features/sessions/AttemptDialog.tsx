@@ -5,6 +5,7 @@ import { MathText } from '../../shared/math/MathText';
 import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
 import surfaceStyles from '../../shared/surface.module.css';
+import { hasNoChoice, isChosenOption, isCorrectOption } from '../questions/optionKeys';
 import { getAttempt, type AttemptItem } from './api';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
 import styles from './Sessions.module.css';
@@ -89,7 +90,7 @@ function countCorrect(questions: AttemptItem[]): number {
  * tính đúng cho mọi bài (ADR-0027).
  */
 function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolean }) {
-    const unanswered = item.selectedOption === null && item.textAnswer === null;
+    const unanswered = hasNoChoice(item) && item.textAnswer === null;
     const verdict = item.voided
         ? 'Câu đã hủy, tính đúng'
         : unanswered ? (inProgress ? 'Chưa trả lời' : 'Bỏ trống') : item.correct ? 'Đúng' : 'Sai';
@@ -123,8 +124,8 @@ function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolea
             ) : (
                 <ul className={styles.choices}>
                     {item.options.map((option, index) => {
-                        const chosen = index === item.selectedOption;
-                        const correct = index === item.correctOption;
+                        const chosen = isChosenOption(item, index);
+                        const correct = isCorrectOption(item, index);
                         const note = chosen && correct
                             ? 'Học sinh chọn · Đáp án đúng'
                             : chosen

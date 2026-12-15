@@ -201,6 +201,26 @@ class Attempt {
     }
 
     /**
+     * Lưu các lựa chọn cho một câu trắc nghiệm nhiều đáp án (ADR-0033). Danh sách rỗng là xóa đáp án: câu thành bỏ
+     * trống, dòng đáp án bị xóa ({@code orphanRemoval}). Câu có thuộc kỳ thi không và có đúng loại không do service
+     * kiểm tra.
+     *
+     * @param selectedOptions vị trí gốc trong {@link SessionQuestion}
+     * @param optionCount     số lựa chọn của câu, để kiểm tra vị trí
+     */
+    void saveMultipleAnswer(Long sessionQuestionId, List<Integer> selectedOptions, int optionCount, Instant now) {
+        ensureAcceptingWrites(now);
+        Optional<Answer> existing = answerTo(sessionQuestionId);
+        if (selectedOptions == null || selectedOptions.isEmpty()) {
+            existing.ifPresent(answers::remove);
+        } else if (existing.isPresent()) {
+            existing.get().changeOptions(selectedOptions, optionCount, now);
+        } else {
+            answers.add(Answer.choices(sessionQuestionId, selectedOptions, optionCount, now));
+        }
+    }
+
+    /**
      * Lưu đáp án gõ cho một câu trả lời ngắn (ADR-0025). Text rỗng hoặc toàn khoảng trắng là xóa đáp án: câu
      * thành bỏ trống, dòng đáp án bị xóa ({@code orphanRemoval}).
      */

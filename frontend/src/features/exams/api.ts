@@ -22,8 +22,10 @@ export type ExamQuestionItem = {
     content: string;
     imageUrl: string | null;
     options: string[];
-    /** `null` với câu trả lời ngắn. */
+    /** Chỉ có với câu trắc nghiệm một đáp án. */
     correctOption: number | null;
+    /** Chỉ có với câu nhiều đáp án. */
+    correctOptions: number[] | null;
     /** `null` với câu trắc nghiệm. */
     acceptedAnswers: string[] | null;
     /** Lời giải / giải thích đáp án; `null` nếu chưa có. */

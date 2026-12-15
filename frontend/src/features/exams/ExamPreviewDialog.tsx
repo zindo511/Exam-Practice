@@ -13,6 +13,8 @@ import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { keyAction } from '../attempt/examKeys';
+import { QUESTION_TYPE_LABELS } from '../questions/api';
+import { isCorrectOption as isKeyOption } from '../questions/optionKeys';
 import { AcceptedAnswers } from '../questions/QuestionOptions';
 import type { DraftQuestion } from './examQuestions';
 import styles from './ExamPreviewDialog.module.css';
@@ -29,16 +31,27 @@ type Props = {
     onClose: () => void;
 };
 
-function isAnswered(value: number | string | undefined): boolean {
-    return value !== undefined && (typeof value === 'number' || value.trim() !== '');
+/** Lựa chọn (trắc nghiệm), các lựa chọn (nhiều đáp án) hoặc text đã gõ (trả lời ngắn). */
+type PreviewValue = number | number[] | string;
+
+function isAnswered(value: PreviewValue | undefined): boolean {
+    if (value === undefined || typeof value === 'number') {
+        return value !== undefined;
+    }
+    return Array.isArray(value) ? value.length > 0 : value.trim() !== '';
 }
 
-function isPickedCorrect(question: DraftQuestion, value: number | string | undefined): boolean {
+function isPickedCorrect(question: DraftQuestion, value: PreviewValue | undefined): boolean {
     if (!isAnswered(value)) {
         return false;
     }
     if (question.type === 'SINGLE_CHOICE') {
         return value === question.correctOption;
+    }
+    if (question.type === 'MULTIPLE_CHOICE') {
+        // Đúng hết mới có điểm (ADR-0033).
+        const correct = question.correctOptions ?? [];
+        return Array.isArray(value) && value.length === correct.length && value.every((o) => correct.includes(o));
     }
     if (typeof value === 'string' && question.acceptedAnswers !== null) {
         const normalized = value.trim().toLowerCase();
@@ -55,7 +68,7 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
     const [viewMode, setViewMode] = useState<ViewMode>('single');
     const [current, setCurrent] = useState(0);
     /** Lựa chọn (câu trắc nghiệm) hoặc text đã gõ (câu trả lời ngắn) theo ID câu. */
-    const [picked, setPicked] = useState<Record<number, number | string>>({});
+    const [picked, setPicked] = useState<Record<number, PreviewValue>>({});
     const [showAnswers, setShowAnswers] = useState(false);
 
     const total = questions.length;
@@ -75,7 +88,8 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
                 return;
             }
             const onRadio = target instanceof HTMLInputElement && target.type === 'radio';
-            if (target instanceof HTMLInputElement && !onRadio) {
+            const onCheckbox = target instanceof HTMLInputElement && target.type === 'checkbox';
+            if (target instanceof HTMLInputElement && !onRadio && !onCheckbox) {
                 return;
             }
             const action = keyAction(event, question!.options.length);
@@ -84,7 +98,7 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
             }
             event.preventDefault();
             if (action.kind === 'pick') {
-                setPicked((prev) => ({ ...prev, [question!.id]: action.option }));
+                pickOption(question!, action.option);
             } else {
                 setCurrent((index) => Math.min(total - 1, Math.max(0, index + action.delta)));
             }
@@ -93,8 +107,19 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
         return () => document.removeEventListener('keydown', onKeyDown);
     }, [viewMode, question, total]);
 
-    function pickOption(questionId: number, optionIndex: number): void {
-        setPicked((prev) => ({ ...prev, [questionId]: optionIndex }));
+    /** Câu nhiều đáp án: bấm lại lựa chọn đã chọn là bỏ chọn. */
+    function pickOption(question: DraftQuestion, optionIndex: number): void {
+        setPicked((prev) => {
+            if (question.type !== 'MULTIPLE_CHOICE') {
+                return { ...prev, [question.id]: optionIndex };
+            }
+            const old = prev[question.id];
+            const chosen = Array.isArray(old) ? old : [];
+            const next = chosen.includes(optionIndex)
+                ? chosen.filter((o) => o !== optionIndex)
+                : [...chosen, optionIndex].sort((a, b) => a - b);
+            return { ...prev, [question.id]: next };
+        });
     }
 
     function typeShortAnswer(questionId: number, text: string): void {
@@ -188,7 +213,7 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
                                 index={safeCurrent}
                                 value={picked[question.id]}
                                 showAnswers={showAnswers}
-                                onPick={(optionIndex) => pickOption(question.id, optionIndex)}
+                                onPick={(optionIndex) => pickOption(question, optionIndex)}
                                 onType={(text) => typeShortAnswer(question.id, text)}
                             />
                             <div className={styles.navRow}>
@@ -278,7 +303,7 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
                                 index={index}
                                 value={picked[q.id]}
                                 showAnswers={showAnswers}
-                                onPick={(optionIndex) => pickOption(q.id, optionIndex)}
+                                onPick={(optionIndex) => pickOption(q, optionIndex)}
                                 onType={(text) => typeShortAnswer(q.id, text)}
                                 onInspectSingle={() => openSingleAt(index)}
                             />
@@ -293,7 +318,7 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
 type QuestionCardProps = {
     question: DraftQuestion;
     index: number;
-    value: number | string | undefined;
+    value: PreviewValue | undefined;
     showAnswers: boolean;
     onPick: (optionIndex: number) => void;
     onType: (text: string) => void;
@@ -313,6 +338,7 @@ function QuestionCard({
     const shortValue = typeof value === 'string' ? value : '';
     const shortAnswered = isAnswered(value);
     const shortCorrect = showAnswers && shortAnswered && isPickedCorrect(question, value);
+    const multiple = question.type === 'MULTIPLE_CHOICE';
 
     return (
         <section className={styles.questionCard} aria-labelledby={headingId}>
@@ -321,7 +347,7 @@ function QuestionCard({
                     <div className={styles.questionHeading}>
                         <h3 className={styles.questionNumber}>Câu {index + 1}</h3>
                         <span className={styles.questionType}>
-                            {question.type === 'SHORT_ANSWER' ? 'Trả lời ngắn' : 'Trắc nghiệm'}
+                            {QUESTION_TYPE_LABELS[question.type]}
                         </span>
                     </div>
                     {onInspectSingle !== undefined && (
@@ -354,10 +380,10 @@ function QuestionCard({
                     )}
                 </div>
             ) : (
-                <div role="radiogroup" aria-labelledby={headingId} className={styles.options}>
+                <div role={multiple ? 'group' : 'radiogroup'} aria-labelledby={headingId} className={styles.options}>
                     {question.options.map((option, optionIndex) => {
-                        const checked = value === optionIndex;
-                        const isCorrectOption = showAnswers && optionIndex === question.correctOption;
+                        const checked = Array.isArray(value) ? value.includes(optionIndex) : value === optionIndex;
+                        const isCorrectOption = showAnswers && isKeyOption(question, optionIndex);
                         const isWrongPick = showAnswers && checked && !isCorrectOption;
                         const optionClass = isCorrectOption && checked
                             ? styles.optionCorrectChecked
@@ -372,7 +398,7 @@ function QuestionCard({
                         return (
                             <label key={optionIndex} className={optionClass}>
                                 <input
-                                    type="radio"
+                                    type={multiple ? 'checkbox' : 'radio'}
                                     className={styles.optionInput}
                                     name={`preview-${question.id}`}
                                     checked={checked}

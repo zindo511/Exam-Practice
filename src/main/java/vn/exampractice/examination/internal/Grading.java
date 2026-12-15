@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -52,30 +53,39 @@ record Grading(Map<Long, AnswerKey> answerKeys, int maxScore) {
     }
 
     /**
-     * Đáp án đúng của một câu: vị trí lựa chọn (trắc nghiệm) hoặc các đáp án chấp nhận được (trả lời ngắn,
-     * ADR-0025). Đúng một trong hai có giá trị.
+     * Đáp án đúng của một câu: vị trí lựa chọn (trắc nghiệm), các vị trí lựa chọn (trắc nghiệm nhiều đáp án,
+     * ADR-0033) hoặc các đáp án chấp nhận được (trả lời ngắn, ADR-0025). Đúng một trong ba có giá trị.
      *
-     * @param voided câu đã hủy: mọi bài đều đúng câu này, kể cả bỏ trống (ADR-0027)
+     * @param correctOptions các vị trí đúng; so như tập hợp, không tính thứ tự
+     * @param voided         câu đã hủy: mọi bài đều đúng câu này, kể cả bỏ trống (ADR-0027)
      */
-    record AnswerKey(Integer correctOption, List<String> acceptedAnswers, boolean voided) {
+    record AnswerKey(Integer correctOption, List<String> acceptedAnswers, boolean voided, Set<Integer> correctOptions) {
 
         AnswerKey {
-            if ((correctOption == null) == (acceptedAnswers == null)) {
-                throw new IllegalArgumentException("exactly one of correctOption and acceptedAnswers is required");
+            int kinds = (correctOption == null ? 0 : 1) + (acceptedAnswers == null ? 0 : 1)
+                    + (correctOptions == null ? 0 : 1);
+            if (kinds != 1) {
+                throw new IllegalArgumentException(
+                        "exactly one of correctOption, correctOptions and acceptedAnswers is required");
             }
             acceptedAnswers = acceptedAnswers == null ? null : List.copyOf(acceptedAnswers);
+            correctOptions = correctOptions == null ? null : Set.copyOf(correctOptions);
         }
 
         static AnswerKey choice(int correctOption) {
-            return new AnswerKey(correctOption, null, false);
+            return new AnswerKey(correctOption, null, false, null);
+        }
+
+        static AnswerKey choices(Collection<Integer> correctOptions) {
+            return new AnswerKey(null, null, false, Set.copyOf(correctOptions));
         }
 
         static AnswerKey text(List<String> acceptedAnswers) {
-            return new AnswerKey(null, acceptedAnswers, false);
+            return new AnswerKey(null, acceptedAnswers, false, null);
         }
 
         AnswerKey asVoided() {
-            return new AnswerKey(correctOption, acceptedAnswers, true);
+            return new AnswerKey(correctOption, acceptedAnswers, true, correctOptions);
         }
 
         /**
@@ -91,6 +101,10 @@ record Grading(Map<Long, AnswerKey> answerKeys, int maxScore) {
             }
             if (correctOption != null) {
                 return correctOption.equals(answer.getSelectedOption());
+            }
+            if (correctOptions != null) {
+                // Đúng hết mới có điểm (ADR-0033): thiếu hay thừa một lựa chọn đều sai.
+                return answer.getSelectedOptions() != null && correctOptions.equals(Set.copyOf(answer.getSelectedOptions()));
             }
             return ShortAnswer.matchesAny(answer.getTextAnswer(), acceptedAnswers);
         }

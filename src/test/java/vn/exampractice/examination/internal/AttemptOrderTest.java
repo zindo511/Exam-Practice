@@ -20,6 +20,33 @@ class AttemptOrderTest {
 
     private static final Instant NOW = Instant.parse("2026-12-09T02:00:00Z");
 
+    /** ADR-0033: câu nhiều đáp án cũng được đảo; đổi vị trí hiển thị sang vị trí gốc rồi ngược lại ra như cũ. */
+    @Test
+    void multiple_choice_options_round_trip_between_display_and_canonical() {
+        SessionQuestion question = new SessionQuestion(new ExamSession.SnapshotQuestion(1, 10L,
+                QuestionType.MULTIPLE_CHOICE, "Câu", List.of("A", "B", "C", "D", "E"), null, null, null, null,
+                List.of(1, 3)));
+        AttemptOrder order = new AttemptOrder(null, 2026L);
+
+        List<Integer> canonical = order.toCanonicalOptions(question, List.of(4, 0));
+
+        assertThat(order.toDisplayOptions(question, canonical)).containsExactly(0, 4);
+        assertThat(order.orderOptions(question)).containsExactlyInAnyOrder("A", "B", "C", "D", "E");
+    }
+
+    @Test
+    void changing_correct_options_back_is_not_an_adjustment() {
+        SessionQuestion question = new SessionQuestion(new ExamSession.SnapshotQuestion(1, 10L,
+                QuestionType.MULTIPLE_CHOICE, "Câu", List.of("A", "B", "C"), null, null, null, null, List.of(2, 0)));
+        assertThat(question.getCorrectOptions()).containsExactly(0, 2);
+
+        question.changeCorrectOptions(List.of(0), NOW);
+        assertThat(question.isAdjusted()).isTrue();
+
+        question.changeCorrectOptions(List.of(2, 0), NOW);
+        assertThat(question.isAdjusted()).isFalse();
+    }
+
     @Test
     void null_seeds_preserve_canonical_question_and_option_order() {
         List<SessionQuestion> questions = sampleQuestions(8);

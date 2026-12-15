@@ -160,19 +160,24 @@
     background: var(--color-success-bg);
 }
 
-/* Chữ cái là nút chọn đáp án đúng: ẩn vòng tròn, hiện chữ trong ô tròn. */
+/*
+ * Chữ cái là nút chọn đáp án đúng: ẩn vòng tròn / ô tích, hiện chữ trong ô tròn. Câu nhiều đáp án (checkbox) dùng ô
+ * vuông bo góc để giáo viên thấy được chọn nhiều.
+ */
 .letter {
     flex: none;
     margin: 0;
 }
 
-.letter :global(.ant-radio) {
+.letter :global(.ant-radio),
+.letter :global(.ant-checkbox) {
     position: absolute;
     opacity: 0;
     pointer-events: none;
 }
 
-.letter :global(.ant-radio-label) {
+.letter :global(.ant-radio-label),
+.letter :global(.ant-checkbox-label) {
     display: grid;
     place-items: center;
     width: 30px;
@@ -186,19 +191,26 @@
     transition: border-color var(--transition-fast), color var(--transition-fast);
 }
 
-.letter:hover :global(.ant-radio-label) {
+.letter :global(.ant-checkbox-label) {
+    border-radius: var(--radius-sm, 6px);
+}
+
+.letter:hover :global(.ant-radio-label),
+.letter:hover :global(.ant-checkbox-label) {
     border-color: var(--color-success);
     color: var(--color-success-text);
 }
 
-.letter:global(.ant-radio-wrapper-checked) :global(.ant-radio-label) {
+.letter:global(.ant-radio-wrapper-checked) :global(.ant-radio-label),
+.letter:global(.ant-checkbox-wrapper-checked) :global(.ant-checkbox-label) {
     border-color: var(--color-success);
     background: var(--color-success);
     color: var(--color-text-on-primary);
     font-size: var(--font-size-md);
 }
 
-.letter:has(:focus-visible) :global(.ant-radio-label) {
+.letter:has(:focus-visible) :global(.ant-radio-label),
+.letter:has(:focus-visible) :global(.ant-checkbox-label) {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }

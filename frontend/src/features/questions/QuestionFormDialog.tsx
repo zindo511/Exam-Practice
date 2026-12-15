@@ -1,9 +1,10 @@
-import { useRef, useState, type ClipboardEvent, type DragEvent, type ReactNode } from 'react';
-import { Alert, Button, Form, Input, Modal, Radio, Segmented, Tooltip } from 'antd';
+import { useRef, useState, type ClipboardEvent, type DragEvent, type ReactNode, type Ref } from 'react';
+import { Alert, Button, Checkbox, Form, Input, Modal, Radio, Segmented, Tooltip } from 'antd';
 import {
     CheckCircleFilled,
     CheckSquareOutlined,
     CloseOutlined,
+    OrderedListOutlined,
     EditOutlined,
     EyeOutlined,
     FormOutlined,
@@ -20,6 +21,7 @@ import {
     MAX_ACCEPTED_ANSWERS,
     MAX_ANSWER_LENGTH,
     MAX_EXPLANATION_LENGTH,
+    QUESTION_TYPE_LABELS,
     updateQuestion,
     type Question,
     type QuestionInput,
@@ -41,6 +43,8 @@ type Fields = {
     content: string;
     options: string[];
     correctOption?: number;
+    /** Đáp án đúng của câu nhiều đáp án (ADR-0033). */
+    correctOptions: number[];
     acceptedAnswers: string[];
     explanation: string;
 };
@@ -54,8 +58,9 @@ type Props = {
 };
 
 const TYPE_OPTIONS = [
-    { value: 'SINGLE_CHOICE', label: 'Trắc nghiệm', icon: <CheckSquareOutlined /> },
-    { value: 'SHORT_ANSWER', label: 'Trả lời ngắn', icon: <FormOutlined /> },
+    { value: 'SINGLE_CHOICE', label: QUESTION_TYPE_LABELS.SINGLE_CHOICE, icon: <CheckSquareOutlined /> },
+    { value: 'MULTIPLE_CHOICE', label: QUESTION_TYPE_LABELS.MULTIPLE_CHOICE, icon: <OrderedListOutlined /> },
+    { value: 'SHORT_ANSWER', label: QUESTION_TYPE_LABELS.SHORT_ANSWER, icon: <FormOutlined /> },
 ];
 
 const MATH_HELP = 'Công thức toán gõ bằng LaTeX giữa hai dấu $, ví dụ $x^2 + 1$. '
@@ -74,6 +79,42 @@ function FieldLabel({ children, aside }: { children: ReactNode; aside?: ReactNod
             <span>{children}</span>
             {aside !== undefined && <span className={styles.labelAside}>{aside}</span>}
         </span>
+    );
+}
+
+/**
+ * Nhóm chọn đáp án đúng: radio cho câu một đáp án, checkbox cho câu nhiều đáp án. `value` và `onChange` do
+ * `Form.Item` truyền vào.
+ */
+function ChoiceGroup({ multiple, className, groupRef, children, ...control }: {
+    multiple: boolean;
+    className?: string;
+    groupRef: Ref<HTMLDivElement>;
+    children: ReactNode;
+    value?: unknown;
+    onChange?: (value: unknown) => void;
+}) {
+    if (multiple) {
+        return (
+            <Checkbox.Group
+                className={className}
+                ref={groupRef}
+                value={control.value as number[] | undefined}
+                onChange={(value) => control.onChange?.(value)}
+            >
+                {children}
+            </Checkbox.Group>
+        );
+    }
+    return (
+        <Radio.Group
+            className={className}
+            ref={groupRef}
+            value={control.value}
+            onChange={(event) => control.onChange?.(event.target.value)}
+        >
+            {children}
+        </Radio.Group>
     );
 }
 
@@ -118,9 +159,11 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
 
     const type = Form.useWatch('type', form) ?? question?.type ?? 'SINGLE_CHOICE';
     const shortAnswer = type === 'SHORT_ANSWER';
+    const multiple = type === 'MULTIPLE_CHOICE';
     const content = Form.useWatch('content', form) ?? '';
     const options = (Form.useWatch('options', form) ?? []).map((option) => option ?? '');
     const correctOption = Form.useWatch('correctOption', form) ?? -1;
+    const correctOptions = Form.useWatch('correctOptions', form) ?? [];
     const acceptedAnswers = (Form.useWatch('acceptedAnswers', form) ?? []).map((answer) => answer ?? '');
     const explanation = Form.useWatch('explanation', form) ?? '';
 
@@ -135,33 +178,49 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         const imageKey = image?.key ?? null;
         const trimmedExplanation = fields.explanation.trim();
         const explanationValue = trimmedExplanation === '' ? null : trimmedExplanation;
-        save.mutate(fields.type === 'SHORT_ANSWER'
-            ? {
+        const options = fields.options.map((option) => option.trim());
+        if (fields.type === 'SHORT_ANSWER') {
+            save.mutate({
                 type: 'SHORT_ANSWER',
                 content,
                 acceptedAnswers: fields.acceptedAnswers.map((a) => a.trim()),
                 imageKey,
                 explanation: explanationValue,
-            }
-            : {
+            });
+        } else if (fields.type === 'MULTIPLE_CHOICE') {
+            save.mutate({
+                type: 'MULTIPLE_CHOICE',
+                content,
+                options,
+                correctOptions: [...fields.correctOptions].sort((a, b) => a - b),
+                imageKey,
+                explanation: explanationValue,
+            });
+        } else {
+            save.mutate({
                 type: 'SINGLE_CHOICE',
                 content,
-                options: fields.options.map((option) => option.trim()),
+                options,
                 correctOption: fields.correctOption ?? 0,
                 imageKey,
                 explanation: explanationValue,
             });
+        }
     }
 
     /** Bỏ một lựa chọn thì đáp án đúng phía sau dồn lên; bỏ đúng đáp án đúng thì bắt chọn lại. */
     function onRemove(index: number, remove: (index: number) => void): void {
         const correct = form.getFieldValue('correctOption') as number | undefined;
+        const corrects = (form.getFieldValue('correctOptions') as number[] | undefined) ?? [];
         remove(index);
         if (correct === index) {
             form.setFieldValue('correctOption', undefined);
         } else if (correct !== undefined && correct > index) {
             form.setFieldValue('correctOption', correct - 1);
         }
+        form.setFieldValue('correctOptions', corrects
+            .filter((option) => option !== index)
+            .map((option) => (option > index ? option - 1 : option)));
     }
 
     /** Thêm một ô rồi đưa con trỏ vào ô đó. */
@@ -178,6 +237,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         content: question?.content ?? '',
         options: question !== null && question.options.length > 0 ? question.options : ['', '', '', ''],
         correctOption: question?.correctOption ?? 0,
+        correctOptions: question?.correctOptions ?? [],
         acceptedAnswers: question?.acceptedAnswers ?? [''],
         explanation: question?.explanation ?? '',
     };
@@ -368,28 +428,39 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                         </Form.Item>
                     ) : (
                         <Form.Item
-                            name="correctOption"
-                            label={<FieldLabel aside="Bấm chữ cái để chọn đáp án đúng">Các lựa chọn</FieldLabel>}
-                            rules={[{ required: true, message: 'Chọn đáp án đúng' }]}
+                            name={multiple ? 'correctOptions' : 'correctOption'}
+                            label={(
+                                <FieldLabel aside={multiple ? 'Bấm chữ cái để chọn mọi đáp án đúng' : 'Bấm chữ cái để chọn đáp án đúng'}>
+                                    Các lựa chọn
+                                </FieldLabel>
+                            )}
+                            extra={multiple ? 'Học sinh phải chọn đúng hết các đáp án đúng mới được điểm câu này.' : undefined}
+                            rules={multiple
+                                ? [{ required: true, type: 'array', min: 1, message: 'Chọn ít nhất một đáp án đúng' }]
+                                : [{ required: true, message: 'Chọn đáp án đúng' }]}
                         >
-                            <Radio.Group className={styles.choices} ref={optionsRef}>
+                            <ChoiceGroup multiple={multiple} className={styles.choices} groupRef={optionsRef}>
                                 <Form.List name="options">
                                     {(fields, { add, remove }) => (
                                         <>
                                             {fields.map((field, index) => {
-                                                const correct = correctOption === index;
+                                                const correct = multiple ? correctOptions.includes(index) : correctOption === index;
+                                                const letterLabel = correct ? <CheckCircleFilled aria-hidden="true" /> : LETTERS[index];
+                                                const letterAria = `Lựa chọn ${LETTERS[index]} là đáp án đúng`;
                                                 return (
                                                     <div
                                                         key={field.key}
                                                         className={`${styles.choice} ${correct ? styles.choiceCorrect : ''}`}
                                                     >
-                                                        <Radio
-                                                            value={index}
-                                                            className={styles.letter}
-                                                            aria-label={`Lựa chọn ${LETTERS[index]} là đáp án đúng`}
-                                                        >
-                                                            {correct ? <CheckCircleFilled aria-hidden="true" /> : LETTERS[index]}
-                                                        </Radio>
+                                                        {multiple ? (
+                                                            <Checkbox value={index} className={styles.letter} aria-label={letterAria}>
+                                                                {letterLabel}
+                                                            </Checkbox>
+                                                        ) : (
+                                                            <Radio value={index} className={styles.letter} aria-label={letterAria}>
+                                                                {letterLabel}
+                                                            </Radio>
+                                                        )}
                                                         <Form.Item
                                                             name={field.name}
                                                             className={styles.choiceInput}
@@ -426,7 +497,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                                         </>
                                     )}
                                 </Form.List>
-                            </Radio.Group>
+                            </ChoiceGroup>
                         </Form.Item>
                     )}
 
@@ -454,7 +525,9 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                             <QuestionOptions
                                 question={shortAnswer
                                     ? { options: [], correctOption: null, acceptedAnswers }
-                                    : { options, correctOption, acceptedAnswers: null }}
+                                    : multiple
+                                        ? { options, correctOption: null, correctOptions, acceptedAnswers: null }
+                                        : { options, correctOption, acceptedAnswers: null }}
                             />
                             {trimmedExplanation !== '' && (
                                 <div className={styles.previewExplanation}>

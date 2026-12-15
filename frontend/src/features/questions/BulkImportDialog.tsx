@@ -9,6 +9,7 @@ import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { createQuestions, findDuplicates, IMAGE_ACCEPT, type Question, type QuestionInput, type UploadedImage } from './api';
 import styles from './BulkImportDialog.module.css';
 import { toMarks } from './duplicates';
+import { isCorrectOption } from './optionKeys';
 import { parseQuestions, type ParsedQuestion } from './parseQuestions';
 import { AcceptedAnswers } from './QuestionOptions';
 import { firstImage, IMAGE_UPLOAD_KEY, useImageUpload } from './useImageUpload';
@@ -33,14 +34,25 @@ C. 19
 Đáp án: A
 
 Câu 3: Thủ đô của Việt Nam là thành phố nào?
-Đáp án: Hà Nội | Ha Noi`;
+Đáp án: Hà Nội | Ha Noi
+
+Câu 4: Những số nào là số nguyên tố?
+A. 2
+B. 4
+C. 7
+D. 9
+Đáp án: A, C`;
 
 /** Câu đã đọc được, không còn lỗi, thành dữ liệu gửi lên. */
 function toInput(q: ParsedQuestion, image: UploadedImage | undefined): QuestionInput {
     const imageKey = image?.key ?? null;
-    return q.type === 'SHORT_ANSWER'
-        ? { type: 'SHORT_ANSWER', content: q.content, acceptedAnswers: q.acceptedAnswers, imageKey, explanation: q.explanation }
-        : { type: 'SINGLE_CHOICE', content: q.content, options: q.options, correctOption: q.correctOption!, imageKey, explanation: q.explanation };
+    if (q.type === 'SHORT_ANSWER') {
+        return { type: 'SHORT_ANSWER', content: q.content, acceptedAnswers: q.acceptedAnswers, imageKey, explanation: q.explanation };
+    }
+    if (q.type === 'MULTIPLE_CHOICE') {
+        return { type: 'MULTIPLE_CHOICE', content: q.content, options: q.options, correctOptions: q.correctOptions!, imageKey, explanation: q.explanation };
+    }
+    return { type: 'SINGLE_CHOICE', content: q.content, options: q.options, correctOption: q.correctOption!, imageKey, explanation: q.explanation };
 }
 
 /**
@@ -298,7 +310,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                         <li>Các câu cách nhau bằng một dòng trống.</li>
                         <li>Đầu câu ghi <code>Câu 1:</code>, <code>1.</code> hoặc không ghi số đều được.</li>
                         <li>Lựa chọn bắt đầu bằng <code>A.</code>, <code>B.</code>… (hoặc <code>a)</code>), từ 2 đến 6 lựa chọn.</li>
-                        <li>Cuối mỗi câu có dòng <code>Đáp án: C</code>.</li>
+                        <li>Cuối mỗi câu có dòng <code>Đáp án: C</code>. Câu <b>nhiều đáp án</b> ghi nhiều chữ cái, ví dụ <code>Đáp án: A, C</code>; học sinh phải chọn đúng hết mới có điểm.</li>
                         <li>Tùy chọn ghi thêm <code>Lời giải: …</code> (hoặc <code>Giải thích: …</code>) ngay sau dòng đáp án.</li>
                         <li>
                             Câu <b>trả lời ngắn</b>: không ghi lựa chọn, ghi đáp án sau <code>Đáp án:</code>; nhiều đáp án
@@ -376,9 +388,9 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                                         {q.options.length > 0 && (
                                             <div className={styles.options}>
                                                 {q.options.map((option, i) => (
-                                                    <span key={i} className={i === q.correctOption ? styles.correct : styles.option}>
+                                                    <span key={i} className={isCorrectOption(q, i) ? styles.correct : styles.option}>
                                                         {LETTERS[i] ?? i + 1}. <MathText text={option} />
-                                                        {i === q.correctOption && <span className={styles.srOnly}> (đáp án đúng)</span>}
+                                                        {isCorrectOption(q, i) && <span className={styles.srOnly}> (đáp án đúng)</span>}
                                                     </span>
                                                 ))}
                                             </div>

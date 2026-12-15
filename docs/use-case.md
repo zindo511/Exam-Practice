@@ -33,7 +33,7 @@ Nguồn PlantUML nằm trong [`docs/images/`](images/), tên `use-case-chi-tiet-
 
 ![Use case chi tiết Quản lý câu hỏi: tìm và thêm câu hỏi extend quản lý câu hỏi; sửa, xóa extend tìm; gắn hình extend thêm và sửa; nhập hàng loạt include dán text và xem trước](images/use-case-chi-tiet-quan-ly-cau-hoi.png)
 
-- Từ ngân hàng câu hỏi, giáo viên **tìm câu hỏi** hoặc **thêm câu hỏi** mới (trắc nghiệm hoặc trả lời ngắn)
+- Từ ngân hàng câu hỏi, giáo viên **tìm câu hỏi** hoặc **thêm câu hỏi** mới (trắc nghiệm một hoặc nhiều đáp án, hoặc trả lời ngắn)
 - Từ kết quả tìm, giáo viên **sửa** hoặc **xóa** một câu; khi thêm hoặc sửa có thể **gắn hình** (chọn file hoặc dán ảnh)
 - **Nhập câu hỏi hàng loạt** bắt buộc qua hai bước: dán text theo định dạng quy ước, rồi xem trước để bỏ các câu bị đánh dấu trùng trước khi nhập
 

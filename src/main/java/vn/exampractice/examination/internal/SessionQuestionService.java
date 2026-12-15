@@ -45,11 +45,19 @@ class SessionQuestionService {
     /** Đổi đáp án đúng; gửi đáp án khác loại câu báo {@code ANSWER_TYPE_MISMATCH}. */
     AdjustmentResponse changeAnswerKey(Long teacherId, Long sessionId, Long questionId, AnswerKeyRequest request) {
         return adjust(teacherId, sessionId, questionId, (question, now) -> {
-            if (question.isShortAnswer() != request.isText()) {
+            if (question.getType() != request.kind()) {
                 throw new BusinessException(ExaminationErrorCode.ANSWER_TYPE_MISMATCH);
             }
-            if (request.isText()) {
+            if (request.kind() == QuestionType.SHORT_ANSWER) {
                 question.changeAcceptedAnswers(request.acceptedAnswers(), now);
+                return;
+            }
+            if (request.kind() == QuestionType.MULTIPLE_CHOICE) {
+                if (request.correctOptions().stream().anyMatch(option -> option >= question.getOptions().size())) {
+                    throw new BusinessException(CommonErrorCode.MALFORMED_REQUEST,
+                            "Câu hỏi chỉ có " + question.getOptions().size() + " lựa chọn");
+                }
+                question.changeCorrectOptions(request.correctOptions(), now);
                 return;
             }
             if (request.correctOption() >= question.getOptions().size()) {

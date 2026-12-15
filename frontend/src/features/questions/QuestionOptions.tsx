@@ -1,4 +1,5 @@
 import { MathText } from '../../shared/math/MathText';
+import { isCorrectOption } from './optionKeys';
 import styles from './QuestionOptions.module.css';
 
 const LETTERS = 'ABCDEF';
@@ -7,6 +8,8 @@ const LETTERS = 'ABCDEF';
 export type AnswerPart = {
     options: string[];
     correctOption: number | null;
+    /** Câu nhiều đáp án (ADR-0033). */
+    correctOptions?: number[] | null;
     /** Có giá trị là câu trả lời ngắn (ADR-0025). */
     acceptedAnswers: string[] | null;
 };
@@ -21,12 +24,15 @@ export function QuestionOptions({ question }: { question: AnswerPart }) {
     }
     return (
         <div className={styles.options}>
-            {question.options.map((option, index) => (
-                <span key={index} className={index === question.correctOption ? styles.correct : styles.option}>
-                    {LETTERS[index]}. <MathText text={option} />
-                    {index === question.correctOption && <span className={styles.srOnly}> (đáp án đúng)</span>}
-                </span>
-            ))}
+            {question.options.map((option, index) => {
+                const correct = isCorrectOption(question, index);
+                return (
+                    <span key={index} className={correct ? styles.correct : styles.option}>
+                        {LETTERS[index]}. <MathText text={option} />
+                        {correct && <span className={styles.srOnly}> (đáp án đúng)</span>}
+                    </span>
+                );
+            })}
         </div>
     );
 }

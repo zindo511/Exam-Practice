@@ -1,8 +1,15 @@
 import { http } from '../../shared/http';
 import type { PageResponse } from '../../shared/page';
 
-/** Loại câu hỏi (ADR-0025). */
-export type QuestionType = 'SINGLE_CHOICE' | 'SHORT_ANSWER';
+/** Loại câu hỏi (ADR-0025, ADR-0033). */
+export type QuestionType = 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'SHORT_ANSWER';
+
+/** Tên loại câu hiển thị cho người dùng. */
+export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
+    SINGLE_CHOICE: 'Trắc nghiệm',
+    MULTIPLE_CHOICE: 'Nhiều đáp án',
+    SHORT_ANSWER: 'Trả lời ngắn',
+};
 
 export type Question = {
     id: number;
@@ -10,8 +17,10 @@ export type Question = {
     content: string;
     /** Rỗng với câu trả lời ngắn. */
     options: string[];
-    /** Vị trí đáp án đúng trong `options`, bắt đầu từ 0; `null` với câu trả lời ngắn. */
+    /** Vị trí đáp án đúng trong `options`, bắt đầu từ 0; chỉ có với câu trắc nghiệm một đáp án. */
     correctOption: number | null;
+    /** Các vị trí đáp án đúng, đã sắp xếp; chỉ có với câu nhiều đáp án. */
+    correctOptions: number[] | null;
     /** Các đáp án chấp nhận được của câu trả lời ngắn; `null` với câu trắc nghiệm. */
     acceptedAnswers: string[] | null;
     /** Key ảnh, gửi lại khi sửa câu để giữ ảnh; `null` nếu không có ảnh. */
@@ -25,7 +34,8 @@ export type Question = {
 };
 
 /**
- * Câu gửi lên khi tạo hoặc sửa. Câu trắc nghiệm gửi `options` và `correctOption`; câu trả lời ngắn gửi
+ * Câu gửi lên khi tạo hoặc sửa. Câu trắc nghiệm gửi `options` và `correctOption`; câu nhiều đáp án gửi `options` và
+ * `correctOptions`; câu trả lời ngắn gửi
  * `acceptedAnswers` và không gửi `options`. Sửa câu mà không gửi `imageKey` (hoặc gửi `null`) là bỏ ảnh.
  */
 export type QuestionInput =
@@ -34,6 +44,14 @@ export type QuestionInput =
         content: string;
         options: string[];
         correctOption: number;
+        imageKey?: string | null;
+        explanation?: string | null;
+    }
+    | {
+        type: 'MULTIPLE_CHOICE';
+        content: string;
+        options: string[];
+        correctOptions: number[];
         imageKey?: string | null;
         explanation?: string | null;
     }

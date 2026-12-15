@@ -23,6 +23,16 @@ export function bankInput(bank: Question, key: AnswerKeyInput): QuestionInput {
             explanation: bank.explanation,
         };
     }
+    if ('correctOptions' in key) {
+        return {
+            type: 'MULTIPLE_CHOICE',
+            content: bank.content,
+            options: bank.options,
+            correctOptions: key.correctOptions,
+            imageKey: bank.imageKey,
+            explanation: bank.explanation,
+        };
+    }
     return {
         type: 'SINGLE_CHOICE',
         content: bank.content,
@@ -40,6 +50,16 @@ export function bankExplanationInput(bank: Question, explanation: string | null)
             type: 'SHORT_ANSWER',
             content: bank.content,
             acceptedAnswers: bank.acceptedAnswers ?? [],
+            imageKey: bank.imageKey,
+            explanation,
+        };
+    }
+    if (bank.type === 'MULTIPLE_CHOICE') {
+        return {
+            type: 'MULTIPLE_CHOICE',
+            content: bank.content,
+            options: bank.options,
+            correctOptions: bank.correctOptions ?? [],
             imageKey: bank.imageKey,
             explanation,
         };
