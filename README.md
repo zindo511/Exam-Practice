@@ -113,6 +113,15 @@ Giáo viên soạn đề ─▶ mở kỳ thi (sinh mã) ─▶ học sinh nhậ
                                          giáo viên giám sát và can thiệp
 ```
 
+**Sơ đồ use case tổng quan**
+
+![Sơ đồ use case tổng quan: Học sinh, Giáo viên và Quản trị viên kế thừa Người dùng; mỗi actor nối với các chức năng của mình](docs/images/use-case-tong-quan.png)
+
+- **Người dùng** là actor trừu tượng, gom các chức năng chung: đăng nhập, quên mật khẩu, quản lý thông tin cá nhân (họ tên, mật khẩu, email)
+- **Học sinh** và **Giáo viên** tự đăng ký; giáo viên chờ quản trị viên duyệt. Quản trị viên đầu tiên được tạo lúc khởi động, không đăng ký
+- Tự mở, tự đóng kỳ thi, tự nộp và tự chấm khi hết giờ là việc của hệ thống, không phải use case của actor nào
+- Nguồn sơ đồ: [`docs/images/use-case-tong-quan.puml`](docs/images/use-case-tong-quan.puml) (PlantUML); sửa xong render lại PNG
+
 ### 3.1. Tài khoản (`identity`)
 
 - Đăng ký, đăng nhập bằng JWT: access token sống 15 phút, refresh token sống 24 giờ trong cookie httpOnly, giao diện tự làm mới; đăng xuất thu hồi refresh token ([ADR-0029](docs/adr/0029-refresh-token-trong-cookie.md))

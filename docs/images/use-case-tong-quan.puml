@@ -1,0 +1,73 @@
+@startuml use-case-tong-quan
+' Biểu đồ use case tổng quan - Hệ thống thi trực tuyến Exam-Practice
+' Render: java -jar plantuml.jar -charset UTF-8 -tpng docs/images/use-case-tong-quan.puml
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+
+actor "Học sinh" as HS
+actor "Người dùng" as ND
+
+rectangle "Hệ thống thi trực tuyến Exam-Practice" {
+    usecase "Đăng ký" as UC_DK
+    usecase "Đăng nhập" as UC_DN
+    usecase "Quên mật khẩu" as UC_QMK
+    usecase "Quản lý thông tin cá nhân" as UC_TTCN
+
+    usecase "Tham gia kỳ thi" as UC_TG
+    usecase "Làm bài thi" as UC_LB
+    usecase "Xem kết quả bài làm" as UC_XKQ
+    usecase "Xem kỳ thi của tôi" as UC_KTCT
+
+    usecase "Quản lý câu hỏi" as UC_QLCH
+    usecase "Nhập câu hỏi hàng loạt" as UC_NCH
+    usecase "Quản lý đề thi" as UC_QLDT
+    usecase "Quản lý kỳ thi" as UC_QLKT
+    usecase "Sửa đáp án, hủy câu trong kỳ thi" as UC_SDA
+    usecase "Xem kết quả kỳ thi" as UC_XKQKT
+    usecase "Giám sát kỳ thi" as UC_GS
+
+    usecase "Quản lý người dùng" as UC_QLND
+    usecase "Duyệt giáo viên" as UC_DGV
+    usecase "Xem đề và kỳ thi\ncủa mọi giáo viên" as UC_XDKT
+    usecase "Xem thống kê tổng quan" as UC_TK
+}
+
+actor "Giáo viên" as GV
+actor "Quản trị viên" as QTV
+
+' Kế thừa actor
+HS --|> ND
+GV --|> ND
+QTV --|> ND
+
+' Chức năng chung
+ND -- UC_DN
+ND -- UC_QMK
+ND -- UC_TTCN
+
+' Học sinh
+HS -- UC_DK
+HS -- UC_TG
+HS -- UC_LB
+HS -- UC_XKQ
+HS -- UC_KTCT
+
+' Giáo viên
+UC_DK -- GV
+UC_QLCH -- GV
+UC_NCH -- GV
+UC_QLDT -- GV
+UC_QLKT -- GV
+UC_SDA -- GV
+UC_XKQKT -- GV
+UC_GS -- GV
+
+' Quản trị viên
+UC_QLND -- QTV
+UC_DGV -- QTV
+UC_XDKT -- QTV
+UC_TK -- QTV
+@enduml
