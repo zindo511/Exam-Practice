@@ -1,0 +1,189 @@
+@startuml lop-thiet-ke-lam-bai-thi
+' Biểu đồ lớp thiết kế: Làm bài thi (Học sinh)
+skinparam monochrome true
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+hide circle
+hide empty members
+
+package "frontend (React + TypeScript)" {
+    class LoginPage <<page>> {
+        -txtUsername : TextInput
+        -txtPassword : TextInput
+        -btnLogin : button
+    }
+    class MySessionsPage <<page>> {
+        -txtAccessCode : TextInput
+        -btnJoin : button
+        -tabsScope : Tabs
+        -tableUpcoming : Table
+        -tableHistory : Table
+        -listSession : MySession[]
+    }
+    class WaitingRoomPage <<page>> {
+        -session : MySession
+        -txtSessionInfo : Text
+        -txtStatus : Text
+        -btnStart : button
+    }
+    class AttemptPage <<page>> {
+        -attempt : Attempt
+        -txtTimer : Text
+        -listQuestionNav : button[]
+        -txtQuestion : Text
+        -radioOption : Radio
+        -txtAnswer : TextInput
+        -btnSubmit : button
+        -txtScore : Text
+        -tableAnswer : Table
+        -btnRetake : button
+    }
+}
+
+package "backend (Spring Boot)" {
+    package "controller" {
+        class AuthController <<RestController>> {
+            +login(request : LoginRequest) : ResponseEntity<TokenResponse>
+        }
+        class StudentSessionController <<RestController>> {
+            +join(user : AuthenticatedUser, request : JoinRequest) : MySessionResponse
+            +mySessions(user : AuthenticatedUser, scope : MySessionScope, pageable : Pageable) : PageResponse<MySessionResponse>
+            +mySession(user : AuthenticatedUser, id : Long) : MySessionResponse
+            +waitingRoomEvents(user : AuthenticatedUser, id : Long) : SseEmitter
+            +myAttempts(user : AuthenticatedUser, id : Long) : List<AttemptListItem>
+        }
+        class AttemptController <<RestController>> {
+            +start(user : AuthenticatedUser, sessionId : Long) : ResponseEntity<AttemptResponse>
+            +get(user : AuthenticatedUser, id : Long) : AttemptResponse
+            +saveAnswer(user : AuthenticatedUser, id : Long, questionId : Long, request : AnswerRequest) : void
+            +submit(user : AuthenticatedUser, id : Long) : AttemptResponse
+        }
+    }
+    package "service" {
+        class AuthService <<Service>> {
+            +login(request : LoginRequest) : Tokens
+        }
+        class StudentSessionService <<Service>> {
+            +join(studentId : Long, rawCode : String) : MySessionResponse
+            +mySessions(studentId : Long, scope : MySessionScope, pageable : Pageable) : PageResponse<MySessionResponse>
+            +mySession(studentId : Long, sessionId : Long) : MySessionResponse
+            +waitingRoomEvents(studentId : Long, sessionId : Long) : SseEmitter
+            +myAttempts(studentId : Long, sessionId : Long) : List<AttemptListItem>
+        }
+        class AttemptService <<Service>> {
+            +start(studentId : Long, sessionId : Long) : AttemptResponse
+            +get(studentId : Long, attemptId : Long) : AttemptResponse
+            +saveAnswer(studentId : Long, attemptId : Long, questionId : Long, request : AnswerRequest) : void
+            +submit(studentId : Long, attemptId : Long) : AttemptResponse
+        }
+    }
+    package "repository" {
+    interface "JpaRepository<T, ID>" as JpaRepository <<Repository>> {
+        +findById(id : ID) : Optional<T>
+        +save(entity : T) : T
+    }
+        interface UserAccountRepository <<Repository>> {
+            +findByUsername(username : String) : Optional<UserAccount>
+        }
+        interface ExamSessionRepository <<Repository>> {
+            +findByAccessCode(accessCode : String) : Optional<ExamSession>
+            +findUpcomingJoinedBy(studentId : Long, pageable : Pageable) : Page<ExamSession>
+            +findPastJoinedBy(studentId : Long, pageable : Pageable) : Page<ExamSession>
+        }
+        interface SessionParticipantRepository <<Repository>> {
+            +existsBySessionIdAndStudentId(sessionId : Long, studentId : Long) : boolean
+        }
+        interface AttemptRepository <<Repository>> {
+            +findByIdAndStudentId(id : Long, studentId : Long) : Optional<Attempt>
+            +findForWrite(id : Long, studentId : Long) : Optional<Attempt>
+            +findBySessionIdAndStudentIdAndLatestTrue(sessionId : Long, studentId : Long) : Optional<Attempt>
+            +findBySessionIdAndStudentIdOrderByAttemptNumberAsc(sessionId : Long, studentId : Long) : List<Attempt>
+        }
+    }
+    package "entity" {
+        class UserAccount <<Entity>> {
+            -id : Long
+            -username : String
+            -passwordHash : String
+            -role : Role
+            -status : AccountStatus
+        }
+        class ExamSession <<Entity>> {
+            -id : Long
+            -accessCode : String
+            -status : SessionStatus
+            -startAt : Instant
+            -endAt : Instant
+            -questions : List<SessionQuestion>
+        }
+        class SessionQuestion <<Entity>> {
+            -id : Long
+            -position : int
+            -content : String
+            -options : List<String>
+        }
+        class SessionParticipant <<Entity>> {
+            -id : Long
+            -sessionId : Long
+            -studentId : Long
+        }
+        class Attempt <<Entity>> {
+            -id : Long
+            -sessionId : Long
+            -studentId : Long
+            -status : AttemptStatus
+            -deadline : Instant
+            -score : BigDecimal
+            -answers : List<Answer>
+        }
+        class Answer <<Entity>> {
+            -id : Long
+            -sessionQuestionId : Long
+            -selectedOption : Short
+            -textAnswer : String
+        }
+    }
+}
+
+LoginPage -- MySessionsPage
+MySessionsPage -- WaitingRoomPage
+WaitingRoomPage -- AttemptPage
+
+LoginPage ..> AuthController : POST /api/auth/login
+MySessionsPage ..> StudentSessionController : POST /api/exam/sessions/join\nGET /api/exam/my-sessions
+WaitingRoomPage ..> StudentSessionController : GET /api/exam/my-sessions/{id}\nGET /api/exam/my-sessions/{id}/events\nGET /api/exam/my-sessions/{id}/attempts
+WaitingRoomPage ..> AttemptController : POST /api/exam/sessions/{sessionId}/attempts
+AttemptPage ..> AttemptController : GET /api/exam/attempts/{id}\nPUT /api/exam/attempts/{id}/answers/{questionId}\nPOST /api/exam/attempts/{id}/submit
+
+AuthController ..> AuthService
+StudentSessionController ..> StudentSessionService
+AttemptController ..> AttemptService
+
+AuthService ..> UserAccountRepository
+StudentSessionService ..> ExamSessionRepository
+StudentSessionService ..> SessionParticipantRepository
+StudentSessionService ..> AttemptRepository
+AttemptService ..> ExamSessionRepository
+AttemptService ..> SessionParticipantRepository
+AttemptService ..> AttemptRepository
+
+UserAccountRepository --|> JpaRepository
+ExamSessionRepository --|> JpaRepository
+SessionParticipantRepository --|> JpaRepository
+AttemptRepository --|> JpaRepository
+
+UserAccountRepository ..> UserAccount
+ExamSessionRepository ..> ExamSession
+SessionParticipantRepository ..> SessionParticipant
+AttemptRepository ..> Attempt
+
+ExamSession "1" *-- "n" SessionQuestion
+SessionParticipant "n" o-- "1" ExamSession
+SessionParticipant "n" o-- "1" UserAccount
+Attempt "n" o-- "1" ExamSession
+Attempt "n" o-- "1" UserAccount
+Attempt "1" *-- "n" Answer
+Answer "n" o-- "1" SessionQuestion
+@enduml

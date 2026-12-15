@@ -1,0 +1,88 @@
+@startuml goi
+' Biểu đồ gói - theo cấu trúc thư mục thật của dự án
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam packageStyle folder
+set separator none
+
+package "frontend/src" {
+    package "features" {
+        package "features.auth" as fAuth {
+        }
+        package "features.my-sessions" as fMy {
+        }
+        package "features.attempt" as fAttempt {
+        }
+        package "features.sessions" as fSessions {
+        }
+        package "features.monitor" as fMonitor {
+        }
+        package "features.exams" as fExams {
+        }
+        package "features.questions" as fQuestions {
+        }
+        package "features.admin" as fAdmin {
+        }
+    }
+    package "shared" as fShared {
+        package "shared.layouts" as fLayouts {
+        }
+        package "shared.http (gọi API)" as fHttp {
+        }
+    }
+}
+
+package "backend: vn.exampractice" {
+    package "identity" as bIdentity {
+        package "IdentityApi, dto" as bIdentityApi {
+        }
+        package "identity.internal\n(Controller, Service,\nRepository, Entity)" as bIdentityInt {
+        }
+    }
+    package "examdesign" as bDesign {
+        package "ExamDesignApi, dto" as bDesignApi {
+        }
+        package "examdesign.internal\n(Controller, Service,\nRepository, Entity)" as bDesignInt {
+        }
+    }
+    package "examination" as bExam {
+        package "ExaminationApi, dto" as bExamApi {
+        }
+        package "examination.internal\n(Controller, Service,\nRepository, Entity)" as bExamInt {
+        }
+    }
+    package "proctoring" as bProctor {
+        package "proctoring.internal\n(Controller, Service,\nRepository, Entity)" as bProctorInt {
+        }
+    }
+    package "shared (BusinessException,\nPageResponse, security)" as bShared {
+        }
+}
+
+fAuth ..> fHttp
+fMy ..> fHttp
+fAttempt ..> fHttp
+fSessions ..> fHttp
+fMonitor ..> fHttp
+fExams ..> fHttp
+fQuestions ..> fHttp
+fAdmin ..> fHttp
+fSessions ..> fLayouts
+fAdmin ..> fLayouts
+
+fHttp ..> bIdentityInt : HTTP/JSON
+fHttp ..> bDesignInt : HTTP/JSON
+fHttp ..> bExamInt : HTTP/JSON
+fHttp ..> bProctorInt : HTTP/JSON
+
+bIdentityInt ..|> bIdentityApi
+bDesignInt ..|> bDesignApi
+bExamInt ..|> bExamApi
+
+bDesignInt ..> bIdentityApi
+bExamInt ..> bDesignApi
+bExamInt ..> bIdentityApi
+bProctorInt ..> bExamApi
+bProctorInt ..> bIdentityApi
+@enduml

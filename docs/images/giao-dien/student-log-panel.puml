@@ -1,0 +1,18 @@
+@startsalt student-log-panel
+' StudentPanel - Nhật ký một học sinh (ngăn kéo trong MonitorPage)
+{+
+  <b>Nguyễn Văn Hùng
+  { Trạng thái | Đang làm | Bắt đầu | 08:02 | Hạn chót | 08:17 }
+  { Tiến độ | 6/10 câu | Kết nối | Trực tuyến }
+  --
+  <b>Nhật ký sự kiện
+  {#
+    <b>Thời điểm | <b>Sự kiện | <b>Chi tiết
+    08:09:41 | Rời tab | 12 giây
+    08:05:03 | Thoát toàn màn hình | .
+  }
+  --
+  { Cộng thêm | "5   " | phút | [Cộng giờ] }
+  [Khóa bài]
+}
+@endsalt

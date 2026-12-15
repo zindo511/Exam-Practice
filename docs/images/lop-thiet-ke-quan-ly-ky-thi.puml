@@ -1,0 +1,169 @@
+@startuml lop-thiet-ke-quan-ly-ky-thi
+' Biểu đồ lớp thiết kế: Quản lý kỳ thi (Giáo viên)
+skinparam monochrome true
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+hide circle
+hide empty members
+
+package "frontend (React + TypeScript)" {
+    class TeacherLayout <<page>> {
+        -linkQuestionBank : link
+        -linkExams : link
+        -linkSessions : link
+    }
+    class SessionListPage <<page>> {
+        -txtKeyword : TextInput
+        -selectStatus : Select
+        -tableSession : Table
+        -btnCreate : button
+        -listSession : Session[]
+    }
+    class CreateSessionDialog <<page>> {
+        -selectExam : Select
+        -txtTitle : TextInput
+        -dateStartAt : DateTimePicker
+        -dateEndAt : DateTimePicker
+        -numMaxScore : InputNumber
+        -selectResultVisibility : Select
+        -numMaxAttempts : InputNumber
+        -chkShuffleQuestions : Checkbox
+        -chkShuffleOptions : Checkbox
+        -chkProctored : Checkbox
+        -btnCreate : button
+        -listExam : Exam[]
+    }
+    class SessionDetailPage <<page>> {
+        -session : Session
+        -txtSessionInfo : Text
+        -txtAccessCode : Text
+        -btnCopyCode : button
+        -btnCopyLink : button
+        -selectResultVisibility : Select
+        -numMaxAttempts : InputNumber
+        -switchShuffle : Switch
+        -switchProctored : Switch
+        -switchJoinOpen : Switch
+        -btnOpen : button
+        -btnClose : button
+        -btnCancel : button
+    }
+}
+
+package "backend (Spring Boot)" {
+    package "controller" {
+        class ExamController <<RestController>> {
+            +list(user : AuthenticatedUser, folderId : Long, keyword : String, pageable : Pageable) : PageResponse<ExamResponse>
+        }
+        class ExamSessionController <<RestController>> {
+            +create(user : AuthenticatedUser, request : SessionRequest) : ResponseEntity<SessionResponse>
+            +list(user : AuthenticatedUser, status : SessionStatus, keyword : String, pageable : Pageable) : PageResponse<SessionResponse>
+            +get(user : AuthenticatedUser, id : Long) : SessionResponse
+            +open(user : AuthenticatedUser, id : Long) : SessionResponse
+            +close(user : AuthenticatedUser, id : Long) : SessionResponse
+            +cancel(user : AuthenticatedUser, id : Long) : SessionResponse
+            +changeResultVisibility(user : AuthenticatedUser, id : Long, request : ResultVisibilityRequest) : SessionResponse
+            +changeProctored(user : AuthenticatedUser, id : Long, request : ProctoredRequest) : SessionResponse
+            +changeMaxAttempts(user : AuthenticatedUser, id : Long, request : MaxAttemptsRequest) : SessionResponse
+            +changeShuffle(user : AuthenticatedUser, id : Long, request : ShuffleRequest) : SessionResponse
+            +lockJoin(user : AuthenticatedUser, id : Long) : SessionResponse
+            +unlockJoin(user : AuthenticatedUser, id : Long) : SessionResponse
+        }
+    }
+    package "service" {
+        class ExamService <<Service>> {
+            +list(teacherId : Long, folderId : Long, keyword : String, pageable : Pageable) : PageResponse<ExamResponse>
+        }
+        class ExamSessionService <<Service>> {
+            +create(teacherId : Long, request : SessionRequest) : SessionResponse
+            +list(teacherId : Long, status : SessionStatus, keyword : String, pageable : Pageable) : PageResponse<SessionResponse>
+            +get(teacherId : Long, sessionId : Long) : SessionResponse
+            +open(teacherId : Long, sessionId : Long) : SessionResponse
+            +close(teacherId : Long, sessionId : Long) : SessionResponse
+            +cancel(teacherId : Long, sessionId : Long) : SessionResponse
+            +changeResultVisibility(teacherId : Long, sessionId : Long, visibility : ResultVisibility) : SessionResponse
+            +changeProctored(teacherId : Long, sessionId : Long, proctored : boolean) : SessionResponse
+            +changeMaxAttempts(teacherId : Long, sessionId : Long, maxAttempts : int) : SessionResponse
+            +changeShuffle(teacherId : Long, sessionId : Long, shuffleQuestions : boolean, shuffleOptions : boolean) : SessionResponse
+            +lockJoin(teacherId : Long, sessionId : Long) : SessionResponse
+            +unlockJoin(teacherId : Long, sessionId : Long) : SessionResponse
+        }
+        interface ExamDesignApi <<interface>> {
+            +getExamSummary(examId : Long, teacherId : Long) : Optional<ExamSummary>
+            +getExamSnapshot(examId : Long, teacherId : Long) : Optional<ExamSnapshot>
+        }
+    }
+    package "repository" {
+    interface "JpaRepository<T, ID>" as JpaRepository <<Repository>> {
+        +findById(id : ID) : Optional<T>
+        +save(entity : T) : T
+    }
+        interface ExamRepository <<Repository>> {
+            +findByTeacherIdAndArchivedAtIsNull(teacherId : Long, pageable : Pageable) : Page<Exam>
+            +findByTeacherIdAndFolderIdAndArchivedAtIsNull(teacherId : Long, folderId : Long, pageable : Pageable) : Page<Exam>
+        }
+        interface ExamSessionRepository <<Repository>> {
+            +findByIdAndTeacherId(id : Long, teacherId : Long) : Optional<ExamSession>
+            +search(teacherId : Long, status : SessionStatus, pattern : String, pageable : Pageable) : Page<ExamSession>
+            +existsByAccessCode(accessCode : String) : boolean
+        }
+    }
+    package "entity" {
+        class Exam <<Entity>> {
+            -id : Long
+            -teacherId : Long
+            -title : String
+            -durationMinutes : int
+            -questions : List<ExamQuestion>
+        }
+        class ExamSession <<Entity>> {
+            -id : Long
+            -examId : Long
+            -teacherId : Long
+            -title : String
+            -accessCode : String
+            -joinOpen : boolean
+            -startAt : Instant
+            -endAt : Instant
+            -status : SessionStatus
+            -resultVisibility : ResultVisibility
+            -proctored : boolean
+            -shuffleQuestions : boolean
+            -shuffleOptions : boolean
+            -maxAttempts : int
+            -maxScore : int
+            -questions : List<SessionQuestion>
+        }
+        class SessionQuestion <<Entity>> {
+            -id : Long
+            -position : int
+            -sourceQuestionId : Long
+        }
+    }
+}
+
+TeacherLayout -- SessionListPage
+SessionListPage -- CreateSessionDialog
+SessionListPage -- SessionDetailPage
+
+SessionListPage ..> ExamSessionController : GET /api/exam/sessions
+CreateSessionDialog ..> ExamController : GET /api/design/exams
+CreateSessionDialog ..> ExamSessionController : POST /api/exam/sessions
+SessionDetailPage ..> ExamSessionController : GET /api/exam/sessions/{id}\nPOST /api/exam/sessions/{id}/open | close | cancel\nPOST /api/exam/sessions/{id}/lock-join | unlock-join\nPUT /api/exam/sessions/{id}/result-visibility\nPUT /api/exam/sessions/{id}/max-attempts | shuffle | proctored
+
+ExamController ..> ExamService
+ExamSessionController ..> ExamSessionService
+ExamService ..> ExamRepository
+ExamSessionService ..> ExamSessionRepository
+ExamSessionService ..> ExamDesignApi
+
+ExamRepository --|> JpaRepository
+ExamSessionRepository --|> JpaRepository
+ExamRepository ..> Exam
+ExamSessionRepository ..> ExamSession
+
+ExamSession "n" o-- "1" Exam
+ExamSession "1" *-- "n" SessionQuestion
+@enduml

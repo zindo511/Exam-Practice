@@ -1,0 +1,17 @@
+@startsalt my-sessions-page
+' MySessionsPage - Kỳ thi của tôi (giao diện chính học sinh)
+{+
+  {* Kỳ thi của tôi | Tài khoản }
+  .
+  <b>Tham gia kỳ thi
+  {  Mã tham gia | "A1B2C3   " | [Tham gia] }
+  .
+  {/ <b>Sắp tới | Lịch sử điểm }
+  {#
+    <b>Kỳ thi | <b>Giờ mở | <b>Giờ đóng | <b>Trạng thái | <b>Thao tác
+    Kiểm tra 15 phút Toán | 08:00 15/12 | 08:30 15/12 | Đang mở | [Vào phòng chờ]
+    Giữa kỳ Vật lý | 09:00 16/12 | 10:00 16/12 | Chưa mở | [Vào phòng chờ]
+    Ôn tập Hóa | 07:00 14/12 | 22:00 20/12 | Đang làm dở | [Làm tiếp]
+  }
+}
+@endsalt

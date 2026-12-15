@@ -1,0 +1,13 @@
+@startsalt login-page
+' LoginPage - Đăng nhập (dùng chung cho mọi actor)
+{+
+  <b>Đăng nhập
+  .
+  Tên đăng nhập | "hocsinh01          "
+  Mật khẩu      | "********           "
+  .
+  [Đăng nhập] | <&link-intact> Quên mật khẩu?
+  .
+  Chưa có tài khoản? <&link-intact> Đăng ký
+}
+@endsalt

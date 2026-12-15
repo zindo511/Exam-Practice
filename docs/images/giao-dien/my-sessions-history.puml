@@ -1,0 +1,12 @@
+@startsalt my-sessions-history
+' MySessionsPage - tab Lịch sử điểm
+{+
+  {/ Sắp tới | <b>Lịch sử điểm }
+  {#
+    <b>Kỳ thi | <b>Kết thúc lúc | <b>Số câu đúng | <b>Điểm | <b>Thao tác
+    Kiểm tra 15 phút Toán | 08:24 08/12 | 8/10 | 8.00 | [Xem bài]
+    Ôn tập Hóa (lần 2/3) | 21:10 07/12 | 18/20 | 9.00 | [Xem bài]
+    Giữa kỳ Sinh | đã đóng, không làm | - | - | .
+  }
+}
+@endsalt
