@@ -111,7 +111,7 @@
     flex: none;
     min-width: 22px;
     padding: 0 var(--space-2);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background: var(--color-surface-muted);
     color: var(--color-text-secondary);
     font-size: var(--font-size-xs);
@@ -139,6 +139,7 @@
 
 .sectionTitle {
     composes: sectionTitle from '../../shared/surface.module.css';
+    font-family: var(--font-serif);
     margin-bottom: var(--space-3);
 }
 
@@ -173,7 +174,7 @@
     place-items: center;
     width: 24px;
     height: 24px;
-    color: var(--color-text-secondary);
+    color: var(--color-primary);
     font-size: var(--font-size-xl);
 }
 

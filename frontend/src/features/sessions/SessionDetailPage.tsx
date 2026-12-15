@@ -220,6 +220,7 @@ function SessionDetail({ session }: { session: Session }) {
                     </div>
                     <Flex wrap align="center" gap={8}>
                         <Button
+                            type="primary"
                             icon={copied === 'code' ? <CheckOutlined /> : <CopyOutlined />}
                             aria-label="Sao chép mã tham gia"
                             className={copied === 'code' ? styles.copied : undefined}
@@ -251,7 +252,7 @@ function SessionDetail({ session }: { session: Session }) {
                 </section>
 
                 <section className={styles.panel} aria-label="Thông tin kỳ thi">
-                    <h2 className={styles.groupTitle}>Lịch thi</h2>
+                    <h2 className={styles.panelTitle}>Lịch thi</h2>
                     <dl className={styles.facts}>
                         <dt>Giờ mở</dt>
                         <dd>{formatDateTime(session.startAt)}</dd>
@@ -287,7 +288,7 @@ function SessionDetail({ session }: { session: Session }) {
                 </section>
 
                 <section className={styles.panel} aria-labelledby="settings-title">
-                    <h2 id="settings-title" className={styles.groupTitle}>Cài đặt</h2>
+                    <h2 id="settings-title" className={styles.panelTitle}>Cài đặt</h2>
                     <div className={styles.field}>
                         <label htmlFor="result-visibility" className={styles.label}>Học sinh được xem sau khi thi</label>
                         <Select<ResultVisibility>

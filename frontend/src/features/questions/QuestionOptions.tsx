@@ -1,3 +1,4 @@
+import { CheckCircleOutlined } from '@ant-design/icons';
 import { MathText } from '../../shared/math/MathText';
 import { isCorrectOption } from './optionKeys';
 import styles from './QuestionOptions.module.css';
@@ -15,8 +16,8 @@ export type AnswerPart = {
 };
 
 /**
- * Câu trắc nghiệm: các lựa chọn A, B, C…, đáp án đúng được tô màu và gạch chân. Câu trả lời ngắn: các đáp án chấp
- * nhận được.
+ * Câu trắc nghiệm: các lựa chọn A, B, C…, đáp án đúng được tô màu và có dấu tích. Câu trả lời ngắn: các đáp án
+ * chấp nhận được.
  */
 export function QuestionOptions({ question }: { question: AnswerPart }) {
     if (question.acceptedAnswers !== null) {
@@ -28,8 +29,15 @@ export function QuestionOptions({ question }: { question: AnswerPart }) {
                 const correct = isCorrectOption(question, index);
                 return (
                     <span key={index} className={correct ? styles.correct : styles.option}>
-                        {LETTERS[index]}. <MathText text={option} />
-                        {correct && <span className={styles.srOnly}> (đáp án đúng)</span>}
+                        <span className={styles.optionBody}>
+                            {LETTERS[index]}. <MathText text={option} />
+                        </span>
+                        {correct && (
+                            <>
+                                <CheckCircleOutlined aria-hidden="true" className={styles.correctIcon} />
+                                <span className={styles.srOnly}> (đáp án đúng)</span>
+                            </>
+                        )}
                     </span>
                 );
             })}
@@ -37,11 +45,11 @@ export function QuestionOptions({ question }: { question: AnswerPart }) {
     );
 }
 
-/** Các đáp án chấp nhận được của câu trả lời ngắn, cách nhau bằng dấu "/". */
+/** Các đáp án chấp nhận được của câu trả lời ngắn. */
 export function AcceptedAnswers({ answers }: { answers: string[] }) {
     return (
-        <div className={styles.options}>
-            <span className={styles.option}>Trả lời ngắn, đáp án:</span>
+        <div className={styles.acceptedRow}>
+            <span className={styles.acceptedLabel}>Trả lời ngắn, đáp án:</span>
             {answers.map((answer, index) => (
                 <span key={index} className={styles.correct}>
                     <MathText text={answer} />

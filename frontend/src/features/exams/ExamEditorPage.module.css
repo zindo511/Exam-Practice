@@ -24,7 +24,14 @@
 }
 
 .unsaved {
-    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--space-3);
+    border: 1px solid var(--color-warning-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-warning-bg);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
     color: var(--color-warning-text);
 }
 
@@ -49,6 +56,7 @@
 
 .panelTitle {
     composes: sectionTitle from '../../shared/surface.module.css';
+    font-family: var(--font-serif);
 }
 
 .rows {
@@ -62,7 +70,7 @@
 }
 
 .examRow {
-    padding: var(--space-3) var(--space-2);
+    padding: var(--space-4) var(--space-2);
     margin-inline: calc(var(--space-2) * -1);
     display: flex;
     flex-wrap: wrap;
@@ -99,7 +107,7 @@
 
 .examContent {
     composes: math-scroll from global;
-    font-weight: 600;
+    font-weight: 500;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }

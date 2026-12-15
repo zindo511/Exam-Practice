@@ -6,6 +6,46 @@
     font-variant-numeric: tabular-nums;
 }
 
+.summaryStrip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--space-3);
+}
+
+.summaryCard {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    font-variant-numeric: tabular-nums;
+}
+
+.summaryLabel {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.summaryValue {
+    font-size: var(--font-size-xl);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--color-text);
+}
+
+.summaryValueWarn {
+    composes: summaryValue;
+    color: var(--color-warning-text);
+}
+
+.summaryValueDanger {
+    composes: summaryValue;
+    color: var(--color-danger-text);
+}
+
 .toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -18,20 +58,19 @@
 .filters {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: var(--space-1);
+    gap: var(--space-2);
     max-width: 100%;
-    padding: var(--space-1);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-control);
-    background: var(--color-surface-muted);
+    padding: 0;
+    border: 0;
+    background: transparent;
 }
 
 .filter {
     min-height: 32px;
-    padding: var(--space-1) var(--space-3);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
+    padding: var(--space-1) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
     color: var(--color-text-secondary);
     font: inherit;
     font-size: var(--font-size-sm);
@@ -40,24 +79,27 @@
     cursor: pointer;
     transition:
         background-color var(--transition-fast),
-        color var(--transition-fast),
-        box-shadow var(--transition-fast);
+        border-color var(--transition-fast),
+        color var(--transition-fast);
 }
 
 .filter:hover {
+    border-color: var(--color-border-strong);
     color: var(--color-text);
 }
 
 .filterOn {
     composes: filter;
-    background: var(--color-surface);
-    color: var(--color-text);
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-text-on-primary);
     font-weight: 600;
-    box-shadow: var(--shadow-sm);
 }
 
 .filterOn:hover {
-    color: var(--color-text);
+    border-color: var(--color-primary-hover);
+    background: var(--color-primary-hover);
+    color: var(--color-text-on-primary);
 }
 
 .columns {
@@ -134,9 +176,9 @@
     display: inline-flex;
     align-items: center;
     min-height: 24px;
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-3);
     border: 1px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-xs);
     font-weight: 600;
     line-height: var(--line-height-tight);
@@ -320,6 +362,7 @@
 
 .panelTitle {
     composes: sectionTitle from '../../shared/surface.module.css';
+    font-family: var(--font-serif);
 }
 
 .presenceLine {

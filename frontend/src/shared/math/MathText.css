@@ -1,0 +1,27 @@
+/*
+ * Hiệu chỉnh KaTeX cho phông Be Vietnam Pro:
+ * - KaTeX_Main có x-height nhỏ (0.442) và baseline hơi thấp hơn Be Vietnam Pro; cỡ 1.1em cùng vertical-align: 0.06em
+ *   giúp chữ số, biến số và chân chữ ngồi phẳng với văn bản tiếng Việt xung quanh.
+ * - Công thức khối ($$...$$) dùng cỡ 1.15em và đệm dọc 4px để dấu mũ, phân số, tích phân không bị cắt.
+ */
+.katex {
+    font-size: 1.1em;
+    line-height: 1.15;
+}
+
+:not(.katex-display) > .katex {
+    vertical-align: 0.06em;
+    padding-inline: 0.08em;
+}
+
+.katex-display {
+    margin: 0.65em 0;
+    padding-block: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.katex-display > .katex {
+    font-size: 1.15em;
+    line-height: 1.2;
+}

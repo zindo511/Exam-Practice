@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import './MathText.css';
 import { splitMath } from './splitMath';
 
 /**

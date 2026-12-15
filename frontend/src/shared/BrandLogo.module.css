@@ -2,10 +2,12 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    font-weight: 600;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    letter-spacing: -0.01em;
     line-height: 1;
     white-space: nowrap;
-    color: var(--color-text);
+    color: var(--color-primary);
 }
 
 /* Ô vuông màu chính, phẳng; bên trong là hình phiếu trả lời trắc nghiệm. */
@@ -13,7 +15,7 @@
     flex: 0 0 auto;
     display: inline-grid;
     place-items: center;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-control);
     background: var(--color-primary);
     color: var(--color-text-on-primary);
 }
