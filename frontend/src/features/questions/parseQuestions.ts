@@ -10,6 +10,8 @@ import type { QuestionType } from './api';
  * Đáp án: B
  * ```
  *
+ * Dòng đáp án có nhiều chữ cái là câu nhiều đáp án (ADR-0033): "Đáp án: A, C", "Đáp án: A C" hoặc "Đáp án: AC".
+ *
  * Câu trả lời ngắn (ADR-0025) là khối không có dòng lựa chọn nào; dòng đáp án ghi đáp án chấp nhận được, nhiều
  * đáp án cách nhau bằng `|`:
  *
@@ -43,13 +45,15 @@ const LETTERS = 'ABCDEF';
 export type ParsedQuestion = {
     /** Dòng đầu của câu trong đoạn text, bắt đầu từ 1, để báo lỗi đúng chỗ. */
     line: number;
-    /** Có dòng lựa chọn là trắc nghiệm, không có là trả lời ngắn. */
+    /** Có dòng lựa chọn là trắc nghiệm (nhiều chữ cái đáp án là nhiều đáp án), không có là trả lời ngắn. */
     type: QuestionType;
     content: string;
     /** Rỗng với câu trả lời ngắn. */
     options: string[];
     /** Vị trí đáp án đúng, bắt đầu từ 0; `null` nếu chưa có, không hợp lệ, hoặc là câu trả lời ngắn. */
     correctOption: number | null;
+    /** Các vị trí đáp án đúng, đã sắp xếp; chỉ có với câu nhiều đáp án. */
+    correctOptions: number[] | null;
     /** Các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm. */
     acceptedAnswers: string[];
     /** Lời giải / giải thích đáp án (không bắt buộc); `null` nếu không có dòng Lời giải / Giải thích. */
@@ -177,25 +181,32 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
             content,
             options,
             correctOption: null,
+            correctOptions: null,
             acceptedAnswers,
             explanation,
             errors,
         };
     }
+    const correct = choiceAnswer(options, answerText, errors);
+    const multiple = correct !== null && correct.length > 1;
     return {
         line: start,
-        type: 'SINGLE_CHOICE',
+        type: multiple ? 'MULTIPLE_CHOICE' : 'SINGLE_CHOICE',
         content,
         options,
-        correctOption: choiceAnswer(options, answerText, errors),
+        correctOption: correct === null || multiple ? null : correct[0]!,
+        correctOptions: multiple ? correct : null,
         acceptedAnswers: [],
         explanation,
         errors,
     };
 }
 
-/** Kiểm tra các lựa chọn và đáp án của câu trắc nghiệm; trả về vị trí đáp án đúng nếu hợp lệ. */
-function choiceAnswer(options: string[], answerText: string | null, errors: string[]): number | null {
+/**
+ * Kiểm tra các lựa chọn và đáp án của câu trắc nghiệm; trả về các vị trí đáp án đúng (không trùng, đã sắp xếp) nếu
+ * hợp lệ. Chữ cái cách nhau bằng dấu phẩy, chấm phẩy, khoảng trắng, hoặc viết liền ("AC").
+ */
+function choiceAnswer(options: string[], answerText: string | null, errors: string[]): number[] | null {
     if (options.length < MIN_OPTIONS) {
         errors.push(`Cần ít nhất ${MIN_OPTIONS} lựa chọn (A., B., …).`);
     } else if (options.length > MAX_OPTIONS) {
@@ -211,13 +222,16 @@ function choiceAnswer(options: string[], answerText: string | null, errors: stri
     if (answerText === null) {
         return null;
     }
-    const letter = answerText.replace(/\.$/u, '').trim().toUpperCase();
-    const index = letter.length === 1 ? LETTERS.indexOf(letter) : -1;
-    if (index === -1 || index >= options.length) {
+    let letters = answerText.replace(/\.$/u, '').trim().toUpperCase().split(/[\s,;]+/u).filter((l) => l !== '');
+    if (letters.length === 1 && /^[A-Z]+$/u.test(letters[0]!)) {
+        letters = [...letters[0]!];
+    }
+    const indexes = letters.map((letter) => (letter.length === 1 ? LETTERS.indexOf(letter) : -1));
+    if (indexes.length === 0 || indexes.some((index) => index === -1 || index >= options.length)) {
         errors.push(`Đáp án ${answerText} không có trong các lựa chọn.`);
         return null;
     }
-    return index;
+    return [...new Set(indexes)].sort((a, b) => a - b);
 }
 
 /** Tách các đáp án chấp nhận được, cách nhau bằng `|`; bỏ đáp án rỗng. */

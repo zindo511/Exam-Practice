@@ -8,6 +8,7 @@ const existing: Question = {
     content: 'Số mặt?',
     options: ['4', '6'],
     correctOption: 1,
+    correctOptions: null,
     acceptedAnswers: null,
     imageKey: null,
     imageUrl: null,

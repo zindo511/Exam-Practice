@@ -127,8 +127,12 @@ export type AttemptItem = {
     selectedOption: number | null;
     /** Đáp án gõ của câu trả lời ngắn; rỗng nếu học sinh bỏ trống. */
     textAnswer: string | null;
-    /** `null` với câu trả lời ngắn. */
+    /** Chỉ có với câu trắc nghiệm một đáp án. */
     correctOption: number | null;
+    /** Các lựa chọn của câu nhiều đáp án (ADR-0033); rỗng nếu học sinh bỏ trống. */
+    selectedOptions: number[] | null;
+    /** Chỉ có với câu nhiều đáp án. */
+    correctOptions: number[] | null;
     /** `null` với câu trắc nghiệm. */
     acceptedAnswers: string[] | null;
     /** Lời giải / giải thích đáp án; `null` nếu chưa có. */
@@ -169,6 +173,7 @@ export type SessionQuestion = {
     imageUrl: string | null;
     options: string[];
     correctOption: number | null;
+    correctOptions: number[] | null;
     acceptedAnswers: string[] | null;
     /** Lời giải / giải thích đáp án; `null` nếu chưa có. */
     explanation: string | null;
@@ -180,8 +185,11 @@ export type SessionQuestion = {
     adjustedAt: string | null;
 };
 
-/** Đáp án mới: lựa chọn đúng của câu trắc nghiệm, hoặc các đáp án chấp nhận được của câu trả lời ngắn. */
-export type AnswerKeyInput = { correctOption: number } | { acceptedAnswers: string[] };
+/**
+ * Đáp án mới: lựa chọn đúng của câu trắc nghiệm, các lựa chọn đúng của câu nhiều đáp án, hoặc các đáp án chấp nhận
+ * được của câu trả lời ngắn.
+ */
+export type AnswerKeyInput = { correctOption: number } | { correctOptions: number[] } | { acceptedAnswers: string[] };
 
 /** Kết quả sửa đáp án hoặc hủy câu: câu sau khi đổi và số bài đã kết thúc được chấm lại. */
 export type Adjustment = { question: SessionQuestion; regradedCount: number };

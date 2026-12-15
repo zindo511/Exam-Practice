@@ -11,6 +11,7 @@ export type DraftQuestion = {
     imageUrl: string | null;
     options: string[];
     correctOption: number | null;
+    correctOptions?: number[] | null;
     acceptedAnswers: string[] | null;
     explanation: string | null;
 };

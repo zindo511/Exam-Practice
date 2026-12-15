@@ -134,7 +134,7 @@ Mô tả các use case:
 | Học sinh | Làm bài thi | Trả lời câu hỏi (tự động lưu), theo dõi đồng hồ đếm ngược, nộp bài; làm lại nếu kỳ thi cho phép nhiều lần |
 | Học sinh | Xem kết quả bài làm | Xem điểm, đáp án và lời giải tùy theo cài đặt của kỳ thi |
 | Học sinh | Xem kỳ thi của tôi | Xem các kỳ thi sắp tới, bài đang làm dở và lịch sử điểm |
-| Giáo viên | Quản lý câu hỏi | Thêm, sửa, xóa, tìm câu hỏi trắc nghiệm hoặc trả lời ngắn, kèm hình, công thức LaTeX và lời giải |
+| Giáo viên | Quản lý câu hỏi | Thêm, sửa, xóa, tìm câu hỏi trắc nghiệm (một hoặc nhiều đáp án) hoặc trả lời ngắn, kèm hình, công thức LaTeX và lời giải |
 | Giáo viên | Nhập câu hỏi hàng loạt | Dán text theo định dạng quy ước để tạo nhiều câu cùng lúc; câu trùng được đánh dấu và bỏ qua |
 | Giáo viên | Quản lý đề thi | Ghép câu hỏi thành đề, sắp thứ tự, đặt thời lượng; xếp đề vào thư mục |
 | Giáo viên | Quản lý kỳ thi | Tạo kỳ thi từ một đề với giờ mở, giờ đóng, thang điểm, số lần làm bài, đảo câu, chế độ giám sát; gửi mã và link tham gia; mở sớm, khóa không cho vào thêm |
@@ -162,11 +162,11 @@ Sơ đồ use case chi tiết (làm bài, quản lý và giám sát kỳ thi, qu
 
 ### 3.2. Giáo viên soạn đề (`examdesign`)
 
-- Tạo, sửa, xóa câu hỏi hai loại: **trắc nghiệm** (2–6 lựa chọn, một đáp án đúng) và **trả lời ngắn** (học sinh gõ đáp án; giáo viên liệt kê 1–10 đáp án chấp nhận được; chấm không phân biệt hoa thường, khoảng trắng thừa, dấu câu ở cuối, số viết `0,5` hay `0.5`; vẫn phân biệt dấu tiếng Việt) ([ADR-0025](docs/adr/0025-cau-hoi-tra-loi-ngan.md))
+- Tạo, sửa, xóa câu hỏi ba loại: **trắc nghiệm** (2–6 lựa chọn, một đáp án đúng), **trắc nghiệm nhiều đáp án** (2–6 lựa chọn, một hoặc nhiều đáp án đúng; học sinh chọn đúng hết mới có điểm, [ADR-0033](docs/adr/0033-trac-nghiem-nhieu-dap-an.md)) và **trả lời ngắn** (học sinh gõ đáp án; giáo viên liệt kê 1–10 đáp án chấp nhận được; chấm không phân biệt hoa thường, khoảng trắng thừa, dấu câu ở cuối, số viết `0,5` hay `0.5`; vẫn phân biệt dấu tiếng Việt) ([ADR-0025](docs/adr/0025-cau-hoi-tra-loi-ngan.md))
 - Gắn **một hình** cho mỗi câu hỏi bằng cách chọn file hoặc **dán ảnh** (Ctrl+V); PNG, JPEG, WebP, SVG, tối đa 2 MB; hình TikZ thì biên dịch ra SVG rồi tải lên ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md))
 - Viết **công thức toán** bằng LaTeX trong nội dung câu hỏi, lựa chọn và **lời giải / giải thích đáp án** (không bắt buộc, tối đa 4.000 ký tự): `$...$` trong dòng, `$$...$$` đứng riêng một dòng; form soạn câu có xem trước ([ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md))
 - Tìm kiếm và phân trang ngân hàng câu hỏi của mình
-- **Nhập nhiều câu** bằng cách dán text theo định dạng quy ước (khối không có dòng `A.`, `B.` là câu trả lời ngắn, nhiều đáp án cách nhau bằng `|`; tùy chọn thêm `Lời giải:` / `Giải thích:` sau dòng đáp án); câu đã có trong ngân hàng hoặc lặp lại trong đoạn dán (cùng nội dung và cùng các lựa chọn, backend so) được **đánh dấu trùng** và mặc định bỏ qua (nhập từ màn soạn đề thì dùng câu có sẵn)
+- **Nhập nhiều câu** bằng cách dán text theo định dạng quy ước (khối không có dòng `A.`, `B.` là câu trả lời ngắn, nhiều đáp án cách nhau bằng `|`; `Đáp án: A, C` là câu nhiều đáp án; tùy chọn thêm `Lời giải:` / `Giải thích:` sau dòng đáp án); câu đã có trong ngân hàng hoặc lặp lại trong đoạn dán (cùng nội dung và cùng các lựa chọn, backend so) được **đánh dấu trùng** và mặc định bỏ qua (nhập từ màn soạn đề thì dùng câu có sẵn)
 - Ghép câu hỏi thành **đề thi**: chọn câu, sắp thứ tự, đặt thời lượng làm bài (1–300 phút); tối đa 100 câu một đề
 - Xếp đề vào **thư mục** lồng nhau (khối › lớp › học kỳ, tối đa 5 cấp); mỗi đề thuộc một thư mục, tìm đề trong mọi thư mục ([ADR-0028](docs/adr/0028-thu-muc-de-thi.md))
 - **Mỗi câu 1 điểm**; điểm bài quy về thang điểm giáo viên chọn khi tạo kỳ thi: số câu đúng / tổng số câu × thang điểm, làm tròn 2 chữ số ([ADR-0016](docs/adr/0016-moi-cau-mot-diem-quy-ve-thang-10.md))
@@ -188,7 +188,7 @@ Các dòng xếp theo thứ tự diễn ra của một kỳ thi:
 | | "Kỳ thi của tôi" có hai tab: **Sắp tới** (kỳ thi chưa mở, đang mở mà chưa làm, bài đang làm dở) và **Lịch sử điểm** (bảng bài đã làm xong với lúc kết thúc, số câu đúng, điểm; cả kỳ thi đã đóng hay bị hủy mà không làm bài) |
 
 **Hệ thống tự đảm bảo:**
-- **Tự chấm** ngay khi nộp, cả trắc nghiệm và trả lời ngắn
+- **Tự chấm** ngay khi nộp, cả trắc nghiệm, nhiều đáp án và trả lời ngắn
 - Không cho sửa đáp án sau khi đã nộp, hết giờ hoặc bị khóa (ân hạn 5 giây cho độ trễ mạng sát giờ)
 - Bài chưa nộp khi hết giờ được **server tự chốt** (trạng thái `EXPIRED`, sau khi hết 5 giây ân hạn) và chấm điểm từ đáp án đã lưu, kể cả khi học sinh đã đóng trình duyệt; giáo viên phân biệt được bài tự nộp và bài hết giờ
 - Không bao giờ gửi đáp án đúng xuống trình duyệt khi học sinh đang làm bài

@@ -48,6 +48,8 @@ record TeacherAttemptResponse(
      * @param textAnswer      đáp án học sinh gõ (câu trả lời ngắn), rỗng nếu bỏ trống
      * @param correctOption   đáp án đúng của câu trắc nghiệm; rỗng với câu trả lời ngắn
      * @param acceptedAnswers các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm
+     * @param selectedOptions các lựa chọn của học sinh (câu nhiều đáp án, ADR-0033), rỗng nếu bỏ trống
+     * @param correctOptions  các đáp án đúng của câu nhiều đáp án; rỗng với loại khác
      * @param explanation     lời giải / giải thích đáp án; rỗng nếu chưa có
      * @param correct         {@code false} cả khi học sinh bỏ trống; câu đã hủy luôn {@code true}
      * @param voided          câu đã hủy, tính đúng cho mọi bài (ADR-0027)
@@ -65,7 +67,9 @@ record TeacherAttemptResponse(
             List<String> acceptedAnswers,
             String explanation,
             boolean correct,
-            boolean voided) {
+            boolean voided,
+            List<Integer> selectedOptions,
+            List<Integer> correctOptions) {
     }
 
     /** @param user {@code null} nếu không tìm thấy tài khoản */
@@ -78,7 +82,8 @@ record TeacherAttemptResponse(
                     answer == null ? null : answer.getSelectedOption(),
                     answer == null ? null : answer.getTextAnswer(),
                     question.getCorrectOption(), question.getAcceptedAnswers(), question.getExplanation(),
-                    question.answerKey().matches(answer), question.isVoided()));
+                    question.answerKey().matches(answer), question.isVoided(),
+                    answer == null ? null : answer.getSelectedOptions(), question.getCorrectOptions()));
         }
 
         return new TeacherAttemptResponse(attempt.getId(), attempt.getSessionId(), attempt.getStudentId(),

@@ -5,6 +5,7 @@ import java.util.List;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import vn.exampractice.examdesign.dto.QuestionType;
 
@@ -12,11 +13,11 @@ import vn.exampractice.examdesign.dto.QuestionType;
  * Body của {@code POST} và {@code PUT /api/design/questions}. Sửa câu hỏi gửi lại đủ mọi field, vì
  * {@code correctOption} phụ thuộc vào {@code options}.
  *
- * <p>Field cần có tùy loại câu (ADR-0025):
+ * <p>Field cần có tùy loại câu (ADR-0025, ADR-0033); field của loại khác bị bỏ qua:
  * <ul>
  *   <li>{@code SINGLE_CHOICE} (mặc định khi bỏ trống {@code type}): {@code options} và {@code correctOption};</li>
- *   <li>{@code SHORT_ANSWER}: {@code acceptedAnswers}; {@code options} bỏ trống (không gửi), {@code correctOption}
- *       bị bỏ qua.</li>
+ *   <li>{@code MULTIPLE_CHOICE}: {@code options} và {@code correctOptions};</li>
+ *   <li>{@code SHORT_ANSWER}: {@code acceptedAnswers}; {@code options} bỏ trống (không gửi).</li>
  * </ul>
  *
  * @param correctOption   vị trí đáp án đúng trong {@code options}, bắt đầu từ 0
@@ -25,6 +26,7 @@ import vn.exampractice.examdesign.dto.QuestionType;
  * @param type            loại câu; bỏ trống là trắc nghiệm
  * @param acceptedAnswers các đáp án chấp nhận được của câu trả lời ngắn
  * @param explanation     lời giải / giải thích đáp án (không bắt buộc, tối đa 4000 ký tự)
+ * @param correctOptions  các vị trí đáp án đúng của câu nhiều đáp án, bắt đầu từ 0; trùng thì chỉ tính một lần
  */
 record QuestionRequest(
         @NotBlank(message = "Không được để trống")
@@ -48,7 +50,17 @@ record QuestionRequest(
              @Size(max = Question.MAX_ANSWER_LENGTH, message = "Mỗi đáp án tối đa 200 ký tự") String> acceptedAnswers,
 
         @Size(max = Question.MAX_EXPLANATION_LENGTH, message = "Tối đa 4000 ký tự")
-        String explanation) {
+        String explanation,
+
+        @Size(max = Question.MAX_OPTIONS, message = "Tối đa 6 đáp án đúng")
+        List<@NotNull(message = "Không được để trống")
+             @Min(value = 0, message = "Phải lớn hơn hoặc bằng 0") Integer> correctOptions) {
+
+    /** Câu một đáp án hoặc trả lời ngắn, không gửi {@code correctOptions}. */
+    QuestionRequest(String content, List<String> options, Integer correctOption, String imageKey, QuestionType type,
+                    List<String> acceptedAnswers, String explanation) {
+        this(content, options, correctOption, imageKey, type, acceptedAnswers, explanation, null);
+    }
 
     /** Loại câu thật sự: bỏ trống {@code type} là trắc nghiệm, để client cũ vẫn dùng được. */
     QuestionType effectiveType() {
@@ -65,10 +77,18 @@ record QuestionRequest(
         return isShortAnswer() || options != null;
     }
 
-    /** Câu trắc nghiệm phải có đáp án đúng. */
+    boolean isMultipleChoice() {
+        return effectiveType() == QuestionType.MULTIPLE_CHOICE;
+    }
+
+    private boolean isSingleChoice() {
+        return effectiveType() == QuestionType.SINGLE_CHOICE;
+    }
+
+    /** Câu trắc nghiệm một đáp án phải có đáp án đúng. */
     @AssertTrue(message = "Không được để trống")
     boolean isCorrectOptionPresent() {
-        return isShortAnswer() || correctOption != null;
+        return !isSingleChoice() || correctOption != null;
     }
 
     /**
@@ -77,7 +97,20 @@ record QuestionRequest(
      */
     @AssertTrue(message = "Phải là vị trí của một lựa chọn trong options")
     boolean isCorrectOptionInRange() {
-        return isShortAnswer() || options == null || correctOption == null || correctOption < options.size();
+        return !isSingleChoice() || options == null || correctOption == null || correctOption < options.size();
+    }
+
+    /** Câu nhiều đáp án phải có ít nhất một đáp án đúng. */
+    @AssertTrue(message = "Phải có ít nhất 1 đáp án đúng")
+    boolean isCorrectOptionsPresent() {
+        return !isMultipleChoice() || (correctOptions != null && !correctOptions.isEmpty());
+    }
+
+    /** Mỗi vị trí trong {@code correctOptions} phải trỏ vào một lựa chọn có thật. */
+    @AssertTrue(message = "Phải là vị trí của các lựa chọn trong options")
+    boolean isCorrectOptionsInRange() {
+        return !isMultipleChoice() || options == null || correctOptions == null
+                || correctOptions.stream().allMatch(index -> index == null || index < options.size());
     }
 
     /** Câu trả lời ngắn phải có ít nhất một đáp án chấp nhận được. */

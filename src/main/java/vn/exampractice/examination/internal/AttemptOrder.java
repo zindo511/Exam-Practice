@@ -15,8 +15,8 @@ import java.util.Random;
  *       chấm lại khi giáo viên sửa đáp án (ADR-0027) và màn xem bài của giáo viên không cần quan tâm bài có đảo
  *       hay không;</li>
  *   <li>học sinh tải lại trang, nộp bài hay xem lại kết quả luôn thấy đúng thứ tự câu và lựa chọn như lúc làm;</li>
- *   <li>đảo đáp án chỉ áp dụng cho câu trắc nghiệm ({@link QuestionType#SINGLE_CHOICE}), không ảnh hưởng câu trả
- *       lời ngắn.</li>
+ *   <li>đảo đáp án chỉ áp dụng cho câu trắc nghiệm ({@link QuestionType#SINGLE_CHOICE},
+ *       {@link QuestionType#MULTIPLE_CHOICE}), không ảnh hưởng câu trả lời ngắn.</li>
  * </ul>
  *
  * <p>Dùng {@link Random} chuẩn Java (thuật toán LCG cố định theo đặc tả JDK) để thứ tự sinh ra từ một seed luôn
@@ -103,6 +103,22 @@ final class AttemptOrder {
             }
         }
         throw new IllegalStateException("Canonical option " + canonicalOption + " missing from permutation");
+    }
+
+    /** Như {@link #toCanonicalOption} cho từng vị trí của câu nhiều đáp án (ADR-0033). */
+    List<Integer> toCanonicalOptions(SessionQuestion question, List<Integer> displayOptions) {
+        return displayOptions.stream().map(option -> toCanonicalOption(question, option)).toList();
+    }
+
+    /**
+     * Như {@link #toDisplayOption} cho từng vị trí của câu nhiều đáp án, sắp xếp theo vị trí hiển thị; rỗng nếu
+     * {@code canonicalOptions} rỗng.
+     */
+    List<Integer> toDisplayOptions(SessionQuestion question, List<Integer> canonicalOptions) {
+        if (canonicalOptions == null) {
+            return null;
+        }
+        return canonicalOptions.stream().map(option -> toDisplayOption(question, option)).sorted().toList();
     }
 
     /**

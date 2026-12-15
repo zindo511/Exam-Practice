@@ -143,8 +143,8 @@ function ExamPreview({ id, onClose }: { id: number; onClose: () => void }) {
         <ExamPreviewDialog
             title={exam.data.title}
             durationMinutes={exam.data.durationMinutes}
-            questions={exam.data.questions.map(({ questionId, type, content, imageUrl, options, correctOption, acceptedAnswers, explanation }) => (
-                { id: questionId, type, content, imageUrl, options, correctOption, acceptedAnswers, explanation }
+            questions={exam.data.questions.map(({ questionId, type, content, imageUrl, options, correctOption, correctOptions, acceptedAnswers, explanation }) => (
+                { id: questionId, type, content, imageUrl, options, correctOption, correctOptions, acceptedAnswers, explanation }
             ))}
             onClose={onClose}
         />

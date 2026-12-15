@@ -14,7 +14,7 @@ import vn.exampractice.shared.storage.FileKey;
  *   <li><b>Không bao giờ</b> có đáp án đúng khi bài đang làm (README 3.3).</li>
  *   <li>{@code correctCount} và {@code score} chỉ có khi bài đã kết thúc và kỳ thi không ẩn điểm
  *       ({@link ResultVisibility}).</li>
- *   <li>{@code correctOption}, {@code acceptedAnswers} và {@code correct} của từng câu chỉ có khi kỳ thi cho
+ *   <li>{@code correctOption}, {@code correctOptions}, {@code acceptedAnswers} và {@code correct} của từng câu chỉ có khi kỳ thi cho
  *       xem đáp án và đã
  *       đóng ({@code answersRevealed = true}).</li>
  * </ul>
@@ -55,6 +55,9 @@ record AttemptResponse(
      * @param selectedOption  lựa chọn đã lưu (câu trắc nghiệm), rỗng nếu chưa trả lời
      * @param textAnswer      đáp án đã gõ (câu trả lời ngắn), rỗng nếu chưa trả lời
      * @param correctOption   rỗng trừ khi {@code answersRevealed} và là câu trắc nghiệm
+     * @param selectedOptions các lựa chọn đã lưu (câu nhiều đáp án, ADR-0033), theo vị trí hiển thị; rỗng nếu chưa trả
+     *                        lời
+     * @param correctOptions  rỗng trừ khi {@code answersRevealed} và là câu nhiều đáp án
      * @param acceptedAnswers rỗng trừ khi {@code answersRevealed} và là câu trả lời ngắn
      * @param explanation     lời giải / giải thích đáp án; rỗng trừ khi {@code answersRevealed} và câu có lời giải
      * @param correct         rỗng trừ khi {@code answersRevealed}
@@ -73,7 +76,9 @@ record AttemptResponse(
             List<String> acceptedAnswers,
             String explanation,
             Boolean correct,
-            boolean voided) {
+            boolean voided,
+            List<Integer> selectedOptions,
+            List<Integer> correctOptions) {
     }
 
     static AttemptResponse of(Attempt attempt, ExamSession session, Instant now) {
@@ -93,6 +98,10 @@ record AttemptResponse(
             Answer answer = attempt.answerTo(question.getId()).orElse(null);
             Integer selectedOption = answer == null ? null : order.toDisplayOption(question, answer.getSelectedOption());
             Integer correctOption = showAnswers ? order.toDisplayOption(question, question.getCorrectOption()) : null;
+            List<Integer> selectedOptions = answer == null ? null
+                    : order.toDisplayOptions(question, answer.getSelectedOptions());
+            List<Integer> correctOptions = showAnswers ? order.toDisplayOptions(question, question.getCorrectOptions())
+                    : null;
             items.add(new Item(question.getId(), displayPosition, question.getType(),
                     question.getContent(), FileKey.urlOf(question.getImageKey()), order.orderOptions(question),
                     selectedOption,
@@ -101,7 +110,7 @@ record AttemptResponse(
                     showAnswers ? question.getAcceptedAnswers() : null,
                     showAnswers ? question.getExplanation() : null,
                     showAnswers ? question.answerKey().matches(answer) : null,
-                    finished && question.isVoided()));
+                    finished && question.isVoided(), selectedOptions, correctOptions));
             if (finished && question.isAdjusted()) {
                 adjustedPositions.add(displayPosition);
             }

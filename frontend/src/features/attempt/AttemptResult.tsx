@@ -13,6 +13,7 @@ import { ATTEMPT_LABEL } from '../my-sessions/labels';
 import { backToHistory, canRetake, retakeLabel } from '../my-sessions/nextStep';
 import { scoreLevel, scorePercent } from '../my-sessions/scoreLevel';
 import { formatDateTime, formatScore } from '../sessions/format';
+import { isChosenOption, isCorrectOption } from '../questions/optionKeys';
 import type { Attempt, AttemptQuestion } from './api';
 import styles from './AttemptResult.module.css';
 import { countVerdicts, needsReview, VERDICT_LABEL, verdictOf, type Verdict } from './resultView';
@@ -272,10 +273,10 @@ function QuestionReview({ question, focused }: { question: AttemptQuestion; focu
 
 function ChoiceReview({ question }: { question: AttemptQuestion }) {
     return (
-        <ul className={styles.options}>
+        <ul className={styles.options} aria-label={question.type === 'MULTIPLE_CHOICE' ? 'Câu nhiều đáp án, chọn đúng hết mới được điểm' : undefined}>
             {question.options.map((option, index) => {
-                const correct = index === question.correctOption;
-                const chosen = index === question.selectedOption;
+                const correct = isCorrectOption(question, index);
+                const chosen = isChosenOption(question, index);
                 const className = correct ? styles.optionCorrect : chosen ? styles.optionWrong : styles.option;
                 return (
                     <li key={index} className={className}>

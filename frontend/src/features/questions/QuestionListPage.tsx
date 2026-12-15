@@ -13,7 +13,7 @@ import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { GettingStarted } from '../onboarding/GettingStarted';
-import { deleteQuestion, listQuestions, PAGE_SIZE, type Question, type QuestionType } from './api';
+import { deleteQuestion, listQuestions, PAGE_SIZE, QUESTION_TYPE_LABELS, type Question, type QuestionType } from './api';
 import { BulkImportDialog } from './BulkImportDialog';
 import { QuestionFormDialog } from './QuestionFormDialog';
 import { QuestionOptions } from './QuestionOptions';
@@ -26,8 +26,9 @@ type TypeFilter = QuestionType | 'ALL';
 
 const TYPE_FILTERS: { value: TypeFilter; label: string }[] = [
     { value: 'ALL', label: 'Mọi loại' },
-    { value: 'SINGLE_CHOICE', label: 'Trắc nghiệm' },
-    { value: 'SHORT_ANSWER', label: 'Trả lời ngắn' },
+    { value: 'SINGLE_CHOICE', label: QUESTION_TYPE_LABELS.SINGLE_CHOICE },
+    { value: 'MULTIPLE_CHOICE', label: QUESTION_TYPE_LABELS.MULTIPLE_CHOICE },
+    { value: 'SHORT_ANSWER', label: QUESTION_TYPE_LABELS.SHORT_ANSWER },
 ];
 
 export function QuestionListPage() {

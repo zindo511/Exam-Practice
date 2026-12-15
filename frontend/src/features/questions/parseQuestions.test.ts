@@ -24,6 +24,7 @@ test('tách nhiều câu cách nhau bằng dòng trống', () => {
             content: 'Đạo hàm của sin x là',
             options: ['−sin x', '−cos x', 'cos x', 'tan x'],
             correctOption: 2,
+            correctOptions: null,
             acceptedAnswers: [],
             explanation: null,
             errors: [],
@@ -34,6 +35,7 @@ test('tách nhiều câu cách nhau bằng dòng trống', () => {
             content: '2 + 18 bằng bao nhiêu?',
             options: ['20', '21'],
             correctOption: 0,
+            correctOptions: null,
             acceptedAnswers: [],
             explanation: null,
             errors: [],
@@ -143,6 +145,26 @@ test('giữ nguyên công thức LaTeX, kể cả công thức đứng riêng nh
     });
 });
 
+test('đáp án nhiều chữ cái là câu nhiều đáp án (ADR-0033)', () => {
+    const options = 'A. 2\nB. 4\nC. 7\nD. 9';
+    const [commas, spaces, joined, repeated] = parseQuestions([
+        `Số nguyên tố?\n${options}\nĐáp án: C, A`,
+        `Số nguyên tố?\n${options}\nĐA: a c`,
+        `Số nguyên tố?\n${options}\nĐáp án: AC.`,
+        `Số nguyên tố?\n${options}\nĐáp án: A, A`,
+    ].join('\n\n'));
+    for (const question of [commas, spaces, joined]) {
+        expect(question).toMatchObject({ type: 'MULTIPLE_CHOICE', correctOption: null, correctOptions: [0, 2], errors: [] });
+    }
+    expect(repeated).toMatchObject({ type: 'SINGLE_CHOICE', correctOption: 0, correctOptions: null, errors: [] });
+});
+
+test('câu nhiều đáp án báo lỗi khi có chữ cái ngoài các lựa chọn', () => {
+    const [question] = parseQuestions('Số chẵn?\nA. 2\nB. 3\nĐáp án: A, C');
+    expect(question!.errors).toEqual(['Đáp án A, C không có trong các lựa chọn.']);
+    expect(question!.correctOptions).toBeNull();
+});
+
 test('khối không có lựa chọn là câu trả lời ngắn, nhiều đáp án cách nhau bằng |', () => {
     const [question] = parseQuestions('Câu 3: Thủ đô của Việt Nam?\nĐáp án: Hà Nội |  Ha Noi | ');
     expect(question).toEqual({
@@ -151,6 +173,7 @@ test('khối không có lựa chọn là câu trả lời ngắn, nhiều đáp 
         content: 'Thủ đô của Việt Nam?',
         options: [],
         correctOption: null,
+        correctOptions: null,
         acceptedAnswers: ['Hà Nội', 'Ha Noi'],
         explanation: null,
         errors: [],

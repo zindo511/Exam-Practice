@@ -1,3 +1,4 @@
+import { hasNoChoice } from '../questions/optionKeys';
 import type { AttemptQuestion } from './api';
 
 /** Kết quả một câu khi đã được xem đáp án: đúng, sai, bỏ trống, hoặc câu đã hủy (ADR-0027). */
@@ -10,7 +11,7 @@ export function verdictOf(question: AttemptQuestion): Verdict {
     if (question.correct === true) {
         return 'correct';
     }
-    return question.selectedOption === null && question.textAnswer === null ? 'blank' : 'wrong';
+    return hasNoChoice(question) && question.textAnswer === null ? 'blank' : 'wrong';
 }
 
 export const VERDICT_LABEL: Record<Verdict, string> = {

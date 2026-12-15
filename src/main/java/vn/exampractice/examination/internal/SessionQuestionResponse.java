@@ -12,7 +12,8 @@ import vn.exampractice.shared.storage.FileKey;
  * @param sourceQuestionId ID câu gốc trong ngân hàng, để giao diện sửa luôn câu gốc
  * @param imageUrl         đường dẫn ảnh của câu; rỗng nếu không có ảnh
  * @param options          các lựa chọn; rỗng với câu trả lời ngắn
- * @param correctOption    rỗng với câu trả lời ngắn
+ * @param correctOption    chỉ có với câu trắc nghiệm một đáp án
+ * @param correctOptions   chỉ có với câu trắc nghiệm nhiều đáp án (ADR-0033)
  * @param acceptedAnswers  rỗng với câu trắc nghiệm
  * @param explanation      lời giải / giải thích đáp án; rỗng nếu chưa có
  * @param voided           câu đã hủy, được tính đúng cho mọi bài
@@ -28,6 +29,7 @@ record SessionQuestionResponse(
         String imageUrl,
         List<String> options,
         Integer correctOption,
+        List<Integer> correctOptions,
         List<String> acceptedAnswers,
         String explanation,
         boolean voided,
@@ -37,7 +39,7 @@ record SessionQuestionResponse(
     static SessionQuestionResponse from(SessionQuestion question) {
         return new SessionQuestionResponse(question.getId(), question.getPosition(), question.getSourceQuestionId(),
                 question.getType(), question.getContent(), FileKey.urlOf(question.getImageKey()), question.getOptions(),
-                question.getCorrectOption(), question.getAcceptedAnswers(), question.getExplanation(), question.isVoided(),
+                question.getCorrectOption(), question.getCorrectOptions(), question.getAcceptedAnswers(), question.getExplanation(), question.isVoided(),
                 question.isAdjusted(), question.getAdjustedAt());
     }
 }

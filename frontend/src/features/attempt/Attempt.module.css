@@ -287,6 +287,13 @@ h2.questionNumber {
     gap: var(--space-3);
 }
 
+/* Câu nhiều đáp án (ADR-0033): nhắc học sinh chọn mọi đáp án đúng. */
+.multipleHint {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
 /* Ẩn vòng radio mặc định nhưng vẫn giữ trọn khả năng dùng bàn phím và trình đọc màn hình. */
 .optionInput {
     position: absolute;

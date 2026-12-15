@@ -56,7 +56,14 @@ class ExamSession {
     /** Một câu trong snapshot đề, đã chuyển từ DTO của examdesign sang kiểu của examination. */
     record SnapshotQuestion(int position, Long sourceQuestionId, QuestionType type, String content,
                             List<String> options, Integer correctOption, List<String> acceptedAnswers,
-                            String imageKey, String explanation) {
+                            String imageKey, String explanation, List<Integer> correctOptions) {
+
+        SnapshotQuestion(int position, Long sourceQuestionId, QuestionType type, String content,
+                         List<String> options, Integer correctOption, List<String> acceptedAnswers,
+                         String imageKey, String explanation) {
+            this(position, sourceQuestionId, type, content, options, correctOption, acceptedAnswers, imageKey,
+                    explanation, null);
+        }
 
         SnapshotQuestion(int position, Long sourceQuestionId, QuestionType type, String content,
                          List<String> options, Integer correctOption, List<String> acceptedAnswers,

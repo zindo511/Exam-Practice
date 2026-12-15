@@ -30,6 +30,7 @@ class AttemptServiceAnswerTest {
     private static final long ATTEMPT = 20L;
     private static final long CHOICE_QUESTION = 1L;
     private static final long SHORT_QUESTION = 2L;
+    private static final long MULTIPLE_QUESTION = 3L;
 
     @Mock
     private AttemptRepository attemptRepository;
@@ -61,8 +62,11 @@ class AttemptServiceAnswerTest {
         ExamSession session = mock(ExamSession.class);
         SessionQuestion choice = question(false, 2);
         SessionQuestion shortAnswer = question(true, 0);
+        SessionQuestion multiple = new SessionQuestion(new ExamSession.SnapshotQuestion(3, 30L,
+                QuestionType.MULTIPLE_CHOICE, "Câu 3", List.of("A", "B", "C"), null, null, null, null, List.of(0, 2)));
         lenient().when(session.question(CHOICE_QUESTION)).thenReturn(Optional.of(choice));
         lenient().when(session.question(SHORT_QUESTION)).thenReturn(Optional.of(shortAnswer));
+        lenient().when(session.question(MULTIPLE_QUESTION)).thenReturn(Optional.of(multiple));
         when(sessionRepository.findById(SESSION)).thenReturn(Optional.of(session));
     }
 
@@ -100,6 +104,41 @@ class AttemptServiceAnswerTest {
     }
 
     @Test
+    void options_for_multiple_choice_question_are_saved_sorted() {
+        service.saveAnswer(STUDENT, ATTEMPT, MULTIPLE_QUESTION, new AnswerRequest(null, null, List.of(2, 0)));
+
+        assertThat(attempt.answerTo(MULTIPLE_QUESTION)).hasValueSatisfying(
+                answer -> assertThat(answer.getSelectedOptions()).containsExactly(0, 2));
+    }
+
+    @Test
+    void empty_options_clear_the_multiple_choice_answer() {
+        service.saveAnswer(STUDENT, ATTEMPT, MULTIPLE_QUESTION, new AnswerRequest(null, null, List.of(1)));
+        service.saveAnswer(STUDENT, ATTEMPT, MULTIPLE_QUESTION, new AnswerRequest(null, null, List.of()));
+
+        assertThat(attempt.answeredCount()).isZero();
+    }
+
+    @Test
+    void single_option_for_multiple_choice_question_is_rejected() {
+        assertThatThrownBy(() -> service.saveAnswer(STUDENT, ATTEMPT, MULTIPLE_QUESTION, new AnswerRequest(0, null)))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ExaminationErrorCode.ANSWER_TYPE_MISMATCH));
+        assertThatThrownBy(() -> service.saveAnswer(STUDENT, ATTEMPT, CHOICE_QUESTION,
+                new AnswerRequest(null, null, List.of(0))))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ExaminationErrorCode.ANSWER_TYPE_MISMATCH));
+    }
+
+    @Test
+    void option_out_of_range_for_multiple_choice_question_is_rejected() {
+        assertThatThrownBy(() -> service.saveAnswer(STUDENT, ATTEMPT, MULTIPLE_QUESTION,
+                new AnswerRequest(null, null, List.of(0, 3))))
+                .isInstanceOf(BusinessException.class);
+        assertThat(attempt.answeredCount()).isZero();
+    }
+
+    @Test
     void option_for_choice_question_is_saved() {
         service.saveAnswer(STUDENT, ATTEMPT, CHOICE_QUESTION, new AnswerRequest(1, null));
 
@@ -131,6 +170,8 @@ class AttemptServiceAnswerTest {
     private static SessionQuestion question(boolean shortAnswer, int optionCount) {
         SessionQuestion question = mock(SessionQuestion.class);
         lenient().when(question.isShortAnswer()).thenReturn(shortAnswer);
+        lenient().when(question.getType())
+                .thenReturn(shortAnswer ? QuestionType.SHORT_ANSWER : QuestionType.SINGLE_CHOICE);
         lenient().when(question.getOptions()).thenReturn(List.of("A", "B", "C").subList(0, optionCount));
         return question;
     }

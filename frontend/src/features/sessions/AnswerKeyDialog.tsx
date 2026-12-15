@@ -3,6 +3,7 @@ import { Alert, Button, Checkbox, Input, Modal } from 'antd';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
+import { isCorrectOption } from '../questions/optionKeys';
 import { getQuestion, MAX_ACCEPTED_ANSWERS, MAX_ANSWER_LENGTH, updateQuestion } from '../questions/api';
 import { bankInput, sameAsBank } from './adjustQuestion';
 import { changeAnswerKey, type AnswerKeyInput, type Adjustment, type SessionQuestion } from './api';
@@ -24,7 +25,9 @@ type Props = {
  */
 export function AnswerKeyDialog({ sessionId, question, onClose, onDone }: Props) {
     const shortAnswer = question.type === 'SHORT_ANSWER';
+    const multiple = question.type === 'MULTIPLE_CHOICE';
     const [correctOption, setCorrectOption] = useState(question.correctOption ?? 0);
+    const [correctOptions, setCorrectOptions] = useState<number[]>(question.correctOptions ?? []);
     const [answers, setAnswers] = useState<string[]>(question.acceptedAnswers ?? ['']);
     const [syncBank, setSyncBank] = useState(true);
 
@@ -55,7 +58,9 @@ export function AnswerKeyDialog({ sessionId, question, onClose, onDone }: Props)
 
     const save = useMutation({
         mutationFn: async () => {
-            const key: AnswerKeyInput = shortAnswer ? { acceptedAnswers: trimmed } : { correctOption };
+            const key: AnswerKeyInput = shortAnswer
+                ? { acceptedAnswers: trimmed }
+                : multiple ? { correctOptions } : { correctOption };
             const adjustment = await changeAnswerKey(sessionId, question.id, key);
             let bankError: string | null = null;
             if (syncBank && bankQuestion !== null) {
@@ -77,7 +82,7 @@ export function AnswerKeyDialog({ sessionId, question, onClose, onDone }: Props)
             okText="Lưu và chấm lại"
             cancelText="Hủy"
             confirmLoading={save.isPending}
-            okButtonProps={{ disabled: shortAnswer && answersError !== null }}
+            okButtonProps={{ disabled: (shortAnswer && answersError !== null) || (multiple && correctOptions.length === 0) }}
             onOk={() => save.mutate()}
             onCancel={onClose}
             mask={{ closable: false }}
@@ -118,22 +123,26 @@ export function AnswerKeyDialog({ sessionId, question, onClose, onDone }: Props)
                     </div>
                 ) : (
                     <fieldset className={styles.optionFieldset}>
-                        <legend className={styles.fieldLabel}>Chọn đáp án đúng</legend>
+                        <legend className={styles.fieldLabel}>{multiple ? 'Chọn mọi đáp án đúng' : 'Chọn đáp án đúng'}</legend>
                         <div className={styles.optionList}>
                             {question.options.map((option, index) => {
-                                const checked = correctOption === index;
-                                const isCurrent = index === question.correctOption;
+                                const checked = multiple ? correctOptions.includes(index) : correctOption === index;
+                                const isCurrent = isCorrectOption(question, index);
                                 return (
                                     <label
                                         key={index}
                                         className={checked ? styles.optionCardChecked : styles.optionCard}
                                     >
                                         <input
-                                            type="radio"
+                                            type={multiple ? 'checkbox' : 'radio'}
                                             name={`answer-key-${question.id}`}
                                             value={index}
                                             checked={checked}
-                                            onChange={() => setCorrectOption(index)}
+                                            onChange={() => (multiple
+                                                ? setCorrectOptions((old) => (old.includes(index)
+                                                    ? old.filter((o) => o !== index)
+                                                    : [...old, index].sort((a, b) => a - b)))
+                                                : setCorrectOption(index))}
                                             className={styles.optionInput}
                                         />
                                         <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
@@ -143,6 +152,9 @@ export function AnswerKeyDialog({ sessionId, question, onClose, onDone }: Props)
                                 );
                             })}
                         </div>
+                        {multiple && correctOptions.length === 0 && (
+                            <div role="alert" className={styles.fieldError}>Chọn ít nhất một đáp án đúng</div>
+                        )}
                     </fieldset>
                 )}
 

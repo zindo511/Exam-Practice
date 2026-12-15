@@ -2,6 +2,7 @@ package vn.exampractice.examination.internal;
 
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -89,11 +90,12 @@ class AttemptService {
     }
 
     /**
-     * Lưu đáp án của một câu: lựa chọn cho câu trắc nghiệm, text cho câu trả lời ngắn (ADR-0025); gửi sai loại
+     * Lưu đáp án của một câu: lựa chọn cho câu trắc nghiệm, các lựa chọn cho câu nhiều đáp án (ADR-0033), text cho
+     * câu trả lời ngắn (ADR-0025); gửi sai loại
      * báo {@code ANSWER_TYPE_MISMATCH}. Kiểm tra bài còn nhận ghi trước, để bài đã hết giờ báo hết giờ chứ
      * không báo lỗi của câu hỏi.
      *
-     * @param request đúng một trong {@code selectedOption} và {@code textAnswer} có giá trị
+     * @param request đúng một trong {@code selectedOption}, {@code selectedOptions} và {@code textAnswer} có giá trị
      */
     void saveAnswer(Long studentId, Long attemptId, Long questionId, AnswerRequest request) {
         retry.run(() -> {
@@ -102,16 +104,26 @@ class AttemptService {
             attempt.ensureAcceptingWrites(now);
             SessionQuestion question = sessionOf(attempt).question(questionId)
                     .orElseThrow(() -> new BusinessException(ExaminationErrorCode.SESSION_QUESTION_NOT_FOUND));
-            if (question.isShortAnswer() != request.isText()) {
+            if (question.getType() != request.kind()) {
                 throw new BusinessException(ExaminationErrorCode.ANSWER_TYPE_MISMATCH);
             }
-            if (request.isText()) {
+            if (request.kind() == QuestionType.SHORT_ANSWER) {
                 attempt.saveTextAnswer(questionId, request.textAnswer(), now);
                 return;
             }
-            if (request.selectedOption() >= question.getOptions().size()) {
+            int optionCount = question.getOptions().size();
+            if (request.kind() == QuestionType.MULTIPLE_CHOICE) {
+                if (request.selectedOptions().stream().anyMatch(option -> option >= optionCount)) {
+                    throw new BusinessException(CommonErrorCode.MALFORMED_REQUEST,
+                            "Câu hỏi chỉ có " + optionCount + " lựa chọn");
+                }
+                List<Integer> canonicalOptions = attempt.order().toCanonicalOptions(question, request.selectedOptions());
+                attempt.saveMultipleAnswer(questionId, canonicalOptions, optionCount, now);
+                return;
+            }
+            if (request.selectedOption() >= optionCount) {
                 throw new BusinessException(CommonErrorCode.MALFORMED_REQUEST,
-                        "Câu hỏi chỉ có " + question.getOptions().size() + " lựa chọn");
+                        "Câu hỏi chỉ có " + optionCount + " lựa chọn");
             }
             int canonicalOption = attempt.order().toCanonicalOption(question, request.selectedOption());
             attempt.saveAnswer(questionId, canonicalOption, now);

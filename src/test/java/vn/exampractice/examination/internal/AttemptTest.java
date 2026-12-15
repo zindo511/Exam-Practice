@@ -236,6 +236,39 @@ class AttemptTest {
         assertThat(attempt.getScore()).isEqualByComparingTo(new BigDecimal("7.50"));
     }
 
+    /** ADR-0033: câu nhiều đáp án chỉ đúng khi chọn đúng hết, không thiếu không thừa. */
+    @Test
+    void multiple_choice_is_correct_only_when_all_correct_options_are_chosen() {
+        Grading grading = new Grading(Map.of(
+                1L, Grading.AnswerKey.choices(List.of(0, 2)),
+                2L, Grading.AnswerKey.choices(List.of(0, 2)),
+                3L, Grading.AnswerKey.choices(List.of(0, 2)),
+                4L, Grading.AnswerKey.choices(List.of(0, 2))), 10);
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
+        attempt.saveMultipleAnswer(1L, List.of(2, 0), 4, NOW);
+        attempt.saveMultipleAnswer(2L, List.of(0), 4, NOW);
+        attempt.saveMultipleAnswer(3L, List.of(0, 1, 2), 4, NOW);
+        attempt.saveAnswer(4L, 0, NOW);
+
+        attempt.submit(grading, NOW.plusSeconds(60));
+
+        assertThat(attempt.getCorrectCount()).isEqualTo(1);
+        assertThat(attempt.getScore()).isEqualByComparingTo(new BigDecimal("2.50"));
+    }
+
+    @Test
+    void empty_selection_removes_the_multiple_choice_answer() {
+        Attempt attempt = Attempt.start(5L, 9L, 1, 45, SESSION_END, NOW);
+        attempt.saveMultipleAnswer(1L, List.of(1, 0, 1), 3, NOW);
+        assertThat(attempt.answerTo(1L)).hasValueSatisfying(a -> assertThat(a.getSelectedOptions()).containsExactly(0, 1));
+
+        attempt.saveMultipleAnswer(1L, List.of(), 3, NOW.plusSeconds(5));
+
+        assertThat(attempt.answeredCount()).isZero();
+        assertThatThrownBy(() -> attempt.saveMultipleAnswer(2L, List.of(3), 3, NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     @Test
     void answer_of_the_wrong_kind_is_wrong() {
         Grading grading = new Grading(Map.of(1L, choice(0), 2L, Grading.AnswerKey.text(List.of("0"))), 10);

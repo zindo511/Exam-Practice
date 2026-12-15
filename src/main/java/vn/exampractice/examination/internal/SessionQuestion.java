@@ -3,6 +3,7 @@ package vn.exampractice.examination.internal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.TreeSet;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -20,8 +21,8 @@ import jakarta.persistence.Table;
  * không bao giờ đổi; chỉ đáp án đúng và cờ hủy câu đổi được, khi giáo viên điều chỉnh (ADR-0027).
  *
  * <p>Là thực thể con của {@link ExamSession} (README 6.8): chỉ được tạo trong
- * {@link ExamSession#open}. Đáp án đúng ({@code correctOption} của câu trắc nghiệm, {@code acceptedAnswers}
- * của câu trả lời ngắn, ADR-0025) chỉ dùng để chấm, không gửi xuống trình duyệt học sinh khi đang làm bài.
+ * {@link ExamSession#open}. Đáp án đúng ({@code correctOption} của câu trắc nghiệm, {@code correctOptions} của câu
+ * nhiều đáp án, ADR-0033, {@code acceptedAnswers} của câu trả lời ngắn, ADR-0025) chỉ dùng để chấm, không gửi xuống trình duyệt học sinh khi đang làm bài.
  */
 @Entity
 @Table(name = "exam_session_question")
@@ -53,9 +54,14 @@ class SessionQuestion {
     @Column(name = "options_json", nullable = false, updatable = false, columnDefinition = "TEXT")
     private List<String> options;
 
-    /** Vị trí đáp án đúng trong {@link #options}, bắt đầu từ 0; rỗng với câu trả lời ngắn. */
+    /** Vị trí đáp án đúng trong {@link #options}, bắt đầu từ 0; chỉ có với câu trắc nghiệm một đáp án. */
     @Column(name = "correct_option")
     private Short correctOption;
+
+    /** Các vị trí đáp án đúng, đã sắp xếp; chỉ có với câu trắc nghiệm nhiều đáp án (ADR-0033). */
+    @Convert(converter = SessionOptionIndexesConverter.class)
+    @Column(name = "correct_options_json", columnDefinition = "TEXT")
+    private List<Integer> correctOptions;
 
     /** Các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm. */
     @Convert(converter = SessionOptionsConverter.class)
@@ -73,6 +79,11 @@ class SessionQuestion {
     /** Đáp án đúng lúc chụp đề, để biết câu còn khác bản gốc không (ADR-0027); rỗng với câu trả lời ngắn. */
     @Column(name = "original_correct_option", updatable = false)
     private Short originalCorrectOption;
+
+    /** Các vị trí đáp án đúng lúc chụp đề; chỉ có với câu trắc nghiệm nhiều đáp án. */
+    @Convert(converter = SessionOptionIndexesConverter.class)
+    @Column(name = "original_correct_options_json", updatable = false, columnDefinition = "TEXT")
+    private List<Integer> originalCorrectOptions;
 
     /** Các đáp án chấp nhận được lúc chụp đề; rỗng với câu trắc nghiệm. */
     @Convert(converter = SessionOptionsConverter.class)
@@ -107,6 +118,13 @@ class SessionQuestion {
             this.options = List.of();
             this.acceptedAnswers = List.copyOf(snapshot.acceptedAnswers());
             this.originalAcceptedAnswers = acceptedAnswers;
+        } else if (type == QuestionType.MULTIPLE_CHOICE) {
+            this.options = List.copyOf(snapshot.options());
+            if (snapshot.correctOptions() == null) {
+                throw new IllegalArgumentException("a multiple choice question needs correct options");
+            }
+            this.correctOptions = sortedIndexes(snapshot.correctOptions(), options.size());
+            this.originalCorrectOptions = correctOptions;
         } else {
             List<String> options = List.copyOf(snapshot.options());
             Integer correct = snapshot.correctOption();
@@ -126,9 +144,11 @@ class SessionQuestion {
 
     /** Đáp án đúng của câu, để chấm và để so khi trả kết quả. Câu đã hủy thì mọi đáp án đều đúng. */
     Grading.AnswerKey answerKey() {
-        Grading.AnswerKey key = type == QuestionType.SHORT_ANSWER
-                ? Grading.AnswerKey.text(acceptedAnswers)
-                : Grading.AnswerKey.choice(correctOption);
+        Grading.AnswerKey key = switch (type) {
+            case SINGLE_CHOICE -> Grading.AnswerKey.choice(correctOption);
+            case MULTIPLE_CHOICE -> Grading.AnswerKey.choices(correctOptions);
+            case SHORT_ANSWER -> Grading.AnswerKey.text(acceptedAnswers);
+        };
         return voided ? key.asVoided() : key;
     }
 
@@ -142,6 +162,34 @@ class SessionQuestion {
         }
         this.correctOption = (short) correctOption;
         this.adjustedAt = Objects.requireNonNull(now, "now");
+    }
+
+    /** Đổi các đáp án đúng của câu trắc nghiệm nhiều đáp án (ADR-0027, ADR-0033). */
+    void changeCorrectOptions(List<Integer> correctOptions, Instant now) {
+        if (type != QuestionType.MULTIPLE_CHOICE) {
+            throw new IllegalStateException("Question " + id + " is not a multiple choice question");
+        }
+        this.correctOptions = sortedIndexes(correctOptions, options.size());
+        this.adjustedAt = Objects.requireNonNull(now, "now");
+    }
+
+    /**
+     * Các vị trí bỏ trùng và sắp xếp, ví dụ {@code [2, 0, 2]} thành {@code [0, 2]}. Phải có ít nhất một vị trí và mọi
+     * vị trí nằm trong các lựa chọn.
+     */
+    static List<Integer> sortedIndexes(List<Integer> indexes, int optionCount) {
+        Objects.requireNonNull(indexes, "indexes");
+        TreeSet<Integer> sorted = new TreeSet<>();
+        for (Integer index : indexes) {
+            if (index == null || index < 0 || index >= optionCount) {
+                throw new IllegalArgumentException("option index must point to an option");
+            }
+            sorted.add(index);
+        }
+        if (sorted.isEmpty()) {
+            throw new IllegalArgumentException("option indexes must not be empty");
+        }
+        return List.copyOf(sorted);
     }
 
     /** Đổi các đáp án chấp nhận được của câu trả lời ngắn (ADR-0027). */
@@ -217,12 +265,17 @@ class SessionQuestion {
         return explanation;
     }
 
-    /** Rỗng với câu trả lời ngắn. */
+    /** Chỉ có với câu trắc nghiệm một đáp án. */
     Integer getCorrectOption() {
         return correctOption == null ? null : correctOption.intValue();
     }
 
-    /** Rỗng với câu trắc nghiệm. */
+    /** Chỉ có với câu trắc nghiệm nhiều đáp án. */
+    List<Integer> getCorrectOptions() {
+        return correctOptions;
+    }
+
+    /** Chỉ có với câu trả lời ngắn. */
     List<String> getAcceptedAnswers() {
         return acceptedAnswers;
     }
@@ -238,6 +291,7 @@ class SessionQuestion {
     boolean isAdjusted() {
         return voided
                 || !Objects.equals(correctOption, originalCorrectOption)
+                || !Objects.equals(correctOptions, originalCorrectOptions)
                 || !Objects.equals(acceptedAnswers, originalAcceptedAnswers);
     }
 

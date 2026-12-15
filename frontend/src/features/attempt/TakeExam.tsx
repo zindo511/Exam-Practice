@@ -14,7 +14,15 @@ import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
-import { FINISHED_CODES, reportEvent, saveAnswer, sendHeartbeat, submitAttempt, type ReceivedAttempt } from './api';
+import {
+    FINISHED_CODES,
+    reportEvent,
+    saveAnswer,
+    sendHeartbeat,
+    submitAttempt,
+    type AnswerValue,
+    type ReceivedAttempt,
+} from './api';
 import styles from './Attempt.module.css';
 import { formatClock, formatTimeOfDay, remainingMs } from './clock';
 import { keyAction, loadFlags, saveFlags } from './examKeys';
@@ -45,12 +53,20 @@ type FailedSave = {
     answer: AnswerValue;
 };
 
-/** Đáp án trên màn hình: lựa chọn của câu trắc nghiệm, text của câu trả lời ngắn (ADR-0025). */
-type AnswerValue = number | string;
-
-/** Câu đã có đáp án chưa; text rỗng là bỏ trống. */
+/** Câu đã có đáp án chưa; text rỗng hay không chọn lựa chọn nào là bỏ trống. */
 function isAnswered(value: AnswerValue | undefined): boolean {
-    return value !== undefined && (typeof value === 'number' || value.trim() !== '');
+    if (value === undefined || typeof value === 'number') {
+        return value !== undefined;
+    }
+    return Array.isArray(value) ? value.length > 0 : value.trim() !== '';
+}
+
+/** Bật hoặc tắt một lựa chọn của câu nhiều đáp án (ADR-0033); kết quả đã sắp xếp. */
+function toggleOption(value: AnswerValue | undefined, option: number): number[] {
+    const chosen = Array.isArray(value) ? value : [];
+    return chosen.includes(option)
+        ? chosen.filter((o) => o !== option)
+        : [...chosen, option].sort((a, b) => a - b);
 }
 
 /**
@@ -81,6 +97,9 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         questions.flatMap((q): [number, AnswerValue][] => {
             if (q.selectedOption !== null) {
                 return [[q.questionId, q.selectedOption]];
+            }
+            if (q.selectedOptions !== null && q.selectedOptions.length > 0) {
+                return [[q.questionId, q.selectedOptions]];
             }
             return q.textAnswer !== null ? [[q.questionId, q.textAnswer]] : [];
         }),
@@ -188,6 +207,20 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         answersRef.current = next;
         setAnswers(next);
         enqueueSave(questionId, position, option);
+    }
+
+    /** Câu nhiều đáp án: mỗi lần bấm là lưu cả danh sách lựa chọn; bỏ hết thì câu thành bỏ trống. */
+    function toggle(questionId: number, position: number, option: number): void {
+        const chosen = toggleOption(answersRef.current[questionId], option);
+        const next = { ...answersRef.current };
+        if (chosen.length === 0) {
+            delete next[questionId];
+        } else {
+            next[questionId] = chosen;
+        }
+        answersRef.current = next;
+        setAnswers(next);
+        enqueueSave(questionId, position, chosen);
     }
 
     // Câu trả lời ngắn: chỉ một ô gõ hiện trên màn hình, nên giữ một đáp án đang chờ lưu là đủ.
@@ -473,7 +506,8 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                 return;
             }
             const onRadio = target instanceof HTMLInputElement && target.type === 'radio';
-            if (target instanceof HTMLInputElement && !onRadio) {
+            const onCheckbox = target instanceof HTMLInputElement && target.type === 'checkbox';
+            if (target instanceof HTMLInputElement && !onRadio && !onCheckbox) {
                 return;
             }
             const action = keyAction(event, question.options.length);
@@ -481,7 +515,9 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                 return;
             }
             event.preventDefault();
-            if (action.kind === 'pick') {
+            if (action.kind === 'pick' && question.type === 'MULTIPLE_CHOICE') {
+                toggle(question.questionId, current + 1, action.option);
+            } else if (action.kind === 'pick') {
                 pick(question.questionId, current + 1, action.option);
             } else {
                 setCurrent((index) => Math.min(total - 1, Math.max(0, index + action.delta)));
@@ -734,6 +770,30 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                     <span className={styles.textCount}>{textValue.length}/{MAX_TEXT_ANSWER} ký tự</span>
                                 </div>
                             </div>
+                        ) : question.type === 'MULTIPLE_CHOICE' ? (
+                            <div role="group" aria-labelledby="question" aria-describedby="multiple-hint" className={styles.options}>
+                                <p id="multiple-hint" className={styles.multipleHint}>
+                                    Chọn tất cả đáp án đúng. Phải chọn đúng hết mới được điểm.
+                                </p>
+                                {question.options.map((option, index) => {
+                                    const value = answers[question.questionId];
+                                    const checked = Array.isArray(value) && value.includes(index);
+                                    return (
+                                        <label key={index} className={checked ? styles.optionChecked : styles.option}>
+                                            <input
+                                                type="checkbox"
+                                                className={styles.optionInput}
+                                                checked={checked}
+                                                disabled={timeUp}
+                                                onChange={() => toggle(question.questionId, current + 1, index)}
+                                            />
+                                            <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
+                                            <span className={styles.optionText}><MathText text={option} /></span>
+                                            {checked && <CheckOutlined aria-hidden="true" className={styles.optionCheck} />}
+                                        </label>
+                                    );
+                                })}
+                            </div>
                         ) : (
                             <div role="radiogroup" aria-labelledby="question" className={styles.options}>
                                 {question.options.map((option, index) => {
@@ -780,7 +840,8 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     <p className={styles.keyHint}>
                         {question.options.length > 0 ? (
                             <>
-                                Phím tắt: <kbd>A</kbd>–<kbd>{LETTERS[question.options.length - 1]}</kbd> chọn đáp án,{' '}
+                                Phím tắt: <kbd>A</kbd>–<kbd>{LETTERS[question.options.length - 1]}</kbd>{' '}
+                                {question.type === 'MULTIPLE_CHOICE' ? 'chọn hoặc bỏ chọn đáp án' : 'chọn đáp án'},{' '}
                                 <kbd>←</kbd> <kbd>→</kbd> chuyển câu.
                             </>
                         ) : (

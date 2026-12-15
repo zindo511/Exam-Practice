@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.TreeSet;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -18,9 +19,10 @@ import vn.exampractice.examdesign.dto.QuestionType;
 import vn.exampractice.shared.text.ShortAnswer;
 
 /**
- * Câu hỏi trong bảng {@code design_question} (database.md mục 4), một trong hai loại (ADR-0025):
+ * Câu hỏi trong bảng {@code design_question} (database.md mục 4), một trong ba loại (ADR-0025, ADR-0033):
  * <ul>
  *   <li>trắc nghiệm: nhiều lựa chọn, đúng một đáp án ({@code correctOption});</li>
+ *   <li>trắc nghiệm nhiều đáp án: nhiều lựa chọn, một hoặc nhiều đáp án đúng ({@code correctOptions});</li>
  *   <li>trả lời ngắn: không có lựa chọn, đúng khi khớp một trong {@code acceptedAnswers}.</li>
  * </ul>
  *
@@ -65,6 +67,11 @@ class Question {
     @Column(name = "correct_option")
     private Short correctOption;
 
+    /** Các vị trí đáp án đúng của câu nhiều đáp án, không trùng, đã sắp xếp; rỗng với hai loại câu kia. */
+    @Convert(converter = OptionIndexesConverter.class)
+    @Column(name = "correct_options_json", columnDefinition = "TEXT")
+    private List<Integer> correctOptions;
+
     /** Các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm. */
     @Convert(converter = QuestionOptionsConverter.class)
     @Column(name = "accepted_answers_json", columnDefinition = "TEXT")
@@ -107,6 +114,14 @@ class Question {
         return question;
     }
 
+    /** Tạo câu trắc nghiệm nhiều đáp án mới của một giáo viên (ADR-0033). */
+    static Question createMultipleChoice(Long teacherId, String content, List<String> options,
+                                         List<Integer> correctOptions, Instant now) {
+        Question question = newQuestion(teacherId, now);
+        question.applyMultipleChoice(content, options, correctOptions, now);
+        return question;
+    }
+
     /** Tạo câu trả lời ngắn mới của một giáo viên. */
     static Question createShortAnswer(Long teacherId, String content, List<String> acceptedAnswers, Instant now) {
         Question question = newQuestion(teacherId, now);
@@ -124,6 +139,12 @@ class Question {
     void update(String content, List<String> options, int correctOption, Instant now) {
         requireActive();
         applyChoice(content, options, correctOption, Objects.requireNonNull(now, "now"));
+    }
+
+    /** Sửa toàn bộ nội dung, câu thành câu trắc nghiệm nhiều đáp án. */
+    void updateMultipleChoice(String content, List<String> options, List<Integer> correctOptions, Instant now) {
+        requireActive();
+        applyMultipleChoice(content, options, correctOptions, Objects.requireNonNull(now, "now"));
     }
 
     /** Sửa toàn bộ nội dung, câu thành câu trả lời ngắn. */
@@ -189,8 +210,40 @@ class Question {
         this.content = trimmedContent;
         this.options = trimmedOptions;
         this.correctOption = (short) correctOption;
+        this.correctOptions = null;
         this.acceptedAnswers = null;
         this.updatedAt = now;
+    }
+
+    private void applyMultipleChoice(String content, List<String> options, List<Integer> correctOptions, Instant now) {
+        String trimmedContent = requireText(content, "content").trim();
+        List<String> trimmedOptions = trimOptions(options);
+        this.type = QuestionType.MULTIPLE_CHOICE;
+        this.content = trimmedContent;
+        this.options = trimmedOptions;
+        this.correctOption = null;
+        this.correctOptions = sortedIndexes(correctOptions, trimmedOptions.size());
+        this.acceptedAnswers = null;
+        this.updatedAt = now;
+    }
+
+    /**
+     * Các vị trí đúng bỏ trùng và sắp xếp, ví dụ {@code [2, 0, 2]} thành {@code [0, 2]}. Phải có ít nhất một vị trí
+     * và mọi vị trí nằm trong các lựa chọn.
+     */
+    static List<Integer> sortedIndexes(List<Integer> indexes, int optionCount) {
+        Objects.requireNonNull(indexes, "correctOptions");
+        TreeSet<Integer> sorted = new TreeSet<>();
+        for (Integer index : indexes) {
+            if (index == null || index < 0 || index >= optionCount) {
+                throw new IllegalArgumentException("correctOptions must be between 0 and " + (optionCount - 1));
+            }
+            sorted.add(index);
+        }
+        if (sorted.isEmpty()) {
+            throw new IllegalArgumentException("correctOptions must not be empty");
+        }
+        return List.copyOf(sorted);
     }
 
     private void applyShortAnswer(String content, List<String> acceptedAnswers, Instant now) {
@@ -200,6 +253,7 @@ class Question {
         this.content = trimmedContent;
         this.options = List.of();
         this.correctOption = null;
+        this.correctOptions = null;
         this.acceptedAnswers = answers;
         this.updatedAt = now;
     }
@@ -275,12 +329,17 @@ class Question {
         return options;
     }
 
-    /** Rỗng với câu trả lời ngắn. */
+    /** Chỉ có với câu trắc nghiệm một đáp án. */
     Integer getCorrectOption() {
         return correctOption == null ? null : correctOption.intValue();
     }
 
-    /** Danh sách không sửa được; rỗng ({@code null}) với câu trắc nghiệm. */
+    /** Chỉ có với câu trắc nghiệm nhiều đáp án; danh sách không sửa được. */
+    List<Integer> getCorrectOptions() {
+        return correctOptions;
+    }
+
+    /** Danh sách không sửa được; chỉ có ({@code null} với loại khác) với câu trả lời ngắn. */
     List<String> getAcceptedAnswers() {
         return acceptedAnswers;
     }

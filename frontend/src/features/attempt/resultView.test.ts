@@ -13,6 +13,8 @@ function question(overrides: Partial<AttemptQuestion>): AttemptQuestion {
         selectedOption: null,
         textAnswer: null,
         correctOption: 0,
+        selectedOptions: null,
+        correctOptions: null,
         acceptedAnswers: null,
         explanation: null,
         correct: false,
