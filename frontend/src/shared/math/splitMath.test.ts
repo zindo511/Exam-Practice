@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitMath } from './splitMath';
+import { splitMath, splitMathLines } from './splitMath';
 
 describe('splitMath', () => {
     it('giữ nguyên text không có công thức', () => {
@@ -46,5 +46,44 @@ describe('splitMath', () => {
 
     it('công thức rỗng thì là chữ', () => {
         expect(splitMath('a $ $ b')).toEqual([{ kind: 'text', value: 'a $ $ b' }]);
+    });
+});
+
+describe('splitMathLines', () => {
+    it('giữ một dòng cho text và công thức trên cùng dòng', () => {
+        expect(splitMathLines('Giá trị là $x = 5$.')).toEqual([
+            [
+                { kind: 'text', value: 'Giá trị là ' },
+                { kind: 'math', value: 'x = 5', display: false },
+                { kind: 'text', value: '.' },
+            ],
+        ]);
+    });
+
+    it('tách từng bước lời giải theo ký tự xuống dòng', () => {
+        expect(splitMathLines('$(x+1)=2$\n$\\Rightarrow x=1$\nVậy $x=1$.')).toEqual([
+            [{ kind: 'math', value: '(x+1)=2', display: false }],
+            [{ kind: 'math', value: '\\Rightarrow x=1', display: false }],
+            [
+                { kind: 'text', value: 'Vậy ' },
+                { kind: 'math', value: 'x=1', display: false },
+                { kind: 'text', value: '.' },
+            ],
+        ]);
+    });
+
+    it('không cắt giữa khối công thức $$...$$ nhiều dòng', () => {
+        expect(splitMathLines('Bước 1:\n$$\na+b\n$$\nXong')).toEqual([
+            [{ kind: 'text', value: 'Bước 1:' }],
+            [{ kind: 'math', value: '\na+b\n', display: true }],
+            [{ kind: 'text', value: 'Xong' }],
+        ]);
+    });
+
+    it('bỏ qua dòng trống và xử lý CRLF', () => {
+        expect(splitMathLines('Dòng 1\r\n\r\n   \nDòng 2')).toEqual([
+            [{ kind: 'text', value: 'Dòng 1' }],
+            [{ kind: 'text', value: 'Dòng 2' }],
+        ]);
     });
 });

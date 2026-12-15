@@ -52,6 +52,42 @@ export function splitMath(text: string): MathSegment[] {
     return segments;
 }
 
+/**
+ * Tách nội dung theo từng dòng (dựa trên kết quả `splitMath`) để mỗi bước lời giải có khoảng thở riêng,
+ * đồng thời giữ nguyên các khối `$$...$$` viết trên nhiều dòng mà không làm vỡ công thức.
+ */
+export function splitMathLines(text: string): MathSegment[][] {
+    const lines: MathSegment[][] = [];
+    let current: MathSegment[] = [];
+
+    function flush(): void {
+        const hasContent = current.some((seg) => seg.kind === 'math' || seg.value.trim() !== '');
+        if (hasContent) {
+            lines.push(current);
+        }
+        current = [];
+    }
+
+    for (const segment of splitMath(text)) {
+        if (segment.kind === 'math') {
+            current.push(segment);
+            continue;
+        }
+        const parts = segment.value.split(/\r?\n/);
+        if (parts[0] !== '') {
+            current.push({ kind: 'text', value: parts[0]! });
+        }
+        for (let i = 1; i < parts.length; i++) {
+            flush();
+            if (parts[i] !== '') {
+                current.push({ kind: 'text', value: parts[i]! });
+            }
+        }
+    }
+    flush();
+    return lines;
+}
+
 /** Vị trí dấu đóng đầu tiên, bỏ qua `\$` bên trong công thức. */
 function findClosing(text: string, from: number, delimiter: string): number {
     let i = from;

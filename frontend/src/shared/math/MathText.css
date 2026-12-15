@@ -1,17 +1,25 @@
 /*
- * Hiệu chỉnh KaTeX cho phông Be Vietnam Pro:
- * - KaTeX_Main có x-height nhỏ (0.442) và baseline hơi thấp hơn Be Vietnam Pro; cỡ 1.1em cùng vertical-align: 0.06em
- *   giúp chữ số, biến số và chân chữ ngồi phẳng với văn bản tiếng Việt xung quanh.
- * - Công thức khối ($$...$$) dùng cỡ 1.15em và đệm dọc 4px để dấu mũ, phân số, tích phân không bị cắt.
+ * Hiệu chỉnh KaTeX để hòa hợp với phông không chân Be Vietnam Pro:
+ * - Dùng KaTeX_SansSerif có sẵn của KaTeX (fallback về KaTeX_Main cho ký hiệu toán học như −, ×, ÷, π, ∑, ∫)
+ *   để chữ số, dấu câu và \text{...} đồng bộ nét không chân với chữ Việt mà vẫn giữ nguyên 100% kích thước hình học
+ *   của KaTeX (phân số, căn thức, mũ, dấu ghép).
+ * - Kế thừa font-weight để công thức trong vùng in đậm (đáp án đúng, đáp án chấp nhận) tự dùng KaTeX_SansSerif-Bold.
+ * - Biến số Latin (.mathnormal như x, y) dùng KaTeX_SansSerif nghiêng (chữ Hy Lạp tự lùi về KaTeX_Math).
  */
 .katex {
-    font-size: 1.1em;
+    font-family: 'KaTeX_SansSerif', 'KaTeX_Main', math, serif;
+    font-size: 1.08em;
+    font-weight: inherit;
     line-height: 1.15;
 }
 
+.katex .mathnormal {
+    font-family: 'KaTeX_SansSerif', 'KaTeX_Math', serif;
+}
+
 :not(.katex-display) > .katex {
-    vertical-align: 0.06em;
-    padding-inline: 0.08em;
+    vertical-align: 0;
+    padding-inline: 0.05em;
 }
 
 .katex-display {
@@ -22,6 +30,6 @@
 }
 
 .katex-display > .katex {
-    font-size: 1.15em;
+    font-size: 1.14em;
     line-height: 1.2;
 }
