@@ -122,6 +122,30 @@ Giáo viên soạn đề ─▶ mở kỳ thi (sinh mã) ─▶ học sinh nhậ
 - Tự mở, tự đóng kỳ thi, tự nộp và tự chấm khi hết giờ là việc của hệ thống, không phải use case của actor nào
 - Nguồn sơ đồ: [`docs/images/use-case-tong-quan.puml`](docs/images/use-case-tong-quan.puml) (PlantUML); sửa xong render lại PNG
 
+Mô tả các use case:
+
+| Actor | Use case | Mô tả |
+|---|---|---|
+| Người dùng | Đăng nhập | Đăng nhập bằng tên đăng nhập và mật khẩu; đăng xuất thu hồi phiên. Giáo viên chưa được duyệt hoặc tài khoản bị khóa thì không đăng nhập được |
+| Người dùng | Quên mật khẩu | Nhập email đã liên kết, nhập mã OTP gửi tới email, rồi đặt mật khẩu mới; không cần đăng nhập |
+| Người dùng | Quản lý thông tin cá nhân | Cập nhật họ tên, đổi mật khẩu (nhập mật khẩu hiện tại), liên kết hoặc đổi email bằng mã OTP |
+| Học sinh, Giáo viên | Đăng ký | Tạo tài khoản và chọn vai trò học sinh hoặc giáo viên; tài khoản giáo viên chờ quản trị viên duyệt |
+| Học sinh | Tham gia kỳ thi | Nhập mã 6 ký tự hoặc mở link tham gia, vào phòng chờ và bắt đầu khi kỳ thi mở |
+| Học sinh | Làm bài thi | Trả lời câu hỏi (tự động lưu), theo dõi đồng hồ đếm ngược, nộp bài; làm lại nếu kỳ thi cho phép nhiều lần |
+| Học sinh | Xem kết quả bài làm | Xem điểm, đáp án và lời giải tùy theo cài đặt của kỳ thi |
+| Học sinh | Xem kỳ thi của tôi | Xem các kỳ thi sắp tới, bài đang làm dở và lịch sử điểm |
+| Giáo viên | Quản lý câu hỏi | Thêm, sửa, xóa, tìm câu hỏi trắc nghiệm hoặc trả lời ngắn, kèm hình, công thức LaTeX và lời giải |
+| Giáo viên | Nhập câu hỏi hàng loạt | Dán text theo định dạng quy ước để tạo nhiều câu cùng lúc; câu trùng được đánh dấu và bỏ qua |
+| Giáo viên | Quản lý đề thi | Ghép câu hỏi thành đề, sắp thứ tự, đặt thời lượng; xếp đề vào thư mục |
+| Giáo viên | Quản lý kỳ thi | Tạo kỳ thi từ một đề với giờ mở, giờ đóng, thang điểm, số lần làm bài, đảo câu, chế độ giám sát; gửi mã và link tham gia; mở sớm, khóa không cho vào thêm |
+| Giáo viên | Sửa đáp án, hủy câu trong kỳ thi | Sửa đáp án nhầm hoặc hủy câu sai đề trong kỳ thi đã mở, các bài đã nộp được chấm lại; thêm, sửa lời giải |
+| Giáo viên | Xem kết quả kỳ thi | Xem điểm và bài làm của từng học sinh, kể cả bài đang làm; đổi cài đặt học sinh được xem gì |
+| Giáo viên | Giám sát kỳ thi | Theo dõi trạng thái, tiến độ, kết nối và sự kiện bất thường của học sinh; cộng thêm giờ hoặc khóa bài |
+| Quản trị viên | Quản lý người dùng | Xem, tìm, lọc người dùng; khóa, mở khóa; đặt lại mật khẩu |
+| Quản trị viên | Duyệt giáo viên | Duyệt hoặc từ chối tài khoản giáo viên mới đăng ký |
+| Quản trị viên | Xem đề và kỳ thi của mọi giáo viên | Xem đề và kỳ thi của mọi giáo viên ở chế độ chỉ đọc |
+| Quản trị viên | Xem thống kê tổng quan | Xem số liệu tổng quan của hệ thống |
+
 ### 3.1. Tài khoản (`identity`)
 
 - Đăng ký, đăng nhập bằng JWT: access token sống 15 phút, refresh token sống 24 giờ trong cookie httpOnly, giao diện tự làm mới; đăng xuất thu hồi refresh token ([ADR-0029](docs/adr/0029-refresh-token-trong-cookie.md))
