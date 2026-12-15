@@ -1,0 +1,40 @@
+@startuml use-case-chi-tiet-quan-ly-ky-thi
+' Use case chi tiết: Quản lý kỳ thi (Giáo viên)
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor "Người dùng" as ND
+actor "Giáo viên" as GV
+GV --|> ND
+
+usecase "Đăng nhập" as UC_DN
+usecase "GV đăng nhập" as UC_GVDN
+usecase "Quản lý kỳ thi" as UC_QLKT
+usecase "Tạo kỳ thi" as UC_TAO
+usecase "Chọn đề thi" as UC_CDT
+usecase "Xem chi tiết kỳ thi" as UC_XCT
+usecase "Sao chép mã, link tham gia" as UC_MA
+usecase "Sửa cài đặt kỳ thi" as UC_SCD
+usecase "Mở kỳ thi sớm" as UC_MS
+usecase "Kết thúc kỳ thi sớm" as UC_KT
+usecase "Hủy kỳ thi" as UC_HUY
+usecase "Khóa, mở cho vào thêm" as UC_KV
+
+ND -- UC_DN
+GV -- UC_QLKT
+UC_GVDN --|> UC_DN
+UC_QLKT ..> UC_GVDN : <<include>>
+
+UC_TAO ..> UC_QLKT : <<extend>>
+UC_TAO ..> UC_CDT : <<include>>
+UC_XCT ..> UC_QLKT : <<extend>>
+
+UC_MA ..> UC_XCT : <<extend>>
+UC_SCD ..> UC_XCT : <<extend>>
+UC_MS ..> UC_XCT : <<extend>>
+UC_KT ..> UC_XCT : <<extend>>
+UC_HUY ..> UC_XCT : <<extend>>
+UC_KV ..> UC_XCT : <<extend>>
+@enduml

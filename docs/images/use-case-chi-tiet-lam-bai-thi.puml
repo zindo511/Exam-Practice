@@ -1,0 +1,41 @@
+@startuml use-case-chi-tiet-lam-bai-thi
+' Use case chi tiết: Làm bài thi (Học sinh)
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor "Người dùng" as ND
+actor "Học sinh" as HS
+HS --|> ND
+
+usecase "Đăng nhập" as UC_DN
+usecase "HS đăng nhập" as UC_HSDN
+usecase "Làm bài thi" as UC_LB
+usecase "Tham gia kỳ thi" as UC_TG
+usecase "Nhập mã tham gia" as UC_NM
+usecase "Mở link tham gia" as UC_ML
+usecase "Chờ ở phòng chờ" as UC_PC
+usecase "Bắt đầu làm bài" as UC_BD
+usecase "Trả lời câu hỏi" as UC_TL
+usecase "Nộp bài" as UC_NB
+usecase "Xem kết quả bài làm" as UC_XKQ
+usecase "Làm lại bài thi" as UC_LL
+
+ND -- UC_DN
+HS -- UC_LB
+UC_HSDN --|> UC_DN
+
+UC_LB ..> UC_HSDN : <<include>>
+UC_LB ..> UC_TG : <<include>>
+UC_LB ..> UC_PC : <<include>>
+UC_LB ..> UC_BD : <<include>>
+UC_LB ..> UC_TL : <<include>>
+UC_LB ..> UC_NB : <<include>>
+
+UC_NM --|> UC_TG
+UC_ML --|> UC_TG
+
+UC_XKQ ..> UC_NB : <<extend>>
+UC_LL ..> UC_XKQ : <<extend>>
+@enduml

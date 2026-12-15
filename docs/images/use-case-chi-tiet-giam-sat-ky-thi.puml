@@ -1,0 +1,32 @@
+@startuml use-case-chi-tiet-giam-sat-ky-thi
+' Use case chi tiết: Giám sát kỳ thi (Giáo viên)
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor "Người dùng" as ND
+actor "Giáo viên" as GV
+GV --|> ND
+
+usecase "Đăng nhập" as UC_DN
+usecase "GV đăng nhập" as UC_GVDN
+usecase "Giám sát kỳ thi" as UC_GS
+usecase "Chọn kỳ thi" as UC_CKT
+usecase "Lọc học sinh mất kết nối" as UC_LOC
+usecase "Xem nhật ký sự kiện\ncủa một học sinh" as UC_NK
+usecase "Cộng thêm giờ" as UC_CG
+usecase "Khóa bài" as UC_KB
+
+ND -- UC_DN
+GV -- UC_GS
+UC_GVDN --|> UC_DN
+
+UC_GS ..> UC_GVDN : <<include>>
+UC_GS ..> UC_CKT : <<include>>
+
+UC_LOC ..> UC_GS : <<extend>>
+UC_NK ..> UC_GS : <<extend>>
+UC_CG ..> UC_GS : <<extend>>
+UC_KB ..> UC_GS : <<extend>>
+@enduml
