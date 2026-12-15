@@ -150,7 +150,7 @@ Sơ đồ use case chi tiết (làm bài, quản lý và giám sát kỳ thi, qu
 
 Biểu đồ lớp thực thể pha thiết kế và biểu đồ lớp pha phân tích của từng modul: xem [`docs/bieu-do-lop.md`](docs/bieu-do-lop.md).
 
-Thiết kế tĩnh (giao diện, biểu đồ lớp thiết kế, biểu đồ gói) cho làm bài, quản lý và giám sát kỳ thi: xem [`docs/thiet-ke-tinh.md`](docs/thiet-ke-tinh.md).
+Thiết kế tĩnh (biểu đồ lớp thiết kế, biểu đồ gói) cho làm bài, quản lý và giám sát kỳ thi: xem [`docs/thiet-ke-tinh.md`](docs/thiet-ke-tinh.md).
 
 ### 3.1. Tài khoản (`identity`)
 
