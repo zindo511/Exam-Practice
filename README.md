@@ -146,7 +146,7 @@ Mô tả các use case:
 | Quản trị viên | Xem đề và kỳ thi của mọi giáo viên | Xem đề và kỳ thi của mọi giáo viên ở chế độ chỉ đọc |
 | Quản trị viên | Xem thống kê tổng quan | Xem số liệu tổng quan của hệ thống |
 
-Sơ đồ use case chi tiết cho Làm bài thi, Quản lý kỳ thi và Giám sát kỳ thi: xem [`docs/use-case.md`](docs/use-case.md).
+Sơ đồ use case chi tiết (làm bài, quản lý và giám sát kỳ thi, quản lý câu hỏi, đề thi, người dùng): xem [`docs/use-case.md`](docs/use-case.md).
 
 ### 3.1. Tài khoản (`identity`)
 

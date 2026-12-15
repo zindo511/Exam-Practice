@@ -1,0 +1,40 @@
+@startuml use-case-chi-tiet-quan-ly-cau-hoi
+' Use case chi tiết: Quản lý câu hỏi và Nhập câu hỏi hàng loạt (Giáo viên)
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor "Người dùng" as ND
+actor "Giáo viên" as GV
+GV --|> ND
+
+usecase "Đăng nhập" as UC_DN
+usecase "GV đăng nhập" as UC_GVDN
+usecase "Quản lý câu hỏi" as UC_QLCH
+usecase "Nhập câu hỏi hàng loạt" as UC_NHL
+usecase "Tìm câu hỏi" as UC_TIM
+usecase "Thêm câu hỏi" as UC_THEM
+usecase "Sửa câu hỏi" as UC_SUA
+usecase "Xóa câu hỏi" as UC_XOA
+usecase "Gắn hình cho câu hỏi" as UC_HINH
+usecase "Dán text câu hỏi" as UC_DAN
+usecase "Xem trước, bỏ câu trùng" as UC_XT
+
+ND -- UC_DN
+GV -- UC_QLCH
+GV -- UC_NHL
+UC_GVDN --|> UC_DN
+
+UC_QLCH ..> UC_GVDN : <<include>>
+UC_NHL ..> UC_GVDN : <<include>>
+UC_NHL ..> UC_DAN : <<include>>
+UC_NHL ..> UC_XT : <<include>>
+
+UC_TIM ..> UC_QLCH : <<extend>>
+UC_THEM ..> UC_QLCH : <<extend>>
+UC_SUA ..> UC_TIM : <<extend>>
+UC_XOA ..> UC_TIM : <<extend>>
+UC_HINH ..> UC_THEM : <<extend>>
+UC_HINH ..> UC_SUA : <<extend>>
+@enduml

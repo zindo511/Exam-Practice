@@ -1,0 +1,40 @@
+@startuml use-case-chi-tiet-quan-ly-nguoi-dung
+' Use case chi tiết: Quản lý người dùng và Duyệt giáo viên (Quản trị viên)
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor "Người dùng" as ND
+actor "Quản trị viên" as QTV
+QTV --|> ND
+
+usecase "Đăng nhập" as UC_DN
+usecase "QTV đăng nhập" as UC_QTVDN
+usecase "Quản lý người dùng" as UC_QLND
+usecase "Duyệt giáo viên" as UC_DGV
+usecase "Tìm, lọc người dùng" as UC_TIM
+usecase "Khóa tài khoản" as UC_KHOA
+usecase "Mở khóa tài khoản" as UC_MO
+usecase "Đặt lại mật khẩu" as UC_DLMK
+usecase "Xem giáo viên chờ duyệt" as UC_CHO
+usecase "Chấp nhận giáo viên" as UC_CN
+usecase "Từ chối giáo viên" as UC_TC
+
+ND -- UC_DN
+QTV -- UC_QLND
+QTV -- UC_DGV
+UC_QTVDN --|> UC_DN
+
+UC_QLND ..> UC_QTVDN : <<include>>
+UC_DGV ..> UC_QTVDN : <<include>>
+UC_DGV ..> UC_CHO : <<include>>
+
+UC_TIM ..> UC_QLND : <<extend>>
+UC_KHOA ..> UC_TIM : <<extend>>
+UC_MO ..> UC_TIM : <<extend>>
+UC_DLMK ..> UC_TIM : <<extend>>
+
+UC_CN ..> UC_CHO : <<extend>>
+UC_TC ..> UC_CHO : <<extend>>
+@enduml
