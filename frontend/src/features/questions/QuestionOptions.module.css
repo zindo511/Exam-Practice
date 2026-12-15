@@ -1,26 +1,53 @@
 .options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
+}
+
+.acceptedRow {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
 }
 
 .option {
     composes: math-scroll from global;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
     font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
+    color: var(--color-text);
     overflow-wrap: anywhere;
 }
 
-/* Đáp án đúng: vừa đổi màu xanh thành công, vừa có nền nhẹ, viền và vạch dưới để người khó phân biệt màu vẫn thấy ngay. */
+.optionBody {
+    min-width: 0;
+}
+
+/* Đáp án đúng: vừa đổi màu xanh thành công, vừa có nền nhẹ, viền và biểu tượng tích để người khó phân biệt màu vẫn thấy ngay. */
 .correct {
     composes: option;
-    padding: 1px var(--space-2);
-    border-radius: var(--radius-sm);
     background: var(--color-success-bg);
     color: var(--color-success-text);
     font-weight: 600;
-    border: 1px solid var(--color-success-border);
-    border-bottom: 2px solid var(--color-success);
+    border-color: var(--color-success-border);
+}
+
+.correctIcon {
+    flex: none;
+    font-size: var(--font-size-sm);
+    color: var(--color-success);
+}
+
+.acceptedLabel {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
 }
 
 .srOnly {
@@ -30,4 +57,10 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+    .options {
+        grid-template-columns: 1fr;
+    }
 }

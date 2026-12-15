@@ -10,6 +10,7 @@
     width: 100%;
     max-width: 460px;
     padding: var(--space-10) var(--space-8);
+    border-top: 3px solid var(--color-primary);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -41,6 +42,7 @@
 
 h1.title {
     margin: 0;
+    font-family: var(--font-serif);
     font-size: var(--font-size-xl);
     font-weight: 700;
     line-height: var(--line-height-tight);

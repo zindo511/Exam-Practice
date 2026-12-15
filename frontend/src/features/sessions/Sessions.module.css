@@ -1,5 +1,6 @@
 .panelTitle {
     composes: sectionTitle from '../../shared/surface.module.css';
+    font-family: var(--font-serif);
 }
 
 .tabular {
@@ -11,6 +12,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
 }
 
 .search {
@@ -147,6 +152,7 @@
     composes: card from '../../shared/surface.module.css';
     grid-column: 1 / -1;
     min-width: 0;
+    background: var(--color-surface-subtle);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -242,10 +248,10 @@
 
 .stats > div,
 .statsScore > div {
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--color-divider);
-    border-radius: var(--radius-control);
-    background: var(--color-surface-subtle);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
 }
 
 .statsScore > div {
@@ -267,6 +273,10 @@
     font-variant-numeric: tabular-nums;
 }
 
+.statsScore dd {
+    color: var(--color-primary);
+}
+
 .studentName {
     font-weight: 600;
 }
@@ -275,9 +285,9 @@
     display: inline-flex;
     align-items: center;
     min-height: 24px;
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-3);
     border: 1px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-xs);
     font-weight: 600;
     line-height: var(--line-height-tight);
@@ -332,7 +342,7 @@
     min-height: 22px;
     padding: 0 var(--space-2);
     border: 1px solid var(--color-primary-border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background: var(--color-primary-soft);
     color: var(--color-primary);
     font-size: var(--font-size-xs);
@@ -387,7 +397,7 @@
 .answerContent {
     composes: math-scroll from global;
     min-width: 0;
-    font-weight: 600;
+    font-weight: 500;
     line-height: var(--line-height-normal);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -399,7 +409,7 @@
     min-height: 24px;
     padding: 0 var(--space-3);
     border: 1px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-xs);
     font-weight: 600;
     line-height: var(--line-height-tight);
@@ -586,6 +596,7 @@
 
 /* Nút chép mã vừa bấm. */
 .copied {
+    background: var(--color-success-bg) !important;
     color: var(--color-success-text) !important;
-    border-color: var(--color-success-text) !important;
+    border-color: var(--color-success-border) !important;
 }

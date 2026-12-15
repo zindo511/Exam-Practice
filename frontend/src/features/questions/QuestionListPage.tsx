@@ -157,6 +157,32 @@ export function QuestionListPage() {
                                 : `Xóa câu hỏi ${page * PAGE_SIZE + index + 1}`;
                             return (
                                 <li key={question.id} className={styles.item}>
+                                    <div className={styles.itemTop}>
+                                        <span className={styles.typeBadge}>
+                                            {QUESTION_TYPE_LABELS[question.type]}
+                                        </span>
+                                        <div className={styles.rowActions}>
+                                            <Button
+                                                type="text"
+                                                size="small"
+                                                icon={<EditOutlined />}
+                                                className={styles.editButton}
+                                                onClick={() => setEditing(question)}
+                                            >
+                                                Sửa
+                                            </Button>
+                                            <Tooltip title="Xóa câu hỏi">
+                                                <Button
+                                                    type="text"
+                                                    size="small"
+                                                    danger
+                                                    icon={<DeleteOutlined />}
+                                                    aria-label={deleteLabel}
+                                                    onClick={() => confirmDelete(question)}
+                                                />
+                                            </Tooltip>
+                                        </div>
+                                    </div>
                                     <div className={styles.body}>
                                         <div className={styles.content}><MathText text={question.content} /></div>
                                         <QuestionImage url={question.imageUrl} thumbnail />
@@ -167,27 +193,6 @@ export function QuestionListPage() {
                                         {deleteErrors[question.id] !== undefined && (
                                             <div role="alert" className={styles.error}>{deleteErrors[question.id]}</div>
                                         )}
-                                    </div>
-                                    <div className={styles.rowActions}>
-                                        <Button
-                                            type="text"
-                                            size="small"
-                                            icon={<EditOutlined />}
-                                            className={styles.editButton}
-                                            onClick={() => setEditing(question)}
-                                        >
-                                            Sửa
-                                        </Button>
-                                        <Tooltip title="Xóa câu hỏi">
-                                            <Button
-                                                type="text"
-                                                size="small"
-                                                danger
-                                                icon={<DeleteOutlined />}
-                                                aria-label={deleteLabel}
-                                                onClick={() => confirmDelete(question)}
-                                            />
-                                        </Tooltip>
                                     </div>
                                 </li>
                             );

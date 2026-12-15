@@ -131,6 +131,10 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
     const freshRows = students.filter((row) => fresh.has(row.studentId));
     const selected = students.find((row) => row.studentId === selectedId) ?? students[0];
     const total = monitor.totalQuestions;
+    const inProgressCount = students.filter((row) => row.status === 'IN_PROGRESS').length;
+    const submittedCount = students.filter((row) => row.status === 'SUBMITTED' || row.status === 'EXPIRED').length;
+    const flaggedCount = students.filter((row) => row.violationCount > 0 || row.status === 'LOCKED').length;
+    const offlineCount = offlineRows.length;
 
     function timeLeft(row: MonitorRow): string {
         if (row.status !== 'IN_PROGRESS' || row.deadline === null) {
@@ -255,6 +259,31 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
             {monitor.status === 'SCHEDULED' && (
                 <Alert type="info" showIcon title="Kỳ thi chưa mở. Học sinh đã nhập mã hiện ở đây với trạng thái Chưa bắt đầu." />
             )}
+
+            <div className={styles.summaryStrip} aria-label="Tóm tắt giám sát">
+                <div className={styles.summaryCard}>
+                    <span className={styles.summaryLabel}>Đang làm</span>
+                    <span className={styles.summaryValue}>{inProgressCount}</span>
+                </div>
+                <div className={styles.summaryCard}>
+                    <span className={styles.summaryLabel}>Đã nộp</span>
+                    <span className={styles.summaryValue}>{submittedCount}</span>
+                </div>
+                <div className={styles.summaryCard}>
+                    <span className={styles.summaryLabel}>Có cảnh báo</span>
+                    <span className={flaggedCount > 0 ? styles.summaryValueWarn : styles.summaryValue}>
+                        {flaggedCount}
+                    </span>
+                </div>
+                {monitor.proctored && (
+                    <div className={styles.summaryCard}>
+                        <span className={styles.summaryLabel}>Mất kết nối</span>
+                        <span className={offlineCount > 0 ? styles.summaryValueDanger : styles.summaryValue}>
+                            {offlineCount}
+                        </span>
+                    </div>
+                )}
+            </div>
 
             <div className={styles.toolbar}>
                 <div role="group" aria-label="Lọc học sinh" className={styles.filters}>

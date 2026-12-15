@@ -175,17 +175,20 @@ function JoinForm() {
 /** Thẻ của tab "Sắp tới"; bài đã làm xong nằm ở tab lịch sử nên thẻ không hiện điểm. */
 function SessionCard({ session }: { session: MySession }) {
     const step = nextStep(session);
-    const live = session.attemptStatus === 'IN_PROGRESS' || session.status === 'OPEN';
+    const inProgress = session.attemptStatus === 'IN_PROGRESS';
+    const open = session.status === 'OPEN';
+    const cardClass = inProgress ? styles.cardInProgress : open ? styles.cardLive : styles.cardScheduled;
+    const badgeClass = inProgress ? styles.statusWarning : open ? styles.statusLive : styles.statusScheduled;
     const label = session.attemptStatus === null
         ? SESSION_STATUS_LABEL[session.status]
         : ATTEMPT_LABEL[session.attemptStatus];
 
     return (
-        <li className={styles.card}>
+        <li className={cardClass}>
             <div className={styles.cardBody}>
                 <div className={styles.cardHeadLine}>
                     <div className={styles.cardTitle}>{session.title}</div>
-                    <span className={live ? styles.statusLive : styles.statusScheduled}>
+                    <span className={badgeClass}>
                         <span aria-hidden="true" className={styles.statusDot} />
                         {label}
                     </span>

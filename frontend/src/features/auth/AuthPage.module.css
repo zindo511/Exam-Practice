@@ -22,6 +22,7 @@
     padding: var(--space-8);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
+    border-top: 3px solid var(--color-primary);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-sm);
 }
@@ -37,10 +38,11 @@
 
 .card h1.title {
     margin: 0;
+    font-family: var(--font-serif);
     font-size: var(--font-size-2xl);
     line-height: var(--line-height-tight);
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-weight: 700;
+    letter-spacing: -0.015em;
     color: var(--color-text);
 }
 

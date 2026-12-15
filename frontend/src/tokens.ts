@@ -2,49 +2,49 @@
  * Token giao diện: nguồn duy nhất cho màu, chữ, khoảng cách, bo góc. `theme.ts` (Ant Design) đọc từ đây; biến CSS
  * trong `global.css` phải khớp với `cssVars` (có test kiểm tra). Đổi giá trị thì đổi ở đây và ở `global.css`.
  *
- * Phong cách công cụ làm việc: nền xám trung tính, mặt phẳng (không gradient, không hiệu ứng kính), viền mảnh thay
- * cho bóng đổ. Xanh dương đậm làm màu chủ đạo cho thao tác chính, đỏ cho lỗi và thao tác nguy hiểm, cam cho cảnh
- * báo, xanh lá cho đúng hoặc thành công.
+ * Phong cách giấy học thuật & xanh mực: nền giấy kem ấm, mặt phẳng (không gradient, không hiệu ứng kính), viền mảnh
+ * thay cho bóng đổ. Xanh mực đậm làm màu chủ đạo cho thao tác chính, đỏ mực cho lỗi và thao tác nguy hiểm, vàng đất
+ * cho cảnh báo, xanh lá rừng cho đúng hoặc thành công.
  */
 export const color = {
-    primary: '#1f56b0',
-    primaryHover: '#184694',
-    primarySoft: '#eaf0f9',
-    primarySubtle: '#f4f7fb',
-    primaryBorder: '#c2d2ea',
-    focusRing: '#8eaedb',
+    primary: '#0e5a64',
+    primaryHover: '#0a464e',
+    primarySoft: '#e6f2f3',
+    primarySubtle: '#f2f7f7',
+    primaryBorder: '#b3d5d9',
+    focusRing: '#79b4bc',
 
-    text: '#1b1f24',
-    textSecondary: '#4a515b',
-    textMuted: '#5b626c',
+    text: '#1a2226',
+    textSecondary: '#465259',
+    textMuted: '#58646b',
     textOnPrimary: '#ffffff',
 
-    bgLayout: '#f5f6f8',
+    bgLayout: '#f8f6f1',
     surface: '#ffffff',
-    surfaceSubtle: '#f8f9fa',
-    surfaceMuted: '#eff1f4',
-    border: '#e0e3e8',
-    borderStrong: '#c8cdd4',
-    borderControl: '#c8cdd4',
-    divider: '#eaecef',
+    surfaceSubtle: '#f4f1ea',
+    surfaceMuted: '#ece8df',
+    border: '#e5e0d5',
+    borderStrong: '#cfc8b8',
+    borderControl: '#cfc8b8',
+    divider: '#ece7dc',
 
-    danger: '#c0262d',
-    dangerText: '#a01e24',
-    dangerBg: '#fcf2f2',
-    dangerBorder: '#f0c8ca',
+    danger: '#b92b27',
+    dangerText: '#96201c',
+    dangerBg: '#fcf0ef',
+    dangerBorder: '#eec5c3',
 
-    warning: '#a15c00',
-    warningAccent: '#e0961a',
-    warningText: '#7d4709',
-    warningBg: '#fcf7ec',
-    warningBgStrong: '#f8ebcc',
-    warningBorder: '#ecd59c',
+    warning: '#9a5800',
+    warningAccent: '#d98a12',
+    warningText: '#7a4500',
+    warningBg: '#fbf4e6',
+    warningBgStrong: '#f5e4c2',
+    warningBorder: '#e8cd93',
 
-    success: '#1b7a3d',
-    successText: '#165f30',
-    successBg: '#f0f7f2',
-    successBgStrong: '#d9eedf',
-    successBorder: '#bcdcc6',
+    success: '#1b6d3f',
+    successText: '#155632',
+    successBg: '#edf6f0',
+    successBgStrong: '#d7ebde',
+    successBorder: '#b7dac4',
 } as const;
 
 /** Thang cỡ chữ (px). `display` dành cho số lớn như đồng hồ, điểm. */
@@ -54,6 +54,7 @@ export const lineHeight = { tight: 1.25, normal: 1.55 } as const;
 
 export const font = {
     mono: "ui-monospace, 'Cascadia Mono', Consolas, monospace",
+    serif: "'Source Serif 4', Georgia, serif",
 } as const;
 
 /** Thang khoảng cách bước 4px. */
@@ -62,9 +63,9 @@ export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12
 export const radius = { sm: 4, control: 6, card: 8, lg: 10, pill: 999 } as const;
 
 export const shadow = {
-    sm: '0 1px 2px rgba(20, 26, 34, 0.04)',
-    hover: '0 2px 6px rgba(20, 26, 34, 0.08)',
-    overlay: '0 8px 24px rgba(20, 26, 34, 0.12), 0 1px 4px rgba(20, 26, 34, 0.06)',
+    sm: '0 1px 2px rgba(26, 34, 38, 0.04)',
+    hover: '0 2px 6px rgba(26, 34, 38, 0.08)',
+    overlay: '0 8px 24px rgba(26, 34, 38, 0.12), 0 1px 4px rgba(26, 34, 38, 0.06)',
 } as const;
 
 export const transition = {
