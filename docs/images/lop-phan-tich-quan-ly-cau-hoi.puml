@@ -9,67 +9,67 @@ hide circle
 hide empty members
 
 package "Lớp biên (giao diện)" <<Rectangle>> {
-    class GDDangNhap {
-        -inTenDangNhap
-        -inMatKhau
-        -subDangNhap
+    class LoginView {
+        -inUsername
+        -inPassword
+        -subLogin
     }
-    class GDChinhGV {
-        -subNganHangCauHoi
-        -subDeThi
-        -subKyThi
+    class TeacherHomeView {
+        -subQuestionBank
+        -subExams
+        -subSessions
     }
-    class GDNganHangCauHoi {
-        -inTuKhoa
-        -inLoaiCau
-        -subTim
-        -outsubDSCauHoi
-        -subThem
-        -subNhapHangLoat
-        -subSua
-        -subXoa
+    class QuestionBankView {
+        -inKeyword
+        -inType
+        -subSearch
+        -outsubQuestionList
+        -subAdd
+        -subBulkImport
+        -subEdit
+        -subDelete
     }
-    class GDSoanCauHoi {
-        -inLoaiCau
-        -inNoiDung
-        -inDSLuaChon
-        -inDapAnDung
-        -inDSDapAnChapNhan
-        -inHinh
-        -inLoiGiai
-        -subLuu
+    class QuestionFormView {
+        -inType
+        -inContent
+        -inOptionList
+        -inCorrectOption
+        -inAcceptedAnswerList
+        -inImage
+        -inExplanation
+        -subSave
     }
-    class GDNhapHangLoat {
+    class BulkImportView {
         -inText
-        -subXemTruoc
-        -outDSCauXemTruoc
-        -subNhap
+        -subPreview
+        -outPreviewList
+        -subImport
     }
 }
 
 class UserAccount {
-    +kiemTraDangNhap()
+    +checkLogin()
 }
 class Question {
-    +timCauHoi()
-    +getCauHoi()
-    +themCauHoi()
-    +suaCauHoi()
-    +xoaCauHoi()
-    +taiHinh()
-    +kiemTraTrung()
-    +themNhieuCauHoi()
+    +searchQuestions()
+    +getQuestion()
+    +addQuestion()
+    +updateQuestion()
+    +deleteQuestion()
+    +uploadImage()
+    +checkDuplicates()
+    +addQuestions()
 }
 
-GDDangNhap -- GDChinhGV
-GDChinhGV -- GDNganHangCauHoi
-GDNganHangCauHoi -- GDSoanCauHoi
-GDNganHangCauHoi -- GDNhapHangLoat
+LoginView -- TeacherHomeView
+TeacherHomeView -- QuestionBankView
+QuestionBankView -- QuestionFormView
+QuestionBankView -- BulkImportView
 
-GDDangNhap ..> UserAccount
-GDNganHangCauHoi ..> Question
-GDSoanCauHoi ..> Question
-GDNhapHangLoat ..> Question
+LoginView ..> UserAccount
+QuestionBankView ..> Question
+QuestionFormView ..> Question
+BulkImportView ..> Question
 
 UserAccount "1" -- "n" Question
 @enduml

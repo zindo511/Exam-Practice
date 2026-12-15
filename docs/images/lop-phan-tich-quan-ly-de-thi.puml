@@ -9,99 +9,99 @@ hide circle
 hide empty members
 
 package "Lớp biên (giao diện)" <<Rectangle>> {
-    class GDDangNhap {
-        -inTenDangNhap
-        -inMatKhau
-        -subDangNhap
+    class LoginView {
+        -inUsername
+        -inPassword
+        -subLogin
     }
-    class GDChinhGV {
-        -subNganHangCauHoi
-        -subDeThi
-        -subKyThi
+    class TeacherHomeView {
+        -subQuestionBank
+        -subExams
+        -subSessions
     }
-    class GDDanhSachDe {
-        -outsubCayThuMuc
-        -subThemThuMuc
-        -subDoiTenThuMuc
-        -subXoaThuMuc
-        -inTuKhoa
-        -subTim
-        -outsubDSDe
-        -subTaoDe
-        -subXemTruoc
-        -subChuyenThuMuc
-        -subXoaDe
+    class ExamListView {
+        -outsubFolderTree
+        -subAddFolder
+        -subRenameFolder
+        -subDeleteFolder
+        -inKeyword
+        -subSearch
+        -outsubExamList
+        -subCreateExam
+        -subPreview
+        -subMoveFolder
+        -subDeleteExam
     }
-    class GDTenThuMuc {
-        -inTenThuMuc
-        -subLuu
+    class FolderNameView {
+        -inFolderName
+        -subSave
     }
-    class GDTaoDe {
-        -inTieuDe
-        -inThoiLuong
-        -inoutThuMuc
-        -subTao
+    class CreateExamView {
+        -inTitle
+        -inDuration
+        -inoutFolderList
+        -subCreate
     }
-    class GDSuaDe {
-        -inTieuDe
-        -inThoiLuong
-        -outsubDSCauTrongDe
-        -subLenXuong
-        -subBoCau
-        -inTuKhoaCauHoi
-        -outsubNganHangCauHoi
-        -subLuu
+    class ExamEditorView {
+        -inTitle
+        -inDuration
+        -outsubExamQuestionList
+        -subMoveUpDown
+        -subRemoveQuestion
+        -inQuestionKeyword
+        -outsubQuestionBankList
+        -subSave
     }
-    class GDChuyenThuMuc {
-        -inoutThuMuc
-        -subChuyen
+    class MoveFolderView {
+        -inoutFolderList
+        -subMove
     }
-    class GDXemTruocDe {
-        -outThongTinDe
-        -outDSCauHoi
+    class ExamPreviewView {
+        -outExamInfo
+        -outQuestionList
     }
 }
 
 class UserAccount {
-    +kiemTraDangNhap()
+    +checkLogin()
 }
 class ExamFolder {
-    +getCayThuMuc()
-    +themThuMuc()
-    +doiTenThuMuc()
-    +xoaThuMuc()
+    +getFolderTree()
+    +addFolder()
+    +renameFolder()
+    +deleteFolder()
 }
 class Exam {
-    +timDe()
-    +taoDe()
-    +getDe()
-    +capNhatDe()
-    +capNhatCauHoiCuaDe()
-    +chuyenThuMuc()
-    +xoaDe()
+    +searchExams()
+    +addExam()
+    +getExam()
+    +updateExam()
+    +updateExamQuestions()
+    +moveExamToFolder()
+    +deleteExam()
 }
 class ExamQuestion
 class Question {
-    +timCauHoi()
+    +searchQuestions()
 }
 
-GDDangNhap -- GDChinhGV
-GDChinhGV -- GDDanhSachDe
-GDDanhSachDe -- GDTenThuMuc
-GDDanhSachDe -- GDTaoDe
-GDDanhSachDe -- GDSuaDe
-GDDanhSachDe -- GDChuyenThuMuc
-GDDanhSachDe -- GDXemTruocDe
+LoginView -- TeacherHomeView
+TeacherHomeView -- ExamListView
+ExamListView -- FolderNameView
+ExamListView -- CreateExamView
+ExamListView -- ExamEditorView
+ExamListView -- MoveFolderView
+ExamListView -- ExamPreviewView
 
-GDDangNhap ..> UserAccount
-GDDanhSachDe ..> ExamFolder
-GDDanhSachDe ..> Exam
-GDTenThuMuc ..> ExamFolder
-GDTaoDe ..> Exam
-GDSuaDe ..> Exam
-GDSuaDe ..> Question
-GDChuyenThuMuc ..> Exam
-GDXemTruocDe ..> Exam
+LoginView ..> UserAccount
+ExamListView ..> ExamFolder
+ExamListView ..> Exam
+FolderNameView ..> ExamFolder
+CreateExamView ..> Exam
+ExamEditorView ..> Exam
+ExamEditorView ..> Question
+MoveFolderView ..> Exam
+ExamPreviewView ..> Exam
 
 UserAccount "1" -- "n" ExamFolder
 UserAccount "1" -- "n" Exam

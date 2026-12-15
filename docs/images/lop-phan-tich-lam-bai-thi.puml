@@ -9,75 +9,75 @@ hide circle
 hide empty members
 
 package "Lớp biên (giao diện)" <<Rectangle>> {
-    class GDDangNhap {
-        -inTenDangNhap
-        -inMatKhau
-        -subDangNhap
+    class LoginView {
+        -inUsername
+        -inPassword
+        -subLogin
     }
-    class GDChinhHS {
-        -inMaThamGia
-        -subThamGia
-        -outsubDSKyThiSapToi
-        -outDSLichSuDiem
+    class StudentHomeView {
+        -inAccessCode
+        -subJoin
+        -outsubUpcomingSessionList
+        -outScoreHistoryList
     }
-    class GDPhongCho {
-        -outThongTinKyThi
-        -outTrangThaiKyThi
-        -subBatDauLamBai
+    class WaitingRoomView {
+        -outSessionInfo
+        -outSessionStatus
+        -subStartAttempt
     }
-    class GDLamBai {
-        -outDongHo
-        -outsubDSCauHoi
-        -outNoiDungCau
-        -inDapAn
-        -subNopBai
+    class TakeExamView {
+        -outTimer
+        -outsubQuestionList
+        -outQuestionContent
+        -inAnswer
+        -subSubmit
     }
-    class GDKetQuaBaiLam {
-        -outDiem
-        -outDSDapAn
-        -subLamLai
-        -subQuayLai
+    class AttemptResultView {
+        -outScore
+        -outAnswerList
+        -subRetake
+        -subBack
     }
 }
 
 class UserAccount {
-    +kiemTraDangNhap()
+    +checkLogin()
 }
 class ExamSession {
-    +getKyThiCuaHS()
-    +getKyThi()
+    +getSessionsByStudent()
+    +getSession()
 }
 class SessionParticipant {
-    +thamGiaKyThi()
+    +joinSession()
 }
 class Attempt {
-    +getLichSuDiem()
-    +batDauLamBai()
-    +nopBai()
-    +getKetQuaBaiLam()
+    +getScoreHistoryByStudent()
+    +startAttempt()
+    +submitAttempt()
+    +getAttemptResult()
 }
 class Answer {
-    +luuDapAn()
+    +saveAnswer()
 }
 class SessionQuestion {
-    +getCauHoiCuaBaiLam()
+    +getQuestionsByAttempt()
 }
 
-GDDangNhap -- GDChinhHS
-GDChinhHS -- GDPhongCho
-GDPhongCho -- GDLamBai
-GDLamBai -- GDKetQuaBaiLam
+LoginView -- StudentHomeView
+StudentHomeView -- WaitingRoomView
+WaitingRoomView -- TakeExamView
+TakeExamView -- AttemptResultView
 
-GDDangNhap ..> UserAccount
-GDChinhHS ..> ExamSession
-GDChinhHS ..> SessionParticipant
-GDChinhHS ..> Attempt
-GDPhongCho ..> ExamSession
-GDPhongCho ..> Attempt
-GDLamBai ..> SessionQuestion
-GDLamBai ..> Answer
-GDLamBai ..> Attempt
-GDKetQuaBaiLam ..> Attempt
+LoginView ..> UserAccount
+StudentHomeView ..> ExamSession
+StudentHomeView ..> SessionParticipant
+StudentHomeView ..> Attempt
+WaitingRoomView ..> ExamSession
+WaitingRoomView ..> Attempt
+TakeExamView ..> SessionQuestion
+TakeExamView ..> Answer
+TakeExamView ..> Attempt
+AttemptResultView ..> Attempt
 
 ExamSession "1" *-- "n" SessionQuestion
 SessionParticipant "n" o-- "1" ExamSession

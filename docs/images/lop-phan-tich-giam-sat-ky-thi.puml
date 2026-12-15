@@ -9,66 +9,66 @@ hide circle
 hide empty members
 
 package "Lớp biên (giao diện)" <<Rectangle>> {
-    class GDDangNhap {
-        -inTenDangNhap
-        -inMatKhau
-        -subDangNhap
+    class LoginView {
+        -inUsername
+        -inPassword
+        -subLogin
     }
-    class GDChinhGV {
-        -subNganHangCauHoi
-        -subDeThi
-        -subKyThi
+    class TeacherHomeView {
+        -subQuestionBank
+        -subExams
+        -subSessions
     }
-    class GDDanhSachKyThi {
-        -inTrangThai
-        -outsubDSKyThi
+    class SessionListView {
+        -inStatus
+        -outsubSessionList
     }
-    class GDGiamSat {
-        -outThongTinKyThi
-        -outCanhBao
-        -inLocTrangThai
-        -outsubDSHocSinh
+    class MonitorView {
+        -outSessionInfo
+        -outWarning
+        -inStatusFilter
+        -outsubStudentList
     }
-    class GDNhatKyHocSinh {
-        -outThongTinBaiLam
-        -outDSSuKien
-        -inSoPhutCong
-        -subCongGio
-        -subKhoaBai
+    class StudentLogView {
+        -outAttemptInfo
+        -outEventList
+        -inExtraMinutes
+        -subExtendTime
+        -subLockAttempt
     }
 }
 
 class UserAccount {
-    +kiemTraDangNhap()
+    +checkLogin()
 }
 class ExamSession {
-    +getKyThiCuaGV()
-    +getKyThi()
+    +getSessionsByTeacher()
+    +getSession()
 }
 class Attempt {
-    +getBaiLamCuaKyThi()
-    +congGio()
-    +khoaBai()
+    +getAttemptsBySession()
+    +extendTime()
+    +lockAttempt()
 }
 class ProctorPresence {
-    +getTrangThaiKetNoi()
+    +getPresenceBySession()
 }
 class ProctorEvent {
-    +getSuKienCuaBaiLam()
+    +getEventsByAttempt()
 }
 
-GDDangNhap -- GDChinhGV
-GDChinhGV -- GDDanhSachKyThi
-GDDanhSachKyThi -- GDGiamSat
-GDGiamSat -- GDNhatKyHocSinh
+LoginView -- TeacherHomeView
+TeacherHomeView -- SessionListView
+SessionListView -- MonitorView
+MonitorView -- StudentLogView
 
-GDDangNhap ..> UserAccount
-GDDanhSachKyThi ..> ExamSession
-GDGiamSat ..> ExamSession
-GDGiamSat ..> Attempt
-GDGiamSat ..> ProctorPresence
-GDNhatKyHocSinh ..> ProctorEvent
-GDNhatKyHocSinh ..> Attempt
+LoginView ..> UserAccount
+SessionListView ..> ExamSession
+MonitorView ..> ExamSession
+MonitorView ..> Attempt
+MonitorView ..> ProctorPresence
+StudentLogView ..> ProctorEvent
+StudentLogView ..> Attempt
 
 Attempt "n" o-- "1" ExamSession
 Attempt "n" o-- "1" UserAccount

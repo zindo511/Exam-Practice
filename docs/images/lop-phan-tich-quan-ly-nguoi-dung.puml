@@ -9,54 +9,54 @@ hide circle
 hide empty members
 
 package "Lớp biên (giao diện)" <<Rectangle>> {
-    class GDDangNhap {
-        -inTenDangNhap
-        -inMatKhau
-        -subDangNhap
+    class LoginView {
+        -inUsername
+        -inPassword
+        -subLogin
     }
-    class GDChinhQTV {
-        -subTongQuan
-        -subNguoiDung
-        -subDeThi
-        -subKyThi
-        -outSoChoDuyet
+    class AdminHomeView {
+        -subOverview
+        -subUsers
+        -subExams
+        -subSessions
+        -outPendingCount
     }
-    class GDQuanLyNguoiDung {
-        -inTuKhoa
-        -inVaiTro
-        -inTrangThai
-        -subTim
-        -outsubDSNguoiDung
-        -subDuyet
-        -subTuChoi
-        -subKhoa
-        -subMoKhoa
-        -subDatLaiMatKhau
+    class UserManagementView {
+        -inKeyword
+        -inRole
+        -inStatus
+        -subSearch
+        -outsubUserList
+        -subApprove
+        -subReject
+        -subLock
+        -subUnlock
+        -subResetPassword
     }
-    class GDDatLaiMatKhau {
-        -outTenNguoiDung
-        -inMatKhauMoi
-        -subLuu
+    class ResetPasswordView {
+        -outUserName
+        -inNewPassword
+        -subSave
     }
 }
 
 class UserAccount {
-    +kiemTraDangNhap()
-    +demChoDuyet()
-    +timNguoiDung()
-    +duyetGiaoVien()
-    +tuChoiGiaoVien()
-    +khoaTaiKhoan()
-    +moKhoaTaiKhoan()
-    +datLaiMatKhau()
+    +checkLogin()
+    +countPendingTeachers()
+    +searchUsers()
+    +approveTeacher()
+    +rejectTeacher()
+    +lockAccount()
+    +unlockAccount()
+    +resetPassword()
 }
 
-GDDangNhap -- GDChinhQTV
-GDChinhQTV -- GDQuanLyNguoiDung
-GDQuanLyNguoiDung -- GDDatLaiMatKhau
+LoginView -- AdminHomeView
+AdminHomeView -- UserManagementView
+UserManagementView -- ResetPasswordView
 
-GDDangNhap ..> UserAccount
-GDChinhQTV ..> UserAccount
-GDQuanLyNguoiDung ..> UserAccount
-GDDatLaiMatKhau ..> UserAccount
+LoginView ..> UserAccount
+AdminHomeView ..> UserAccount
+UserManagementView ..> UserAccount
+ResetPasswordView ..> UserAccount
 @enduml

@@ -9,78 +9,78 @@ hide circle
 hide empty members
 
 package "Lớp biên (giao diện)" <<Rectangle>> {
-    class GDDangNhap {
-        -inTenDangNhap
-        -inMatKhau
-        -subDangNhap
+    class LoginView {
+        -inUsername
+        -inPassword
+        -subLogin
     }
-    class GDChinhGV {
-        -subNganHangCauHoi
-        -subDeThi
-        -subKyThi
+    class TeacherHomeView {
+        -subQuestionBank
+        -subExams
+        -subSessions
     }
-    class GDDanhSachKyThi {
-        -inTrangThai
-        -outsubDSKyThi
-        -subTaoKyThi
+    class SessionListView {
+        -inStatus
+        -outsubSessionList
+        -subCreateSession
     }
-    class GDTaoKyThi {
-        -inoutDeThi
-        -inTenKyThi
-        -inGioMo
-        -inGioDong
-        -inThangDiem
-        -inCheDoXemKetQua
-        -inSoLanLam
-        -inDaoCauHoi
-        -inDaoDapAn
-        -inGiamSat
-        -subTao
+    class CreateSessionView {
+        -inoutExamList
+        -inTitle
+        -inStartAt
+        -inEndAt
+        -inMaxScore
+        -inResultVisibility
+        -inMaxAttempts
+        -inShuffleQuestions
+        -inShuffleOptions
+        -inProctored
+        -subCreate
     }
-    class GDChiTietKyThi {
-        -outThongTinKyThi
-        -outMaThamGia
-        -subSaoChepMaLink
-        -inoutCheDoXemKetQua
-        -inoutSoLanLam
-        -inoutDaoCauHoi
-        -inoutGiamSat
-        -subMoSom
-        -subKetThucSom
-        -subHuy
-        -subKhoaMoThamGia
+    class SessionDetailView {
+        -outSessionInfo
+        -outAccessCode
+        -subCopyJoinLink
+        -inoutResultVisibility
+        -inoutMaxAttempts
+        -inoutShuffle
+        -inoutProctored
+        -subOpenEarly
+        -subCloseEarly
+        -subCancel
+        -subToggleJoin
     }
 }
 
 class UserAccount {
-    +kiemTraDangNhap()
+    +checkLogin()
 }
 class Exam {
-    +getDeCuaGV()
+    +getExamsByTeacher()
 }
 class ExamSession {
-    +getKyThiCuaGV()
-    +taoKyThi()
-    +getKyThi()
-    +capNhatCaiDat()
-    +moKyThi()
-    +dongKyThi()
-    +huyKyThi()
-    +khoaThamGia()
-    +moThamGia()
+    +getSessionsByTeacher()
+    +createSession()
+    +getSession()
+    +updateSettings()
+    +openSession()
+    +closeSession()
+    +cancelSession()
+    +lockJoin()
+    +unlockJoin()
 }
 class SessionQuestion
 
-GDDangNhap -- GDChinhGV
-GDChinhGV -- GDDanhSachKyThi
-GDDanhSachKyThi -- GDTaoKyThi
-GDDanhSachKyThi -- GDChiTietKyThi
+LoginView -- TeacherHomeView
+TeacherHomeView -- SessionListView
+SessionListView -- CreateSessionView
+SessionListView -- SessionDetailView
 
-GDDangNhap ..> UserAccount
-GDDanhSachKyThi ..> ExamSession
-GDTaoKyThi ..> Exam
-GDTaoKyThi ..> ExamSession
-GDChiTietKyThi ..> ExamSession
+LoginView ..> UserAccount
+SessionListView ..> ExamSession
+CreateSessionView ..> Exam
+CreateSessionView ..> ExamSession
+SessionDetailView ..> ExamSession
 
 UserAccount "1" -- "n" ExamSession
 UserAccount "1" -- "n" Exam
