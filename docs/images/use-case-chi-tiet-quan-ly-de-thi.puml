@@ -1,0 +1,43 @@
+@startuml use-case-chi-tiet-quan-ly-de-thi
+' Use case chi tiết: Quản lý đề thi (Giáo viên)
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor "Người dùng" as ND
+actor "Giáo viên" as GV
+GV --|> ND
+
+usecase "Đăng nhập" as UC_DN
+usecase "GV đăng nhập" as UC_GVDN
+usecase "Quản lý đề thi" as UC_QLDT
+usecase "Quản lý thư mục" as UC_TM
+usecase "Tìm đề thi" as UC_TIM
+usecase "Tạo đề thi" as UC_TAO
+usecase "Sửa đề thi" as UC_SUA
+usecase "Xóa đề thi" as UC_XOA
+usecase "Xem trước đề thi" as UC_XT
+usecase "Chọn câu hỏi cho đề" as UC_CCH
+usecase "Sắp thứ tự câu hỏi" as UC_SX
+usecase "Chuyển đề sang thư mục khác" as UC_CTM
+
+ND -- UC_DN
+GV -- UC_QLDT
+UC_GVDN --|> UC_DN
+
+UC_QLDT ..> UC_GVDN : <<include>>
+
+UC_TM ..> UC_QLDT : <<extend>>
+UC_TIM ..> UC_QLDT : <<extend>>
+UC_TAO ..> UC_QLDT : <<extend>>
+UC_TAO ..> UC_CCH : <<include>>
+
+UC_SUA ..> UC_TIM : <<extend>>
+UC_XOA ..> UC_TIM : <<extend>>
+UC_XT ..> UC_TIM : <<extend>>
+
+UC_SX ..> UC_SUA : <<extend>>
+UC_CCH ..> UC_SUA : <<extend>>
+UC_CTM ..> UC_SUA : <<extend>>
+@enduml

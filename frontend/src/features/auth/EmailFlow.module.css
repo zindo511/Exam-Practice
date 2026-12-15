@@ -1,6 +1,6 @@
 /* Kiểu dùng chung cho luồng xác thực email và quên mật khẩu (LinkEmailDialog, ForgotPasswordPage). */
 
-/* Thanh tiến độ phẳng phân đoạn: chỉ dùng bo tròn --radius-pill cho thanh tiến độ (docs/giao-dien.md). */
+/* Thanh tiến độ phẳng phân đoạn: chỉ dùng bo tròn --radius-pill cho thanh tiến độ. */
 .progress {
     display: flex;
     flex-direction: column;
