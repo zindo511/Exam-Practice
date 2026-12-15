@@ -148,6 +148,8 @@ Mô tả các use case:
 
 Sơ đồ use case chi tiết (làm bài, quản lý và giám sát kỳ thi, quản lý câu hỏi, đề thi, người dùng): xem [`docs/use-case.md`](docs/use-case.md).
 
+Biểu đồ lớp thực thể pha thiết kế và biểu đồ lớp pha phân tích của từng modul: xem [`docs/bieu-do-lop.md`](docs/bieu-do-lop.md).
+
 ### 3.1. Tài khoản (`identity`)
 
 - Đăng ký, đăng nhập bằng JWT: access token sống 15 phút, refresh token sống 24 giờ trong cookie httpOnly, giao diện tự làm mới; đăng xuất thu hồi refresh token ([ADR-0029](docs/adr/0029-refresh-token-trong-cookie.md))

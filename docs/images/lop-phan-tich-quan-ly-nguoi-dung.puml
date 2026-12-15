@@ -1,0 +1,62 @@
+@startuml lop-phan-tich-quan-ly-nguoi-dung
+' Biểu đồ lớp phân tích: Quản lý người dùng và Duyệt giáo viên (Quản trị viên)
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+hide circle
+hide empty members
+
+package "Lớp biên (giao diện)" <<Rectangle>> {
+    class GDDangNhap {
+        -inTenDangNhap
+        -inMatKhau
+        -subDangNhap
+    }
+    class GDChinhQTV {
+        -subTongQuan
+        -subNguoiDung
+        -subDeThi
+        -subKyThi
+        -outSoChoDuyet
+    }
+    class GDQuanLyNguoiDung {
+        -inTuKhoa
+        -inVaiTro
+        -inTrangThai
+        -subTim
+        -outsubDSNguoiDung
+        -subDuyet
+        -subTuChoi
+        -subKhoa
+        -subMoKhoa
+        -subDatLaiMatKhau
+    }
+    class GDDatLaiMatKhau {
+        -outTenNguoiDung
+        -inMatKhauMoi
+        -subLuu
+    }
+}
+
+class UserAccount {
+    +kiemTraDangNhap()
+    +demChoDuyet()
+    +timNguoiDung()
+    +duyetGiaoVien()
+    +tuChoiGiaoVien()
+    +khoaTaiKhoan()
+    +moKhoaTaiKhoan()
+    +datLaiMatKhau()
+}
+
+GDDangNhap -- GDChinhQTV
+GDChinhQTV -- GDQuanLyNguoiDung
+GDQuanLyNguoiDung -- GDDatLaiMatKhau
+
+GDDangNhap ..> UserAccount
+GDChinhQTV ..> UserAccount
+GDQuanLyNguoiDung ..> UserAccount
+GDDatLaiMatKhau ..> UserAccount
+@enduml

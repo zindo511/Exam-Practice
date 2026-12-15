@@ -1,0 +1,75 @@
+@startuml lop-phan-tich-quan-ly-cau-hoi
+' Biểu đồ lớp phân tích: Quản lý câu hỏi và Nhập câu hỏi hàng loạt (Giáo viên)
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+hide circle
+hide empty members
+
+package "Lớp biên (giao diện)" <<Rectangle>> {
+    class GDDangNhap {
+        -inTenDangNhap
+        -inMatKhau
+        -subDangNhap
+    }
+    class GDChinhGV {
+        -subNganHangCauHoi
+        -subDeThi
+        -subKyThi
+    }
+    class GDNganHangCauHoi {
+        -inTuKhoa
+        -inLoaiCau
+        -subTim
+        -outsubDSCauHoi
+        -subThem
+        -subNhapHangLoat
+        -subSua
+        -subXoa
+    }
+    class GDSoanCauHoi {
+        -inLoaiCau
+        -inNoiDung
+        -inDSLuaChon
+        -inDapAnDung
+        -inDSDapAnChapNhan
+        -inHinh
+        -inLoiGiai
+        -subLuu
+    }
+    class GDNhapHangLoat {
+        -inText
+        -subXemTruoc
+        -outDSCauXemTruoc
+        -subNhap
+    }
+}
+
+class UserAccount {
+    +kiemTraDangNhap()
+}
+class Question {
+    +timCauHoi()
+    +getCauHoi()
+    +themCauHoi()
+    +suaCauHoi()
+    +xoaCauHoi()
+    +taiHinh()
+    +kiemTraTrung()
+    +themNhieuCauHoi()
+}
+
+GDDangNhap -- GDChinhGV
+GDChinhGV -- GDNganHangCauHoi
+GDNganHangCauHoi -- GDSoanCauHoi
+GDNganHangCauHoi -- GDNhapHangLoat
+
+GDDangNhap ..> UserAccount
+GDNganHangCauHoi ..> Question
+GDSoanCauHoi ..> Question
+GDNhapHangLoat ..> Question
+
+UserAccount "1" -- "n" Question
+@enduml

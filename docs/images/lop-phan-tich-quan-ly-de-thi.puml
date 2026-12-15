@@ -1,0 +1,113 @@
+@startuml lop-phan-tich-quan-ly-de-thi
+' Biểu đồ lớp phân tích: Quản lý đề thi (Giáo viên)
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+hide circle
+hide empty members
+
+package "Lớp biên (giao diện)" <<Rectangle>> {
+    class GDDangNhap {
+        -inTenDangNhap
+        -inMatKhau
+        -subDangNhap
+    }
+    class GDChinhGV {
+        -subNganHangCauHoi
+        -subDeThi
+        -subKyThi
+    }
+    class GDDanhSachDe {
+        -outsubCayThuMuc
+        -subThemThuMuc
+        -subDoiTenThuMuc
+        -subXoaThuMuc
+        -inTuKhoa
+        -subTim
+        -outsubDSDe
+        -subTaoDe
+        -subXemTruoc
+        -subChuyenThuMuc
+        -subXoaDe
+    }
+    class GDTenThuMuc {
+        -inTenThuMuc
+        -subLuu
+    }
+    class GDTaoDe {
+        -inTieuDe
+        -inThoiLuong
+        -inoutThuMuc
+        -subTao
+    }
+    class GDSuaDe {
+        -inTieuDe
+        -inThoiLuong
+        -outsubDSCauTrongDe
+        -subLenXuong
+        -subBoCau
+        -inTuKhoaCauHoi
+        -outsubNganHangCauHoi
+        -subLuu
+    }
+    class GDChuyenThuMuc {
+        -inoutThuMuc
+        -subChuyen
+    }
+    class GDXemTruocDe {
+        -outThongTinDe
+        -outDSCauHoi
+    }
+}
+
+class UserAccount {
+    +kiemTraDangNhap()
+}
+class ExamFolder {
+    +getCayThuMuc()
+    +themThuMuc()
+    +doiTenThuMuc()
+    +xoaThuMuc()
+}
+class Exam {
+    +timDe()
+    +taoDe()
+    +getDe()
+    +capNhatDe()
+    +capNhatCauHoiCuaDe()
+    +chuyenThuMuc()
+    +xoaDe()
+}
+class ExamQuestion
+class Question {
+    +timCauHoi()
+}
+
+GDDangNhap -- GDChinhGV
+GDChinhGV -- GDDanhSachDe
+GDDanhSachDe -- GDTenThuMuc
+GDDanhSachDe -- GDTaoDe
+GDDanhSachDe -- GDSuaDe
+GDDanhSachDe -- GDChuyenThuMuc
+GDDanhSachDe -- GDXemTruocDe
+
+GDDangNhap ..> UserAccount
+GDDanhSachDe ..> ExamFolder
+GDDanhSachDe ..> Exam
+GDTenThuMuc ..> ExamFolder
+GDTaoDe ..> Exam
+GDSuaDe ..> Exam
+GDSuaDe ..> Question
+GDChuyenThuMuc ..> Exam
+GDXemTruocDe ..> Exam
+
+UserAccount "1" -- "n" ExamFolder
+UserAccount "1" -- "n" Exam
+UserAccount "1" -- "n" Question
+ExamFolder "n" o-- "1" ExamFolder
+Exam "n" o-- "1" ExamFolder
+Exam "1" *-- "n" ExamQuestion
+ExamQuestion "n" o-- "1" Question
+@enduml

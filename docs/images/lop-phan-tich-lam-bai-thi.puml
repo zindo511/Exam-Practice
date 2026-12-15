@@ -1,0 +1,89 @@
+@startuml lop-phan-tich-lam-bai-thi
+' Biểu đồ lớp phân tích: Làm bài thi (Học sinh)
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+hide circle
+hide empty members
+
+package "Lớp biên (giao diện)" <<Rectangle>> {
+    class GDDangNhap {
+        -inTenDangNhap
+        -inMatKhau
+        -subDangNhap
+    }
+    class GDChinhHS {
+        -inMaThamGia
+        -subThamGia
+        -outsubDSKyThiSapToi
+        -outDSLichSuDiem
+    }
+    class GDPhongCho {
+        -outThongTinKyThi
+        -outTrangThaiKyThi
+        -subBatDauLamBai
+    }
+    class GDLamBai {
+        -outDongHo
+        -outsubDSCauHoi
+        -outNoiDungCau
+        -inDapAn
+        -subNopBai
+    }
+    class GDKetQuaBaiLam {
+        -outDiem
+        -outDSDapAn
+        -subLamLai
+        -subQuayLai
+    }
+}
+
+class UserAccount {
+    +kiemTraDangNhap()
+}
+class ExamSession {
+    +getKyThiCuaHS()
+    +getKyThi()
+}
+class SessionParticipant {
+    +thamGiaKyThi()
+}
+class Attempt {
+    +getLichSuDiem()
+    +batDauLamBai()
+    +nopBai()
+    +getKetQuaBaiLam()
+}
+class Answer {
+    +luuDapAn()
+}
+class SessionQuestion {
+    +getCauHoiCuaBaiLam()
+}
+
+GDDangNhap -- GDChinhHS
+GDChinhHS -- GDPhongCho
+GDPhongCho -- GDLamBai
+GDLamBai -- GDKetQuaBaiLam
+
+GDDangNhap ..> UserAccount
+GDChinhHS ..> ExamSession
+GDChinhHS ..> SessionParticipant
+GDChinhHS ..> Attempt
+GDPhongCho ..> ExamSession
+GDPhongCho ..> Attempt
+GDLamBai ..> SessionQuestion
+GDLamBai ..> Answer
+GDLamBai ..> Attempt
+GDKetQuaBaiLam ..> Attempt
+
+ExamSession "1" *-- "n" SessionQuestion
+SessionParticipant "n" o-- "1" ExamSession
+SessionParticipant "n" o-- "1" UserAccount
+Attempt "n" o-- "1" ExamSession
+Attempt "n" o-- "1" UserAccount
+Attempt "1" *-- "n" Answer
+Answer "n" o-- "1" SessionQuestion
+@enduml

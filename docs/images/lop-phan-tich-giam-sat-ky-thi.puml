@@ -1,0 +1,77 @@
+@startuml lop-phan-tich-giam-sat-ky-thi
+' Biểu đồ lớp phân tích: Giám sát kỳ thi (Giáo viên)
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+hide circle
+hide empty members
+
+package "Lớp biên (giao diện)" <<Rectangle>> {
+    class GDDangNhap {
+        -inTenDangNhap
+        -inMatKhau
+        -subDangNhap
+    }
+    class GDChinhGV {
+        -subNganHangCauHoi
+        -subDeThi
+        -subKyThi
+    }
+    class GDDanhSachKyThi {
+        -inTrangThai
+        -outsubDSKyThi
+    }
+    class GDGiamSat {
+        -outThongTinKyThi
+        -outCanhBao
+        -inLocTrangThai
+        -outsubDSHocSinh
+    }
+    class GDNhatKyHocSinh {
+        -outThongTinBaiLam
+        -outDSSuKien
+        -inSoPhutCong
+        -subCongGio
+        -subKhoaBai
+    }
+}
+
+class UserAccount {
+    +kiemTraDangNhap()
+}
+class ExamSession {
+    +getKyThiCuaGV()
+    +getKyThi()
+}
+class Attempt {
+    +getBaiLamCuaKyThi()
+    +congGio()
+    +khoaBai()
+}
+class ProctorPresence {
+    +getTrangThaiKetNoi()
+}
+class ProctorEvent {
+    +getSuKienCuaBaiLam()
+}
+
+GDDangNhap -- GDChinhGV
+GDChinhGV -- GDDanhSachKyThi
+GDDanhSachKyThi -- GDGiamSat
+GDGiamSat -- GDNhatKyHocSinh
+
+GDDangNhap ..> UserAccount
+GDDanhSachKyThi ..> ExamSession
+GDGiamSat ..> ExamSession
+GDGiamSat ..> Attempt
+GDGiamSat ..> ProctorPresence
+GDNhatKyHocSinh ..> ProctorEvent
+GDNhatKyHocSinh ..> Attempt
+
+Attempt "n" o-- "1" ExamSession
+Attempt "n" o-- "1" UserAccount
+ProctorEvent "n" o-- "1" Attempt
+ProctorPresence "1" o-- "1" Attempt
+@enduml

@@ -1,0 +1,184 @@
+@startuml lop-thuc-the-thiet-ke
+' Biểu đồ lớp thực thể pha thiết kế - lấy từ entity trong code (Java 21)
+' Liên kết giữa các thực thể chính bằng ID (README 6.8), nên lớp chứa giữ thuộc tính xxxId.
+' Chỉ quan hệ trong cùng một khối (Exam-ExamQuestion, ExamSession-SessionQuestion, Attempt-Answer)
+' là danh sách đối tượng thật (@OneToMany).
+skinparam monochrome true
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+hide circle
+hide empty methods
+left to right direction
+
+package "identity" {
+    class UserAccount {
+        -id : Long
+        -username : String
+        -passwordHash : String
+        -fullName : String
+        -email : String
+        -role : Role
+        -status : AccountStatus
+        -createdAt : Instant
+    }
+}
+
+package "examdesign" {
+    class ExamFolder {
+        -id : Long
+        -teacherId : Long
+        -parentId : Long
+        -name : String
+        -createdAt : Instant
+        -updatedAt : Instant
+    }
+    class Question {
+        -id : Long
+        -teacherId : Long
+        -type : QuestionType
+        -content : String
+        -options : List<String>
+        -correctOption : Short
+        -acceptedAnswers : List<String>
+        -imageKey : String
+        -explanation : String
+        -createdAt : Instant
+        -updatedAt : Instant
+        -archivedAt : Instant
+    }
+    class Exam {
+        -id : Long
+        -teacherId : Long
+        -folderId : Long
+        -title : String
+        -durationMinutes : int
+        -questions : List<ExamQuestion>
+        -createdAt : Instant
+        -updatedAt : Instant
+        -archivedAt : Instant
+    }
+    class ExamQuestion {
+        -id : Long
+        -position : int
+        -questionId : Long
+    }
+}
+
+package "examination" {
+    class ExamSession {
+        -id : Long
+        -examId : Long
+        -teacherId : Long
+        -title : String
+        -accessCode : String
+        -joinOpen : boolean
+        -startAt : Instant
+        -endAt : Instant
+        -durationMinutes : Integer
+        -status : SessionStatus
+        -resultVisibility : ResultVisibility
+        -proctored : boolean
+        -shuffleQuestions : boolean
+        -shuffleOptions : boolean
+        -maxAttempts : int
+        -maxScore : int
+        -questions : List<SessionQuestion>
+        -openedAt : Instant
+        -closedAt : Instant
+        -createdAt : Instant
+    }
+    class SessionQuestion {
+        -id : Long
+        -position : int
+        -sourceQuestionId : Long
+        -type : QuestionType
+        -content : String
+        -options : List<String>
+        -correctOption : Short
+        -acceptedAnswers : List<String>
+        -imageKey : String
+        -explanation : String
+        -originalCorrectOption : Short
+        -originalAcceptedAnswers : List<String>
+        -voided : boolean
+        -adjustedAt : Instant
+    }
+    class SessionParticipant {
+        -id : Long
+        -sessionId : Long
+        -studentId : Long
+        -joinedAt : Instant
+    }
+    class Attempt {
+        -id : Long
+        -sessionId : Long
+        -studentId : Long
+        -attemptNumber : int
+        -latest : boolean
+        -status : AttemptStatus
+        -startedAt : Instant
+        -deadline : Instant
+        -submittedAt : Instant
+        -correctCount : Integer
+        -score : BigDecimal
+        -questionOrderSeed : Long
+        -optionOrderSeed : Long
+        -answers : List<Answer>
+    }
+    class Answer {
+        -id : Long
+        -sessionQuestionId : Long
+        -selectedOption : Short
+        -textAnswer : String
+        -savedAt : Instant
+    }
+}
+
+package "proctoring" {
+    class ProctorEvent {
+        -id : Long
+        -attemptId : Long
+        -sessionId : Long
+        -studentId : Long
+        -type : ProctorEventType
+        -detail : String
+        -occurredAt : Instant
+        -receivedAt : Instant
+    }
+    class ProctorPresence {
+        -attemptId : Long
+        -sessionId : Long
+        -studentId : Long
+        -lastSeenAt : Instant
+        -currentQuestion : Integer
+    }
+}
+
+' identity: giáo viên sở hữu thư mục, câu hỏi, đề, kỳ thi
+UserAccount "1" -- "n" ExamFolder : teacherId
+UserAccount "1" -- "n" Question : teacherId
+UserAccount "1" -- "n" Exam : teacherId
+UserAccount "1" -- "n" ExamSession : teacherId
+
+' examdesign
+ExamFolder "n" o-- "1" ExamFolder : parentId
+Exam "n" o-- "1" ExamFolder : folderId
+Exam "1" *-- "n" ExamQuestion
+ExamQuestion "n" o-- "1" Question : questionId
+
+' examination
+ExamSession "n" o-- "1" Exam : examId
+ExamSession "1" *-- "n" SessionQuestion
+SessionQuestion "n" o-- "1" Question : sourceQuestionId
+SessionParticipant "n" o-- "1" ExamSession : sessionId
+SessionParticipant "n" o-- "1" UserAccount : studentId
+Attempt "n" o-- "1" ExamSession : sessionId
+Attempt "n" o-- "1" UserAccount : studentId
+Attempt "1" *-- "n" Answer
+Answer "n" o-- "1" SessionQuestion : sessionQuestionId
+
+' proctoring
+ProctorEvent "n" o-- "1" Attempt : attemptId
+ProctorPresence "1" o-- "1" Attempt : attemptId
+@enduml

@@ -1,0 +1,89 @@
+@startuml lop-phan-tich-quan-ly-ky-thi
+' Biểu đồ lớp phân tích: Quản lý kỳ thi (Giáo viên)
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+hide circle
+hide empty members
+
+package "Lớp biên (giao diện)" <<Rectangle>> {
+    class GDDangNhap {
+        -inTenDangNhap
+        -inMatKhau
+        -subDangNhap
+    }
+    class GDChinhGV {
+        -subNganHangCauHoi
+        -subDeThi
+        -subKyThi
+    }
+    class GDDanhSachKyThi {
+        -inTrangThai
+        -outsubDSKyThi
+        -subTaoKyThi
+    }
+    class GDTaoKyThi {
+        -inoutDeThi
+        -inTenKyThi
+        -inGioMo
+        -inGioDong
+        -inThangDiem
+        -inCheDoXemKetQua
+        -inSoLanLam
+        -inDaoCauHoi
+        -inDaoDapAn
+        -inGiamSat
+        -subTao
+    }
+    class GDChiTietKyThi {
+        -outThongTinKyThi
+        -outMaThamGia
+        -subSaoChepMaLink
+        -inoutCheDoXemKetQua
+        -inoutSoLanLam
+        -inoutDaoCauHoi
+        -inoutGiamSat
+        -subMoSom
+        -subKetThucSom
+        -subHuy
+        -subKhoaMoThamGia
+    }
+}
+
+class UserAccount {
+    +kiemTraDangNhap()
+}
+class Exam {
+    +getDeCuaGV()
+}
+class ExamSession {
+    +getKyThiCuaGV()
+    +taoKyThi()
+    +getKyThi()
+    +capNhatCaiDat()
+    +moKyThi()
+    +dongKyThi()
+    +huyKyThi()
+    +khoaThamGia()
+    +moThamGia()
+}
+class SessionQuestion
+
+GDDangNhap -- GDChinhGV
+GDChinhGV -- GDDanhSachKyThi
+GDDanhSachKyThi -- GDTaoKyThi
+GDDanhSachKyThi -- GDChiTietKyThi
+
+GDDangNhap ..> UserAccount
+GDDanhSachKyThi ..> ExamSession
+GDTaoKyThi ..> Exam
+GDTaoKyThi ..> ExamSession
+GDChiTietKyThi ..> ExamSession
+
+UserAccount "1" -- "n" ExamSession
+UserAccount "1" -- "n" Exam
+ExamSession "n" o-- "1" Exam
+ExamSession "1" *-- "n" SessionQuestion
+@enduml
