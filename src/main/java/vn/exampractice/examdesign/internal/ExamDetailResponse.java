@@ -8,8 +8,8 @@ import vn.exampractice.examdesign.dto.QuestionType;
 
 /**
  * Chi tiết đề trả cho giáo viên: thông tin đề và danh sách câu theo thứ tự, mỗi câu kèm nội dung,
- * các lựa chọn và đáp án đúng (vị trí lựa chọn, các vị trí lựa chọn của câu nhiều đáp án, hoặc các đáp án chấp nhận
- * được của câu trả lời ngắn).
+ * các lựa chọn, đáp án đúng (vị trí lựa chọn, các vị trí lựa chọn của câu nhiều đáp án, đúng sai từng ý của câu đúng
+ * sai, hoặc các đáp án chấp nhận được của câu trả lời ngắn) và trọng số điểm trong đề (ADR-0034).
  */
 record ExamDetailResponse(
         Long id,
@@ -32,7 +32,9 @@ record ExamDetailResponse(
             Integer correctOption,
             List<Integer> correctOptions,
             List<String> acceptedAnswers,
-            String explanation) {
+            String explanation,
+            List<Boolean> correctFlags,
+            int weight) {
     }
 
     /**
@@ -47,7 +49,7 @@ record ExamDetailResponse(
                             question.getContent(), QuestionResponse.imageUrl(question.getImageKey()),
                             question.getOptions(), question.getCorrectOption(), question.getCorrectOptions(),
                             question.getAcceptedAnswers(),
-                            question.getExplanation());
+                            question.getExplanation(), question.getCorrectFlags(), entry.getWeight());
                 })
                 .toList();
         return new ExamDetailResponse(exam.getId(), exam.getFolderId(), exam.getTitle(), exam.getDurationMinutes(), items.size(),

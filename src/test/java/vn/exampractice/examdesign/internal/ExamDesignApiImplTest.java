@@ -137,7 +137,7 @@ class ExamDesignApiImplTest {
         Long folderId = folderRepository.save(
                 ExamFolder.create(teacherId, null, "Lớp " + System.nanoTime(), NOW)).getId();
         Exam exam = Exam.create(teacherId, folderId, "Kiểm tra", 45, NOW);
-        exam.replaceQuestions(Arrays.asList(questionIds), NOW);
+        exam.replaceQuestionIds(Arrays.asList(questionIds), NOW);
         return examRepository.save(exam);
     }
 }

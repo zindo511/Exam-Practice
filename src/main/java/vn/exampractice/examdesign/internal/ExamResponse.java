@@ -3,8 +3,7 @@ package vn.exampractice.examdesign.internal;
 import java.time.Instant;
 
 /**
- * Một đề trong danh sách: thư mục chứa đề (ADR-0028), tiêu đề, thời lượng, số câu. Mỗi câu 1 điểm nên số câu cũng là điểm tối
- * đa trước khi quy về thang 10 (ADR-0016).
+ * Một đề trong danh sách: thư mục chứa đề (ADR-0028), tiêu đề, thời lượng, số câu.
  */
 record ExamResponse(
         Long id,

@@ -62,7 +62,7 @@ class ExamTest {
     void replace_questions_numbers_positions_from_1_in_given_order() {
         Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
 
-        exam.replaceQuestions(List.of(30L, 10L, 20L), LATER);
+        exam.replaceQuestionIds(List.of(30L, 10L, 20L), LATER);
 
         assertThat(exam.getQuestions()).extracting(ExamQuestion::getPosition).containsExactly(1, 2, 3);
         assertThat(exam.getQuestions()).extracting(ExamQuestion::getQuestionId).containsExactly(30L, 10L, 20L);
@@ -73,16 +73,16 @@ class ExamTest {
     @Test
     void replace_questions_overwrites_previous_list() {
         Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
-        exam.replaceQuestions(List.of(1L, 2L), NOW);
+        exam.replaceQuestionIds(List.of(1L, 2L), NOW);
 
-        exam.replaceQuestions(List.of(2L), LATER);
+        exam.replaceQuestionIds(List.of(2L), LATER);
 
         assertThat(exam.getQuestions()).singleElement().satisfies(question -> {
             assertThat(question.getQuestionId()).isEqualTo(2L);
             assertThat(question.getPosition()).isEqualTo(1);
         });
 
-        exam.replaceQuestions(List.of(), LATER);
+        exam.replaceQuestionIds(List.of(), LATER);
         assertThat(exam.questionCount()).isZero();
     }
 
@@ -95,10 +95,10 @@ class ExamTest {
     @Test
     void adding_a_question_at_the_end_keeps_existing_rows() {
         Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
-        exam.replaceQuestions(List.of(1L, 2L), NOW);
+        exam.replaceQuestionIds(List.of(1L, 2L), NOW);
         List<ExamQuestion> before = exam.getQuestions();
 
-        exam.replaceQuestions(List.of(1L, 2L, 3L), LATER);
+        exam.replaceQuestionIds(List.of(1L, 2L, 3L), LATER);
 
         List<ExamQuestion> after = exam.getQuestions();
         assertThat(after).extracting(ExamQuestion::getQuestionId).containsExactly(1L, 2L, 3L);
@@ -111,10 +111,10 @@ class ExamTest {
     @Test
     void removing_a_question_shifts_later_questions_up() {
         Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
-        exam.replaceQuestions(List.of(1L, 2L, 3L), NOW);
+        exam.replaceQuestionIds(List.of(1L, 2L, 3L), NOW);
         List<ExamQuestion> before = exam.getQuestions();
 
-        exam.replaceQuestions(List.of(2L, 3L), LATER);
+        exam.replaceQuestionIds(List.of(2L, 3L), LATER);
 
         List<ExamQuestion> after = exam.getQuestions();
         assertThat(after).extracting(ExamQuestion::getQuestionId).containsExactly(2L, 3L);
@@ -127,10 +127,10 @@ class ExamTest {
     @Test
     void swapping_two_questions_only_changes_their_positions() {
         Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
-        exam.replaceQuestions(List.of(1L, 2L, 3L), NOW);
+        exam.replaceQuestionIds(List.of(1L, 2L, 3L), NOW);
         List<ExamQuestion> before = exam.getQuestions();
 
-        exam.replaceQuestions(List.of(3L, 2L, 1L), LATER);
+        exam.replaceQuestionIds(List.of(3L, 2L, 1L), LATER);
 
         List<ExamQuestion> after = exam.getQuestions();
         assertThat(after).extracting(ExamQuestion::getQuestionId).containsExactly(3L, 2L, 1L);
@@ -141,10 +141,10 @@ class ExamTest {
     @Test
     void removing_adding_and_reordering_at_once() {
         Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
-        exam.replaceQuestions(List.of(1L, 2L, 3L), NOW);
+        exam.replaceQuestionIds(List.of(1L, 2L, 3L), NOW);
         List<ExamQuestion> before = exam.getQuestions();
 
-        exam.replaceQuestions(List.of(1L, 3L, 4L), LATER);
+        exam.replaceQuestionIds(List.of(1L, 3L, 4L), LATER);
 
         List<ExamQuestion> after = exam.getQuestions();
         assertThat(after).extracting(ExamQuestion::getQuestionId).containsExactly(1L, 3L, 4L);
@@ -155,12 +155,41 @@ class ExamTest {
         assertThat(exam.questionCount()).isEqualTo(3);
     }
 
+    /** ADR-0034: câu mới nhận trọng số được gửi; câu vẫn còn giữ dòng cũ và đổi trọng số. */
+    @Test
+    void weights_are_kept_and_updated_on_existing_rows() {
+        Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
+        exam.replaceQuestionIds(List.of(1L, 2L), NOW);
+        assertThat(exam.getQuestions()).extracting(ExamQuestion::getWeight).containsExactly(1, 1);
+        ExamQuestion first = exam.getQuestions().getFirst();
+
+        exam.replaceQuestions(List.of(new Exam.QuestionEntry(1L, 4), new Exam.QuestionEntry(3L, 2)), LATER);
+
+        assertThat(exam.getQuestions()).extracting(ExamQuestion::getQuestionId).containsExactly(1L, 3L);
+        assertThat(exam.getQuestions()).extracting(ExamQuestion::getWeight).containsExactly(4, 2);
+        assertThat(exam.getQuestions().getFirst()).isSameAs(first);
+    }
+
+    @Test
+    void weight_must_be_between_1_and_100_and_exam_stays_unchanged() {
+        Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
+        exam.replaceQuestionIds(List.of(1L), NOW);
+
+        assertThatThrownBy(() -> exam.replaceQuestions(List.of(new Exam.QuestionEntry(1L, 0)), LATER))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> exam.replaceQuestions(List.of(new Exam.QuestionEntry(1L, 101)), LATER))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(exam.getQuestions()).extracting(ExamQuestion::getWeight).containsExactly(1);
+        assertThat(exam.getUpdatedAt()).isEqualTo(NOW);
+    }
+
     @Test
     void duplicate_question_is_rejected_and_exam_stays_unchanged() {
         Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
-        exam.replaceQuestions(List.of(1L), NOW);
+        exam.replaceQuestionIds(List.of(1L), NOW);
 
-        assertThatThrownBy(() -> exam.replaceQuestions(List.of(2L, 2L), LATER))
+        assertThatThrownBy(() -> exam.replaceQuestionIds(List.of(2L, 2L), LATER))
                 .isInstanceOf(IllegalArgumentException.class);
 
         assertThat(exam.getQuestions()).extracting(ExamQuestion::getQuestionId).containsExactly(1L);
@@ -175,9 +204,9 @@ class ExamTest {
             tooMany.add(id);
         }
 
-        assertThatThrownBy(() -> exam.replaceQuestions(tooMany, LATER))
+        assertThatThrownBy(() -> exam.replaceQuestionIds(tooMany, LATER))
                 .isInstanceOf(IllegalArgumentException.class);
-        exam.replaceQuestions(tooMany.subList(0, Exam.MAX_QUESTIONS), LATER);
+        exam.replaceQuestionIds(tooMany.subList(0, Exam.MAX_QUESTIONS), LATER);
         assertThat(exam.questionCount()).isEqualTo(Exam.MAX_QUESTIONS);
     }
 
@@ -185,7 +214,7 @@ class ExamTest {
     void questions_cannot_be_changed_from_outside() {
         Exam exam = Exam.create(TEACHER, FOLDER, "Đề", 15, NOW);
 
-        assertThatThrownBy(() -> exam.getQuestions().add(new ExamQuestion(1, 1L)))
+        assertThatThrownBy(() -> exam.getQuestions().add(new ExamQuestion(1, 1L, 1)))
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
@@ -198,7 +227,7 @@ class ExamTest {
         assertThat(exam.isArchived()).isTrue();
         assertThat(exam.getArchivedAt()).isEqualTo(LATER);
         assertThatThrownBy(() -> exam.update("Đề mới", 30, LATER)).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> exam.replaceQuestions(List.of(), LATER)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> exam.replaceQuestionIds(List.of(), LATER)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> exam.archive(LATER)).isInstanceOf(IllegalStateException.class);
     }
 }

@@ -320,7 +320,7 @@ class ExamControllerTest {
     }
 
     private static Map<String, Object> questionsBody(Long... questionIds) {
-        return Map.of("questionIds", List.of(questionIds));
+        return Map.of("questions", java.util.Arrays.stream(questionIds).map(id -> Map.of("questionId", id)).toList());
     }
 
     private static void expectNotFound(ResultActions result) throws Exception {

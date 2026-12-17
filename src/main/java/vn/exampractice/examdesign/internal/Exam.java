@@ -23,7 +23,7 @@ import jakarta.persistence.Table;
 
 /**
  * Đề thi trong bảng {@code design_exam} (database.md mục 4): tiêu đề, thời lượng và danh sách câu
- * theo thứ tự. Mỗi câu 1 điểm, điểm bài quy về thang 10 khi chấm (ADR-0016).
+ * theo thứ tự, mỗi câu kèm trọng số điểm; điểm bài quy về thang điểm của kỳ thi khi chấm (ADR-0016, ADR-0034).
  *
  * <p>Danh sách câu là {@code @OneToMany} một chiều tới {@link ExamQuestion}, đủ bốn điều kiện ở
  * README 6.8: nhỏ và có giới hạn ({@link #MAX_QUESTIONS}), câu trong đề không có nghĩa khi đứng
@@ -109,14 +109,25 @@ class Exam {
         applyInfo(title, durationMinutes, Objects.requireNonNull(now, "now"));
     }
 
+    /** Một câu muốn đặt vào đề: ID câu hỏi và trọng số điểm (ADR-0034). */
+    record QuestionEntry(Long questionId, int weight) {
+    }
+
+    /** Như {@link #replaceQuestions(List, Instant) replaceQuestions} với mọi câu trọng số 1. */
+    void replaceQuestionIds(List<Long> questionIds, Instant now) {
+        Objects.requireNonNull(questionIds, "questionIds");
+        replaceQuestions(questionIds.stream().map(id -> new QuestionEntry(id, 1)).toList(), now);
+    }
+
     /**
-     * Đặt danh sách câu của đề thành {@code questionIds}: thứ tự trong danh sách là thứ tự câu, vị trí
+     * Đặt danh sách câu của đề thành {@code entries}: thứ tự trong danh sách là thứ tự câu, vị trí
      * đánh từ 1. Danh sách rỗng nghĩa là bỏ hết câu.
      *
      * <p>So với danh sách đang có và chỉ đổi phần khác nhau, để Hibernate chỉ ghi những dòng thay đổi:
      * <ul>
      *   <li>câu không còn trong đề: gỡ khỏi list, {@code orphanRemoval} sinh {@code DELETE};</li>
-     *   <li>câu vẫn còn: giữ đúng dòng cũ, chỉ đổi vị trí nếu khác, dirty checking sinh {@code UPDATE};</li>
+     *   <li>câu vẫn còn: giữ đúng dòng cũ, chỉ đổi vị trí và trọng số nếu khác, dirty checking sinh
+     *       {@code UPDATE};</li>
      *   <li>câu mới: thêm dòng mới, {@code cascade} sinh {@code INSERT}.</li>
      * </ul>
      * Hai câu tạm thời trùng vị trí giữa chừng không sao, vì ràng buộc UNIQUE của bảng chỉ kiểm tra lúc
@@ -125,9 +136,12 @@ class Exam {
      * <p>Luôn sửa trên chính list Hibernate đang theo dõi, không gán list mới và không sắp xếp lại list,
      * để Hibernate không coi cả danh sách là đổi mới. Thứ tự khi đọc do {@link #getQuestions()} sắp.
      */
-    void replaceQuestions(List<Long> questionIds, Instant now) {
+    void replaceQuestions(List<QuestionEntry> entries, Instant now) {
         requireActive();
         Objects.requireNonNull(now, "now");
+        Objects.requireNonNull(entries, "entries");
+        entries.forEach(entry -> ExamQuestion.requireValidWeight(Objects.requireNonNull(entry, "entry").weight()));
+        List<Long> questionIds = entries.stream().map(QuestionEntry::questionId).toList();
         requireValidQuestionIds(questionIds);
 
         Set<Long> wanted = Set.copyOf(questionIds);
@@ -139,11 +153,13 @@ class Exam {
         }
         for (int index = 0; index < questionIds.size(); index++) {
             int position = index + 1;
-            ExamQuestion existing = kept.get(questionIds.get(index));
+            QuestionEntry entry = entries.get(index);
+            ExamQuestion existing = kept.get(entry.questionId());
             if (existing == null) {
-                questions.add(new ExamQuestion(position, questionIds.get(index)));
+                questions.add(new ExamQuestion(position, entry.questionId(), entry.weight()));
             } else {
                 existing.moveTo(position);
+                existing.changeWeight(entry.weight());
             }
         }
         this.updatedAt = now;

@@ -1,6 +1,7 @@
 package vn.exampractice.examdesign.internal;
 
 import java.util.List;
+import java.util.Objects;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
@@ -13,10 +14,12 @@ import vn.exampractice.examdesign.dto.QuestionType;
  * Body của {@code POST} và {@code PUT /api/design/questions}. Sửa câu hỏi gửi lại đủ mọi field, vì
  * {@code correctOption} phụ thuộc vào {@code options}.
  *
- * <p>Field cần có tùy loại câu (ADR-0025, ADR-0033); field của loại khác bị bỏ qua:
+ * <p>Field cần có tùy loại câu (ADR-0025, ADR-0033, ADR-0034); field của loại khác bị bỏ qua:
  * <ul>
  *   <li>{@code SINGLE_CHOICE} (mặc định khi bỏ trống {@code type}): {@code options} và {@code correctOption};</li>
  *   <li>{@code MULTIPLE_CHOICE}: {@code options} và {@code correctOptions};</li>
+ *   <li>{@code TRUE_FALSE}: {@code content} là đoạn dẫn, {@code options} là đúng 4 ý và {@code correctFlags} là
+ *       đúng sai của từng ý;</li>
  *   <li>{@code SHORT_ANSWER}: {@code acceptedAnswers}; {@code options} bỏ trống (không gửi).</li>
  * </ul>
  *
@@ -27,6 +30,7 @@ import vn.exampractice.examdesign.dto.QuestionType;
  * @param acceptedAnswers các đáp án chấp nhận được của câu trả lời ngắn
  * @param explanation     lời giải / giải thích đáp án (không bắt buộc, tối đa 4000 ký tự)
  * @param correctOptions  các vị trí đáp án đúng của câu nhiều đáp án, bắt đầu từ 0; trùng thì chỉ tính một lần
+ * @param correctFlags    ý nào đúng ({@code true}) hay sai ({@code false}) của câu đúng sai, theo thứ tự ý
  */
 record QuestionRequest(
         @NotBlank(message = "Không được để trống")
@@ -54,12 +58,20 @@ record QuestionRequest(
 
         @Size(max = Question.MAX_OPTIONS, message = "Tối đa 6 đáp án đúng")
         List<@NotNull(message = "Không được để trống")
-             @Min(value = 0, message = "Phải lớn hơn hoặc bằng 0") Integer> correctOptions) {
+             @Min(value = 0, message = "Phải lớn hơn hoặc bằng 0") Integer> correctOptions,
+
+        List<Boolean> correctFlags) {
 
     /** Câu một đáp án hoặc trả lời ngắn, không gửi {@code correctOptions}. */
     QuestionRequest(String content, List<String> options, Integer correctOption, String imageKey, QuestionType type,
                     List<String> acceptedAnswers, String explanation) {
         this(content, options, correctOption, imageKey, type, acceptedAnswers, explanation, null);
+    }
+
+    /** Câu không phải đúng sai, không gửi {@code correctFlags}. */
+    QuestionRequest(String content, List<String> options, Integer correctOption, String imageKey, QuestionType type,
+                    List<String> acceptedAnswers, String explanation, List<Integer> correctOptions) {
+        this(content, options, correctOption, imageKey, type, acceptedAnswers, explanation, correctOptions, null);
     }
 
     /** Loại câu thật sự: bỏ trống {@code type} là trắc nghiệm, để client cũ vẫn dùng được. */
@@ -79,6 +91,10 @@ record QuestionRequest(
 
     boolean isMultipleChoice() {
         return effectiveType() == QuestionType.MULTIPLE_CHOICE;
+    }
+
+    boolean isTrueFalse() {
+        return effectiveType() == QuestionType.TRUE_FALSE;
     }
 
     private boolean isSingleChoice() {
@@ -111,6 +127,19 @@ record QuestionRequest(
     boolean isCorrectOptionsInRange() {
         return !isMultipleChoice() || options == null || correctOptions == null
                 || correctOptions.stream().allMatch(index -> index == null || index < options.size());
+    }
+
+    /** Câu đúng sai có đúng 4 ý. Thiếu {@code options} thì để lỗi khác báo. */
+    @AssertTrue(message = "Câu đúng sai phải có đúng 4 ý")
+    boolean isTrueFalseStatementCount() {
+        return !isTrueFalse() || options == null || options.size() == Question.TRUE_FALSE_STATEMENTS;
+    }
+
+    /** Câu đúng sai phải đánh dấu đúng hoặc sai cho cả 4 ý. */
+    @AssertTrue(message = "Phải chọn Đúng hoặc Sai cho cả 4 ý")
+    boolean isCorrectFlagsPresent() {
+        return !isTrueFalse() || (correctFlags != null && correctFlags.size() == Question.TRUE_FALSE_STATEMENTS
+                && correctFlags.stream().noneMatch(Objects::isNull));
     }
 
     /** Câu trả lời ngắn phải có ít nhất một đáp án chấp nhận được. */

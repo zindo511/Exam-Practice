@@ -78,11 +78,12 @@ erDiagram
     design_question {
         bigint id PK
         bigint teacher_id "ID identity_user"
-        varchar type "SINGLE_CHOICE, MULTIPLE_CHOICE, SHORT_ANSWER"
-        text content
-        text options_json "mảng lựa chọn dạng JSON, [] với trả lời ngắn"
+        varchar type "SINGLE_CHOICE, MULTIPLE_CHOICE, TRUE_FALSE, SHORT_ANSWER"
+        text content "đoạn dẫn với câu đúng sai"
+        text options_json "mảng lựa chọn dạng JSON, [] với trả lời ngắn, 4 ý với đúng sai"
         smallint correct_option "vị trí đáp án đúng, từ 0; chỉ có với trắc nghiệm một đáp án"
         text correct_options_json "mảng vị trí đúng, ví dụ [0,2]; chỉ có với nhiều đáp án"
+        text correct_flags_json "đúng sai của 4 ý, ví dụ [true,false,true,true]; chỉ có với đúng sai"
         text accepted_answers_json "đáp án chấp nhận được; chỉ có với trả lời ngắn"
         varchar image_key "key file ảnh, rỗng nếu không có ảnh"
         text explanation "lời giải / giải thích đáp án, hỗ trợ LaTeX; rỗng nếu chưa có"
@@ -113,6 +114,7 @@ erDiagram
         bigint exam_id FK
         int position "thứ tự câu, từ 1"
         bigint question_id FK
+        int weight "trọng số điểm 1-100, mặc định 1"
     }
     design_exam_folder ||--o{ design_exam_folder : "chứa"
     design_exam_folder ||--o{ design_exam : "chứa"
@@ -127,7 +129,8 @@ erDiagram
 - **Thư mục đề** ([ADR-0028](adr/0028-thu-muc-de-thi.md)): `design_exam_folder` là cây thư mục của từng giáo viên, lồng tối đa 5 cấp qua `parent_id` (foreign key tới chính bảng). Số cấp, vòng lặp và trùng tên cùng cha (không phân biệt hoa thường) do service kiểm tra, vì cần cả cây.
   - `CHECK (archived_at IS NOT NULL OR folder_id IS NOT NULL)`: đề đang dùng luôn thuộc một thư mục. Chỉ xóa được thư mục rỗng; đề đã lưu trữ trong đó được bỏ `folder_id` trước khi xóa.
   - Migration tạo cho mỗi giáo viên đang có đề một thư mục gốc "Đề chưa phân loại" chứa mọi đề cũ.
-- **Loại câu** ([ADR-0025](adr/0025-cau-hoi-tra-loi-ngan.md), [ADR-0033](adr/0033-trac-nghiem-nhieu-dap-an.md)): `CHECK` giữ cho mỗi loại chỉ có cột đáp án của loại đó: trắc nghiệm có `correct_option`, nhiều đáp án có `correct_options_json`, trả lời ngắn có `accepted_answers_json`. Cùng ràng buộc ở `exam_session_question`.
+- **Loại câu** ([ADR-0025](adr/0025-cau-hoi-tra-loi-ngan.md), [ADR-0033](adr/0033-trac-nghiem-nhieu-dap-an.md), [ADR-0034](adr/0034-cau-dung-sai-va-trong-so-cau.md)): `CHECK` giữ cho mỗi loại chỉ có cột đáp án của loại đó: trắc nghiệm có `correct_option`, nhiều đáp án có `correct_options_json`, đúng sai có `correct_flags_json`, trả lời ngắn có `accepted_answers_json`. Cùng ràng buộc ở `exam_session_question`.
+- **Trọng số** ([ADR-0034](adr/0034-cau-dung-sai-va-trong-so-cau.md)): `design_exam_question.weight` là trọng số tương đối của câu trong đề, không phải điểm thật; chép sang `exam_session_question.weight` lúc mở kỳ thi và không đổi sau đó. Dòng có sẵn nhận `DEFAULT 1` nên điểm chấm lại vẫn như cũ.
 - **Lựa chọn và đáp án chấp nhận được của câu hỏi lưu dạng JSON** trong cột `TEXT`, chuyển đổi bằng `AttributeConverter` viết tay. Lựa chọn luôn được đọc và ghi cùng câu hỏi, không bao giờ truy vấn bên trong nội dung JSON, nên `TEXT` là đủ. Nếu sau này cần truy vấn vào trong, có thể chuyển sang `JSONB`.
 
 ## 5. `examination`
@@ -161,10 +164,12 @@ erDiagram
         bigint session_id FK
         int position "thứ tự câu, từ 1"
         bigint source_question_id "ID design_question, để truy vết"
-        varchar type "SINGLE_CHOICE, MULTIPLE_CHOICE, SHORT_ANSWER"
+        varchar type "SINGLE_CHOICE, MULTIPLE_CHOICE, TRUE_FALSE, SHORT_ANSWER"
         text content
         text options_json
         smallint correct_option "chỉ dùng để chấm, không gửi xuống trình duyệt"
+        text correct_flags_json "đúng sai; chỉ dùng để chấm như correct_option"
+        int weight "trọng số điểm, chép từ đề lúc mở"
         text correct_options_json "nhiều đáp án; chỉ dùng để chấm như correct_option"
         text accepted_answers_json "trả lời ngắn; chỉ dùng để chấm như correct_option"
         varchar image_key "chép từ câu gốc lúc mở"
@@ -172,6 +177,7 @@ erDiagram
         smallint original_correct_option "đáp án lúc mở kỳ thi, không đổi"
         text original_accepted_answers_json "đáp án trả lời ngắn lúc mở kỳ thi, không đổi"
         text original_correct_options_json "đáp án nhiều đáp án lúc mở kỳ thi, không đổi"
+        text original_correct_flags_json "đáp án đúng sai lúc mở kỳ thi, không đổi"
         boolean voided "câu đã hủy, tính đúng cho mọi bài"
         timestamptz adjusted_at "lần cuối sửa đáp án, hủy hoặc bỏ hủy, rỗng nếu chưa"
     }
@@ -191,7 +197,7 @@ erDiagram
         timestamptz started_at
         timestamptz deadline
         timestamptz submitted_at "rỗng khi đang làm"
-        int correct_count "số câu đúng, rỗng khi đang làm"
+        int correct_count "số câu đúng hoàn toàn, rỗng khi đang làm"
         numeric score "theo max_score của kỳ thi, 2 chữ số thập phân, rỗng khi đang làm"
         bigint question_order_seed "seed đảo câu hỏi của bài làm; rỗng nếu không đảo"
         bigint option_order_seed "seed đảo lựa chọn câu trắc nghiệm của bài làm; rỗng nếu không đảo"
@@ -203,6 +209,7 @@ erDiagram
         bigint session_question_id FK
         smallint selected_option "trắc nghiệm một đáp án"
         text selected_options_json "nhiều đáp án: mảng vị trí đã chọn, không rỗng"
+        text true_false_json "đúng sai: 4 phần tử true, false hoặc null (chưa trả lời ý)"
         varchar text_answer "trả lời ngắn, 200 ký tự"
         timestamptz saved_at
     }
@@ -218,13 +225,13 @@ erDiagram
     exam_session_question ||--o{ exam_answer : "được trả lời"
 ```
 
-- **`exam_session_question`** là bản sao đề chụp lúc mở kỳ thi ([ADR-0003](adr/0003-snapshot-de-khi-mo-ky-thi.md)). Sau khi mở, kỳ thi không cần `exam_id` nữa. Nội dung, lựa chọn, hình không bao giờ đổi; chỉ đáp án (`correct_option`, `correct_options_json`, `accepted_answers_json`) và `voided` đổi được khi giáo viên sửa đáp án hoặc hủy câu, kèm chấm lại các bài đã kết thúc ([ADR-0027](adr/0027-sua-dap-an-va-huy-cau-trong-ky-thi.md)). Đáp án lúc mở giữ ở các cột `original_*` để biết câu có đang khác đề gốc không.
+- **`exam_session_question`** là bản sao đề chụp lúc mở kỳ thi ([ADR-0003](adr/0003-snapshot-de-khi-mo-ky-thi.md)). Sau khi mở, kỳ thi không cần `exam_id` nữa. Nội dung, lựa chọn, hình không bao giờ đổi; chỉ đáp án (`correct_option`, `correct_options_json`, `correct_flags_json`, `accepted_answers_json`) và `voided` đổi được khi giáo viên sửa đáp án hoặc hủy câu, kèm chấm lại các bài đã kết thúc ([ADR-0027](adr/0027-sua-dap-an-va-huy-cau-trong-ky-thi.md)). Đáp án lúc mở giữ ở các cột `original_*` để biết câu có đang khác đề gốc không.
 - **`image_key`** ở `design_question` và `exam_session_question` là tên file ảnh trong thư mục `STORAGE_DIR`, không phải dữ liệu trong database ([ADR-0023](adr/0023-anh-cau-hoi-luu-tren-o-dia.md)). File không bao giờ bị sửa, nên bản chụp đề chỉ chép key. **Sao lưu database thì sao lưu cả thư mục ảnh.**
 - **`access_code` duy nhất trên toàn bảng**, không chỉ trong các kỳ thi đang hoạt động: đơn giản hơn unique index có điều kiện, và 6 ký tự cho khoảng 2 tỷ tổ hợp nên không lo hết mã.
 - **`exam_attempt`** mỗi lần làm một dòng ([ADR-0026](adr/0026-cho-lam-bai-nhieu-lan.md)): `UNIQUE (session_id, student_id, attempt_number)` và unique index một phần `(session_id, student_id) WHERE latest` chặn hai lần bắt đầu cùng lúc ngay ở tầng database; `CHECK (latest OR status <> 'IN_PROGRESS')` giữ cho bài đang làm luôn là lần mới nhất. Truy vấn theo trạng thái của học sinh (bảng điểm, hai tab "Kỳ thi của tôi", giám sát) lọc `latest`; điểm đại diện là điểm cao nhất trong các lần.
 - **`deadline` lưu sẵn** trong từng bài làm, tính một lần lúc bắt đầu; cộng giờ chỉ sửa bài của một học sinh ([ADR-0013](adr/0013-xu-ly-het-gio-lam-bai.md)).
-- **`question_order_seed` và `option_order_seed`** lưu riêng trên từng bài làm lúc bắt đầu (rỗng nếu không bật đảo): giúp tải lại trang, nộp bài và xem lại kết quả luôn giữ đúng thứ tự học sinh đã thấy, đồng thời giáo viên đổi cài đặt đảo của kỳ thi chỉ áp dụng cho các lượt bắt đầu sau đó. Đảo đáp án chỉ áp dụng cho câu trắc nghiệm (`SINGLE_CHOICE`). Bảng `exam_answer` vẫn luôn lưu vị trí đáp án gốc trong `exam_session_question`, nên chấm điểm và chấm lại ([ADR-0027](adr/0027-sua-dap-an-va-huy-cau-trong-ky-thi.md)) không phụ thuộc thứ tự đảo.
-- **`exam_answer`**: `UNIQUE (attempt_id, session_question_id)`, mỗi câu một đáp án; đổi đáp án là sửa dòng cũ. Mỗi dòng có đúng một trong `selected_option`, `selected_options_json` và `text_answer` (`CHECK`); xóa text của câu trả lời ngắn hoặc bỏ hết lựa chọn của câu nhiều đáp án là xóa dòng. Là danh sách con của `Attempt`, không có repository riêng.
+- **`question_order_seed` và `option_order_seed`** lưu riêng trên từng bài làm lúc bắt đầu (rỗng nếu không bật đảo): giúp tải lại trang, nộp bài và xem lại kết quả luôn giữ đúng thứ tự học sinh đã thấy, đồng thời giáo viên đổi cài đặt đảo của kỳ thi chỉ áp dụng cho các lượt bắt đầu sau đó. Đảo đáp án chỉ áp dụng cho câu trắc nghiệm (`SINGLE_CHOICE`, `MULTIPLE_CHOICE`); 4 ý của câu đúng sai giữ nguyên thứ tự. Đảo câu chỉ trong từng phần, tức khối các câu cùng loại liền nhau ([ADR-0034](adr/0034-cau-dung-sai-va-trong-so-cau.md)). Thứ tự tính lại từ seed mỗi lần đọc bài, nên đổi thuật toán đảo sẽ đổi thứ tự hiển thị của bài cũ (không đổi điểm). Bảng `exam_answer` vẫn luôn lưu vị trí đáp án gốc trong `exam_session_question`, nên chấm điểm và chấm lại ([ADR-0027](adr/0027-sua-dap-an-va-huy-cau-trong-ky-thi.md)) không phụ thuộc thứ tự đảo.
+- **`exam_answer`**: `UNIQUE (attempt_id, session_question_id)`, mỗi câu một đáp án; đổi đáp án là sửa dòng cũ. Mỗi dòng có đúng một trong `selected_option`, `selected_options_json`, `true_false_json` và `text_answer` (`CHECK`); xóa text của câu trả lời ngắn, bỏ hết lựa chọn của câu nhiều đáp án hoặc bỏ hết các ý của câu đúng sai là xóa dòng. Là danh sách con của `Attempt`, không có repository riêng.
 - **`exam_participant`**: `UNIQUE (session_id, student_id)`, mỗi học sinh một dòng trong mỗi kỳ thi. Không phải danh sách con của `ExamSession` (số người tham gia lớn), nên có repository riêng.
 - **`exam_join_failure`** ghi các lần nhập sai mã để giới hạn 5 lần trong 15 phút ([ADR-0010](adr/0010-tham-gia-bang-ma-ky-thi.md)). Quyết định chặn cần đọc lại 30 phút gần nhất (15 phút đếm lần sai và 15 phút bị chặn), nên dòng cũ hơn 30 phút có thể xóa định kỳ.
 - **`version`** có ở `exam_session` (giáo viên và job cùng mở hoặc đóng kỳ thi) và `exam_attempt` (học sinh, giáo viên và job cùng ghi).

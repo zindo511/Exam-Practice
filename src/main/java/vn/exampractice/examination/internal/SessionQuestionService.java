@@ -52,6 +52,10 @@ class SessionQuestionService {
                 question.changeAcceptedAnswers(request.acceptedAnswers(), now);
                 return;
             }
+            if (request.kind() == QuestionType.TRUE_FALSE) {
+                question.changeCorrectFlags(request.correctFlags(), now);
+                return;
+            }
             if (request.kind() == QuestionType.MULTIPLE_CHOICE) {
                 if (request.correctOptions().stream().anyMatch(option -> option >= question.getOptions().size())) {
                     throw new BusinessException(CommonErrorCode.MALFORMED_REQUEST,

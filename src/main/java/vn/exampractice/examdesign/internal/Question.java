@@ -19,10 +19,13 @@ import vn.exampractice.examdesign.dto.QuestionType;
 import vn.exampractice.shared.text.ShortAnswer;
 
 /**
- * Câu hỏi trong bảng {@code design_question} (database.md mục 4), một trong ba loại (ADR-0025, ADR-0033):
+ * Câu hỏi trong bảng {@code design_question} (database.md mục 4), một trong bốn loại (ADR-0025, ADR-0033,
+ * ADR-0034):
  * <ul>
  *   <li>trắc nghiệm: nhiều lựa chọn, đúng một đáp án ({@code correctOption});</li>
  *   <li>trắc nghiệm nhiều đáp án: nhiều lựa chọn, một hoặc nhiều đáp án đúng ({@code correctOptions});</li>
+ *   <li>trắc nghiệm đúng sai: đoạn dẫn ({@code content}) và đúng 4 ý ({@code options}), mỗi ý đúng hoặc sai
+ *       ({@code correctFlags});</li>
  *   <li>trả lời ngắn: không có lựa chọn, đúng khi khớp một trong {@code acceptedAnswers}.</li>
  * </ul>
  *
@@ -44,6 +47,8 @@ class Question {
     static final int MAX_ACCEPTED_ANSWERS = 10;
     static final int MAX_ANSWER_LENGTH = 200;
     static final int MAX_EXPLANATION_LENGTH = 4000;
+    /** Câu đúng sai luôn có đúng 4 ý, vì bảng điểm từng phần chỉ định nghĩa cho 4 ý (ADR-0034). */
+    static final int TRUE_FALSE_STATEMENTS = 4;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -71,6 +76,11 @@ class Question {
     @Convert(converter = OptionIndexesConverter.class)
     @Column(name = "correct_options_json", columnDefinition = "TEXT")
     private List<Integer> correctOptions;
+
+    /** Ý nào đúng ({@code true}) hay sai ({@code false}) của câu đúng sai, theo thứ tự ý; rỗng với loại khác. */
+    @Convert(converter = TrueFalseFlagsConverter.class)
+    @Column(name = "correct_flags_json", columnDefinition = "TEXT")
+    private List<Boolean> correctFlags;
 
     /** Các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm. */
     @Convert(converter = QuestionOptionsConverter.class)
@@ -122,6 +132,14 @@ class Question {
         return question;
     }
 
+    /** Tạo câu trắc nghiệm đúng sai mới của một giáo viên (ADR-0034). */
+    static Question createTrueFalse(Long teacherId, String content, List<String> statements,
+                                    List<Boolean> correctFlags, Instant now) {
+        Question question = newQuestion(teacherId, now);
+        question.applyTrueFalse(content, statements, correctFlags, now);
+        return question;
+    }
+
     /** Tạo câu trả lời ngắn mới của một giáo viên. */
     static Question createShortAnswer(Long teacherId, String content, List<String> acceptedAnswers, Instant now) {
         Question question = newQuestion(teacherId, now);
@@ -145,6 +163,12 @@ class Question {
     void updateMultipleChoice(String content, List<String> options, List<Integer> correctOptions, Instant now) {
         requireActive();
         applyMultipleChoice(content, options, correctOptions, Objects.requireNonNull(now, "now"));
+    }
+
+    /** Sửa toàn bộ nội dung, câu thành câu trắc nghiệm đúng sai. */
+    void updateTrueFalse(String content, List<String> statements, List<Boolean> correctFlags, Instant now) {
+        requireActive();
+        applyTrueFalse(content, statements, correctFlags, Objects.requireNonNull(now, "now"));
     }
 
     /** Sửa toàn bộ nội dung, câu thành câu trả lời ngắn. */
@@ -211,6 +235,7 @@ class Question {
         this.options = trimmedOptions;
         this.correctOption = (short) correctOption;
         this.correctOptions = null;
+        this.correctFlags = null;
         this.acceptedAnswers = null;
         this.updatedAt = now;
     }
@@ -223,6 +248,29 @@ class Question {
         this.options = trimmedOptions;
         this.correctOption = null;
         this.correctOptions = sortedIndexes(correctOptions, trimmedOptions.size());
+        this.correctFlags = null;
+        this.acceptedAnswers = null;
+        this.updatedAt = now;
+    }
+
+    private void applyTrueFalse(String content, List<String> statements, List<Boolean> correctFlags, Instant now) {
+        String trimmedContent = requireText(content, "content").trim();
+        Objects.requireNonNull(statements, "statements");
+        if (statements.size() != TRUE_FALSE_STATEMENTS) {
+            throw new IllegalArgumentException("a true/false question has exactly " + TRUE_FALSE_STATEMENTS
+                    + " statements");
+        }
+        List<String> trimmedStatements = trimOptions(statements);
+        Objects.requireNonNull(correctFlags, "correctFlags");
+        if (correctFlags.size() != TRUE_FALSE_STATEMENTS || correctFlags.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("correctFlags must have " + TRUE_FALSE_STATEMENTS + " true/false values");
+        }
+        this.type = QuestionType.TRUE_FALSE;
+        this.content = trimmedContent;
+        this.options = trimmedStatements;
+        this.correctOption = null;
+        this.correctOptions = null;
+        this.correctFlags = List.copyOf(correctFlags);
         this.acceptedAnswers = null;
         this.updatedAt = now;
     }
@@ -254,6 +302,7 @@ class Question {
         this.options = List.of();
         this.correctOption = null;
         this.correctOptions = null;
+        this.correctFlags = null;
         this.acceptedAnswers = answers;
         this.updatedAt = now;
     }
@@ -324,7 +373,7 @@ class Question {
         return content;
     }
 
-    /** Danh sách không sửa được; rỗng với câu trả lời ngắn. */
+    /** Danh sách không sửa được; rỗng với câu trả lời ngắn, là 4 ý với câu đúng sai. */
     List<String> getOptions() {
         return options;
     }
@@ -337,6 +386,11 @@ class Question {
     /** Chỉ có với câu trắc nghiệm nhiều đáp án; danh sách không sửa được. */
     List<Integer> getCorrectOptions() {
         return correctOptions;
+    }
+
+    /** Chỉ có với câu trắc nghiệm đúng sai; danh sách không sửa được. */
+    List<Boolean> getCorrectFlags() {
+        return correctFlags;
     }
 
     /** Danh sách không sửa được; chỉ có ({@code null} với loại khác) với câu trả lời ngắn. */

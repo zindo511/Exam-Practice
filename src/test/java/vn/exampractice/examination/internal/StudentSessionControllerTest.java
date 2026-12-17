@@ -238,7 +238,7 @@ class StudentSessionControllerTest {
         long exam = idOf(perform(post("/api/design/exams"), teacher(TEACHER_ID),
                 Map.of("title", "Kiểm tra", "durationMinutes", 15, "folderId", folder(TEACHER_ID))));
         perform(put("/api/design/exams/" + exam + "/questions"), teacher(TEACHER_ID),
-                Map.of("questionIds", List.of(question))).andExpect(status().isOk());
+                Map.of("questions", List.of(Map.of("questionId", question)))).andExpect(status().isOk());
         String json = perform(post("/api/exam/sessions"), teacher(TEACHER_ID), Map.of("examId", exam,
                 "startAt", startAt.toString(), "endAt", startAt.plus(Duration.ofHours(2)).toString(),
                 "resultVisibility", "SCORE", "maxScore", 20))

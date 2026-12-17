@@ -12,6 +12,7 @@ import vn.exampractice.shared.storage.FileKey;
  * @param options         các lựa chọn; rỗng với câu trả lời ngắn
  * @param correctOption   vị trí đáp án đúng; chỉ có với câu trắc nghiệm một đáp án
  * @param correctOptions  các vị trí đáp án đúng; chỉ có với câu trắc nghiệm nhiều đáp án (ADR-0033)
+ * @param correctFlags    đúng sai của từng ý; chỉ có với câu trắc nghiệm đúng sai (ADR-0034)
  * @param acceptedAnswers các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm
  * @param imageKey    key ảnh, gửi lại khi sửa câu để giữ ảnh; rỗng nếu không có ảnh
  * @param imageUrl    đường dẫn hiện ảnh; rỗng nếu không có ảnh
@@ -24,6 +25,7 @@ record QuestionResponse(
         List<String> options,
         Integer correctOption,
         List<Integer> correctOptions,
+        List<Boolean> correctFlags,
         List<String> acceptedAnswers,
         String imageKey,
         String imageUrl,
@@ -33,7 +35,8 @@ record QuestionResponse(
 
     static QuestionResponse from(Question question) {
         return new QuestionResponse(question.getId(), question.getType(), question.getContent(),
-                question.getOptions(), question.getCorrectOption(), question.getCorrectOptions(), question.getAcceptedAnswers(),
+                question.getOptions(), question.getCorrectOption(), question.getCorrectOptions(),
+                question.getCorrectFlags(), question.getAcceptedAnswers(),
                 question.getImageKey(), imageUrl(question.getImageKey()), question.getExplanation(),
                 question.getCreatedAt(), question.getUpdatedAt());
     }

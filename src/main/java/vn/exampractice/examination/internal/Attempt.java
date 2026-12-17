@@ -76,6 +76,7 @@ class Attempt {
     @Column(name = "submitted_at")
     private Instant submittedAt;
 
+    /** Số câu đúng hoàn toàn (câu đúng sai phải đúng cả 4 ý); rỗng khi đang làm. Điểm lấy từ {@link #score}. */
     @Column(name = "correct_count")
     private Integer correctCount;
 
@@ -221,6 +222,25 @@ class Attempt {
     }
 
     /**
+     * Lưu đúng sai của 4 ý cho một câu trắc nghiệm đúng sai (ADR-0034). Mảng {@code null} hoặc toàn {@code null} là
+     * xóa đáp án: câu thành bỏ trống, dòng đáp án bị xóa ({@code orphanRemoval}). Câu có thuộc kỳ thi không và có
+     * đúng loại không do service kiểm tra.
+     *
+     * @param trueFalse 4 phần tử theo thứ tự ý, {@code null} ở ý chưa trả lời
+     */
+    void saveTrueFalseAnswer(Long sessionQuestionId, List<Boolean> trueFalse, Instant now) {
+        ensureAcceptingWrites(now);
+        Optional<Answer> existing = answerTo(sessionQuestionId);
+        if (trueFalse == null || trueFalse.stream().allMatch(Objects::isNull)) {
+            existing.ifPresent(answers::remove);
+        } else if (existing.isPresent()) {
+            existing.get().changeTrueFalse(trueFalse, now);
+        } else {
+            answers.add(Answer.trueFalse(sessionQuestionId, trueFalse, now));
+        }
+    }
+
+    /**
      * Lưu đáp án gõ cho một câu trả lời ngắn (ADR-0025). Text rỗng hoặc toàn khoảng trắng là xóa đáp án: câu
      * thành bỏ trống, dòng đáp án bị xóa ({@code orphanRemoval}).
      */
@@ -311,9 +331,8 @@ class Attempt {
 
     private void grade(Grading grading) {
         Objects.requireNonNull(grading, "grading");
-        int correct = grading.countCorrect(answers);
-        this.correctCount = correct;
-        this.score = grading.score(correct);
+        this.correctCount = grading.countCorrect(answers);
+        this.score = grading.score(answers);
     }
 
     Optional<Answer> answerTo(Long sessionQuestionId) {

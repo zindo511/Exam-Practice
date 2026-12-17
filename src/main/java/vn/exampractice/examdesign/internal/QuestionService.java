@@ -170,6 +170,8 @@ class QuestionService {
             question.updateShortAnswer(request.content(), request.acceptedAnswers(), now);
         } else if (request.isMultipleChoice()) {
             question.updateMultipleChoice(request.content(), request.options(), request.correctOptions(), now);
+        } else if (request.isTrueFalse()) {
+            question.updateTrueFalse(request.content(), request.options(), request.correctFlags(), now);
         } else {
             question.update(request.content(), request.options(), request.correctOption(), now);
         }
@@ -202,6 +204,9 @@ class QuestionService {
         } else if (request.isMultipleChoice()) {
             question = Question.createMultipleChoice(teacherId, request.content(), request.options(),
                     request.correctOptions(), now);
+        } else if (request.isTrueFalse()) {
+            question = Question.createTrueFalse(teacherId, request.content(), request.options(),
+                    request.correctFlags(), now);
         } else {
             question = Question.create(teacherId, request.content(), request.options(), request.correctOption(), now);
         }
