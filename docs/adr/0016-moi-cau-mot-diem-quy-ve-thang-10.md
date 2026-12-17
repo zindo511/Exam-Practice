@@ -1,6 +1,6 @@
 # ADR-0016: Mỗi câu 1 điểm, điểm bài quy về thang điểm của kỳ thi
 
-- **Trạng thái:** Đã chấp nhận
+- **Trạng thái:** Bị thay thế một phần bởi [ADR-0034](0034-cau-dung-sai-va-trong-so-cau.md) (trọng số từng câu, chấm từng phần câu đúng sai; thang điểm của kỳ thi giữ nguyên)
 - **Ngày:** 2026-11-17 (cập nhật 2026-11-18: thang điểm do giáo viên chọn cho từng kỳ thi thay vì luôn là 10)
 
 ## Bối cảnh
