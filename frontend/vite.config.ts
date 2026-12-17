@@ -18,6 +18,27 @@ export default defineConfig(({ mode }) => {
                 '/api': env.API_PROXY_TARGET || 'http://localhost:8080',
             },
         },
+        build: {
+            rolldownOptions: {
+                output: {
+                    // React và KaTeX gom thành chunk cố định, tách khỏi code app: deploy chỉ đổi code app thì hash hai
+                    // chunk này giữ nguyên và trình duyệt dùng lại bản đã cache (nginx cache /assets/ 1 năm). KaTeX
+                    // riêng nên trang không có công thức không phải tải.
+                    // antd cố ý không gom: một chunk antd chung sẽ chứa cả component chỉ trang giáo viên dùng, và học
+                    // sinh làm bài phải tải thêm (đo lúc tách: ~516 kB gzip so với ~469 kB khi để Vite tự chia antd
+                    // theo trang dùng nó).
+                    codeSplitting: {
+                        groups: [
+                            {
+                                name: 'react',
+                                test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+                            },
+                            { name: 'katex', test: /node_modules[\\/]katex[\\/]/ },
+                        ],
+                    },
+                },
+            },
+        },
         // Test token đọc nội dung global.css (`?raw`); mặc định Vitest bỏ qua CSS và trả về chuỗi rỗng.
         test: {
             css: { include: [/global\.css/] },
