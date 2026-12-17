@@ -20,6 +20,13 @@ import { canRetake, listPath, retakeLabel } from './nextStep';
 export function WaitingRoomPage() {
     const id = Number(useParams().sessionId);
     const queryClient = useQueryClient();
+
+    // Tải trước chunk trang làm bài (router.tsx tải từng trang khi cần) lúc học sinh còn chờ, để khi kỳ thi mở và cả
+    // lớp cùng bấm bắt đầu thì trang làm bài có sẵn, không phải chờ tải. Lỗi bỏ qua: lúc vào trang, router tải lại
+    // và tự xử lý (staleChunk.ts).
+    useEffect(() => {
+        import('../attempt/AttemptPage').catch(() => undefined);
+    }, []);
     const session = useQuery({
         queryKey: ['my-session', id],
         queryFn: () => getMySession(id),

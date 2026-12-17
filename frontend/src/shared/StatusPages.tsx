@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from 'antd';
 import { Navigate, useNavigate, useRouteError } from 'react-router';
 import { useAuth } from '../features/auth/AuthContext';
 import { HOME } from '../features/auth/RequireRole';
 import { FullPageSpin } from './CenteredPage';
+import { isChunkLoadError, reloadForNewVersion } from './staleChunk';
 import { StatusView } from './StatusView';
 import { useDocumentTitle } from './useDocumentTitle';
 
@@ -44,15 +45,27 @@ export function NotFoundPage() {
 /**
  * Lỗi không lường trước khi hiện trang (lỗi giao diện, không phải lỗi API đã xử lý). Thay cho màn trắng: cho tải
  * lại trang hoặc về trang chính. Chi tiết chỉ ghi ra console.
+ *
+ * Riêng lỗi tải chunk của trang (thường vì vừa deploy bản mới, xem staleChunk.ts) thì tự tải lại trang, chỉ hiện
+ * trang lỗi khi vừa tải lại mà vẫn lỗi.
  */
 export function ErrorPage() {
     const error = useRouteError();
     const navigate = useNavigate();
+    const staleChunk = isChunkLoadError(error);
+    const [reloading, setReloading] = useState(staleChunk);
     useDocumentTitle('Đã có lỗi');
     useEffect(() => {
+        if (staleChunk && reloadForNewVersion()) {
+            return;
+        }
+        setReloading(false);
         console.error(error);
-    }, [error]);
+    }, [error, staleChunk]);
 
+    if (reloading) {
+        return <FullPageSpin />;
+    }
     return (
         <StatusView
             status="error"
