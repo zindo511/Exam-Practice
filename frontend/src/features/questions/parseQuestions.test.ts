@@ -25,6 +25,7 @@ test('tách nhiều câu cách nhau bằng dòng trống', () => {
             options: ['−sin x', '−cos x', 'cos x', 'tan x'],
             correctOption: 2,
             correctOptions: null,
+            correctFlags: null,
             acceptedAnswers: [],
             explanation: null,
             errors: [],
@@ -36,6 +37,7 @@ test('tách nhiều câu cách nhau bằng dòng trống', () => {
             options: ['20', '21'],
             correctOption: 0,
             correctOptions: null,
+            correctFlags: null,
             acceptedAnswers: [],
             explanation: null,
             errors: [],
@@ -165,6 +167,44 @@ test('câu nhiều đáp án báo lỗi khi có chữ cái ngoài các lựa ch�
     expect(question!.correctOptions).toBeNull();
 });
 
+test('đáp án Đ / S là câu đúng sai với 4 ý (ADR-0034)', () => {
+    const statements = 'a) $f(1) = 1$\nb) Đồng biến\nc) Hàm chẵn\nd) Không âm';
+    const [spaces, commas, joined, words] = parseQuestions([
+        `Câu 1: Cho hàm số $f(x) = x^2$.\n${statements}\nĐáp án: Đ S Đ Đ`,
+        `Cho hàm số.\n${statements}\nĐA: đ, s, đ, đ.`,
+        `Cho hàm số.\n${statements}\nĐáp án: ĐSĐĐ`,
+        `Cho hàm số.\n${statements}\nĐáp án: Đúng Sai Đúng Đúng`,
+    ].join('\n\n'));
+    expect(spaces).toEqual({
+        line: 1,
+        type: 'TRUE_FALSE',
+        content: 'Cho hàm số $f(x) = x^2$.',
+        options: ['$f(1) = 1$', 'Đồng biến', 'Hàm chẵn', 'Không âm'],
+        correctOption: null,
+        correctOptions: null,
+        correctFlags: [true, false, true, true],
+        acceptedAnswers: [],
+        explanation: null,
+        errors: [],
+    });
+    for (const question of [commas, joined, words]) {
+        expect(question).toMatchObject({ type: 'TRUE_FALSE', correctFlags: [true, false, true, true], errors: [] });
+    }
+});
+
+test('câu đúng sai báo lỗi khi không đủ 4 ý hoặc 4 chữ Đ / S', () => {
+    const [threeStatements, threeFlags] = parseQuestions([
+        'Cho hàm số.\na) Một\nb) Hai\nc) Ba\nĐáp án: Đ S Đ',
+        'Cho hàm số.\na) Một\nb) Hai\nc) Ba\nd) Bốn\nĐáp án: Đ S Đ',
+    ].join('\n\n'));
+    expect(threeStatements!.errors).toEqual([
+        'Câu đúng sai cần đúng 4 ý a), b), c), d).',
+        'Đáp án Đ S Đ phải có đúng 4 chữ Đ hoặc S.',
+    ]);
+    expect(threeFlags).toMatchObject({ type: 'TRUE_FALSE', correctFlags: null });
+    expect(threeFlags!.errors).toEqual(['Đáp án Đ S Đ phải có đúng 4 chữ Đ hoặc S.']);
+});
+
 test('khối không có lựa chọn là câu trả lời ngắn, nhiều đáp án cách nhau bằng |', () => {
     const [question] = parseQuestions('Câu 3: Thủ đô của Việt Nam?\nĐáp án: Hà Nội |  Ha Noi | ');
     expect(question).toEqual({
@@ -174,6 +214,7 @@ test('khối không có lựa chọn là câu trả lời ngắn, nhiều đáp 
         options: [],
         correctOption: null,
         correctOptions: null,
+        correctFlags: null,
         acceptedAnswers: ['Hà Nội', 'Ha Noi'],
         explanation: null,
         errors: [],

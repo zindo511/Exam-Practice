@@ -15,7 +15,11 @@ function question(overrides: Partial<AttemptQuestion>): AttemptQuestion {
         correctOption: 0,
         selectedOptions: null,
         correctOptions: null,
+        trueFalse: null,
+        correctFlags: null,
         acceptedAnswers: null,
+        earnedPoints: null,
+        maxPoints: null,
         explanation: null,
         correct: false,
         voided: false,
@@ -39,6 +43,26 @@ test('đếm theo kết quả và chọn câu cần xem lại', () => {
         question({ voided: true, correct: true }),
     ];
 
-    expect(countVerdicts(questions)).toEqual({ correct: 1, wrong: 1, blank: 1, voided: 1 });
+    expect(countVerdicts(questions)).toEqual({ correct: 1, partial: 0, wrong: 1, blank: 1, voided: 1 });
     expect(questions.filter(needsReview)).toHaveLength(2);
+});
+
+test('câu đúng sai: đúng cả 4 ý, đúng một phần, sai hết hoặc bỏ trống (ADR-0034)', () => {
+    const trueFalse = (flags: (boolean | null)[] | null, earnedPoints: number, correct = false) => question({
+        type: 'TRUE_FALSE',
+        options: ['a', 'b', 'c', 'd'],
+        correctOption: null,
+        correctFlags: [true, false, true, true],
+        trueFalse: flags,
+        earnedPoints,
+        maxPoints: 1,
+        correct,
+    });
+
+    expect(verdictOf(trueFalse([true, false, true, true], 1, true))).toBe('correct');
+    expect(verdictOf(trueFalse([true, null, false, true], 0.25))).toBe('partial');
+    expect(verdictOf(trueFalse([false, true, false, false], 0))).toBe('wrong');
+    expect(verdictOf(trueFalse(null, 0))).toBe('blank');
+    expect(needsReview(trueFalse([true, null, false, true], 0.25))).toBe(true);
+    expect(countVerdicts([trueFalse([true, null, false, true], 0.25)]).partial).toBe(1);
 });

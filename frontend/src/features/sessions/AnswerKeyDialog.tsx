@@ -5,6 +5,7 @@ import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
 import { isCorrectOption } from '../questions/optionKeys';
 import { getQuestion, MAX_ACCEPTED_ANSWERS, MAX_ANSWER_LENGTH, updateQuestion } from '../questions/api';
+import { TrueFalseInput } from '../attempt/TrueFalseInput';
 import { bankInput, sameAsBank } from './adjustQuestion';
 import { changeAnswerKey, type AnswerKeyInput, type Adjustment, type SessionQuestion } from './api';
 import styles from './SessionQuestions.module.css';
@@ -26,8 +27,10 @@ type Props = {
 export function AnswerKeyDialog({ sessionId, question, onClose, onDone }: Props) {
     const shortAnswer = question.type === 'SHORT_ANSWER';
     const multiple = question.type === 'MULTIPLE_CHOICE';
+    const trueFalse = question.type === 'TRUE_FALSE';
     const [correctOption, setCorrectOption] = useState(question.correctOption ?? 0);
     const [correctOptions, setCorrectOptions] = useState<number[]>(question.correctOptions ?? []);
+    const [correctFlags, setCorrectFlags] = useState<boolean[]>(question.correctFlags ?? []);
     const [answers, setAnswers] = useState<string[]>(question.acceptedAnswers ?? ['']);
     const [syncBank, setSyncBank] = useState(true);
 
@@ -60,7 +63,7 @@ export function AnswerKeyDialog({ sessionId, question, onClose, onDone }: Props)
         mutationFn: async () => {
             const key: AnswerKeyInput = shortAnswer
                 ? { acceptedAnswers: trimmed }
-                : multiple ? { correctOptions } : { correctOption };
+                : trueFalse ? { correctFlags } : multiple ? { correctOptions } : { correctOption };
             const adjustment = await changeAnswerKey(sessionId, question.id, key);
             let bankError: string | null = null;
             if (syncBank && bankQuestion !== null) {
@@ -90,7 +93,17 @@ export function AnswerKeyDialog({ sessionId, question, onClose, onDone }: Props)
             <div className={styles.dialogBody}>
                 <div className={styles.dialogQuestion}><MathText text={question.content} /></div>
 
-                {shortAnswer ? (
+                {trueFalse ? (
+                    <div className={styles.choices}>
+                        <div className={styles.fieldLabel}>Đáp án đúng của từng ý</div>
+                        {/* Ý nào cũng phải có Đúng hoặc Sai, nên bấm lại nút đang chọn không bỏ chọn. */}
+                        <TrueFalseInput
+                            statements={question.options}
+                            value={correctFlags}
+                            onChoose={(index, flag) => setCorrectFlags((old) => old.map((f, i) => (i === index ? flag : f)))}
+                        />
+                    </div>
+                ) : shortAnswer ? (
                     <div className={styles.choices}>
                         <div className={styles.fieldLabel}>Đáp án chấp nhận được</div>
                         {answers.map((answer, index) => (

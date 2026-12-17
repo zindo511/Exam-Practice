@@ -11,6 +11,7 @@ import {
     PictureOutlined,
     PlusOutlined,
     QuestionCircleOutlined,
+    SwapOutlined,
 } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
 import { ExplanationBox } from '../../shared/ExplanationBox';
@@ -22,6 +23,8 @@ import {
     MAX_ANSWER_LENGTH,
     MAX_EXPLANATION_LENGTH,
     QUESTION_TYPE_LABELS,
+    STATEMENT_LABELS,
+    TRUE_FALSE_STATEMENTS,
     updateQuestion,
     type Question,
     type QuestionInput,
@@ -46,6 +49,10 @@ type Fields = {
     /** Đáp án đúng của câu nhiều đáp án (ADR-0033). */
     correctOptions: number[];
     acceptedAnswers: string[];
+    /** 4 ý của câu đúng sai, để riêng với các lựa chọn trắc nghiệm (ADR-0034). */
+    statements: string[];
+    /** Đúng sai của từng ý; `null` là chưa chọn. */
+    flags: (boolean | null)[];
     explanation: string;
 };
 
@@ -60,6 +67,7 @@ type Props = {
 const TYPE_OPTIONS = [
     { value: 'SINGLE_CHOICE', label: QUESTION_TYPE_LABELS.SINGLE_CHOICE, icon: <CheckSquareOutlined /> },
     { value: 'MULTIPLE_CHOICE', label: QUESTION_TYPE_LABELS.MULTIPLE_CHOICE, icon: <OrderedListOutlined /> },
+    { value: 'TRUE_FALSE', label: QUESTION_TYPE_LABELS.TRUE_FALSE, icon: <SwapOutlined /> },
     { value: 'SHORT_ANSWER', label: QUESTION_TYPE_LABELS.SHORT_ANSWER, icon: <FormOutlined /> },
 ];
 
@@ -160,11 +168,14 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
     const type = Form.useWatch('type', form) ?? question?.type ?? 'SINGLE_CHOICE';
     const shortAnswer = type === 'SHORT_ANSWER';
     const multiple = type === 'MULTIPLE_CHOICE';
+    const trueFalse = type === 'TRUE_FALSE';
     const content = Form.useWatch('content', form) ?? '';
     const options = (Form.useWatch('options', form) ?? []).map((option) => option ?? '');
     const correctOption = Form.useWatch('correctOption', form) ?? -1;
     const correctOptions = Form.useWatch('correctOptions', form) ?? [];
     const acceptedAnswers = (Form.useWatch('acceptedAnswers', form) ?? []).map((answer) => answer ?? '');
+    const statements = (Form.useWatch('statements', form) ?? []).map((statement) => statement ?? '');
+    const flags = (Form.useWatch('flags', form) ?? []).map((flag) => flag ?? null);
     const explanation = Form.useWatch('explanation', form) ?? '';
 
     const save = useMutation({
@@ -178,12 +189,22 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         const imageKey = image?.key ?? null;
         const trimmedExplanation = fields.explanation.trim();
         const explanationValue = trimmedExplanation === '' ? null : trimmedExplanation;
-        const options = fields.options.map((option) => option.trim());
+        // Ant Design chỉ trả giá trị của các ô đang hiện, nên phần của loại câu khác có thể không có.
+        const options = (fields.options ?? []).map((option) => option.trim());
         if (fields.type === 'SHORT_ANSWER') {
             save.mutate({
                 type: 'SHORT_ANSWER',
                 content,
                 acceptedAnswers: fields.acceptedAnswers.map((a) => a.trim()),
+                imageKey,
+                explanation: explanationValue,
+            });
+        } else if (fields.type === 'TRUE_FALSE') {
+            save.mutate({
+                type: 'TRUE_FALSE',
+                content,
+                options: fields.statements.map((statement) => statement.trim()),
+                correctFlags: fields.flags.map((flag) => flag === true),
                 imageKey,
                 explanation: explanationValue,
             });
@@ -235,10 +256,14 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
     const initialValues: Fields = {
         type: question?.type ?? 'SINGLE_CHOICE',
         content: question?.content ?? '',
-        options: question !== null && question.options.length > 0 ? question.options : ['', '', '', ''],
+        options: question !== null && question.type !== 'TRUE_FALSE' && question.options.length > 0
+            ? question.options
+            : ['', '', '', ''],
         correctOption: question?.correctOption ?? 0,
         correctOptions: question?.correctOptions ?? [],
         acceptedAnswers: question?.acceptedAnswers ?? [''],
+        statements: question?.type === 'TRUE_FALSE' ? question.options : Array<string>(TRUE_FALSE_STATEMENTS).fill(''),
+        flags: question?.correctFlags ?? Array<boolean | null>(TRUE_FALSE_STATEMENTS).fill(null),
         explanation: question?.explanation ?? '',
     };
 
@@ -313,7 +338,9 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                             autoFocus
                             showCount
                             maxLength={MAX_CONTENT_LENGTH}
-                            placeholder="Ví dụ: Nghiệm của phương trình $2x - 6 = 0$ là"
+                            placeholder={trueFalse
+                                ? 'Đoạn dẫn, ví dụ: Cho hàm số $f(x) = x^3 - 3x$. Xét tính đúng sai của các mệnh đề sau.'
+                                : 'Ví dụ: Nghiệm của phương trình $2x - 6 = 0$ là'}
                         />
                     </Form.Item>
 
@@ -356,7 +383,49 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                         {upload.error !== null && <Alert role="alert" type="error" showIcon title={upload.error} />}
                     </div>
 
-                    {shortAnswer ? (
+                    {trueFalse ? (
+                        <Form.Item
+                            label={<FieldLabel aside="Chọn Đúng hoặc Sai cho từng ý">Bốn ý</FieldLabel>}
+                            extra="Học sinh đúng 1, 2, 3, 4 ý được 0,1; 0,25; 0,5; 1 lần điểm câu. Thứ tự 4 ý không bị đảo."
+                        >
+                            <div className={styles.choices}>
+                                {STATEMENT_LABELS.split('').map((label, index) => (
+                                    <div key={label} className={styles.statement}>
+                                        <span className={styles.statementLabel} aria-hidden="true">{label})</span>
+                                        <Form.Item
+                                            name={['statements', index]}
+                                            className={styles.choiceInput}
+                                            rules={[
+                                                { required: true, whitespace: true, message: `Nhập ý ${label}` },
+                                                { max: 500, message: 'Tối đa 500 ký tự' },
+                                            ]}
+                                        >
+                                            <Input variant="borderless" placeholder={`Ý ${label}`} aria-label={`Ý ${label}`} />
+                                        </Form.Item>
+                                        <Form.Item
+                                            name={['flags', index]}
+                                            className={styles.flag}
+                                            rules={[{
+                                                validator: async (_, value: boolean | null | undefined) => {
+                                                    if (value == null) {
+                                                        throw new Error('Chọn Đúng hoặc Sai');
+                                                    }
+                                                },
+                                            }]}
+                                        >
+                                            <Radio.Group
+                                                optionType="button"
+                                                buttonStyle="solid"
+                                                size="small"
+                                                aria-label={`Ý ${label} đúng hay sai`}
+                                                options={[{ value: true, label: 'Đúng' }, { value: false, label: 'Sai' }]}
+                                            />
+                                        </Form.Item>
+                                    </div>
+                                ))}
+                            </div>
+                        </Form.Item>
+                    ) : shortAnswer ? (
                         <Form.Item
                             label={(
                                 <FieldLabel
@@ -523,7 +592,9 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                             </div>
                             <div className={styles.previewContent}><MathText text={content} /></div>
                             <QuestionOptions
-                                question={shortAnswer
+                                question={trueFalse
+                                    ? { options: statements, correctOption: null, correctFlags: flags, acceptedAnswers: null }
+                                    : shortAnswer
                                     ? { options: [], correctOption: null, acceptedAnswers }
                                     : multiple
                                         ? { options, correctOption: null, correctOptions, acceptedAnswers: null }

@@ -11,7 +11,7 @@ import styles from './BulkImportDialog.module.css';
 import { toMarks } from './duplicates';
 import { isCorrectOption } from './optionKeys';
 import { parseQuestions, type ParsedQuestion } from './parseQuestions';
-import { AcceptedAnswers } from './QuestionOptions';
+import { AcceptedAnswers, TrueFalseStatements } from './QuestionOptions';
 import { firstImage, IMAGE_UPLOAD_KEY, useImageUpload } from './useImageUpload';
 
 const LETTERS = 'ABCDEF';
@@ -41,13 +41,23 @@ A. 2
 B. 4
 C. 7
 D. 9
-Đáp án: A, C`;
+Đáp án: A, C
+
+Câu 5: Cho hàm số $f(x) = x^2$. Xét tính đúng sai của các mệnh đề sau.
+a) $f(1) = 1$
+b) $f$ đồng biến trên $\\mathbb{R}$
+c) $f(-x) = f(x)$ với mọi $x$
+d) $f(x) \\ge 0$ với mọi $x$
+Đáp án: Đ S Đ Đ`;
 
 /** Câu đã đọc được, không còn lỗi, thành dữ liệu gửi lên. */
 function toInput(q: ParsedQuestion, image: UploadedImage | undefined): QuestionInput {
     const imageKey = image?.key ?? null;
     if (q.type === 'SHORT_ANSWER') {
         return { type: 'SHORT_ANSWER', content: q.content, acceptedAnswers: q.acceptedAnswers, imageKey, explanation: q.explanation };
+    }
+    if (q.type === 'TRUE_FALSE') {
+        return { type: 'TRUE_FALSE', content: q.content, options: q.options, correctFlags: q.correctFlags!, imageKey, explanation: q.explanation };
     }
     if (q.type === 'MULTIPLE_CHOICE') {
         return { type: 'MULTIPLE_CHOICE', content: q.content, options: q.options, correctOptions: q.correctOptions!, imageKey, explanation: q.explanation };
@@ -311,6 +321,10 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                         <li>Đầu câu ghi <code>Câu 1:</code>, <code>1.</code> hoặc không ghi số đều được.</li>
                         <li>Lựa chọn bắt đầu bằng <code>A.</code>, <code>B.</code>… (hoặc <code>a)</code>), từ 2 đến 6 lựa chọn.</li>
                         <li>Cuối mỗi câu có dòng <code>Đáp án: C</code>. Câu <b>nhiều đáp án</b> ghi nhiều chữ cái, ví dụ <code>Đáp án: A, C</code>; học sinh phải chọn đúng hết mới có điểm.</li>
+                        <li>
+                            Câu <b>đúng sai</b>: đúng 4 ý <code>a)</code>, <code>b)</code>, <code>c)</code>, <code>d)</code>,
+                            đáp án ghi Đ hoặc S cho từng ý, ví dụ <code>Đáp án: Đ S Đ Đ</code>.
+                        </li>
                         <li>Tùy chọn ghi thêm <code>Lời giải: …</code> (hoặc <code>Giải thích: …</code>) ngay sau dòng đáp án.</li>
                         <li>
                             Câu <b>trả lời ngắn</b>: không ghi lựa chọn, ghi đáp án sau <code>Đáp án:</code>; nhiều đáp án
@@ -385,7 +399,10 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
                                         {q.type === 'SHORT_ANSWER' && q.acceptedAnswers.length > 0 && (
                                             <AcceptedAnswers answers={q.acceptedAnswers} />
                                         )}
-                                        {q.options.length > 0 && (
+                                        {q.type === 'TRUE_FALSE' && (
+                                            <TrueFalseStatements statements={q.options} flags={q.correctFlags ?? []} />
+                                        )}
+                                        {q.type !== 'TRUE_FALSE' && q.options.length > 0 && (
                                             <div className={styles.options}>
                                                 {q.options.map((option, i) => (
                                                     <span key={i} className={isCorrectOption(q, i) ? styles.correct : styles.option}>

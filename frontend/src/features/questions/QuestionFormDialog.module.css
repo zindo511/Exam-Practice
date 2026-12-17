@@ -51,7 +51,8 @@
 }
 
 .type {
-    max-width: 360px;
+    /* 4 loại câu (ADR-0034): đủ chỗ cho "Nhiều đáp án" mà không cắt chữ. */
+    max-width: 560px;
 }
 
 .field {
@@ -238,6 +239,26 @@
     font-size: var(--font-size-xs);
     font-weight: 600;
     line-height: 22px;
+}
+
+/* Một ý của câu đúng sai: nhãn a) b) c) d), ô nhập ý, nút Đúng / Sai. */
+.statement {
+    composes: choice;
+    align-items: flex-start;
+}
+
+.statementLabel {
+    flex: none;
+    width: 24px;
+    padding-top: 5px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--color-text-secondary);
+}
+
+.flag {
+    flex: none;
+    margin: 2px 0 0;
 }
 
 .remove {

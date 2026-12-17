@@ -11,7 +11,8 @@ import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
-import { getQuestion, type Question } from '../questions/api';
+import { getQuestion, QUESTION_TYPE_LABELS, type Question } from '../questions/api';
+import { formatScore } from '../sessions/format';
 import { QuestionFormDialog } from '../questions/QuestionFormDialog';
 import { QuestionOptions } from '../questions/QuestionOptions';
 import { getExam, replaceExamQuestions, updateExam, type ExamDetail } from './api';
@@ -20,13 +21,23 @@ import { FOLDERS_KEY, listFolders, pathOf } from './folders';
 import styles from './ExamEditorPage.module.css';
 import {
     addQuestion,
+    entriesOf,
     MAX_QUESTIONS,
+    MAX_WEIGHT,
+    MIN_WEIGHT,
     moveQuestion,
     moveTo,
+    pointsOf,
+    PREVIEW_SCALE,
     removeQuestion,
     replaceQuestion,
-    sameOrder,
+    sameEntries,
+    setTypeWeight,
+    setWeight,
+    totalWeight,
+    typeWeights,
     type DraftQuestion,
+    type ExamEntry,
 } from './examQuestions';
 import { QuestionBankPanel } from './QuestionBankPanel';
 
@@ -65,7 +76,7 @@ export function ExamEditorPage() {
     return <ExamEditor key={id} exam={exam.data} />;
 }
 
-type Saved = { title: string; durationMinutes: number; questionIds: number[] };
+type Saved = { title: string; durationMinutes: number; entries: ExamEntry[] };
 
 /** Thay đổi chỉ nằm trên giao diện cho tới khi bấm "Lưu đề". */
 function ExamEditor({ exam }: { exam: ExamDetail }) {
@@ -76,14 +87,12 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
     useDocumentTitle(`${title.trim() === '' ? exam.title : title.trim()} – Soạn đề`);
     const [duration, setDuration] = useState<number | null>(exam.durationMinutes);
     const [questions, setQuestions] = useState<DraftQuestion[]>(
-        exam.questions.map(({ questionId, type, content, imageUrl, options, correctOption, correctOptions, acceptedAnswers, explanation }) => (
-            { id: questionId, type, content, imageUrl, options, correctOption, correctOptions, acceptedAnswers, explanation }
-        )),
+        exam.questions.map(({ questionId, position: _, ...rest }) => ({ id: questionId, ...rest })),
     );
     const [saved, setSaved] = useState<Saved>({
         title: exam.title,
         durationMinutes: exam.durationMinutes,
-        questionIds: exam.questions.map((q) => q.questionId),
+        entries: exam.questions.map((q) => ({ questionId: q.questionId, weight: q.weight })),
     });
     /** Kéo thả: câu đang kéo và chỗ đang rê tới, để vẽ vạch chỗ sẽ thả. */
     const [dragFrom, setDragFrom] = useState<number | null>(null);
@@ -123,8 +132,10 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
     const [unavailable, setUnavailable] = useState<Set<number>>(new Set());
 
     const questionIds = questions.map((q) => q.id);
+    const entries = entriesOf(questions);
+    const weightSum = totalWeight(questions);
     const metaChanged = title.trim() !== saved.title || duration !== saved.durationMinutes;
-    const questionsChanged = !sameOrder(questionIds, saved.questionIds);
+    const questionsChanged = !sameEntries(entries, saved.entries);
     const dirty = metaChanged || questionsChanged;
 
     const titleError = title.trim() === '' ? 'Nhập tên đề' : title.trim().length > 200 ? 'Tối đa 200 ký tự' : null;
@@ -144,8 +155,8 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                 queryClient.setQueryData<ExamDetail>(['exam', exam.id], (old) => ({ ...(old ?? exam), ...updated }));
             }
             if (questionsChanged) {
-                const detail = await replaceExamQuestions(exam.id, questionIds);
-                setSaved((s) => ({ ...s, questionIds }));
+                const detail = await replaceExamQuestions(exam.id, entries);
+                setSaved((s) => ({ ...s, entries }));
                 queryClient.setQueryData<ExamDetail>(['exam', exam.id], detail);
             }
         },
@@ -167,7 +178,7 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
      * Không đọc ID trong thông báo lỗi, vì thông báo chỉ để hiển thị.
      */
     async function findUnavailable(): Promise<Set<number>> {
-        const added = questions.filter((q) => !saved.questionIds.includes(q.id));
+        const added = questions.filter((q) => !saved.entries.some((entry) => entry.questionId === q.id));
         const gone = await Promise.all(added.map((q) => getQuestion(q.id).then(
             () => null,
             (e: unknown) => (e instanceof ApiError && e.code === 'QUESTION_NOT_FOUND' ? q.id : null),
@@ -323,6 +334,46 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                             )}
                         </Typography.Text>
                     </Flex>
+                    {questions.length > 0 && (
+                        <div className={styles.weightBar} role="group" aria-labelledby="exam-weights-title">
+                            <div className={styles.weightBarHead}>
+                                <span id="exam-weights-title" className={styles.weightBarTitle}>Trọng số theo loại câu</span>
+                                <span className={styles.weightBarHint}>
+                                    Tổng trọng số {weightSum}; điểm quy đổi theo thang {PREVIEW_SCALE}, thang thật chọn khi tạo kỳ thi
+                                </span>
+                            </div>
+                            {typeWeights(questions).map((item) => (
+                                <label key={item.type} className={styles.weightType}>
+                                    <span className={styles.weightTypeName}>
+                                        <span>
+                                            {QUESTION_TYPE_LABELS[item.type]} <span className={styles.weightCount}>({item.count} câu)</span>
+                                        </span>
+                                        <span className={styles.weightPoints}>
+                                            {item.weight === null
+                                                ? 'Mỗi câu một trọng số'
+                                                : `${formatScore(pointsOf(item.weight, weightSum))} điểm/câu`}
+                                        </span>
+                                    </span>
+                                    <InputNumber
+                                        size="small"
+                                        min={MIN_WEIGHT}
+                                        max={MAX_WEIGHT}
+                                        precision={0}
+                                        value={item.weight}
+                                        placeholder="Khác nhau"
+                                        controls={false}
+                                        className={styles.weightInput}
+                                        aria-label={`Trọng số mọi câu ${QUESTION_TYPE_LABELS[item.type].toLowerCase()}`}
+                                        onChange={(value) => {
+                                            if (value !== null) {
+                                                setQuestions((qs) => setTypeWeight(qs, item.type, value));
+                                            }
+                                        }}
+                                    />
+                                </label>
+                            ))}
+                        </div>
+                    )}
                     {questions.length === 0 ? (
                         <EmptyState
                             icon={<FileAddOutlined />}
@@ -372,41 +423,69 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                                         <div className={styles.examContent}><MathText text={question.content} /></div>
                                         <QuestionImage url={question.imageUrl} thumbnail />
                                         <QuestionOptions question={question} />
+                                        <div className={styles.examFooter}>
+                                            <div className={styles.weightRow}>
+                                                <label htmlFor={`weight-${question.id}`}>Trọng số</label>
+                                                <InputNumber
+                                                    id={`weight-${question.id}`}
+                                                    size="small"
+                                                    min={MIN_WEIGHT}
+                                                    max={MAX_WEIGHT}
+                                                    precision={0}
+                                                    value={question.weight}
+                                                    controls={false}
+                                                    className={styles.weightInput}
+                                                    aria-label={`Trọng số câu ${index + 1}`}
+                                                    onChange={(value) => {
+                                                        if (value !== null) {
+                                                            setQuestions((qs) => setWeight(qs, question.id, value));
+                                                        }
+                                                    }}
+                                                />
+                                                <span className={styles.weightPoints}>
+                                                    = {formatScore(pointsOf(question.weight, weightSum))} điểm
+                                                </span>
+                                            </div>
+                                            <div className={styles.rowActions}>
+                                                <Button
+                                                    size="small"
+                                                    icon={<EditOutlined />}
+                                                    loading={openEdit.isPending && openEdit.variables === question.id}
+                                                    disabled={openEdit.isPending}
+                                                    aria-label={`Sửa câu ${index + 1}, thêm hoặc đổi hình`}
+                                                    title="Sửa câu, thêm hoặc đổi hình"
+                                                    onClick={() => openEdit.mutate(question.id)}
+                                                />
+                                                <Button
+                                                    size="small"
+                                                    icon={<ArrowUpOutlined />}
+                                                    disabled={index === 0}
+                                                    aria-label={`Đưa câu ${index + 1} lên`}
+                                                    title="Đưa lên"
+                                                    onClick={() => setQuestions((qs) => moveQuestion(qs, index, -1))}
+                                                />
+                                                <Button
+                                                    size="small"
+                                                    icon={<ArrowDownOutlined />}
+                                                    disabled={index === questions.length - 1}
+                                                    aria-label={`Đưa câu ${index + 1} xuống`}
+                                                    title="Đưa xuống"
+                                                    onClick={() => setQuestions((qs) => moveQuestion(qs, index, 1))}
+                                                />
+                                                <Button
+                                                    size="small"
+                                                    type="text"
+                                                    danger
+                                                    aria-label={`Bỏ câu ${index + 1} khỏi đề`}
+                                                    onClick={() => setQuestions((qs) => removeQuestion(qs, question.id))}
+                                                >
+                                                    Bỏ
+                                                </Button>
+                                            </div>
+                                        </div>
                                         {unavailable.has(question.id) && (
                                             <div role="alert" className={styles.fieldError}>Câu này đã bị xóa khỏi ngân hàng, hãy bỏ khỏi đề.</div>
                                         )}
-                                    </div>
-                                    <div className={styles.rowActions}>
-                                        <Button
-                                            icon={<EditOutlined />}
-                                            loading={openEdit.isPending && openEdit.variables === question.id}
-                                            disabled={openEdit.isPending}
-                                            aria-label={`Sửa câu ${index + 1}, thêm hoặc đổi hình`}
-                                            title="Sửa câu, thêm hoặc đổi hình"
-                                            onClick={() => openEdit.mutate(question.id)}
-                                        />
-                                        <Button
-                                            icon={<ArrowUpOutlined />}
-                                            disabled={index === 0}
-                                            aria-label={`Đưa câu ${index + 1} lên`}
-                                            title="Đưa lên"
-                                            onClick={() => setQuestions((qs) => moveQuestion(qs, index, -1))}
-                                        />
-                                        <Button
-                                            icon={<ArrowDownOutlined />}
-                                            disabled={index === questions.length - 1}
-                                            aria-label={`Đưa câu ${index + 1} xuống`}
-                                            title="Đưa xuống"
-                                            onClick={() => setQuestions((qs) => moveQuestion(qs, index, 1))}
-                                        />
-                                        <Button
-                                            type="text"
-                                            danger
-                                            aria-label={`Bỏ câu ${index + 1} khỏi đề`}
-                                            onClick={() => setQuestions((qs) => removeQuestion(qs, question.id))}
-                                        >
-                                            Bỏ
-                                        </Button>
                                     </div>
                                 </li>
                             ))}

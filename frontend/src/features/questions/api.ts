@@ -1,13 +1,14 @@
 import { http } from '../../shared/http';
 import type { PageResponse } from '../../shared/page';
 
-/** Loại câu hỏi (ADR-0025, ADR-0033). */
-export type QuestionType = 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'SHORT_ANSWER';
+/** Loại câu hỏi (ADR-0025, ADR-0033, ADR-0034). */
+export type QuestionType = 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'SHORT_ANSWER';
 
 /** Tên loại câu hiển thị cho người dùng. */
 export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
     SINGLE_CHOICE: 'Trắc nghiệm',
     MULTIPLE_CHOICE: 'Nhiều đáp án',
+    TRUE_FALSE: 'Đúng sai',
     SHORT_ANSWER: 'Trả lời ngắn',
 };
 
@@ -15,12 +16,14 @@ export type Question = {
     id: number;
     type: QuestionType;
     content: string;
-    /** Rỗng với câu trả lời ngắn. */
+    /** Rỗng với câu trả lời ngắn; 4 ý với câu đúng sai. */
     options: string[];
     /** Vị trí đáp án đúng trong `options`, bắt đầu từ 0; chỉ có với câu trắc nghiệm một đáp án. */
     correctOption: number | null;
     /** Các vị trí đáp án đúng, đã sắp xếp; chỉ có với câu nhiều đáp án. */
     correctOptions: number[] | null;
+    /** Đúng (`true`) hoặc sai của từng ý; chỉ có với câu đúng sai (ADR-0034). */
+    correctFlags: boolean[] | null;
     /** Các đáp án chấp nhận được của câu trả lời ngắn; `null` với câu trắc nghiệm. */
     acceptedAnswers: string[] | null;
     /** Key ảnh, gửi lại khi sửa câu để giữ ảnh; `null` nếu không có ảnh. */
@@ -35,7 +38,7 @@ export type Question = {
 
 /**
  * Câu gửi lên khi tạo hoặc sửa. Câu trắc nghiệm gửi `options` và `correctOption`; câu nhiều đáp án gửi `options` và
- * `correctOptions`; câu trả lời ngắn gửi
+ * `correctOptions`; câu đúng sai gửi 4 ý trong `options` và `correctFlags`; câu trả lời ngắn gửi
  * `acceptedAnswers` và không gửi `options`. Sửa câu mà không gửi `imageKey` (hoặc gửi `null`) là bỏ ảnh.
  */
 export type QuestionInput =
@@ -56,6 +59,14 @@ export type QuestionInput =
         explanation?: string | null;
     }
     | {
+        type: 'TRUE_FALSE';
+        content: string;
+        options: string[];
+        correctFlags: boolean[];
+        imageKey?: string | null;
+        explanation?: string | null;
+    }
+    | {
         type: 'SHORT_ANSWER';
         content: string;
         acceptedAnswers: string[];
@@ -67,6 +78,10 @@ export type QuestionInput =
 export const MAX_ACCEPTED_ANSWERS = 10;
 export const MAX_ANSWER_LENGTH = 200;
 export const MAX_EXPLANATION_LENGTH = 4000;
+/** Câu đúng sai luôn có đúng 4 ý (ADR-0034). */
+export const TRUE_FALSE_STATEMENTS = 4;
+/** Nhãn ý của câu đúng sai, như đề thi THPT. */
+export const STATEMENT_LABELS = 'abcd';
 
 /** Ảnh vừa tải lên: `key` để gắn vào câu, `url` để xem trước. */
 export type UploadedImage = { key: string; url: string };

@@ -157,6 +157,10 @@ h1.title {
     color: var(--blank-text);
 }
 
+.countPartial {
+    color: var(--color-warning-text);
+}
+
 .note {
     composes: card from '../../shared/surface.module.css';
     padding: var(--space-4);
@@ -354,6 +358,27 @@ h1.title {
     color: var(--blank-text);
 }
 
+.badge_partial {
+    composes: badge;
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+}
+
+/* Điểm đạt của câu theo thang của kỳ thi, cạnh nhãn kết quả. */
+.verdictGroup {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.points {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+}
+
 .badge_voided {
     composes: badge;
     background: var(--color-primary-soft);
@@ -537,6 +562,13 @@ h1.title {
     color: var(--blank-text);
 }
 
+.cell_partial {
+    composes: cell;
+    background: linear-gradient(135deg, var(--color-warning-bg-strong) 50%, var(--color-surface) 50%);
+    border-color: var(--color-warning);
+    color: var(--color-warning-text);
+}
+
 .cell_voided {
     composes: cell;
     background: var(--color-primary-soft);
@@ -583,6 +615,12 @@ h1.title {
     composes: swatch;
     background: var(--blank-bg);
     border: 1px dashed var(--blank-border);
+}
+
+.swatch_partial {
+    composes: swatch;
+    background: linear-gradient(135deg, var(--color-warning-bg-strong) 50%, var(--color-surface) 50%);
+    border-color: var(--color-warning);
 }
 
 .swatch_voided {

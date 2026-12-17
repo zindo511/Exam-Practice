@@ -522,6 +522,22 @@ button.cellAnswered:hover {
     background: var(--color-primary-soft);
 }
 
+/*
+ * Câu đúng sai làm dở (còn ý chưa chọn, ADR-0034): tô nửa ô theo đường chéo và viền nét đứt, để khác hẳn ô đã trả
+ * lời mà không chỉ dựa vào màu.
+ */
+.cellPartial {
+    composes: cell;
+    border-style: dashed;
+    border-color: var(--color-primary);
+    background: linear-gradient(135deg, var(--color-primary-border) 50%, var(--color-surface) 50%);
+    color: var(--color-primary);
+}
+
+button.cellPartial:hover {
+    border-color: var(--color-primary);
+}
+
 /* Câu đang xem: tô đậm màu mực chủ đạo để tách biệt rõ với ô đã trả lời (nền nhạt) và ô đánh dấu cam. */
 .cellCurrent,
 button.cellCurrent:hover {
@@ -564,6 +580,13 @@ button.cellCurrent:hover {
     background: var(--color-primary-soft);
 }
 
+.swatchPartial {
+    composes: swatch;
+    border-style: dashed;
+    border-color: var(--color-primary);
+    background: linear-gradient(135deg, var(--color-primary-border) 50%, var(--color-surface) 50%);
+}
+
 .swatchCurrent {
     composes: swatch;
     border-color: var(--color-primary);
@@ -577,7 +600,7 @@ button.cellCurrent:hover {
 
 .dialogStats {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
     gap: var(--space-2);
     margin: var(--space-3) 0;
 }

@@ -1,5 +1,6 @@
 import { CheckCircleOutlined } from '@ant-design/icons';
 import { MathText } from '../../shared/math/MathText';
+import { STATEMENT_LABELS } from './api';
 import { isCorrectOption } from './optionKeys';
 import styles from './QuestionOptions.module.css';
 
@@ -11,6 +12,8 @@ export type AnswerPart = {
     correctOption: number | null;
     /** Câu nhiều đáp án (ADR-0033). */
     correctOptions?: number[] | null;
+    /** Có giá trị là câu đúng sai (ADR-0034). */
+    correctFlags?: (boolean | null)[] | null;
     /** Có giá trị là câu trả lời ngắn (ADR-0025). */
     acceptedAnswers: string[] | null;
 };
@@ -22,6 +25,9 @@ export type AnswerPart = {
 export function QuestionOptions({ question }: { question: AnswerPart }) {
     if (question.acceptedAnswers !== null) {
         return <AcceptedAnswers answers={question.acceptedAnswers} />;
+    }
+    if (question.correctFlags != null) {
+        return <TrueFalseStatements statements={question.options} flags={question.correctFlags} />;
     }
     return (
         <div className={styles.options}>
@@ -55,6 +61,30 @@ export function AcceptedAnswers({ answers }: { answers: string[] }) {
                     <MathText text={answer} />
                 </span>
             ))}
+        </div>
+    );
+}
+
+/**
+ * Bốn ý a), b), c), d) của câu đúng sai, mỗi ý kèm nhãn Đúng hoặc Sai (ADR-0034). Ý chưa chọn (`null`, khi đang
+ * soạn) không có nhãn.
+ */
+export function TrueFalseStatements({ statements, flags }: { statements: string[]; flags: (boolean | null)[] }) {
+    return (
+        <div className={styles.statements}>
+            {statements.map((statement, index) => {
+                const flag = flags[index] ?? null;
+                return (
+                    <span key={index} className={styles.statement}>
+                        <span className={styles.optionBody}>
+                            {STATEMENT_LABELS[index]}) <MathText text={statement} />
+                        </span>
+                        {flag !== null && (
+                            <span className={flag ? styles.flagTrue : styles.flagFalse}>{flag ? 'Đúng' : 'Sai'}</span>
+                        )}
+                    </span>
+                );
+            })}
         </div>
     );
 }

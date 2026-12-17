@@ -523,6 +523,7 @@ h3.questionNumber {
 
 .paletteHead {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-3);
@@ -533,6 +534,7 @@ h3.questionNumber {
     composes: sectionTitle from '../../shared/surface.module.css';
     font-family: var(--font-serif);
     font-size: var(--font-size-md);
+    white-space: nowrap;
 }
 
 .paletteProgress {
@@ -627,7 +629,8 @@ h3.questionNumber {
     padding-top: var(--space-3);
     border-top: 1px solid var(--color-divider);
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Khung danh sách hẹp: mỗi chú thích một dòng, rộng ra thì tự thành 2 cột. */
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: var(--space-2) var(--space-3);
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);

@@ -1,6 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { Alert, Segmented } from 'antd';
-import { ArrowLeftOutlined, CheckOutlined, ClockCircleOutlined, CloseOutlined, LockOutlined, MinusOutlined } from '@ant-design/icons';
+import {
+    ArrowLeftOutlined,
+    CheckOutlined,
+    ClockCircleOutlined,
+    CloseOutlined,
+    LockOutlined,
+    MinusOutlined,
+    PieChartOutlined,
+} from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
@@ -16,6 +24,7 @@ import { formatDateTime, formatScore } from '../sessions/format';
 import { isChosenOption, isCorrectOption } from '../questions/optionKeys';
 import type { Attempt, AttemptQuestion } from './api';
 import styles from './AttemptResult.module.css';
+import { TrueFalseInput } from './TrueFalseInput';
 import { countVerdicts, needsReview, VERDICT_LABEL, verdictOf, type Verdict } from './resultView';
 
 const LETTERS = 'ABCDEF';
@@ -45,6 +54,7 @@ function adjustedText(attempt: Attempt): string {
 
 const VERDICT_ICON: Record<Verdict, ReactNode> = {
     correct: <CheckOutlined />,
+    partial: <PieChartOutlined />,
     voided: <CheckOutlined />,
     wrong: <CloseOutlined />,
     blank: <MinusOutlined />,
@@ -164,6 +174,9 @@ function ScoreSummary({ attempt }: { attempt: Attempt }) {
             ) : (
                 <div className={styles.counts}>
                     <span className={styles.countCorrect}><CheckOutlined /> {counts.correct + counts.voided} đúng</span>
+                    {counts.partial > 0 && (
+                        <span className={styles.countPartial}><PieChartOutlined /> {counts.partial} đúng một phần</span>
+                    )}
                     <span className={styles.countWrong}><CloseOutlined /> {counts.wrong} sai</span>
                     <span className={styles.countBlank}><MinusOutlined /> {counts.blank} bỏ trống</span>
                 </div>
@@ -240,6 +253,9 @@ function Review({ attempt }: { attempt: Attempt }) {
                 </div>
                 <div className={styles.legend}>
                     <div><span aria-hidden="true" className={styles.swatch_correct} />Đúng</div>
+                    {attempt.questions.some((q) => q.type === 'TRUE_FALSE') && (
+                        <div><span aria-hidden="true" className={styles.swatch_partial} />Đúng một phần</div>
+                    )}
                     <div><span aria-hidden="true" className={styles.swatch_wrong} />Sai</div>
                     <div><span aria-hidden="true" className={styles.swatch_blank} />Bỏ trống</div>
                     {attempt.questions.some((q) => q.voided) && (
@@ -261,11 +277,24 @@ function QuestionReview({ question, focused }: { question: AttemptQuestion; focu
         >
             <div className={styles.questionTop}>
                 <span className={styles.questionNumber}>Câu {question.position}</span>
-                <span className={styles[`badge_${verdict}`]}>{VERDICT_ICON[verdict]} {VERDICT_LABEL[verdict]}</span>
+                <span className={styles.verdictGroup}>
+                    {question.earnedPoints !== null && question.maxPoints !== null && (
+                        <span className={styles.points}>
+                            {formatScore(question.earnedPoints)}/{formatScore(question.maxPoints)} điểm
+                        </span>
+                    )}
+                    <span className={styles[`badge_${verdict}`]}>{VERDICT_ICON[verdict]} {VERDICT_LABEL[verdict]}</span>
+                </span>
             </div>
             <div className={styles.questionContent}><MathText text={question.content} /></div>
             <QuestionImage url={question.imageUrl} alt={`Hình của câu ${question.position}`} />
-            {question.type === 'SHORT_ANSWER' ? <ShortAnswerReview question={question} /> : <ChoiceReview question={question} />}
+            {question.type === 'SHORT_ANSWER' ? (
+                <ShortAnswerReview question={question} />
+            ) : question.type === 'TRUE_FALSE' ? (
+                <TrueFalseInput statements={question.options} value={question.trueFalse} correctFlags={question.correctFlags} />
+            ) : (
+                <ChoiceReview question={question} />
+            )}
             {question.explanation !== null && <ExplanationBox text={question.explanation} />}
         </li>
     );

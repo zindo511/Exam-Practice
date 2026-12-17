@@ -13,7 +13,9 @@ const sessionQuestion: SessionQuestion = {
     options: ['3', '4', '5'],
     correctOption: 0,
     correctOptions: null,
+    correctFlags: null,
     acceptedAnswers: null,
+    weight: 1,
     explanation: 'Vì 2 + 2 = 4',
     voided: false,
     adjusted: false,
@@ -27,6 +29,7 @@ const bank: Question = {
     options: ['3', '4', '5'],
     correctOption: 0,
     correctOptions: null,
+    correctFlags: null,
     acceptedAnswers: null,
     imageKey: 'abc.svg',
     imageUrl: '/api/files/abc.svg',
@@ -78,5 +81,29 @@ test('chỉ đổi lời giải của câu gốc, giữ nguyên đáp án và n�
         acceptedAnswers: ['4'],
         imageKey: 'abc.svg',
         explanation: null,
+    });
+});
+
+test('câu đúng sai: sửa đáp án và lời giải giữ nguyên loại câu và 4 ý (ADR-0034)', () => {
+    const trueFalseBank: Question = {
+        ...bank,
+        type: 'TRUE_FALSE',
+        options: ['a', 'b', 'c', 'd'],
+        correctOption: null,
+        correctFlags: [true, false, true, true],
+    };
+
+    expect(bankInput(trueFalseBank, { correctFlags: [false, false, true, true] })).toEqual({
+        type: 'TRUE_FALSE',
+        content: '2 + 2 = ?',
+        options: ['a', 'b', 'c', 'd'],
+        correctFlags: [false, false, true, true],
+        imageKey: 'abc.svg',
+        explanation: 'Vì 2 + 2 = 4',
+    });
+    expect(bankExplanationInput(trueFalseBank, 'Lời giải mới')).toMatchObject({
+        type: 'TRUE_FALSE',
+        correctFlags: [true, false, true, true],
+        explanation: 'Lời giải mới',
     });
 });

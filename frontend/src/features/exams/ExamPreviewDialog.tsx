@@ -12,7 +12,10 @@ import { EmptyState } from '../../shared/EmptyState';
 import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
+import type { TrueFalseValue } from '../attempt/api';
+import { chooseStatement, correctStatements, isAnswered, isTrueFalseValue } from '../attempt/answerState';
 import { keyAction } from '../attempt/examKeys';
+import { TrueFalseInput } from '../attempt/TrueFalseInput';
 import { QUESTION_TYPE_LABELS } from '../questions/api';
 import { isCorrectOption as isKeyOption } from '../questions/optionKeys';
 import { AcceptedAnswers } from '../questions/QuestionOptions';
@@ -31,15 +34,8 @@ type Props = {
     onClose: () => void;
 };
 
-/** Lựa chọn (trắc nghiệm), các lựa chọn (nhiều đáp án) hoặc text đã gõ (trả lời ngắn). */
-type PreviewValue = number | number[] | string;
-
-function isAnswered(value: PreviewValue | undefined): boolean {
-    if (value === undefined || typeof value === 'number') {
-        return value !== undefined;
-    }
-    return Array.isArray(value) ? value.length > 0 : value.trim() !== '';
-}
+/** Lựa chọn (trắc nghiệm), các lựa chọn (nhiều đáp án), đúng sai từng ý hoặc text đã gõ (trả lời ngắn). */
+type PreviewValue = number | number[] | TrueFalseValue | string;
 
 function isPickedCorrect(question: DraftQuestion, value: PreviewValue | undefined): boolean {
     if (!isAnswered(value)) {
@@ -47,6 +43,10 @@ function isPickedCorrect(question: DraftQuestion, value: PreviewValue | undefine
     }
     if (question.type === 'SINGLE_CHOICE') {
         return value === question.correctOption;
+    }
+    if (question.type === 'TRUE_FALSE') {
+        const correct = question.correctFlags ?? [];
+        return isTrueFalseValue(value) && correctStatements(value.trueFalse, correct) === correct.length;
     }
     if (question.type === 'MULTIPLE_CHOICE') {
         // Đúng hết mới có điểm (ADR-0033).
@@ -92,7 +92,7 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
             if (target instanceof HTMLInputElement && !onRadio && !onCheckbox) {
                 return;
             }
-            const action = keyAction(event, question!.options.length);
+            const action = keyAction(event, question!.type === 'TRUE_FALSE' ? 0 : question!.options.length);
             if (action === null || (onRadio && action.kind === 'move')) {
                 return;
             }
@@ -120,6 +120,10 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
                 : [...chosen, optionIndex].sort((a, b) => a - b);
             return { ...prev, [question.id]: next };
         });
+    }
+
+    function chooseTrueFalse(questionId: number, index: number, flag: boolean): void {
+        setPicked((prev) => ({ ...prev, [questionId]: chooseStatement(prev[questionId], index, flag) }));
     }
 
     function typeShortAnswer(questionId: number, text: string): void {
@@ -214,6 +218,7 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
                                 value={picked[question.id]}
                                 showAnswers={showAnswers}
                                 onPick={(optionIndex) => pickOption(question, optionIndex)}
+                                onChoose={(index, flag) => chooseTrueFalse(question.id, index, flag)}
                                 onType={(text) => typeShortAnswer(question.id, text)}
                             />
                             <div className={styles.navRow}>
@@ -235,7 +240,7 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
                                 </Button>
                             </div>
                             <p className={styles.keyHint}>
-                                {question.options.length > 0 ? (
+                                {question.options.length > 0 && question.type !== 'TRUE_FALSE' ? (
                                     <>
                                         Phím tắt: <kbd>A</kbd>–<kbd>{LETTERS[question.options.length - 1]}</kbd> chọn thử,{' '}
                                         <kbd>←</kbd> <kbd>→</kbd> chuyển câu. Đáp án chọn thử không được lưu.
@@ -304,6 +309,7 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
                                 value={picked[q.id]}
                                 showAnswers={showAnswers}
                                 onPick={(optionIndex) => pickOption(q, optionIndex)}
+                                onChoose={(index, flag) => chooseTrueFalse(q.id, index, flag)}
                                 onType={(text) => typeShortAnswer(q.id, text)}
                                 onInspectSingle={() => openSingleAt(index)}
                             />
@@ -321,6 +327,7 @@ type QuestionCardProps = {
     value: PreviewValue | undefined;
     showAnswers: boolean;
     onPick: (optionIndex: number) => void;
+    onChoose: (index: number, flag: boolean) => void;
     onType: (text: string) => void;
     onInspectSingle?: () => void;
 };
@@ -331,6 +338,7 @@ function QuestionCard({
     value,
     showAnswers,
     onPick,
+    onChoose,
     onType,
     onInspectSingle,
 }: QuestionCardProps) {
@@ -360,7 +368,16 @@ function QuestionCard({
                 <QuestionImage url={question.imageUrl} alt={`Hình của câu ${index + 1}`} />
             </div>
 
-            {question.type === 'SHORT_ANSWER' ? (
+            {question.type === 'TRUE_FALSE' ? (
+                <div role="group" aria-labelledby={headingId}>
+                    <TrueFalseInput
+                        statements={question.options}
+                        value={isTrueFalseValue(value) ? value.trueFalse : null}
+                        correctFlags={showAnswers ? question.correctFlags : null}
+                        onChoose={onChoose}
+                    />
+                </div>
+            ) : question.type === 'SHORT_ANSWER' ? (
                 <div className={styles.shortAnswerBox}>
                     <Input
                         size="large"
