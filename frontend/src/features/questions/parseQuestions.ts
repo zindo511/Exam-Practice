@@ -1,4 +1,4 @@
-import type { QuestionType } from './api';
+import { TRUE_FALSE_STATEMENTS, type QuestionType } from './api';
 
 /**
  * Tách đoạn text giáo viên dán vào thành từng câu hỏi. Định dạng câu trắc nghiệm:
@@ -11,6 +11,19 @@ import type { QuestionType } from './api';
  * ```
  *
  * Dòng đáp án có nhiều chữ cái là câu nhiều đáp án (ADR-0033): "Đáp án: A, C", "Đáp án: A C" hoặc "Đáp án: AC".
+ *
+ * Câu đúng sai (ADR-0034) có đúng 4 ý a), b), c), d); dòng đáp án ghi Đ hoặc S cho từng ý theo thứ tự:
+ *
+ * ```
+ * Câu 3: Cho hàm số $f(x) = x^2$.
+ * a) $f(1) = 1$
+ * b) $f$ đồng biến trên $\mathbb{R}$
+ * c) $f(-x) = f(x)$
+ * d) $f(x) \ge 0$ với mọi $x$
+ * Đáp án: Đ S Đ Đ
+ * ```
+ *
+ * Đáp án đúng sai viết "Đ S Đ Đ", "Đ, S, Đ, Đ", "ĐSĐĐ" hoặc "Đúng Sai Đúng Đúng" đều được.
  *
  * Câu trả lời ngắn (ADR-0025) là khối không có dòng lựa chọn nào; dòng đáp án ghi đáp án chấp nhận được, nhiều
  * đáp án cách nhau bằng `|`:
@@ -45,15 +58,20 @@ const LETTERS = 'ABCDEF';
 export type ParsedQuestion = {
     /** Dòng đầu của câu trong đoạn text, bắt đầu từ 1, để báo lỗi đúng chỗ. */
     line: number;
-    /** Có dòng lựa chọn là trắc nghiệm (nhiều chữ cái đáp án là nhiều đáp án), không có là trả lời ngắn. */
+    /**
+     * Có dòng lựa chọn là trắc nghiệm (nhiều chữ cái đáp án là nhiều đáp án, đáp án Đ/S là đúng sai), không có là trả
+     * lời ngắn.
+     */
     type: QuestionType;
     content: string;
-    /** Rỗng với câu trả lời ngắn. */
+    /** Rỗng với câu trả lời ngắn; các ý với câu đúng sai. */
     options: string[];
     /** Vị trí đáp án đúng, bắt đầu từ 0; `null` nếu chưa có, không hợp lệ, hoặc là câu trả lời ngắn. */
     correctOption: number | null;
     /** Các vị trí đáp án đúng, đã sắp xếp; chỉ có với câu nhiều đáp án. */
     correctOptions: number[] | null;
+    /** Đúng sai của từng ý; chỉ có với câu đúng sai đọc được đáp án. */
+    correctFlags: boolean[] | null;
     /** Các đáp án chấp nhận được của câu trả lời ngắn; rỗng với câu trắc nghiệm. */
     acceptedAnswers: string[];
     /** Lời giải / giải thích đáp án (không bắt buộc); `null` nếu không có dòng Lời giải / Giải thích. */
@@ -72,6 +90,10 @@ const OPTION_LINE = /^([a-f])\s*[.)]\s*(.*)$/iu;
 const ANSWER_LETTER_LINE = /^(?:đáp\s*án|đa)\s*[:.]?\s*([a-z])\s*\.?$/iu;
 /** "Đáp án: Hà Nội | Ha Noi" — phải có dấu hai chấm. */
 const ANSWER_TEXT_LINE = /^(?:đáp\s*án|đa)\s*:\s*(.+)$/iu;
+/** Một ý đáp án đúng sai: "Đ", "S", "Đúng", "Sai". */
+const FLAG_WORD = /^(?:đúng|đ|sai|s)$/iu;
+/** "ĐSĐĐ" viết liền. */
+const FLAG_LETTERS = /^[đs]+$/iu;
 /** "Lời giải: ..." hoặc "Giải thích: ..." (phải có dấu hai chấm để không nhầm với text thường). */
 const EXPLANATION_LINE = /^(?:lời\s*giải|giải\s*thích)\s*:\s*(.*)$/iu;
 
@@ -182,7 +204,23 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
             options,
             correctOption: null,
             correctOptions: null,
+            correctFlags: null,
             acceptedAnswers,
+            explanation,
+            errors,
+        };
+    }
+    const flags = answerText === null ? null : trueFalseFlags(answerText);
+    if (flags !== null) {
+        return {
+            line: start,
+            type: 'TRUE_FALSE',
+            content,
+            options,
+            correctOption: null,
+            correctOptions: null,
+            correctFlags: checkTrueFalse(options, flags, answerText!, errors),
+            acceptedAnswers: [],
             explanation,
             errors,
         };
@@ -196,6 +234,7 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
         options,
         correctOption: correct === null || multiple ? null : correct[0]!,
         correctOptions: multiple ? correct : null,
+        correctFlags: null,
         acceptedAnswers: [],
         explanation,
         errors,
@@ -232,6 +271,41 @@ function choiceAnswer(options: string[], answerText: string | null, errors: stri
         return null;
     }
     return [...new Set(indexes)].sort((a, b) => a - b);
+}
+
+/**
+ * Đọc đáp án đúng sai: các chữ Đ / S / Đúng / Sai cách nhau bằng dấu phẩy, chấm phẩy, khoảng trắng, hoặc Đ / S viết
+ * liền. `null` nếu dòng đáp án không phải kiểu này (khi đó là câu trắc nghiệm).
+ */
+function trueFalseFlags(answerText: string): boolean[] | null {
+    let words = answerText.replace(/\.$/u, '').trim().split(/[\s,;]+/u).filter((word) => word !== '');
+    if (words.length === 1 && FLAG_LETTERS.test(words[0]!)) {
+        words = [...words[0]!];
+    }
+    if (words.length < 2 || !words.every((word) => FLAG_WORD.test(word))) {
+        return null;
+    }
+    return words.map((word) => word.toLowerCase().startsWith('đ'));
+}
+
+/** Kiểm tra các ý và đáp án của câu đúng sai; trả về đáp án nếu hợp lệ. */
+function checkTrueFalse(statements: string[], flags: boolean[], answerText: string, errors: string[]): boolean[] | null {
+    if (statements.length !== TRUE_FALSE_STATEMENTS) {
+        errors.push(`Câu đúng sai cần đúng ${TRUE_FALSE_STATEMENTS} ý a), b), c), d).`);
+    }
+    statements.forEach((statement, index) => {
+        const label = 'abcdef'[index] ?? String(index + 1);
+        if (statement === '') {
+            errors.push(`Ý ${label} đang trống.`);
+        } else if (statement.length > MAX_OPTION_LENGTH) {
+            errors.push(`Ý ${label} dài quá ${MAX_OPTION_LENGTH} ký tự.`);
+        }
+    });
+    if (flags.length !== TRUE_FALSE_STATEMENTS) {
+        errors.push(`Đáp án ${answerText} phải có đúng ${TRUE_FALSE_STATEMENTS} chữ Đ hoặc S.`);
+        return null;
+    }
+    return flags;
 }
 
 /** Tách các đáp án chấp nhận được, cách nhau bằng `|`; bỏ đáp án rỗng. */

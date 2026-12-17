@@ -134,7 +134,7 @@ Mô tả các use case:
 | Học sinh | Làm bài thi | Trả lời câu hỏi (tự động lưu), theo dõi đồng hồ đếm ngược, nộp bài; làm lại nếu kỳ thi cho phép nhiều lần |
 | Học sinh | Xem kết quả bài làm | Xem điểm, đáp án và lời giải tùy theo cài đặt của kỳ thi |
 | Học sinh | Xem kỳ thi của tôi | Xem các kỳ thi sắp tới, bài đang làm dở và lịch sử điểm |
-| Giáo viên | Quản lý câu hỏi | Thêm, sửa, xóa, tìm câu hỏi trắc nghiệm (một hoặc nhiều đáp án) hoặc trả lời ngắn, kèm hình, công thức LaTeX và lời giải |
+| Giáo viên | Quản lý câu hỏi | Thêm, sửa, xóa, tìm câu hỏi trắc nghiệm (một hoặc nhiều đáp án), đúng sai hoặc trả lời ngắn, kèm hình, công thức LaTeX và lời giải |
 | Giáo viên | Nhập câu hỏi hàng loạt | Dán text theo định dạng quy ước để tạo nhiều câu cùng lúc; câu trùng được đánh dấu và bỏ qua |
 | Giáo viên | Quản lý đề thi | Ghép câu hỏi thành đề, sắp thứ tự, đặt thời lượng; xếp đề vào thư mục |
 | Giáo viên | Quản lý kỳ thi | Tạo kỳ thi từ một đề với giờ mở, giờ đóng, thang điểm, số lần làm bài, đảo câu, chế độ giám sát; gửi mã và link tham gia; mở sớm, khóa không cho vào thêm |
@@ -162,14 +162,14 @@ Sơ đồ use case chi tiết (làm bài, quản lý và giám sát kỳ thi, qu
 
 ### 3.2. Giáo viên soạn đề (`examdesign`)
 
-- Tạo, sửa, xóa câu hỏi ba loại: **trắc nghiệm** (2–6 lựa chọn, một đáp án đúng), **trắc nghiệm nhiều đáp án** (2–6 lựa chọn, một hoặc nhiều đáp án đúng; học sinh chọn đúng hết mới có điểm, [ADR-0033](docs/adr/0033-trac-nghiem-nhieu-dap-an.md)) và **trả lời ngắn** (học sinh gõ đáp án; giáo viên liệt kê 1–10 đáp án chấp nhận được; chấm không phân biệt hoa thường, khoảng trắng thừa, dấu câu ở cuối, số viết `0,5` hay `0.5`; vẫn phân biệt dấu tiếng Việt) ([ADR-0025](docs/adr/0025-cau-hoi-tra-loi-ngan.md))
+- Tạo, sửa, xóa câu hỏi bốn loại: **trắc nghiệm** (2–6 lựa chọn, một đáp án đúng), **trắc nghiệm nhiều đáp án** (2–6 lựa chọn, một hoặc nhiều đáp án đúng; học sinh chọn đúng hết mới có điểm, [ADR-0033](docs/adr/0033-trac-nghiem-nhieu-dap-an.md)), **trắc nghiệm đúng sai** như đề thi tốt nghiệp THPT (đoạn dẫn và đúng 4 ý, học sinh chọn Đúng hoặc Sai cho từng ý; chấm từng phần: đúng 1, 2, 3, 4 ý được 0,1; 0,25; 0,5; 1 lần điểm câu; ý bỏ trống tính sai; 4 ý không bị đảo, [ADR-0034](docs/adr/0034-cau-dung-sai-va-trong-so-cau.md)) và **trả lời ngắn** (học sinh gõ đáp án; giáo viên liệt kê 1–10 đáp án chấp nhận được; chấm không phân biệt hoa thường, khoảng trắng thừa, dấu câu ở cuối, số viết `0,5` hay `0.5`; vẫn phân biệt dấu tiếng Việt) ([ADR-0025](docs/adr/0025-cau-hoi-tra-loi-ngan.md))
 - Gắn **một hình** cho mỗi câu hỏi bằng cách chọn file hoặc **dán ảnh** (Ctrl+V); PNG, JPEG, WebP, SVG, tối đa 2 MB; hình TikZ thì biên dịch ra SVG rồi tải lên ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md))
 - Viết **công thức toán** bằng LaTeX trong nội dung câu hỏi, lựa chọn và **lời giải / giải thích đáp án** (không bắt buộc, tối đa 4.000 ký tự): `$...$` trong dòng, `$$...$$` đứng riêng một dòng; form soạn câu có xem trước ([ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md))
 - Tìm kiếm và phân trang ngân hàng câu hỏi của mình
 - **Nhập nhiều câu** bằng cách dán text theo định dạng quy ước (khối không có dòng `A.`, `B.` là câu trả lời ngắn, nhiều đáp án cách nhau bằng `|`; `Đáp án: A, C` là câu nhiều đáp án; tùy chọn thêm `Lời giải:` / `Giải thích:` sau dòng đáp án); câu đã có trong ngân hàng hoặc lặp lại trong đoạn dán (cùng nội dung và cùng các lựa chọn, backend so) được **đánh dấu trùng** và mặc định bỏ qua (nhập từ màn soạn đề thì dùng câu có sẵn)
 - Ghép câu hỏi thành **đề thi**: chọn câu, sắp thứ tự, đặt thời lượng làm bài (1–300 phút); tối đa 100 câu một đề
 - Xếp đề vào **thư mục** lồng nhau (khối › lớp › học kỳ, tối đa 5 cấp); mỗi đề thuộc một thư mục, tìm đề trong mọi thư mục ([ADR-0028](docs/adr/0028-thu-muc-de-thi.md))
-- **Mỗi câu 1 điểm**; điểm bài quy về thang điểm giáo viên chọn khi tạo kỳ thi: số câu đúng / tổng số câu × thang điểm, làm tròn 2 chữ số ([ADR-0016](docs/adr/0016-moi-cau-mot-diem-quy-ve-thang-10.md))
+- Mỗi câu trong đề có **trọng số** (số nguyên 1–100, mặc định 1); điểm bài quy về thang điểm giáo viên chọn khi tạo kỳ thi: tổng (trọng số × tỉ lệ đạt) × thang điểm / tổng trọng số, làm tròn 2 chữ số. Ví dụ đề Toán THPT đặt trọng số 1/4/2 cho phần trắc nghiệm / đúng sai / trả lời ngắn thì mỗi câu được 0,25 / 1 / 0,5 điểm trên thang 10. Mọi câu trọng số 1 thì điểm bằng số câu đúng / tổng số câu × thang điểm ([ADR-0016](docs/adr/0016-moi-cau-mot-diem-quy-ve-thang-10.md), [ADR-0034](docs/adr/0034-cau-dung-sai-va-trong-so-cau.md))
 - Một đề có thể dùng lại cho nhiều kỳ thi
 
 ### 3.3. Tổ chức kỳ thi (`examination`)
@@ -178,7 +178,7 @@ Các dòng xếp theo thứ tự diễn ra của một kỳ thi:
 
 | Giáo viên | Học sinh |
 |---|---|
-| Tạo **kỳ thi** từ một đề, với giờ mở và giờ đóng, **thang điểm** (1–100, mặc định 10), **học sinh được xem gì** sau khi thi, **số lần làm bài** (một lần, nhập số lần hoặc không giới hạn, để luyện tập; [ADR-0026](docs/adr/0026-cho-lam-bai-nhieu-lan.md)), **đảo câu hỏi / đảo đáp án trắc nghiệm** (mỗi lượt làm bài có thứ tự riêng; đổi được sau, áp dụng cho lượt mới) và **có giám sát hay không** (đổi được bất cứ lúc nào, [ADR-0022](docs/adr/0022-che-do-giam-sat-cua-ky-thi.md)); hệ thống sinh **mã tham gia** (6 ký tự) và **link tham gia** (`/join/<mã>`) để gửi cho học sinh | Nhập mã hoặc mở link để **tham gia** kỳ thi và vào phòng chờ (chưa đăng nhập thì đăng nhập xong tự quay lại link); phòng chờ **tự hiện nút bắt đầu ngay khi kỳ thi mở**, nhận tin qua SSE, không hỏi lặp lại ([ADR-0024](docs/adr/0024-sse-cho-phong-cho.md)) |
+| Tạo **kỳ thi** từ một đề, với giờ mở và giờ đóng, **thang điểm** (1–100, mặc định 10), **học sinh được xem gì** sau khi thi, **số lần làm bài** (một lần, nhập số lần hoặc không giới hạn, để luyện tập; [ADR-0026](docs/adr/0026-cho-lam-bai-nhieu-lan.md)), **đảo câu hỏi / đảo đáp án trắc nghiệm** (mỗi lượt làm bài có thứ tự riêng; câu chỉ đổi chỗ trong phần gồm các câu cùng loại liền nhau, [ADR-0034](docs/adr/0034-cau-dung-sai-va-trong-so-cau.md); đổi được sau, áp dụng cho lượt mới) và **có giám sát hay không** (đổi được bất cứ lúc nào, [ADR-0022](docs/adr/0022-che-do-giam-sat-cua-ky-thi.md)); hệ thống sinh **mã tham gia** (6 ký tự) và **link tham gia** (`/join/<mã>`) để gửi cho học sinh | Nhập mã hoặc mở link để **tham gia** kỳ thi và vào phòng chờ (chưa đăng nhập thì đăng nhập xong tự quay lại link); phòng chờ **tự hiện nút bắt đầu ngay khi kỳ thi mở**, nhận tin qua SSE, không hỏi lặp lại ([ADR-0024](docs/adr/0024-sse-cho-phong-cho.md)) |
 | Kỳ thi **tự mở khi tới giờ mở** (giáo viên được mở sớm) và **tự đóng khi tới giờ đóng**; lúc mở hệ thống **chụp snapshot đề**, nên sửa đề gốc sau đó không ảnh hưởng bài đang thi. Kỳ thi đã lên lịch mà đề bị lưu trữ hoặc bị bỏ hết câu thì được **đánh dấu** để giáo viên sửa đề hoặc tạo lại trước giờ thi; tới giờ mở mà đề vẫn không dùng được thì kỳ thi **tự hủy** | **Bắt đầu làm bài** khi kỳ thi đã mở; mặc định một lượt, kỳ thi cho làm nhiều lần thì **làm lại** khi lần trước đã xong và kỳ thi còn mở, điểm tính là **lần cao nhất** và xem được từng lần |
 | Khóa không cho vào thêm khi lớp đã vào đủ | Đáp án được **tự động lưu** sau mỗi lần chọn, hoặc khi ngừng gõ với câu trả lời ngắn |
 | | Đồng hồ đếm ngược theo **giờ server**: hạn chót = lúc bắt đầu + thời lượng, không vượt giờ đóng kỳ thi |
@@ -188,7 +188,7 @@ Các dòng xếp theo thứ tự diễn ra của một kỳ thi:
 | | "Kỳ thi của tôi" có hai tab: **Sắp tới** (kỳ thi chưa mở, đang mở mà chưa làm, bài đang làm dở) và **Lịch sử điểm** (bảng bài đã làm xong với lúc kết thúc, số câu đúng, điểm; cả kỳ thi đã đóng hay bị hủy mà không làm bài) |
 
 **Hệ thống tự đảm bảo:**
-- **Tự chấm** ngay khi nộp, cả trắc nghiệm, nhiều đáp án và trả lời ngắn
+- **Tự chấm** ngay khi nộp, cả trắc nghiệm, nhiều đáp án, đúng sai và trả lời ngắn
 - Không cho sửa đáp án sau khi đã nộp, hết giờ hoặc bị khóa (ân hạn 5 giây cho độ trễ mạng sát giờ)
 - Bài chưa nộp khi hết giờ được **server tự chốt** (trạng thái `EXPIRED`, sau khi hết 5 giây ân hạn) và chấm điểm từ đáp án đã lưu, kể cả khi học sinh đã đóng trình duyệt; giáo viên phân biệt được bài tự nộp và bài hết giờ
 - Không bao giờ gửi đáp án đúng xuống trình duyệt khi học sinh đang làm bài

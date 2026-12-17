@@ -90,12 +90,13 @@ class AttemptService {
     }
 
     /**
-     * Lưu đáp án của một câu: lựa chọn cho câu trắc nghiệm, các lựa chọn cho câu nhiều đáp án (ADR-0033), text cho
-     * câu trả lời ngắn (ADR-0025); gửi sai loại
+     * Lưu đáp án của một câu: lựa chọn cho câu trắc nghiệm, các lựa chọn cho câu nhiều đáp án (ADR-0033), đúng sai
+     * từng ý cho câu đúng sai (ADR-0034), text cho câu trả lời ngắn (ADR-0025); gửi sai loại
      * báo {@code ANSWER_TYPE_MISMATCH}. Kiểm tra bài còn nhận ghi trước, để bài đã hết giờ báo hết giờ chứ
      * không báo lỗi của câu hỏi.
      *
-     * @param request đúng một trong {@code selectedOption}, {@code selectedOptions} và {@code textAnswer} có giá trị
+     * @param request đúng một trong {@code selectedOption}, {@code selectedOptions}, {@code trueFalse} và
+     *                {@code textAnswer} có giá trị
      */
     void saveAnswer(Long studentId, Long attemptId, Long questionId, AnswerRequest request) {
         retry.run(() -> {
@@ -109,6 +110,11 @@ class AttemptService {
             }
             if (request.kind() == QuestionType.SHORT_ANSWER) {
                 attempt.saveTextAnswer(questionId, request.textAnswer(), now);
+                return;
+            }
+            if (request.kind() == QuestionType.TRUE_FALSE) {
+                // Các ý không bị đảo (ADR-0034) nên vị trí hiển thị cũng là vị trí gốc.
+                attempt.saveTrueFalseAnswer(questionId, request.trueFalse(), now);
                 return;
             }
             int optionCount = question.getOptions().size();

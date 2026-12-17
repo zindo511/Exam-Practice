@@ -12,6 +12,9 @@ enum QuestionType {
     /** Trắc nghiệm nhiều đáp án (ADR-0033): học sinh chọn mọi lựa chọn đúng. */
     MULTIPLE_CHOICE,
 
+    /** Trắc nghiệm đúng sai (ADR-0034): học sinh chọn Đúng hoặc Sai cho từng ý trong 4 ý. */
+    TRUE_FALSE,
+
     /** Trả lời ngắn: học sinh gõ đáp án. */
     SHORT_ANSWER
 }

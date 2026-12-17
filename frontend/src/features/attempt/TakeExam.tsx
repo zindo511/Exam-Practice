@@ -24,9 +24,11 @@ import {
     type ReceivedAttempt,
 } from './api';
 import styles from './Attempt.module.css';
+import { answerState, chooseStatement, isAnswered, isTrueFalseValue } from './answerState';
 import { formatClock, formatTimeOfDay, remainingMs } from './clock';
 import { keyAction, loadFlags, saveFlags } from './examKeys';
 import { enterFullscreen, exitFullscreen, fullscreenSupported, isFullscreen } from './fullscreen';
+import { TrueFalseInput } from './TrueFalseInput';
 
 const LETTERS = 'ABCDEF';
 
@@ -52,14 +54,6 @@ type FailedSave = {
     position: number;
     answer: AnswerValue;
 };
-
-/** Câu đã có đáp án chưa; text rỗng hay không chọn lựa chọn nào là bỏ trống. */
-function isAnswered(value: AnswerValue | undefined): boolean {
-    if (value === undefined || typeof value === 'number') {
-        return value !== undefined;
-    }
-    return Array.isArray(value) ? value.length > 0 : value.trim() !== '';
-}
 
 /** Bật hoặc tắt một lựa chọn của câu nhiều đáp án (ADR-0033); kết quả đã sắp xếp. */
 function toggleOption(value: AnswerValue | undefined, option: number): number[] {
@@ -100,6 +94,9 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
             }
             if (q.selectedOptions !== null && q.selectedOptions.length > 0) {
                 return [[q.questionId, q.selectedOptions]];
+            }
+            if (q.trueFalse !== null) {
+                return [[q.questionId, { trueFalse: q.trueFalse }]];
             }
             return q.textAnswer !== null ? [[q.questionId, q.textAnswer]] : [];
         }),
@@ -221,6 +218,18 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         answersRef.current = next;
         setAnswers(next);
         enqueueSave(questionId, position, chosen);
+    }
+
+    /**
+     * Câu đúng sai: mỗi lần bấm là lưu cả 4 ý; bỏ chọn hết thì gửi toàn `null`, backend xóa đáp án. Giữ giá trị toàn
+     * `null` trên màn hình (không xóa khỏi `answers`) để lần thử lại sau lỗi mạng gửi đúng trạng thái mới nhất.
+     */
+    function chooseTrueFalse(questionId: number, position: number, index: number, flag: boolean): void {
+        const value = chooseStatement(answersRef.current[questionId], index, flag);
+        const next = { ...answersRef.current, [questionId]: value };
+        answersRef.current = next;
+        setAnswers(next);
+        enqueueSave(questionId, position, value);
     }
 
     // Câu trả lời ngắn: chỉ một ô gõ hiện trên màn hình, nên giữ một đáp án đang chờ lưu là đủ.
@@ -510,7 +519,8 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
             if (target instanceof HTMLInputElement && !onRadio && !onCheckbox) {
                 return;
             }
-            const action = keyAction(event, question.options.length);
+            // Câu đúng sai chọn bằng nút Đúng / Sai, phím chữ cái không dùng.
+            const action = keyAction(event, question.type === 'TRUE_FALSE' ? 0 : question.options.length);
             if (action === null || (onRadio && action.kind === 'move')) {
                 return;
             }
@@ -540,6 +550,9 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     }, [timeUp]);
 
     const unansweredIndexes = questions.flatMap((q, index) => (isAnswered(answers[q.questionId]) ? [] : [index]));
+    /** Câu đúng sai còn ý chưa chọn; ý bỏ trống tính là sai nên nhắc riêng khi nộp (ADR-0034). */
+    const partialIndexes = questions.flatMap((q, index) => (answerState(answers[q.questionId]) === 'partial' ? [index] : []));
+    const hasTrueFalse = questions.some((q) => q.type === 'TRUE_FALSE');
     const flaggedIndexes = questions.flatMap((q, index) => (flags.has(q.questionId) ? [index] : []));
     const flagged = flags.has(question.questionId);
     const failedList = Object.values(failedSaves).sort((a, b) => a.position - b.position);
@@ -583,11 +596,11 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         <>
             <nav aria-label="Danh sách câu" className={styles.palette}>
                 {questions.map((q, index) => {
-                    const answered = isAnswered(answers[q.questionId]);
+                    const state = answerState(answers[q.questionId]);
                     const here = index === current;
                     const isFlagged = flags.has(q.questionId);
                     const cls = [
-                        answered ? styles.cellAnswered : styles.cell,
+                        state === 'done' ? styles.cellAnswered : state === 'partial' ? styles.cellPartial : styles.cell,
                         here ? styles.cellCurrent : '',
                         isFlagged ? styles.cellFlagged : '',
                     ].join(' ');
@@ -596,7 +609,9 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                             key={q.questionId}
                             type="button"
                             className={cls}
-                            aria-label={`Câu ${index + 1}, ${answered ? 'đã trả lời' : 'chưa trả lời'}${isFlagged ? ', đánh dấu xem lại' : ''}`}
+                            aria-label={`Câu ${index + 1}, ${
+                                state === 'done' ? 'đã trả lời' : state === 'partial' ? 'còn ý chưa chọn' : 'chưa trả lời'
+                            }${isFlagged ? ', đánh dấu xem lại' : ''}`}
                             aria-current={here ? 'true' : undefined}
                             onClick={() => onSelect(index)}
                         >
@@ -607,6 +622,9 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
             </nav>
             <div className={styles.legend}>
                 <div><span aria-hidden="true" className={styles.swatchAnswered} />Đã trả lời</div>
+                {hasTrueFalse && (
+                    <div><span aria-hidden="true" className={styles.swatchPartial} />Làm dở (còn ý chưa chọn)</div>
+                )}
                 <div><span aria-hidden="true" className={styles.swatch} />Chưa trả lời</div>
                 <div><span aria-hidden="true" className={styles.swatchCurrent} />Câu đang xem</div>
                 <div><span aria-hidden="true" className={styles.swatchFlagged} />Đánh dấu xem lại</div>
@@ -770,6 +788,21 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                     <span className={styles.textCount}>{textValue.length}/{MAX_TEXT_ANSWER} ký tự</span>
                                 </div>
                             </div>
+                        ) : question.type === 'TRUE_FALSE' ? (
+                            <div aria-labelledby="question" aria-describedby="true-false-hint" role="group" className={styles.options}>
+                                <p id="true-false-hint" className={styles.multipleHint}>
+                                    Chọn Đúng hoặc Sai cho từng ý. Ý bỏ trống tính là sai; bấm lại lựa chọn để bỏ chọn.
+                                </p>
+                                <TrueFalseInput
+                                    statements={question.options}
+                                    value={(() => {
+                                        const value = answers[question.questionId];
+                                        return isTrueFalseValue(value) ? value.trueFalse : null;
+                                    })()}
+                                    disabled={timeUp}
+                                    onChoose={(index, flag) => chooseTrueFalse(question.questionId, current + 1, index, flag)}
+                                />
+                            </div>
                         ) : question.type === 'MULTIPLE_CHOICE' ? (
                             <div role="group" aria-labelledby="question" aria-describedby="multiple-hint" className={styles.options}>
                                 <p id="multiple-hint" className={styles.multipleHint}>
@@ -838,7 +871,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         )}
                     </div>
                     <p className={styles.keyHint}>
-                        {question.options.length > 0 ? (
+                        {question.options.length > 0 && question.type !== 'TRUE_FALSE' ? (
                             <>
                                 Phím tắt: <kbd>A</kbd>–<kbd>{LETTERS[question.options.length - 1]}</kbd>{' '}
                                 {question.type === 'MULTIPLE_CHOICE' ? 'chọn hoặc bỏ chọn đáp án' : 'chọn đáp án'},{' '}
@@ -917,6 +950,14 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         <span className={styles.dialogStatLabel}>Chưa trả lời</span>
                         <strong className={left > 0 ? styles.dialogStatWarn : styles.dialogStatValue}>{left}</strong>
                     </div>
+                    {hasTrueFalse && (
+                        <div className={styles.dialogStat}>
+                            <span className={styles.dialogStatLabel}>Còn ý bỏ trống</span>
+                            <strong className={partialIndexes.length > 0 ? styles.dialogStatWarn : styles.dialogStatValue}>
+                                {partialIndexes.length}
+                            </strong>
+                        </div>
+                    )}
                     <div className={styles.dialogStat}>
                         <span className={styles.dialogStatLabel}>Đánh dấu xem lại</span>
                         <strong className={flaggedIndexes.length > 0 ? styles.dialogStatWarn : styles.dialogStatValue}>
@@ -925,6 +966,12 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     </div>
                 </div>
                 <JumpList title="Câu chưa trả lời" indexes={unansweredIndexes} disabled={submit.isPending} onJump={goTo} />
+                <JumpList
+                    title="Câu đúng sai còn ý bỏ trống (ý bỏ trống tính là sai)"
+                    indexes={partialIndexes}
+                    disabled={submit.isPending}
+                    onJump={goTo}
+                />
                 <JumpList title="Câu đánh dấu xem lại" variant="flagged" indexes={flaggedIndexes} disabled={submit.isPending} onJump={goTo} />
                 <p className={styles.muted}>Nộp bài rồi sẽ không sửa đáp án được nữa.</p>
                 {submit.error !== null && <p role="alert" className={styles.saveError}>{submit.error.message}</p>}

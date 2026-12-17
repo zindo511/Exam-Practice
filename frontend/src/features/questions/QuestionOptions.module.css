@@ -59,6 +59,38 @@
     white-space: nowrap;
 }
 
+/* Câu đúng sai: mỗi ý một dòng, nhãn Đúng / Sai bằng chữ chứ không chỉ bằng màu. */
+.statements {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.statement {
+    composes: option;
+}
+
+.flagTrue,
+.flagFalse {
+    flex: none;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-control);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.flagTrue {
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+    border: 1px solid var(--color-success-border);
+}
+
+.flagFalse {
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+    border: 1px solid var(--color-danger-border);
+}
+
 @media (max-width: 640px) {
     .options {
         grid-template-columns: 1fr;

@@ -2,6 +2,7 @@ package vn.exampractice.examination.internal;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,6 +32,7 @@ class AttemptServiceAnswerTest {
     private static final long CHOICE_QUESTION = 1L;
     private static final long SHORT_QUESTION = 2L;
     private static final long MULTIPLE_QUESTION = 3L;
+    private static final long TRUE_FALSE_QUESTION = 4L;
 
     @Mock
     private AttemptRepository attemptRepository;
@@ -67,6 +69,10 @@ class AttemptServiceAnswerTest {
         lenient().when(session.question(CHOICE_QUESTION)).thenReturn(Optional.of(choice));
         lenient().when(session.question(SHORT_QUESTION)).thenReturn(Optional.of(shortAnswer));
         lenient().when(session.question(MULTIPLE_QUESTION)).thenReturn(Optional.of(multiple));
+        SessionQuestion trueFalse = new SessionQuestion(new ExamSession.SnapshotQuestion(4, 40L,
+                QuestionType.TRUE_FALSE, "Câu 4", List.of("a", "b", "c", "d"), null, null, null, null, null,
+                List.of(true, false, true, true), 4));
+        lenient().when(session.question(TRUE_FALSE_QUESTION)).thenReturn(Optional.of(trueFalse));
         when(sessionRepository.findById(SESSION)).thenReturn(Optional.of(session));
     }
 
@@ -136,6 +142,38 @@ class AttemptServiceAnswerTest {
                 new AnswerRequest(null, null, List.of(0, 3))))
                 .isInstanceOf(BusinessException.class);
         assertThat(attempt.answeredCount()).isZero();
+    }
+
+    /** ADR-0034: lưu đúng sai từng ý theo thứ tự ý, giữ {@code null} ở ý chưa trả lời. */
+    @Test
+    void true_false_answer_keeps_unanswered_statements() {
+        service.saveAnswer(STUDENT, ATTEMPT, TRUE_FALSE_QUESTION,
+                new AnswerRequest(null, null, null, Arrays.asList(true, null, false, true)));
+
+        assertThat(attempt.answerTo(TRUE_FALSE_QUESTION)).hasValueSatisfying(
+                answer -> assertThat(answer.getTrueFalse()).containsExactly(true, null, false, true));
+        assertThat(attempt.answeredCount()).isEqualTo(1);
+    }
+
+    @Test
+    void all_null_statements_clear_the_true_false_answer() {
+        service.saveAnswer(STUDENT, ATTEMPT, TRUE_FALSE_QUESTION,
+                new AnswerRequest(null, null, null, Arrays.asList(true, null, null, null)));
+        service.saveAnswer(STUDENT, ATTEMPT, TRUE_FALSE_QUESTION,
+                new AnswerRequest(null, null, null, Arrays.asList(null, null, null, null)));
+
+        assertThat(attempt.answeredCount()).isZero();
+    }
+
+    @Test
+    void true_false_answer_for_another_type_is_rejected() {
+        assertThatThrownBy(() -> service.saveAnswer(STUDENT, ATTEMPT, CHOICE_QUESTION,
+                new AnswerRequest(null, null, null, List.of(true, true, true, true))))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ExaminationErrorCode.ANSWER_TYPE_MISMATCH));
+        assertThatThrownBy(() -> service.saveAnswer(STUDENT, ATTEMPT, TRUE_FALSE_QUESTION, new AnswerRequest(0, null)))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ExaminationErrorCode.ANSWER_TYPE_MISMATCH));
     }
 
     @Test

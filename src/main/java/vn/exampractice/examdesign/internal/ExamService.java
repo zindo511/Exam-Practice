@@ -107,9 +107,8 @@ class ExamService {
     @Transactional
     ExamDetailResponse replaceQuestions(Long teacherId, Long examId, ExamQuestionsRequest request) {
         Exam exam = findActiveOwned(teacherId, examId);
-        List<Long> questionIds = request.questionIds();
-        requireAvailable(teacherId, questionIds);
-        exam.replaceQuestions(questionIds, Instant.now());
+        requireAvailable(teacherId, request.questionIds());
+        exam.replaceQuestions(request.entries(), Instant.now());
         return toDetail(exam);
     }
 

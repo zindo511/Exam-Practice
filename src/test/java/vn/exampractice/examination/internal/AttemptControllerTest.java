@@ -276,7 +276,7 @@ class AttemptControllerTest {
         long exam = idOf(perform(post("/api/design/exams"), teacher(TEACHER_ID),
                 Map.of("title", "Đề đảo", "durationMinutes", 15, "folderId", folder(TEACHER_ID))));
         perform(put("/api/design/exams/" + exam + "/questions"), teacher(TEACHER_ID),
-                Map.of("questionIds", List.of(q1, q2, q3))).andExpect(status().isOk());
+                Map.of("questions", List.of(Map.of("questionId", q1), Map.of("questionId", q2), Map.of("questionId", q3)))).andExpect(status().isOk());
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("examId", exam);
@@ -485,7 +485,7 @@ class AttemptControllerTest {
         long exam = idOf(perform(post("/api/design/exams"), teacher(TEACHER_ID),
                 Map.of("title", "Kiểm tra", "durationMinutes", 15, "folderId", folder(TEACHER_ID))));
         perform(put("/api/design/exams/" + exam + "/questions"), teacher(TEACHER_ID),
-                Map.of("questionIds", questions)).andExpect(status().isOk());
+                Map.of("questions", questions.stream().map(id -> Map.of("questionId", id)).toList())).andExpect(status().isOk());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("examId", exam);
         body.put("startAt", Instant.now().plus(Duration.ofHours(1)).toString());

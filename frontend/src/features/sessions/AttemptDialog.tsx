@@ -5,6 +5,7 @@ import { MathText } from '../../shared/math/MathText';
 import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
 import surfaceStyles from '../../shared/surface.module.css';
+import { TrueFalseInput } from '../attempt/TrueFalseInput';
 import { hasNoChoice, isChosenOption, isCorrectOption } from '../questions/optionKeys';
 import { getAttempt, type AttemptItem } from './api';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
@@ -55,7 +56,7 @@ export function AttemptDialog({ sessionId, attemptId, onClose }: Props) {
                                 <dd>
                                     {data.score === null
                                         ? `Chưa có (bài đang làm). Tạm tính: đúng ${countCorrect(data.questions)}/${data.answeredCount} câu đã trả lời`
-                                        : `${formatScore(data.score)}/${data.maxScore}, đúng ${data.correctCount}/${data.totalQuestions} câu`}
+                                        : `${formatScore(data.score)}/${data.maxScore}, đúng hoàn toàn ${data.correctCount}/${data.totalQuestions} câu`}
                                 </dd>
                                 <dt>Đã trả lời</dt>
                                 <dd>{data.answeredCount}/{data.totalQuestions} câu</dd>
@@ -87,25 +88,38 @@ function countCorrect(questions: AttemptItem[]): number {
 
 /**
  * Bài đang làm thì câu chưa chọn là "Chưa trả lời" (chưa tính sai); bài đã kết thúc mới là "Bỏ trống". Câu đã hủy
- * tính đúng cho mọi bài (ADR-0027).
+ * tính đúng cho mọi bài (ADR-0027). Câu đúng sai có điểm mà chưa đúng cả 4 ý là "Đúng một phần" (ADR-0034).
  */
 function AnswerRow({ item, inProgress }: { item: AttemptItem; inProgress: boolean }) {
-    const unanswered = hasNoChoice(item) && item.textAnswer === null;
+    const unanswered = hasNoChoice(item) && item.textAnswer === null && item.trueFalse === null;
+    const partial = !item.voided && !item.correct && item.type === 'TRUE_FALSE' && item.earnedPoints > 0;
     const verdict = item.voided
         ? 'Câu đã hủy, tính đúng'
-        : unanswered ? (inProgress ? 'Chưa trả lời' : 'Bỏ trống') : item.correct ? 'Đúng' : 'Sai';
+        : unanswered ? (inProgress ? 'Chưa trả lời' : 'Bỏ trống') : item.correct ? 'Đúng' : partial ? 'Đúng một phần' : 'Sai';
     const verdictClass = item.voided
         ? styles.verdict_voided
-        : unanswered && inProgress ? styles.verdict_muted : item.correct ? styles.verdict_right : styles.verdict_wrong;
+        : unanswered && inProgress ? styles.verdict_muted
+        : item.correct ? styles.verdict_right
+        : partial ? styles.verdict_partial
+        : styles.verdict_wrong;
     return (
         <li className={styles.answerRow}>
             <div className={styles.answerHead}>
                 <span className={styles.number}>Câu {item.position}</span>
-                <span className={verdictClass}>{verdict}</span>
+                <span className={styles.answerVerdict}>
+                    {!inProgress && (
+                        <span className={styles.answerPoints}>
+                            {formatScore(item.earnedPoints)}/{formatScore(item.maxPoints)} điểm
+                        </span>
+                    )}
+                    <span className={verdictClass}>{verdict}</span>
+                </span>
             </div>
             <div className={styles.answerContent}><MathText text={item.content} /></div>
             <QuestionImage url={item.imageUrl} alt={`Hình của câu ${item.position}`} thumbnail />
-            {item.type === 'SHORT_ANSWER' ? (
+            {item.type === 'TRUE_FALSE' ? (
+                <TrueFalseInput statements={item.options} value={item.trueFalse} correctFlags={item.correctFlags} />
+            ) : item.type === 'SHORT_ANSWER' ? (
                 <ul className={styles.choices}>
                     <li className={unanswered ? styles.choice : item.correct ? styles.choiceCorrect : styles.choiceWrong}>
                         <span className={styles.choiceText}>

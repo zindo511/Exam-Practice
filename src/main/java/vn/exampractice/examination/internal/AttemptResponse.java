@@ -14,14 +14,16 @@ import vn.exampractice.shared.storage.FileKey;
  *   <li><b>Không bao giờ</b> có đáp án đúng khi bài đang làm (README 3.3).</li>
  *   <li>{@code correctCount} và {@code score} chỉ có khi bài đã kết thúc và kỳ thi không ẩn điểm
  *       ({@link ResultVisibility}).</li>
- *   <li>{@code correctOption}, {@code correctOptions}, {@code acceptedAnswers} và {@code correct} của từng câu chỉ có khi kỳ thi cho
- *       xem đáp án và đã
- *       đóng ({@code answersRevealed = true}).</li>
+ *   <li>{@code correctOption}, {@code correctOptions}, {@code correctFlags}, {@code acceptedAnswers}, {@code correct},
+ *       {@code earnedPoints} và {@code maxPoints} của từng câu chỉ có khi kỳ thi cho xem đáp án và đã đóng
+ *       ({@code answersRevealed = true}).</li>
  * </ul>
  *
  * @param attemptNumber lần thứ mấy của học sinh trong kỳ thi, từ 1 (ADR-0026)
  * @param proctored  có giám sát không; màn làm bài đọc lại mỗi lần tải để theo kịp khi giáo viên đổi (ADR-0022)
  * @param serverTime giờ server lúc trả response, để giao diện tính thời gian còn lại theo giờ server
+ * @param correctCount  số câu đúng hoàn toàn; khi các câu có trọng số khác nhau thì không suy ra được điểm, điểm lấy
+ *                      từ {@code score}
  * @param adjustedPositions số thứ tự các câu đang khác bản chụp đề vì giáo viên sửa đáp án hoặc hủy (ADR-0027), để
  *                          báo điểm đã được chấm lại; rỗng khi bài còn đang làm
  */
@@ -60,8 +62,14 @@ record AttemptResponse(
      * @param correctOptions  rỗng trừ khi {@code answersRevealed} và là câu nhiều đáp án
      * @param acceptedAnswers rỗng trừ khi {@code answersRevealed} và là câu trả lời ngắn
      * @param explanation     lời giải / giải thích đáp án; rỗng trừ khi {@code answersRevealed} và câu có lời giải
-     * @param correct         rỗng trừ khi {@code answersRevealed}
+     * @param correct         đúng hoàn toàn (câu đúng sai phải đúng cả 4 ý); rỗng trừ khi {@code answersRevealed}
      * @param voided          câu đã hủy, tính đúng cho mọi bài (ADR-0027); luôn {@code false} khi bài còn đang làm
+     * @param trueFalse       đúng sai đã lưu cho 4 ý (câu đúng sai, ADR-0034), {@code null} ở ý chưa trả lời; rỗng nếu
+     *                        chưa trả lời câu
+     * @param correctFlags    rỗng trừ khi {@code answersRevealed} và là câu đúng sai
+     * @param earnedPoints    điểm câu đạt được theo thang của kỳ thi, làm tròn 2 chữ số, chỉ để hiển thị; rỗng trừ khi
+     *                        {@code answersRevealed}
+     * @param maxPoints       điểm tối đa của câu theo thang của kỳ thi; rỗng trừ khi {@code answersRevealed}
      */
     record Item(
             Long questionId,
@@ -78,7 +86,11 @@ record AttemptResponse(
             Boolean correct,
             boolean voided,
             List<Integer> selectedOptions,
-            List<Integer> correctOptions) {
+            List<Integer> correctOptions,
+            List<Boolean> trueFalse,
+            List<Boolean> correctFlags,
+            BigDecimal earnedPoints,
+            BigDecimal maxPoints) {
     }
 
     static AttemptResponse of(Attempt attempt, ExamSession session, Instant now) {
@@ -87,6 +99,7 @@ record AttemptResponse(
         boolean showAnswers = finished && session.getResultVisibility() == ResultVisibility.SCORE_AND_ANSWERS
                 && session.getStatus() == SessionStatus.CLOSED;
 
+        Grading grading = showAnswers ? session.grading() : null;
         AttemptOrder order = attempt.order();
         List<SessionQuestion> orderedQuestions = order.orderQuestions(session.getQuestions());
 
@@ -110,7 +123,11 @@ record AttemptResponse(
                     showAnswers ? question.getAcceptedAnswers() : null,
                     showAnswers ? question.getExplanation() : null,
                     showAnswers ? question.answerKey().matches(answer) : null,
-                    finished && question.isVoided(), selectedOptions, correctOptions));
+                    finished && question.isVoided(), selectedOptions, correctOptions,
+                    answer == null ? null : answer.getTrueFalse(),
+                    showAnswers ? question.getCorrectFlags() : null,
+                    showAnswers ? grading.earnedPoints(question.getId(), answer) : null,
+                    showAnswers ? grading.maxPoints(question.getId()) : null));
             if (finished && question.isAdjusted()) {
                 adjustedPositions.add(displayPosition);
             }

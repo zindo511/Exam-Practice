@@ -175,9 +175,11 @@ class SessionResultServiceTest {
         assertThat(response.answeredCount()).isEqualTo(1);
         assertThat(response.questions()).containsExactly(
                 new TeacherAttemptResponse.Item(1L, 1, QuestionType.SINGLE_CHOICE, "Câu 1", "/api/files/" + IMAGE,
-                        List.of("A", "B"), 0, null, 0, null, null, true, false, null, null),
+                        List.of("A", "B"), 0, null, 0, null, null, true, false, null, null, null, null,
+                        new BigDecimal("5.00"), new BigDecimal("5.00")),
                 new TeacherAttemptResponse.Item(2L, 2, QuestionType.SINGLE_CHOICE, "Câu 2", null, List.of("A", "B"),
-                        null, null, 1, null, null, false, false, null, null));
+                        null, null, 1, null, null, false, false, null, null, null, null,
+                        new BigDecimal("0.00"), new BigDecimal("5.00")));
     }
 
     @Test
@@ -214,6 +216,7 @@ class SessionResultServiceTest {
         when(session.getMaxScore()).thenReturn(10);
         List<SessionQuestion> questions = List.of(question(1L, 1, "Câu 1", 0), question(2L, 2, "Câu 2", 1));
         when(session.getQuestions()).thenReturn(questions);
+        when(session.grading()).thenReturn(GRADING);
         return session;
     }
 
@@ -228,6 +231,7 @@ class SessionResultServiceTest {
         when(question.getCorrectOption()).thenReturn(correctOption);
         when(question.getAcceptedAnswers()).thenReturn(null);
         when(question.getCorrectOptions()).thenReturn(null);
+        when(question.getCorrectFlags()).thenReturn(null);
         when(question.answerKey()).thenReturn(choice(correctOption));
         // Câu 1 có ảnh, câu 2 không, để kiểm tra đường dẫn ảnh trả cho giáo viên.
         when(question.getImageKey()).thenReturn(id == 1L ? IMAGE : null);

@@ -56,7 +56,16 @@ class ExamSession {
     /** Một câu trong snapshot đề, đã chuyển từ DTO của examdesign sang kiểu của examination. */
     record SnapshotQuestion(int position, Long sourceQuestionId, QuestionType type, String content,
                             List<String> options, Integer correctOption, List<String> acceptedAnswers,
-                            String imageKey, String explanation, List<Integer> correctOptions) {
+                            String imageKey, String explanation, List<Integer> correctOptions,
+                            List<Boolean> correctFlags, int weight) {
+
+        /** Câu không phải đúng sai, trọng số 1. */
+        SnapshotQuestion(int position, Long sourceQuestionId, QuestionType type, String content,
+                         List<String> options, Integer correctOption, List<String> acceptedAnswers,
+                         String imageKey, String explanation, List<Integer> correctOptions) {
+            this(position, sourceQuestionId, type, content, options, correctOption, acceptedAnswers, imageKey,
+                    explanation, correctOptions, null, 1);
+        }
 
         SnapshotQuestion(int position, Long sourceQuestionId, QuestionType type, String content,
                          List<String> options, Integer correctOption, List<String> acceptedAnswers,
@@ -138,7 +147,7 @@ class ExamSession {
     @Column(name = "max_attempts", nullable = false)
     private int maxAttempts;
 
-    /** Thang điểm: điểm bài = số câu đúng / tổng số câu × maxScore (ADR-0016). Cố định từ lúc tạo. */
+    /** Thang điểm: điểm bài quy về thang này ({@link Grading}, ADR-0016, ADR-0034). Cố định từ lúc tạo. */
     @Column(name = "max_score", nullable = false, updatable = false)
     private int maxScore;
 
@@ -360,13 +369,15 @@ class ExamSession {
         return questions.stream().filter(q -> q.getId().equals(sessionQuestionId)).findFirst();
     }
 
-    /** Cách chấm bài của kỳ thi: đáp án đúng trong bản chụp đề và thang điểm (ADR-0016). */
+    /** Cách chấm bài của kỳ thi: đáp án đúng, trọng số trong bản chụp đề và thang điểm (ADR-0016, ADR-0034). */
     Grading grading() {
         if (questions.isEmpty()) {
             throw new IllegalStateException("Session " + id + " has not been opened");
         }
-        return new Grading(questions.stream()
-                .collect(Collectors.toMap(SessionQuestion::getId, SessionQuestion::answerKey)), maxScore);
+        return new Grading(
+                questions.stream().collect(Collectors.toMap(SessionQuestion::getId, SessionQuestion::answerKey)),
+                questions.stream().collect(Collectors.toMap(SessionQuestion::getId, SessionQuestion::getWeight)),
+                maxScore);
     }
 
     /**

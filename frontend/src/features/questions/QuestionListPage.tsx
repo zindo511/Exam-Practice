@@ -28,6 +28,7 @@ const TYPE_FILTERS: { value: TypeFilter; label: string }[] = [
     { value: 'ALL', label: 'Mọi loại' },
     { value: 'SINGLE_CHOICE', label: QUESTION_TYPE_LABELS.SINGLE_CHOICE },
     { value: 'MULTIPLE_CHOICE', label: QUESTION_TYPE_LABELS.MULTIPLE_CHOICE },
+    { value: 'TRUE_FALSE', label: QUESTION_TYPE_LABELS.TRUE_FALSE },
     { value: 'SHORT_ANSWER', label: QUESTION_TYPE_LABELS.SHORT_ANSWER },
 ];
 

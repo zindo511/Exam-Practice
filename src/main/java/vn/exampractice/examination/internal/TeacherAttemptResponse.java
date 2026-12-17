@@ -17,7 +17,7 @@ import vn.exampractice.shared.storage.FileKey;
  * @param username     rỗng nếu không tìm thấy tài khoản
  * @param fullName     rỗng nếu không tìm thấy tài khoản
  * @param attemptNumber lần thứ mấy của học sinh trong kỳ thi, từ 1 (ADR-0026)
- * @param correctCount rỗng khi bài còn đang làm
+ * @param correctCount số câu đúng hoàn toàn; rỗng khi bài còn đang làm
  * @param score        rỗng khi bài còn đang làm
  */
 record TeacherAttemptResponse(
@@ -51,8 +51,14 @@ record TeacherAttemptResponse(
      * @param selectedOptions các lựa chọn của học sinh (câu nhiều đáp án, ADR-0033), rỗng nếu bỏ trống
      * @param correctOptions  các đáp án đúng của câu nhiều đáp án; rỗng với loại khác
      * @param explanation     lời giải / giải thích đáp án; rỗng nếu chưa có
-     * @param correct         {@code false} cả khi học sinh bỏ trống; câu đã hủy luôn {@code true}
+     * @param correct         đúng hoàn toàn (câu đúng sai phải đúng cả 4 ý); {@code false} cả khi học sinh bỏ trống;
+     *                        câu đã hủy luôn {@code true}
      * @param voided          câu đã hủy, tính đúng cho mọi bài (ADR-0027)
+     * @param trueFalse       đúng sai học sinh chọn cho 4 ý (câu đúng sai, ADR-0034), {@code null} ở ý chưa trả lời;
+     *                        rỗng nếu bỏ trống câu
+     * @param correctFlags    đúng sai của 4 ý; rỗng với loại khác
+     * @param earnedPoints    điểm câu đạt được theo thang của kỳ thi, làm tròn 2 chữ số, chỉ để hiển thị
+     * @param maxPoints       điểm tối đa của câu theo thang của kỳ thi
      */
     record Item(
             Long questionId,
@@ -69,11 +75,16 @@ record TeacherAttemptResponse(
             boolean correct,
             boolean voided,
             List<Integer> selectedOptions,
-            List<Integer> correctOptions) {
+            List<Integer> correctOptions,
+            List<Boolean> trueFalse,
+            List<Boolean> correctFlags,
+            BigDecimal earnedPoints,
+            BigDecimal maxPoints) {
     }
 
     /** @param user {@code null} nếu không tìm thấy tài khoản */
     static TeacherAttemptResponse of(Attempt attempt, ExamSession session, UserSummary user) {
+        Grading grading = session.grading();
         List<Item> items = new ArrayList<>();
         for (SessionQuestion question : session.getQuestions()) {
             Answer answer = attempt.answerTo(question.getId()).orElse(null);
@@ -83,7 +94,9 @@ record TeacherAttemptResponse(
                     answer == null ? null : answer.getTextAnswer(),
                     question.getCorrectOption(), question.getAcceptedAnswers(), question.getExplanation(),
                     question.answerKey().matches(answer), question.isVoided(),
-                    answer == null ? null : answer.getSelectedOptions(), question.getCorrectOptions()));
+                    answer == null ? null : answer.getSelectedOptions(), question.getCorrectOptions(),
+                    answer == null ? null : answer.getTrueFalse(), question.getCorrectFlags(),
+                    grading.earnedPoints(question.getId(), answer), grading.maxPoints(question.getId())));
         }
 
         return new TeacherAttemptResponse(attempt.getId(), attempt.getSessionId(), attempt.getStudentId(),

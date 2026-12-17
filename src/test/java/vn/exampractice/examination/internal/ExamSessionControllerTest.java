@@ -313,7 +313,7 @@ class ExamSessionControllerTest {
         long exam = createExam(teacherId, title);
         long question = createQuestion(teacherId, "Câu hỏi");
         perform(put("/api/design/exams/" + exam + "/questions"), teacher(teacherId),
-                Map.of("questionIds", List.of(question)))
+                Map.of("questions", List.of(Map.of("questionId", question))))
                 .andExpect(status().isOk());
         return exam;
     }
@@ -330,7 +330,7 @@ class ExamSessionControllerTest {
 
     private void replaceQuestions(long exam, long... questionIds) throws Exception {
         perform(put("/api/design/exams/" + exam + "/questions"), teacher(TEACHER_ID),
-                Map.of("questionIds", java.util.Arrays.stream(questionIds).boxed().toList()))
+                Map.of("questions", java.util.Arrays.stream(questionIds).mapToObj(id -> Map.of("questionId", id)).toList()))
                 .andExpect(status().isOk());
     }
 

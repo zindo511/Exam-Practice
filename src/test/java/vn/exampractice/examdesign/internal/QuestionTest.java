@@ -98,6 +98,49 @@ class QuestionTest {
         assertThat(question.getCorrectOptions()).containsExactly(1, 2);
     }
 
+    /** ADR-0034: câu đúng sai có đoạn dẫn, đúng 4 ý và đúng sai của từng ý. */
+    @Test
+    void true_false_keeps_four_statements_and_their_flags() {
+        Question question = Question.createTrueFalse(TEACHER, " Cho hàm số y = x^3 - 3x. ",
+                List.of(" Ý a ", "Ý b", "Ý c", "Ý d"), List.of(true, false, true, true), NOW);
+
+        assertThat(question.getType()).isEqualTo(QuestionType.TRUE_FALSE);
+        assertThat(question.getContent()).isEqualTo("Cho hàm số y = x^3 - 3x.");
+        assertThat(question.getOptions()).containsExactly("Ý a", "Ý b", "Ý c", "Ý d");
+        assertThat(question.getCorrectFlags()).containsExactly(true, false, true, true);
+        assertThat(question.getCorrectOption()).isNull();
+        assertThat(question.getCorrectOptions()).isNull();
+        assertThat(question.getAcceptedAnswers()).isNull();
+    }
+
+    @Test
+    void true_false_needs_exactly_four_statements_each_true_or_false() {
+        List<String> three = List.of("a", "b", "c");
+        List<String> four = List.of("a", "b", "c", "d");
+        assertThatThrownBy(() -> Question.createTrueFalse(TEACHER, "Câu", three, List.of(true, true, true), NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Question.createTrueFalse(TEACHER, "Câu", four, List.of(true, true, true), NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Question.createTrueFalse(TEACHER, "Câu", four,
+                java.util.Arrays.asList(true, null, true, false), NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void switching_from_true_false_clears_correct_flags() {
+        Question question = Question.createTrueFalse(TEACHER, "Câu", List.of("a", "b", "c", "d"),
+                List.of(true, false, false, true), NOW);
+
+        question.update("Câu", OPTIONS, 1, LATER);
+
+        assertThat(question.getType()).isEqualTo(QuestionType.SINGLE_CHOICE);
+        assertThat(question.getCorrectFlags()).isNull();
+
+        question.updateTrueFalse("Câu", List.of("a", "b", "c", "d"), List.of(false, false, false, true), LATER);
+        assertThat(question.getCorrectOption()).isNull();
+        assertThat(question.getCorrectFlags()).containsExactly(false, false, false, true);
+    }
+
     @Test
     void update_can_switch_question_type() {
         Question question = Question.create(TEACHER, "Câu", OPTIONS, 1, NOW);

@@ -32,7 +32,7 @@ README của dự án mô tả hệ thống **là gì** và **dùng thế nào**
 | [0013](0013-xu-ly-het-gio-lam-bai.md) | Xử lý hết giờ: entity chặn, job tự chốt bài, optimistic locking | Đã chấp nhận |
 | [0014](0014-chi-dung-postgresql-test-bang-testcontainers.md) | Chỉ dùng PostgreSQL, test bằng Testcontainers | Đã chấp nhận |
 | [0015](0015-lay-nguoi-dang-nhap-qua-authentication-principal.md) | Lấy người đang đăng nhập qua `@AuthenticationPrincipal`, service nhận ID qua tham số | Đã chấp nhận |
-| [0016](0016-moi-cau-mot-diem-quy-ve-thang-10.md) | Mỗi câu 1 điểm, điểm bài quy về thang điểm của kỳ thi | Đã chấp nhận |
+| [0016](0016-moi-cau-mot-diem-quy-ve-thang-10.md) | Mỗi câu 1 điểm, điểm bài quy về thang điểm của kỳ thi | Bị thay thế một phần bởi ADR-0034 |
 | [0017](0017-thu-lai-khi-xung-dot-optimistic-locking.md) | Thử lại khi xung đột optimistic locking trên bài làm | Đã chấp nhận |
 | [0018](0018-cong-gio-vuot-gio-dong-ky-thi.md) | Cộng giờ được vượt giờ đóng kỳ thi, kỳ thi chờ bài cuối cùng hết giờ | Đã chấp nhận |
 | [0019](0019-mvp-khong-co-heartbeat.md) | MVP không có heartbeat, không phát hiện mất kết nối | Đã chấp nhận |
@@ -50,3 +50,4 @@ README của dự án mô tả hệ thống **là gì** và **dùng thế nào**
 | [0031](0031-heartbeat-phat-hien-mat-ket-noi.md) | Heartbeat HTTP phát hiện mất kết nối và câu học sinh đang xem | Đã chấp nhận |
 | [0032](0032-lien-ket-email-va-quen-mat-khau-bang-otp.md) | Liên kết email và quên mật khẩu bằng mã OTP gửi qua SMTP | Đã chấp nhận |
 | [0033](0033-trac-nghiem-nhieu-dap-an.md) | Câu trắc nghiệm nhiều đáp án đúng, chấm đúng hết mới có điểm | Đã chấp nhận |
+| [0034](0034-cau-dung-sai-va-trong-so-cau.md) | Câu trắc nghiệm đúng sai chấm từng phần, trọng số điểm cho từng câu trong đề | Đã chấp nhận |

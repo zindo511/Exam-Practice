@@ -4,8 +4,10 @@ import java.lang.reflect.Field;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -149,8 +151,12 @@ class AttemptOrderTest {
         AttemptResponse inProgress = AttemptResponse.of(attempt, session, NOW);
         assertThat(inProgress.questions()).extracting(AttemptResponse.Item::explanation).containsOnlyNulls();
         assertThat(inProgress.questions()).extracting(AttemptResponse.Item::position).containsExactly(1, 2, 3, 4);
-        assertThat(inProgress.questions().stream().map(AttemptResponse.Item::content).toList())
-                .isNotEqualTo(List.of("Câu 1", "Câu 2", "Câu 3 TLN", "Câu 4"));
+        // Đảo câu chỉ trong từng phần (ADR-0034): các phần trắc nghiệm, trả lời ngắn, trắc nghiệm giữ nguyên thứ tự.
+        assertThat(inProgress.questions()).extracting(AttemptResponse.Item::type).containsExactly(
+                QuestionType.SINGLE_CHOICE, QuestionType.SINGLE_CHOICE, QuestionType.SHORT_ANSWER,
+                QuestionType.SINGLE_CHOICE);
+        assertThat(inProgress.questions().get(2).content()).isEqualTo("Câu 3 TLN");
+        assertThat(inProgress.questions().get(3).content()).isEqualTo("Câu 4");
 
         for (AttemptResponse.Item item : inProgress.questions()) {
             SessionQuestion sq = session.question(item.questionId()).orElseThrow();
@@ -195,6 +201,89 @@ class AttemptOrderTest {
                 assertThat(item.correctOption()).isNull();
             }
         }
+    }
+
+    /** ADR-0034: đề chỉ một loại câu là một phần, nên thứ tự ra y như cách đảo trộn cả đề trước đây. */
+    @Test
+    void single_type_exam_keeps_the_previous_shuffle() {
+        List<SessionQuestion> questions = new ArrayList<>();
+        for (int i = 1; i <= 10; i++) {
+            questions.add(choiceQuestion(i));
+        }
+        List<SessionQuestion> previous = new ArrayList<>(questions);
+        Collections.shuffle(previous, new Random(777L));
+
+        assertThat(new AttemptOrder(777L, null).orderQuestions(questions)).containsExactlyElementsOf(previous);
+    }
+
+    /** ADR-0034: câu chỉ đổi chỗ trong khối câu cùng loại liền nhau; các phần giữ nguyên thứ tự. */
+    @Test
+    void questions_only_move_within_their_part() {
+        List<SessionQuestion> questions = new ArrayList<>();
+        for (int i = 1; i <= 6; i++) {
+            questions.add(choiceQuestion(i));
+        }
+        for (int i = 7; i <= 10; i++) {
+            questions.add(trueFalseQuestion(i));
+        }
+        for (int i = 11; i <= 14; i++) {
+            questions.add(shortAnswerQuestion(i));
+        }
+
+        for (long seed = 1; seed <= 50; seed++) {
+            List<SessionQuestion> ordered = new AttemptOrder(seed, null).orderQuestions(questions);
+
+            assertThat(ordered.subList(0, 6)).containsExactlyInAnyOrderElementsOf(questions.subList(0, 6));
+            assertThat(ordered.subList(6, 10)).containsExactlyInAnyOrderElementsOf(questions.subList(6, 10));
+            assertThat(ordered.subList(10, 14)).containsExactlyInAnyOrderElementsOf(questions.subList(10, 14));
+        }
+        assertThat(new AttemptOrder(2026L, null).orderQuestions(questions)).isNotEqualTo(questions);
+    }
+
+    /** ADR-0034: 4 ý của câu đúng sai không bao giờ bị đảo, kể cả khi bật đảo đáp án. */
+    @Test
+    void true_false_statements_are_never_shuffled() {
+        SessionQuestion question = trueFalseQuestion(1);
+        AttemptOrder order = new AttemptOrder(1L, 2026L);
+
+        assertThat(order.orderOptions(question)).containsExactly("Ý a", "Ý b", "Ý c", "Ý d");
+        assertThat(order.toDisplayOption(question, 2)).isEqualTo(2);
+    }
+
+    @Test
+    void changing_correct_flags_back_is_not_an_adjustment() {
+        SessionQuestion question = trueFalseQuestion(1);
+
+        question.changeCorrectFlags(List.of(false, false, true, true), NOW);
+        assertThat(question.isAdjusted()).isTrue();
+        assertThat(question.answerKey()).isEqualTo(Grading.AnswerKey.flags(List.of(false, false, true, true)));
+
+        question.changeCorrectFlags(List.of(true, false, true, true), NOW);
+        assertThat(question.isAdjusted()).isFalse();
+        assertThatThrownBy(() -> question.changeCorrectOptions(List.of(0), NOW))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    private static SessionQuestion choiceQuestion(int position) {
+        return question(new ExamSession.SnapshotQuestion(position, (long) position, QuestionType.SINGLE_CHOICE,
+                "TN " + position, List.of("A", "B", "C", "D"), 0, null, null));
+    }
+
+    private static SessionQuestion trueFalseQuestion(int position) {
+        return question(new ExamSession.SnapshotQuestion(position, (long) position, QuestionType.TRUE_FALSE,
+                "ĐS " + position, List.of("Ý a", "Ý b", "Ý c", "Ý d"), null, null, null, null, null,
+                List.of(true, false, true, true), 4));
+    }
+
+    private static SessionQuestion shortAnswerQuestion(int position) {
+        return question(new ExamSession.SnapshotQuestion(position, (long) position, QuestionType.SHORT_ANSWER,
+                "TLN " + position, List.of(), null, List.of("1"), null));
+    }
+
+    private static SessionQuestion question(ExamSession.SnapshotQuestion snapshot) {
+        SessionQuestion question = new SessionQuestion(snapshot);
+        setId(question, (long) snapshot.position());
+        return question;
     }
 
     private static List<SessionQuestion> sampleQuestions(int count) {

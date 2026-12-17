@@ -1,6 +1,7 @@
-import { useEffect, useState, type Key } from 'react';
-import { Button, Tree, Typography, type TreeDataNode } from 'antd';
-import { AppstoreOutlined, FolderOpenOutlined, FolderOutlined, PlusOutlined } from '@ant-design/icons';
+import { useEffect, useState } from 'react';
+import { Button, Typography } from 'antd';
+import type { TooltipProps } from 'antd';
+import { AppstoreOutlined, DownOutlined, FolderOpenOutlined, FolderOutlined, PlusOutlined } from '@ant-design/icons';
 import { childrenOf, pathOf, totalExamCount, type ExamFolder } from './folders';
 import styles from './ExamListPage.module.css';
 
@@ -12,31 +13,90 @@ type Props = {
     onCreate: () => void;
 };
 
-/** Cây thư mục bên trái trang Đề thi; số bên phải là tổng số đề, tính cả thư mục con. */
+/** Tooltip tên đầy đủ: hộp xám nhỏ, không mũi tên, hiện ngay dưới hàng. */
+function nameTooltip(name: string): TooltipProps {
+    return {
+        title: name,
+        placement: 'bottomLeft',
+        arrow: false,
+        color: 'rgba(60, 64, 67, 0.92)',
+        mouseEnterDelay: 0.3,
+        classNames: { root: styles.navTooltip },
+    };
+}
+
+/**
+ * Cây thư mục bên trái trang Đề thi; số bên phải là tổng số đề, tính cả thư mục con. Mỗi thư mục là một hàng bo tròn,
+ * thư mục có con thì có nút mũi tên bên phải để mở/đóng, các thư mục con thụt vào và nối bằng đường kẻ dọc.
+ */
 export function FolderNav({ folders, selectedId, onSelect, onCreate }: Props) {
-    const [expanded, setExpanded] = useState<Key[]>([]);
+    const [expanded, setExpanded] = useState<Set<number>>(new Set());
 
     // Mở sẵn các thư mục cha của thư mục đang chọn (vào thẳng bằng link, hoặc chọn từ thẻ thư mục con).
     useEffect(() => {
         const ancestors = pathOf(folders, selectedId).slice(0, -1).map((folder) => folder.id);
-        setExpanded((current) => [...new Set([...current, ...ancestors])]);
+        setExpanded((current) => new Set([...current, ...ancestors]));
     }, [folders, selectedId]);
 
-    function toNodes(parentId: number | null): TreeDataNode[] {
-        return childrenOf(folders, parentId).map((folder) => ({
-            key: folder.id,
-            icon: ({ expanded: open }: { expanded?: boolean }) => (open ? <FolderOpenOutlined /> : <FolderOutlined />),
-            title: (
-                <span className={styles.nodeTitle}>
-                    {/* Tên dài bị cắt "…": trỏ chuột vào thì hiện tên đầy đủ (chỉ khi bị cắt). */}
-                    <Typography.Text className={styles.nodeName} ellipsis={{ tooltip: folder.name }}>
-                        {folder.name}
-                    </Typography.Text>
-                    <span className={styles.nodeCount}>{totalExamCount(folders, folder.id)}</span>
-                </span>
-            ),
-            children: toNodes(folder.id),
-        }));
+    function toggle(id: number) {
+        setExpanded((current) => {
+            const next = new Set(current);
+            if (next.has(id)) {
+                next.delete(id);
+            } else {
+                next.add(id);
+            }
+            return next;
+        });
+    }
+
+    function renderLevel(parentId: number | null) {
+        const level = childrenOf(folders, parentId);
+        if (level.length === 0) {
+            return null;
+        }
+        return (
+            <ul className={parentId === null ? styles.treeRoot : styles.treeChildren}>
+                {level.map((folder) => {
+                    const hasChildren = childrenOf(folders, folder.id).length > 0;
+                    const open = hasChildren && expanded.has(folder.id);
+                    const active = folder.id === selectedId;
+                    return (
+                        <li key={folder.id}>
+                            <div className={active ? styles.treeRowActive : styles.treeRow}>
+                                <button
+                                    type="button"
+                                    className={styles.treeItem}
+                                    aria-current={active ? 'page' : undefined}
+                                    onClick={() => onSelect(folder.id)}
+                                >
+                                    <span aria-hidden="true" className={styles.treeIcon}>
+                                        {open ? <FolderOpenOutlined /> : <FolderOutlined />}
+                                    </span>
+                                    {/* Tên dài bị cắt "…": trỏ chuột vào thì hiện tên đầy đủ (chỉ khi bị cắt). */}
+                                    <Typography.Text className={styles.nodeName} ellipsis={{ tooltip: nameTooltip(folder.name) }}>
+                                        {folder.name}
+                                    </Typography.Text>
+                                    <span className={styles.nodeCount}>{totalExamCount(folders, folder.id)}</span>
+                                </button>
+                                {hasChildren && (
+                                    <button
+                                        type="button"
+                                        className={open ? styles.treeToggleOpen : styles.treeToggle}
+                                        aria-expanded={open}
+                                        aria-label={`${open ? 'Thu gọn' : 'Mở'} thư mục ${folder.name}`}
+                                        onClick={() => toggle(folder.id)}
+                                    >
+                                        <DownOutlined aria-hidden="true" />
+                                    </button>
+                                )}
+                            </div>
+                            {open && renderLevel(folder.id)}
+                        </li>
+                    );
+                })}
+            </ul>
+        );
     }
 
     return (
@@ -54,24 +114,14 @@ export function FolderNav({ folders, selectedId, onSelect, onCreate }: Props) {
             </div>
             <button
                 type="button"
-                className={`${styles.allFolders} ${selectedId === null ? styles.allFoldersActive : ''}`}
+                className={selectedId === null ? styles.allFoldersActive : styles.allFolders}
                 aria-current={selectedId === null ? 'page' : undefined}
                 onClick={() => onSelect(null)}
             >
-                <AppstoreOutlined aria-hidden="true" /> Thư mục gốc
+                <span aria-hidden="true" className={styles.treeIcon}><AppstoreOutlined /></span>
+                Thư mục gốc
             </button>
-            {folders.length > 0 && (
-                <Tree
-                    blockNode
-                    showIcon
-                    className={styles.tree}
-                    treeData={toNodes(null)}
-                    selectedKeys={selectedId === null ? [] : [selectedId]}
-                    expandedKeys={expanded}
-                    onExpand={(keys) => setExpanded(keys)}
-                    onSelect={(_, info) => onSelect(Number(info.node.key))}
-                />
-            )}
+            {renderLevel(null)}
         </nav>
     );
 }

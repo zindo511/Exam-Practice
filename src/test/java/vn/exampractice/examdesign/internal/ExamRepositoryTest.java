@@ -45,7 +45,7 @@ class ExamRepositoryTest {
         Long q1 = question("Câu 1");
         Long q2 = question("Câu 2");
         Exam exam = Exam.create(7L, folder(), "Kiểm tra giữa kỳ", 45, NOW);
-        exam.replaceQuestions(List.of(q2, q1), NOW);
+        exam.replaceQuestionIds(List.of(q2, q1), NOW);
         Long id = examRepository.saveAndFlush(exam).getId();
         entityManager.clear();
 
@@ -69,10 +69,10 @@ class ExamRepositoryTest {
         Long q2 = question("Câu 2");
         Long q3 = question("Câu 3");
         Exam exam = Exam.create(7L, folder(), "Đề", 15, NOW);
-        exam.replaceQuestions(List.of(q1, q2, q3), NOW);
+        exam.replaceQuestionIds(List.of(q1, q2, q3), NOW);
         Long id = examRepository.saveAndFlush(exam).getId();
 
-        exam.replaceQuestions(List.of(q2, q1), NOW.plusSeconds(60));
+        exam.replaceQuestionIds(List.of(q2, q1), NOW.plusSeconds(60));
         examRepository.saveAndFlush(exam);
         jdbc.execute("SET CONSTRAINTS ALL IMMEDIATE");
         entityManager.clear();
@@ -89,7 +89,7 @@ class ExamRepositoryTest {
     void database_still_rejects_the_same_question_twice_in_one_exam() {
         Long q1 = question("Câu 1");
         Exam exam = Exam.create(7L, folder(), "Đề", 15, NOW);
-        exam.replaceQuestions(List.of(q1), NOW);
+        exam.replaceQuestionIds(List.of(q1), NOW);
         Long id = examRepository.saveAndFlush(exam).getId();
 
         jdbc.update("INSERT INTO design_exam_question (exam_id, position, question_id) VALUES (?, 2, ?)",
@@ -104,7 +104,7 @@ class ExamRepositoryTest {
     void archive_is_persisted_and_questions_are_kept() {
         Long q1 = question("Câu 1");
         Exam exam = Exam.create(7L, folder(), "Đề", 15, NOW);
-        exam.replaceQuestions(List.of(q1), NOW);
+        exam.replaceQuestionIds(List.of(q1), NOW);
         examRepository.saveAndFlush(exam);
 
         exam.archive(NOW.plusSeconds(60));

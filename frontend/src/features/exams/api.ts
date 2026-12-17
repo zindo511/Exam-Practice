@@ -1,6 +1,7 @@
 import { http } from '../../shared/http';
 import type { PageResponse } from '../../shared/page';
 import type { QuestionType } from '../questions/api';
+import type { ExamEntry } from './examQuestions';
 
 /** Thông tin tóm tắt của đề, dùng ở danh sách. */
 export type Exam = {
@@ -26,6 +27,10 @@ export type ExamQuestionItem = {
     correctOption: number | null;
     /** Chỉ có với câu nhiều đáp án. */
     correctOptions: number[] | null;
+    /** Chỉ có với câu đúng sai (ADR-0034). */
+    correctFlags: boolean[] | null;
+    /** Trọng số điểm của câu trong đề, 1–100 (ADR-0034). */
+    weight: number;
     /** `null` với câu trắc nghiệm. */
     acceptedAnswers: string[] | null;
     /** Lời giải / giải thích đáp án; `null` nếu chưa có. */
@@ -76,9 +81,12 @@ export function moveExam(id: number, folderId: number): Promise<Exam> {
     return http.put(`/api/design/exams/${id}/folder`, { folderId });
 }
 
-/** Thay toàn bộ danh sách câu; thứ tự trong mảng là thứ tự câu. Câu không dùng được báo `QUESTION_NOT_AVAILABLE`. */
-export function replaceExamQuestions(id: number, questionIds: number[]): Promise<ExamDetail> {
-    return http.put(`/api/design/exams/${id}/questions`, { questionIds });
+/**
+ * Thay toàn bộ danh sách câu kèm trọng số; thứ tự trong mảng là thứ tự câu. Câu không dùng được báo
+ * `QUESTION_NOT_AVAILABLE`.
+ */
+export function replaceExamQuestions(id: number, questions: ExamEntry[]): Promise<ExamDetail> {
+    return http.put(`/api/design/exams/${id}/questions`, { questions });
 }
 
 /** Backend chỉ lưu trữ. Kỳ thi đã lên lịch từ đề này sẽ không mở được. */

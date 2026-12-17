@@ -166,7 +166,7 @@ class AttemptConcurrencyTest {
         long exam = idOf(perform(post("/api/design/exams"), teacher(teacherId),
                 Map.of("title", "Kiểm tra", "durationMinutes", 15, "folderId", folder(teacherId))));
         perform(put("/api/design/exams/" + exam + "/questions"), teacher(teacherId),
-                Map.of("questionIds", List.of(question))).andExpect(status().isOk());
+                Map.of("questions", List.of(Map.of("questionId", question)))).andExpect(status().isOk());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("examId", exam);
         body.put("startAt", Instant.now().plus(Duration.ofHours(1)).toString());

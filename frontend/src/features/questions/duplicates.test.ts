@@ -9,6 +9,7 @@ const existing: Question = {
     options: ['4', '6'],
     correctOption: 1,
     correctOptions: null,
+    correctFlags: null,
     acceptedAnswers: null,
     imageKey: null,
     imageUrl: null,

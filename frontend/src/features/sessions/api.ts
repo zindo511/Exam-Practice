@@ -133,12 +133,19 @@ export type AttemptItem = {
     selectedOptions: number[] | null;
     /** Chỉ có với câu nhiều đáp án. */
     correctOptions: number[] | null;
+    /** Đúng sai học sinh chọn cho 4 ý, `null` là ý bỏ trống; cả câu `null` nếu bỏ trống (ADR-0034). */
+    trueFalse: (boolean | null)[] | null;
+    /** Chỉ có với câu đúng sai. */
+    correctFlags: boolean[] | null;
     /** `null` với câu trắc nghiệm. */
     acceptedAnswers: string[] | null;
     /** Lời giải / giải thích đáp án; `null` nếu chưa có. */
     explanation: string | null;
-    /** Câu đã hủy luôn `true`. */
+    /** Câu đã hủy luôn `true`; câu đúng sai chỉ `true` khi đúng cả 4 ý. */
     correct: boolean;
+    /** Điểm đạt và điểm tối đa của câu theo thang của kỳ thi (ADR-0034). */
+    earnedPoints: number;
+    maxPoints: number;
     /** Câu đã hủy, tính đúng cho mọi bài (ADR-0027). */
     voided: boolean;
 };
@@ -174,7 +181,10 @@ export type SessionQuestion = {
     options: string[];
     correctOption: number | null;
     correctOptions: number[] | null;
+    correctFlags: boolean[] | null;
     acceptedAnswers: string[] | null;
+    /** Trọng số điểm của câu, chép từ đề lúc mở kỳ thi (ADR-0034). */
+    weight: number;
     /** Lời giải / giải thích đáp án; `null` nếu chưa có. */
     explanation: string | null;
     /** Câu đã hủy, tính đúng cho mọi bài. */
@@ -186,10 +196,14 @@ export type SessionQuestion = {
 };
 
 /**
- * Đáp án mới: lựa chọn đúng của câu trắc nghiệm, các lựa chọn đúng của câu nhiều đáp án, hoặc các đáp án chấp nhận
- * được của câu trả lời ngắn.
+ * Đáp án mới: lựa chọn đúng của câu trắc nghiệm, các lựa chọn đúng của câu nhiều đáp án, đúng sai của 4 ý câu đúng
+ * sai, hoặc các đáp án chấp nhận được của câu trả lời ngắn.
  */
-export type AnswerKeyInput = { correctOption: number } | { correctOptions: number[] } | { acceptedAnswers: string[] };
+export type AnswerKeyInput =
+    | { correctOption: number }
+    | { correctOptions: number[] }
+    | { correctFlags: boolean[] }
+    | { acceptedAnswers: string[] };
 
 /** Kết quả sửa đáp án hoặc hủy câu: câu sau khi đổi và số bài đã kết thúc được chấm lại. */
 export type Adjustment = { question: SessionQuestion; regradedCount: number };

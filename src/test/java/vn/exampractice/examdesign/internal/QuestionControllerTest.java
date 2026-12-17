@@ -193,7 +193,7 @@ class QuestionControllerTest {
         long inArchivedExam = create(TEACHER_ID, "Câu trong đề đã lưu trữ");
         long removedFromExam = create(TEACHER_ID, "Câu đã bỏ khỏi đề");
         exam("Đề cũ", inArchivedExam).archive(Instant.now());
-        exam("Đề đang dùng", removedFromExam).replaceQuestions(List.of(), Instant.now());
+        exam("Đề đang dùng", removedFromExam).replaceQuestionIds(List.of(), Instant.now());
 
         perform(delete(URL + "/" + inArchivedExam), teacher(TEACHER_ID), null).andExpect(status().isNoContent());
         perform(delete(URL + "/" + removedFromExam), teacher(TEACHER_ID), null).andExpect(status().isNoContent());
@@ -224,7 +224,7 @@ class QuestionControllerTest {
         Long folderId = folderRepository.save(
                 ExamFolder.create(TEACHER_ID, null, "Lớp " + System.nanoTime(), Instant.now())).getId();
         Exam exam = Exam.create(TEACHER_ID, folderId, title, 15, Instant.now());
-        exam.replaceQuestions(Arrays.stream(questionIds).boxed().toList(), Instant.now());
+        exam.replaceQuestionIds(Arrays.stream(questionIds).boxed().toList(), Instant.now());
         return examRepository.save(exam);
     }
 

@@ -210,10 +210,18 @@ class AttemptTest {
         for (long id = 1; id <= 30; id++) {
             thirty.put(id, choice(0));
         }
-        assertThat(new Grading(thirty, 10).score(7)).isEqualTo(new BigDecimal("2.33"));
-        assertThat(new Grading(Map.of(1L, choice(0), 2L, choice(0), 3L, choice(0)), 10).score(2)).isEqualTo(new BigDecimal("6.67"));
-        assertThat(new Grading(Map.of(1L, choice(0)), 100).score(1)).isEqualTo(new BigDecimal("100.00"));
-        assertThat(new Grading(Map.of(1L, choice(0)), 10).score(0)).isEqualTo(new BigDecimal("0.00"));
+        assertThat(new Grading(thirty, 10).score(correctAnswers(7))).isEqualTo(new BigDecimal("2.33"));
+        assertThat(new Grading(Map.of(1L, choice(0), 2L, choice(0), 3L, choice(0)), 10).score(correctAnswers(2)))
+                .isEqualTo(new BigDecimal("6.67"));
+        assertThat(new Grading(Map.of(1L, choice(0)), 100).score(correctAnswers(1))).isEqualTo(new BigDecimal("100.00"));
+        assertThat(new Grading(Map.of(1L, choice(0)), 10).score(List.of())).isEqualTo(new BigDecimal("0.00"));
+    }
+
+    /** Câu 1..count trả lời đúng (lựa chọn 0). */
+    private static List<Answer> correctAnswers(int count) {
+        return java.util.stream.LongStream.rangeClosed(1, count)
+                .mapToObj(id -> Answer.choice(id, 0, NOW))
+                .toList();
     }
 
     /** ADR-0025: câu trả lời ngắn đúng khi khớp một đáp án chấp nhận được sau khi chuẩn hóa. */

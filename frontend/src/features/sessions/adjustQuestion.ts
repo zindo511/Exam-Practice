@@ -23,6 +23,16 @@ export function bankInput(bank: Question, key: AnswerKeyInput): QuestionInput {
             explanation: bank.explanation,
         };
     }
+    if ('correctFlags' in key) {
+        return {
+            type: 'TRUE_FALSE',
+            content: bank.content,
+            options: bank.options,
+            correctFlags: key.correctFlags,
+            imageKey: bank.imageKey,
+            explanation: bank.explanation,
+        };
+    }
     if ('correctOptions' in key) {
         return {
             type: 'MULTIPLE_CHOICE',
@@ -60,6 +70,16 @@ export function bankExplanationInput(bank: Question, explanation: string | null)
             content: bank.content,
             options: bank.options,
             correctOptions: bank.correctOptions ?? [],
+            imageKey: bank.imageKey,
+            explanation,
+        };
+    }
+    if (bank.type === 'TRUE_FALSE') {
+        return {
+            type: 'TRUE_FALSE',
+            content: bank.content,
+            options: bank.options,
+            correctFlags: bank.correctFlags ?? [],
             imageKey: bank.imageKey,
             explanation,
         };
