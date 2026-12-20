@@ -49,12 +49,13 @@ export function AttemptDialog({ sessionId, attemptId, onClose }: Props) {
     return (
         <Modal
             open
-            width={760}
+            centered
+            width={1040}
             title={data === undefined ? 'Bài làm' : `Bài làm của ${data.fullName ?? data.username ?? 'học sinh'}${data.attemptNumber > 1 ? ` – lần ${data.attemptNumber}` : ''}`}
             footer={<Button onClick={onClose}>Đóng</Button>}
             onCancel={onClose}
         >
-            <div className={surfaceStyles.modalScrollBody}>
+            <div className={styles.attemptScrollBody}>
                 {attempt.isError && <QueryError error={attempt.error} onRetry={() => void attempt.refetch()} />}
                 {attempt.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
                 {data !== undefined && (
@@ -126,8 +127,9 @@ function needsReview(verdict: Verdict): boolean {
 }
 
 /**
- * Bảng câu tô màu theo kết quả để thấy ngay câu nào đúng, câu nào sai; bấm một ô để nhảy tới câu đó. Bộ lọc để
- * chỉ xem câu sai và bỏ trống.
+ * Bảng câu tô màu theo kết quả để thấy ngay câu nào đúng, câu nào sai; bấm một ô để nhảy tới câu đó. Bảng nằm ở cột
+ * bên phải và luôn hiện khi cuộn (màn hẹp thì dính ở đầu), nên xem xong một câu sai không phải kéo lên đầu để tìm câu
+ * tiếp theo. Bộ lọc để chỉ xem câu sai và bỏ trống.
  */
 function AnswerReview({ questions, inProgress }: { questions: AttemptItem[]; inProgress: boolean }) {
     const [filter, setFilter] = useState<Filter>('all');
@@ -149,15 +151,46 @@ function AnswerReview({ questions, inProgress }: { questions: AttemptItem[]; inP
             const row = document.getElementById(`attempt-q-${question.questionId}`);
             const box = row?.closest(`.${surfaceStyles.modalScrollBody}`);
             if (row && box) {
-                const offset = row.getBoundingClientRect().top - box.getBoundingClientRect().top;
+                const boxRect = box.getBoundingClientRect();
+                // Màn hẹp: bảng câu dính ở đầu và che mất phần trên của câu, nên chừa thêm chiều cao của bảng.
+                const palette = box.querySelector(`.${styles.paletteBox}`)?.getBoundingClientRect();
+                const covered = palette !== undefined && palette.width > boxRect.width / 2 ? palette.height : 0;
+                const offset = row.getBoundingClientRect().top - boxRect.top - covered;
                 box.scrollBy({ top: offset - 8, behavior: 'smooth' });
             }
         });
     }
 
     return (
-        <>
-            <section className={styles.paletteBox} aria-label="Kết quả từng câu">
+        <div className={styles.reviewColumns}>
+            <div className={styles.reviewMain}>
+                <Segmented<Filter>
+                    className={styles.reviewFilter}
+                    value={filter}
+                    onChange={setFilter}
+                    options={[
+                        { value: 'all', label: `Tất cả (${questions.length})` },
+                        { value: 'review', label: `Câu sai, bỏ trống (${toReview.length})` },
+                    ]}
+                />
+                {shown.length === 0 ? (
+                    <p className={styles.reviewEmpty}>Không có câu sai hay bỏ trống.</p>
+                ) : (
+                    <ol className={styles.answerList}>
+                        {shown.map((item) => (
+                            <AnswerRow
+                                key={item.questionId}
+                                item={item}
+                                verdict={verdict(item)}
+                                inProgress={inProgress}
+                                focused={focused === item.questionId}
+                            />
+                        ))}
+                    </ol>
+                )}
+            </div>
+            <aside className={styles.paletteBox} aria-label="Kết quả từng câu">
+                <p className={styles.paletteTitle}>Tất cả {questions.length} câu</p>
                 <div className={styles.palette}>
                     {questions.map((q) => {
                         const v = verdict(q);
@@ -185,32 +218,8 @@ function AnswerReview({ questions, inProgress }: { questions: AttemptItem[]; inP
                             </span>
                         ))}
                 </div>
-            </section>
-            <Segmented<Filter>
-                className={styles.reviewFilter}
-                value={filter}
-                onChange={setFilter}
-                options={[
-                    { value: 'all', label: `Tất cả (${questions.length})` },
-                    { value: 'review', label: `Câu sai, bỏ trống (${toReview.length})` },
-                ]}
-            />
-            {shown.length === 0 ? (
-                <p className={styles.reviewEmpty}>Không có câu sai hay bỏ trống.</p>
-            ) : (
-                <ol className={styles.answerList}>
-                    {shown.map((item) => (
-                        <AnswerRow
-                            key={item.questionId}
-                            item={item}
-                            verdict={verdict(item)}
-                            inProgress={inProgress}
-                            focused={focused === item.questionId}
-                        />
-                    ))}
-                </ol>
-            )}
-        </>
+            </aside>
+        </div>
     );
 }
 
