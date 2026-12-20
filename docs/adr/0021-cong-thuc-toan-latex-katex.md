@@ -18,6 +18,7 @@
 - **Hiển thị bằng KaTeX** qua component `shared/math/MathText`, dùng ở mọi chỗ hiện nội dung câu hỏi và lựa chọn.
   - Phần chữ do React hiện như thường; chỉ HTML do KaTeX sinh ra mới được chèn thẳng vào trang. KaTeX tự escape đầu vào, `trust: false` chặn các lệnh nhúng link hay HTML. Đây là ngoại lệ duy nhất cho quy tắc "không chèn HTML thô" ở [ADR-0020](0020-giao-dien-react-chia-theo-cum.md).
   - Công thức gõ sai thì hiện chữ đỏ (`throwOnError: false`), trang không bị vỡ.
+  - `\frac` được hiểu như `\dfrac`: phân số trong dòng cũng in cỡ đầy đủ như sách giáo khoa. Cỡ nhỏ mặc định của KaTeX làm tử và mẫu sát gạch ngang, có số mũ là đè lên gạch. Cần phân số nhỏ thì gõ `\tfrac`.
 - **Form soạn câu có phần xem trước** khi nội dung có `$`.
 
 ## Phương án đã cân nhắc
