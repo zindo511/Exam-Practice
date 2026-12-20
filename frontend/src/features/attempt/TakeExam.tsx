@@ -13,6 +13,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import { DIFFICULTY_LABELS } from '../questions/api';
+import { partOf, splitParts } from '../questions/examParts';
 import { BrandLogo } from '../../shared/BrandLogo';
 import { ApiError } from '../../shared/http';
 import { initials } from '../../shared/initials';
@@ -559,6 +560,9 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     /** Câu đúng sai còn ý chưa chọn; ý bỏ trống tính là sai nên nhắc riêng khi nộp (ADR-0034). */
     const partialIndexes = questions.flatMap((q, index) => (answerState(answers[q.questionId]) === 'partial' ? [index] : []));
     const hasTrueFalse = questions.some((q) => q.type === 'TRUE_FALSE');
+    // Phần của đề suy ra từ loại câu (ADR-0034); đề một loại câu thì không hiện phần.
+    const parts = splitParts(questions);
+    const currentPart = partOf(parts, current);
     const flaggedIndexes = questions.flatMap((q, index) => (flags.has(q.questionId) ? [index] : []));
     const flagged = flags.has(question.questionId);
     const failedList = Object.values(failedSaves).sort((a, b) => a.position - b.position);
@@ -603,6 +607,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         <>
             <nav aria-label="Danh sách câu" className={styles.palette}>
                 {questions.map((q, index) => {
+                    const part = parts.length > 1 ? parts.find((p) => p.first === index) : undefined;
                     const state = answerState(answers[q.questionId]);
                     const here = index === current;
                     const isFlagged = flags.has(q.questionId);
@@ -611,7 +616,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         here ? styles.cellCurrent : '',
                         isFlagged ? styles.cellFlagged : '',
                     ].join(' ');
-                    return (
+                    const cell = (
                         <button
                             key={q.questionId}
                             type="button"
@@ -625,6 +630,16 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                             {index + 1}
                         </button>
                     );
+                    if (part === undefined) {
+                        return cell;
+                    }
+                    return [
+                        <div key={`part-${index}`} className={styles.paletteGroup} title={part.title}>
+                            {part.label}
+                            <span className={styles.paletteGroupTitle}>{part.title}</span>
+                        </div>,
+                        cell,
+                    ];
                 })}
             </nav>
             <div className={styles.legend}>
@@ -753,6 +768,14 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                 <main className={styles.questionColumn}>
                     <div className={styles.questionCard}>
                         <div className={styles.questionHead}>
+                            {currentPart !== undefined && (
+                                <p className={styles.partBanner}>
+                                    <strong>{currentPart.label}</strong> · {currentPart.title}
+                                    <span className={styles.partRange}>
+                                        Câu {currentPart.first + 1}{currentPart.last > currentPart.first && `–${currentPart.last + 1}`}
+                                    </span>
+                                </p>
+                            )}
                             <div className={styles.questionTop}>
                                 <div className={styles.questionTitle}>
                                     <h2 className={styles.questionNumber}>Câu {current + 1}</h2>

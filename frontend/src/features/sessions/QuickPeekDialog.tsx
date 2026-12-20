@@ -2,6 +2,7 @@ import { Button, Modal, Skeleton } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { QueryError } from '../../shared/QueryError';
+import { partPoints, splitParts } from '../questions/examParts';
 import { getAttempt } from './api';
 import { countVerdicts, formatDuration, scoreByTopic } from './attemptVerdict';
 import { ATTEMPT_STATUS_LABEL, formatScore } from './format';
@@ -24,6 +25,8 @@ export function QuickPeekDialog({ sessionId, attemptId, onClose }: Props) {
     const inProgress = data?.status === 'IN_PROGRESS';
     const counts = data === undefined ? undefined : countVerdicts(data.questions, inProgress);
     const topics = data === undefined ? [] : scoreByTopic(data.questions, inProgress);
+    // Điểm từng phần (ADR-0034), chỉ khi đề có nhiều phần và bài đã chấm.
+    const parts = data === undefined || inProgress ? [] : splitParts(data.questions);
     const name = data === undefined ? 'học sinh' : (data.fullName ?? data.username ?? 'học sinh');
 
     return (
@@ -75,6 +78,26 @@ export function QuickPeekDialog({ sessionId, attemptId, onClose }: Props) {
                         <span className={styles.peekWrong}>Sai {counts.wrong}</span>
                         <span className={styles.peekBlank}>{inProgress ? 'Chưa trả lời' : 'Bỏ trống'} {counts.blank}</span>
                     </div>
+                    {parts.length > 1 && (
+                        <section aria-labelledby="peek-parts">
+                            <h3 id="peek-parts" className={styles.peekHeading}>Theo phần</h3>
+                            <ul className={styles.peekParts}>
+                                {parts.map((part) => {
+                                    const points = partPoints(part.items);
+                                    return (
+                                        <li key={part.label}>
+                                            <span><strong>{part.label}</strong> · {part.title}</span>
+                                            {points !== null && (
+                                                <span className={styles.peekTopicValue}>
+                                                    {formatScore(points.earned)}/{formatScore(points.max)} điểm
+                                                </span>
+                                            )}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </section>
+                    )}
                     {topics.length > 0 && (
                         <section aria-labelledby="peek-topics">
                             <h3 id="peek-topics" className={styles.peekHeading}>Theo chuyên đề</h3>

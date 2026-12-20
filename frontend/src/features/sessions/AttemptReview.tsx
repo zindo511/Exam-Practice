@@ -5,6 +5,7 @@ import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { TrueFalseInput } from '../attempt/TrueFalseInput';
 import { DIFFICULTY_LABELS } from '../questions/api';
+import { partPoints, shownParts, splitParts } from '../questions/examParts';
 import { isChosenOption, isCorrectOption } from '../questions/optionKeys';
 import type { AttemptItem, TeacherAttempt } from './api';
 import { formatDuration, isUnanswered, needsReview, VERDICT_LABEL, verdictOf, type Verdict } from './attemptVerdict';
@@ -79,6 +80,9 @@ function AnswerReview({ questions, inProgress }: { questions: AttemptItem[]; inP
     const toReview = questions.filter((q) => needsReview(verdict(q)));
     const shown = filter === 'review' ? toReview : questions;
     const present = new Set(verdicts.values());
+    // Phần của đề suy ra từ loại câu (ADR-0034); đề một loại câu thì không chia.
+    const parts = splitParts(questions);
+    const multiPart = parts.length > 1;
 
     function jumpTo(question: AttemptItem): void {
         if (filter === 'review' && !needsReview(verdict(question))) {
@@ -115,25 +119,45 @@ function AnswerReview({ questions, inProgress }: { questions: AttemptItem[]; inP
                 {shown.length === 0 ? (
                     <p className={styles.reviewEmpty}>Không có câu sai hay bỏ trống.</p>
                 ) : (
-                    <ol className={styles.answerList}>
-                        {shown.map((item) => (
-                            <AnswerRow
-                                key={item.questionId}
-                                item={item}
-                                verdict={verdict(item)}
-                                inProgress={inProgress}
-                                focused={focused === item.questionId}
-                            />
-                        ))}
-                    </ol>
+                    <div className={styles.partList}>
+                        {(multiPart ? shownParts(parts, shown) : [{ part: undefined, items: shown }]).map(({ part, items }) => {
+                            const points = part === undefined || inProgress ? null : partPoints(part.items);
+                            return (
+                                <section key={part?.label ?? 'all'} aria-label={part === undefined ? undefined : `${part.label}: ${part.title}`}>
+                                    {part !== undefined && (
+                                        <h3 className={styles.partHeading}>
+                                            <span><strong>{part.label}</strong> · {part.title}</span>
+                                            {points !== null && (
+                                                <span className={styles.partScore}>
+                                                    {formatScore(points.earned)}/{formatScore(points.max)} điểm
+                                                </span>
+                                            )}
+                                        </h3>
+                                    )}
+                                    <ol className={styles.answerList}>
+                                        {items.map((item) => (
+                                            <AnswerRow
+                                                key={item.questionId}
+                                                item={item}
+                                                verdict={verdict(item)}
+                                                inProgress={inProgress}
+                                                focused={focused === item.questionId}
+                                            />
+                                        ))}
+                                    </ol>
+                                </section>
+                            );
+                        })}
+                    </div>
                 )}
             </div>
             <aside className={styles.paletteBox} aria-label="Kết quả từng câu">
                 <p className={styles.paletteTitle}>Tất cả {questions.length} câu</p>
                 <div className={styles.palette}>
-                    {questions.map((q) => {
+                    {questions.map((q, index) => {
                         const v = verdict(q);
-                        return (
+                        const part = multiPart ? parts.find((p) => p.first === index) : undefined;
+                        const cell = (
                             <button
                                 key={q.questionId}
                                 type="button"
@@ -145,6 +169,10 @@ function AnswerReview({ questions, inProgress }: { questions: AttemptItem[]; inP
                                 {q.position}
                             </button>
                         );
+                        return part === undefined ? cell : [
+                            <span key={`part-${index}`} className={styles.paletteGroup} title={part.title}>{part.label}</span>,
+                            cell,
+                        ];
                     })}
                 </div>
                 <div className={styles.legend}>

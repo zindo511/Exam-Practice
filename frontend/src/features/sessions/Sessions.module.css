@@ -389,6 +389,38 @@
     background: var(--color-surface-subtle);
 }
 
+/* Các phần của đề, mỗi phần có tiêu đề và điểm của phần (ADR-0034). */
+.partList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+h3.partHeading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    margin: 0 0 var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--font-size-md);
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
+h3.partHeading strong {
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.partScore {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+}
+
 .answerList {
     list-style: none;
     margin: 0;
@@ -560,6 +592,15 @@
         flex: 0 0 36px;
     }
 
+    .paletteBox .paletteGroup {
+        flex: none;
+        margin: 0 0 0 var(--space-2);
+    }
+
+    .paletteBox .paletteGroup:first-child {
+        margin-left: 0;
+    }
+
     .paletteBox .legend {
         display: none;
     }
@@ -569,6 +610,21 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
     gap: var(--space-2);
+}
+
+/* Nhãn phần chen giữa các ô: trọn một hàng của lưới; màn hẹp (các ô xếp một hàng ngang) thành nhãn nhỏ đứng trước. */
+.paletteGroup {
+    grid-column: 1 / -1;
+    align-self: center;
+    margin-top: var(--space-1);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+
+.paletteGroup:first-child {
+    margin-top: 0;
 }
 
 .cell {
@@ -1046,6 +1102,22 @@ h3.peekHeading {
     flex: 0 0 auto;
     font-variant-numeric: tabular-nums;
     color: var(--color-text-secondary);
+}
+
+.peekParts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--font-size-sm);
+}
+
+.peekParts li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
 }
 
 .peekBar {
