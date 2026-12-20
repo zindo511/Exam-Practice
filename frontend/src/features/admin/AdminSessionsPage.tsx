@@ -89,11 +89,11 @@ export function AdminSessionsPage() {
             },
         },
         {
-            title: 'Đã nộp / Tham gia',
+            title: 'Đã nộp',
             key: 'progress',
-            width: 150,
-            ...labelCell('Đã nộp / Tham gia'),
-            render: (_, session) => <span><strong>{session.finishedCount}</strong>/{session.participantCount}</span>,
+            width: 110,
+            ...labelCell('Đã nộp'),
+            render: (_, session) => <span title="Bài đã nộp / học sinh đã vào thi"><strong>{session.finishedCount}</strong>/{session.participantCount}</span>,
         },
         {
             title: 'Trạng thái',
