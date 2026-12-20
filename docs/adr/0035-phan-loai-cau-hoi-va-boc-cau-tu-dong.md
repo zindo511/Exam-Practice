@@ -85,7 +85,8 @@ Bốc câu là **công cụ soạn đề**, không phải loại đề mới: k�
 - Chụp **tên** chứ không chỉ ID: giáo viên đổi tên hay xóa chuyên đề sau đó thì kết quả kỳ thi cũ vẫn hiện đúng tên lúc thi.
 - Chụp ngay từ bây giờ, dù chưa có màn thống kê: bản chụp chỉ ghi một lần lúc mở, kỳ thi mở trước khi có các cột này sẽ mãi không có dữ liệu chuyên đề. Kỳ thi cũ có các cột rỗng.
 - Bài làm của học sinh (`GET /api/exam/attempts/{id}`) trả `difficulty` của từng câu, kể cả khi đang làm, để màn làm bài hiện nhãn Biết / Hiểu / Vận dụng cạnh số câu; mức độ không tiết lộ đáp án. Tên chuyên đề, tên môn không trả cho học sinh.
-- Các trường này **không gửi xuống trình duyệt học sinh** khi đang làm bài. Thống kê điểm theo chuyên đề và mức độ là tính năng sau, có ADR hoặc thiết kế riêng.
+- Ngoài mức độ, các trường này **không gửi xuống trình duyệt học sinh** khi đang làm bài.
+- Bài làm giáo viên xem (`GET /api/exam/sessions/{id}/attempts/{attemptId}`) trả `topicName` và `difficulty` của từng câu. Trang xem bài hiện chúng cạnh số câu; ô "Xem nhanh" trên danh sách kết quả gom điểm **của một bài làm** theo chuyên đề, tính ở trình duyệt từ chính bài làm đó (câu chưa phân loại gom thành một nhóm). Thống kê theo chuyên đề cho cả kỳ thi vẫn là tính năng sau.
 
 ## Phương án đã cân nhắc
 
@@ -107,5 +108,5 @@ Bốc câu là **công cụ soạn đề**, không phải loại đề mới: k�
 - (−) Thêm 2 bảng, màn quản lý môn và chuyên đề, bộ lọc và thao tác phân loại hàng loạt.
 - (−) Ngân hàng câu cũ chưa phân loại: giáo viên phải tự phân loại thì mới bốc được các câu đó.
 - (−) Thêm loại câu hay mức độ sau này cần migration đổi `CHECK`.
-- Chưa làm: thống kê theo chuyên đề, nhãn tự do, câu hỏi chùm, phần thi có tên, đề động theo công thức, chia sẻ cây giữa giáo viên.
+- Chưa làm: thống kê theo chuyên đề cho cả kỳ thi, nhãn tự do, câu hỏi chùm, phần thi có tên, đề động theo công thức, chia sẻ cây giữa giáo viên.
 - Xem lại khi: giáo viên cần cây sâu hơn 2 tầng, nhiều giáo viên cần dùng chung ngân hàng, hoặc cần mỗi ca thi một bộ câu khác nhau.

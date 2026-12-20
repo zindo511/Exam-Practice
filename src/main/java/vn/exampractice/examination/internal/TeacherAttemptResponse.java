@@ -59,6 +59,9 @@ record TeacherAttemptResponse(
      * @param correctFlags    đúng sai của 4 ý; rỗng với loại khác
      * @param earnedPoints    điểm câu đạt được theo thang của kỳ thi, làm tròn 2 chữ số, chỉ để hiển thị
      * @param maxPoints       điểm tối đa của câu theo thang của kỳ thi
+     * @param topicName       tên chuyên đề lúc mở kỳ thi (ADR-0035), để gom điểm theo chuyên đề; rỗng nếu câu chưa
+     *                        phân loại
+     * @param difficulty      mức độ lúc mở kỳ thi; rỗng nếu câu chưa phân loại
      */
     record Item(
             Long questionId,
@@ -79,7 +82,9 @@ record TeacherAttemptResponse(
             List<Boolean> trueFalse,
             List<Boolean> correctFlags,
             BigDecimal earnedPoints,
-            BigDecimal maxPoints) {
+            BigDecimal maxPoints,
+            String topicName,
+            Difficulty difficulty) {
     }
 
     /** @param user {@code null} nếu không tìm thấy tài khoản */
@@ -96,7 +101,8 @@ record TeacherAttemptResponse(
                     question.answerKey().matches(answer), question.isVoided(),
                     answer == null ? null : answer.getSelectedOptions(), question.getCorrectOptions(),
                     answer == null ? null : answer.getTrueFalse(), question.getCorrectFlags(),
-                    grading.earnedPoints(question.getId(), answer), grading.maxPoints(question.getId())));
+                    grading.earnedPoints(question.getId(), answer), grading.maxPoints(question.getId()),
+                    question.getTopicName(), question.getDifficulty()));
         }
 
         return new TeacherAttemptResponse(attempt.getId(), attempt.getSessionId(), attempt.getStudentId(),

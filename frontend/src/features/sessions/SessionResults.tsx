@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Flex, Segmented, Skeleton, Table } from 'antd';
 import { FilterOutlined, TeamOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
 import { getResults, PAGE_SIZE, type ResultFilter, type Session, type StudentResultRow } from './api';
-import { AttemptDialog } from './AttemptDialog';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
+import { attemptPath } from './paths';
+import { QuickPeekDialog } from './QuickPeekDialog';
 import { StudentAttemptList } from './StudentAttemptList';
 import styles from './Sessions.module.css';
 
@@ -24,7 +26,18 @@ const FILTERS: { value: Filter; label: string }[] = [
 export function SessionResults({ session }: { session: Session }) {
     const [filter, setFilter] = useState<Filter>('ALL');
     const [page, setPage] = useState(0);
-    const [viewing, setViewing] = useState<number | null>(null);
+    /** Bài đang mở xem nhanh. */
+    const [peeking, setPeeking] = useState<number | null>(null);
+    const navigate = useNavigate();
+    const location = useLocation();
+    const sectionRef = useRef<HTMLElement>(null);
+
+    // Từ trang bài làm bấm "Kết quả" thì cuộn thẳng tới bảng điểm.
+    useEffect(() => {
+        if ((location.state as { scrollTo?: string } | null)?.scrollTo === 'results') {
+            sectionRef.current?.scrollIntoView({ block: 'start' });
+        }
+    }, [location.state]);
 
     const results = useQuery({
         queryKey: ['session-results', session.id, page, filter],
@@ -102,15 +115,31 @@ export function SessionResults({ session }: { session: Session }) {
         },
         {
             key: 'actions',
-            width: 110,
+            width: 210,
             align: 'right',
             render: (_, row) => row.attemptId !== null && (
-                <Button
-                    aria-label={`Xem bài của ${row.fullName ?? row.username ?? 'học sinh'}`}
-                    onClick={() => setViewing(row.attemptId)}
-                >
-                    Xem bài
-                </Button>
+                <Flex gap={4} justify="flex-end">
+                    <Button
+                        type="text"
+                        aria-label={`Xem nhanh bài của ${row.fullName ?? row.username ?? 'học sinh'}`}
+                        onClick={() => setPeeking(row.attemptId)}
+                    >
+                        Xem nhanh
+                    </Button>
+                    {/* Có href thật: bấm chuột giữa hoặc Ctrl+bấm mở tab mới; bấm thường thì chuyển trang không tải lại. */}
+                    <Button
+                        href={attemptPath(session.id, row.attemptId)}
+                        aria-label={`Xem bài của ${row.fullName ?? row.username ?? 'học sinh'}`}
+                        onClick={(event) => {
+                            if (row.attemptId !== null && !isNewTabClick(event)) {
+                                event.preventDefault();
+                                navigate(attemptPath(session.id, row.attemptId));
+                            }
+                        }}
+                    >
+                        Xem bài
+                    </Button>
+                </Flex>
             ),
         },
     ];
@@ -118,7 +147,7 @@ export function SessionResults({ session }: { session: Session }) {
     const summary = data?.summary;
 
     return (
-        <section className={styles.panel} aria-labelledby="results-title">
+        <section ref={sectionRef} className={styles.panel} aria-labelledby="results-title">
             <Flex wrap justify="space-between" align="baseline" gap={8}>
                 <h2 id="results-title" className={styles.panelTitle}>Học sinh và điểm</h2>
                 {data !== undefined && (
@@ -163,7 +192,7 @@ export function SessionResults({ session }: { session: Session }) {
                     columns={columns}
                     dataSource={data.students.content}
                     loading={results.isFetching && results.isPlaceholderData}
-                    scroll={{ x: 850 }}
+                    scroll={{ x: 950 }}
                     expandable={multiple ? {
                         rowExpandable: (row) => row.attemptCount > 0,
                         expandedRowRender: (row) => (
@@ -172,7 +201,7 @@ export function SessionResults({ session }: { session: Session }) {
                                 studentId={row.studentId}
                                 totalQuestions={data.totalQuestions}
                                 bestScore={row.score}
-                                onView={setViewing}
+                                onView={(attemptId) => navigate(attemptPath(session.id, attemptId))}
                             />
                         ),
                     } : undefined}
@@ -199,9 +228,14 @@ export function SessionResults({ session }: { session: Session }) {
                 />
             )}
 
-            {viewing !== null && (
-                <AttemptDialog sessionId={session.id} attemptId={viewing} onClose={() => setViewing(null)} />
+            {peeking !== null && (
+                <QuickPeekDialog sessionId={session.id} attemptId={peeking} onClose={() => setPeeking(null)} />
             )}
         </section>
     );
+}
+
+/** Bấm kèm Ctrl / Cmd / Shift hoặc chuột giữa: để trình duyệt mở tab hay cửa sổ mới. */
+function isNewTabClick(event: { button: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): boolean {
+    return event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey;
 }
