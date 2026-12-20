@@ -23,6 +23,7 @@ function question(overrides: Partial<AttemptQuestion>): AttemptQuestion {
         explanation: null,
         correct: false,
         voided: false,
+        difficulty: null,
         ...overrides,
     };
 }

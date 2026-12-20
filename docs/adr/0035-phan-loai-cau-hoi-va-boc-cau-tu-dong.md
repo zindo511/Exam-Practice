@@ -84,6 +84,7 @@ Bốc câu là **công cụ soạn đề**, không phải loại đề mới: k�
 - `ExamSnapshotQuestion` thêm `topicId`, `topicName`, `subjectName`, `difficulty` (đều có thể rỗng). Khi mở kỳ thi, `examination` chép vào các cột mới cùng tên của `exam_session_question`, như mọi trường khác của bản chụp (ADR-0003). `topic_id` chỉ là ID để gom nhóm, không có foreign key xuyên module.
 - Chụp **tên** chứ không chỉ ID: giáo viên đổi tên hay xóa chuyên đề sau đó thì kết quả kỳ thi cũ vẫn hiện đúng tên lúc thi.
 - Chụp ngay từ bây giờ, dù chưa có màn thống kê: bản chụp chỉ ghi một lần lúc mở, kỳ thi mở trước khi có các cột này sẽ mãi không có dữ liệu chuyên đề. Kỳ thi cũ có các cột rỗng.
+- Bài làm của học sinh (`GET /api/exam/attempts/{id}`) trả `difficulty` của từng câu, kể cả khi đang làm, để màn làm bài hiện nhãn Biết / Hiểu / Vận dụng cạnh số câu; mức độ không tiết lộ đáp án. Tên chuyên đề, tên môn không trả cho học sinh.
 - Các trường này **không gửi xuống trình duyệt học sinh** khi đang làm bài. Thống kê điểm theo chuyên đề và mức độ là tính năng sau, có ADR hoặc thiết kế riêng.
 
 ## Phương án đã cân nhắc

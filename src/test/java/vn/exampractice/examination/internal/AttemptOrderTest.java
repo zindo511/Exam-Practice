@@ -264,6 +264,27 @@ class AttemptOrderTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    /** ADR-0035: học sinh thấy mức độ của câu ngay khi đang làm; câu chưa phân loại không có mức độ. */
+    @Test
+    void attempt_response_shows_difficulty_while_in_progress() {
+        ExamSession session = ExamSession.schedule(1L, 5L, "Kiểm tra", NOW.plus(Duration.ofHours(1)),
+                NOW.plus(Duration.ofHours(3)), ResultVisibility.HIDDEN, false, 10, "LEVEL1", NOW);
+        session.open(List.of(
+                new ExamSession.SnapshotQuestion(1, 101L, QuestionType.SINGLE_CHOICE, "Câu 1", List.of("A", "B"), 0,
+                        null, null, null, null, null, 1, 7L, "Số hữu tỉ", "Toán 7", Difficulty.APPLY),
+                new ExamSession.SnapshotQuestion(2, 102L, QuestionType.SINGLE_CHOICE, "Câu 2", List.of("A", "B"), 1,
+                        null, null)), 30, NOW);
+        for (int i = 0; i < session.getQuestions().size(); i++) {
+            setId(session.getQuestions().get(i), 2000L + i);
+        }
+        Attempt attempt = Attempt.start(10L, 20L, 1, 30, NOW.plus(Duration.ofHours(3)), NOW, 1L, 2L);
+
+        AttemptResponse response = AttemptResponse.of(attempt, session, NOW);
+
+        assertThat(response.questions()).extracting(AttemptResponse.Item::difficulty)
+                .containsExactly(Difficulty.APPLY, null);
+    }
+
     private static SessionQuestion choiceQuestion(int position) {
         return question(new ExamSession.SnapshotQuestion(position, (long) position, QuestionType.SINGLE_CHOICE,
                 "TN " + position, List.of("A", "B", "C", "D"), 0, null, null));

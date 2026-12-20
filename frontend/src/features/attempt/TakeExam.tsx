@@ -3,6 +3,7 @@ import { Alert, Button, Drawer, Input, Modal } from 'antd';
 import {
     CheckOutlined,
     ClockCircleOutlined,
+    SendOutlined,
     FlagFilled,
     FlagOutlined,
     LeftOutlined,
@@ -10,7 +11,11 @@ import {
     UnorderedListOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../auth/AuthContext';
+import { DIFFICULTY_LABELS } from '../questions/api';
+import { BrandLogo } from '../../shared/BrandLogo';
 import { ApiError } from '../../shared/http';
+import { initials } from '../../shared/initials';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
@@ -70,6 +75,7 @@ function toggleOption(value: AnswerValue | undefined, option: number): number[] 
  */
 export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     useDocumentTitle(`${attempt.title} – Làm bài`);
+    const { user } = useAuth();
     const queryClient = useQueryClient();
     const questions = attempt.questions;
     const total = questions.length;
@@ -565,7 +571,8 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         : hasFailedSaves ? `Chưa lưu được câu ${failedPositions}. Kiểm tra mạng rồi thử lại.`
         : isSaving ? 'Đang lưu…'
         : lastSavedAt !== null ? `Đã lưu lúc ${formatTimeOfDay(lastSavedAt)}`
-            : 'Đáp án được lưu ngay khi bạn chọn hoặc ngừng gõ.';
+            // Chưa lưu câu nào thì để trống: header chỉ báo trạng thái lưu thật, không nhắc cách lưu.
+            : '';
 
     function openConfirm(): void {
         if (!submit.isPending) {
@@ -636,6 +643,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         <div className={styles.examPage}>
             <header className={styles.examHeader}>
                 <div className={styles.examHeaderInner}>
+                    <span className={styles.examBrand}><BrandLogo size="sm" /></span>
                     <div className={styles.examTitleBox}>
                         <h1 className={styles.examTitle}>{attempt.title}</h1>
                         <div className={styles.saveRow}>
@@ -657,6 +665,12 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         </div>
                     </div>
                     <div className={styles.examActions}>
+                        {user !== null && (
+                            <div className={styles.student} title={user.fullName}>
+                                <span aria-hidden="true" className={styles.studentAvatar}>{initials(user.fullName)}</span>
+                                <span className={styles.studentName}>{user.fullName}</span>
+                            </div>
+                        )}
                         <Button
                             className={styles.mobilePaletteButton}
                             icon={<UnorderedListOutlined />}
@@ -676,9 +690,10 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                             </span>
                         </div>
                         <span className={styles.srOnly} aria-live="polite">{timerAnnouncement}</span>
-                        {/* Chưa làm hết thì nút viền, để thao tác chính lúc làm bài là "Câu tiếp"; làm hết thì nổi lên. */}
+                        {/* Nút nộp luôn nổi màu cam để dễ thấy, khác màu với "Câu tiếp"; làm hết câu thì có dấu tích. */}
                         <Button
-                            type={allAnswered ? 'primary' : 'default'}
+                            type="primary"
+                            icon={allAnswered ? <CheckOutlined /> : <SendOutlined />}
                             className={styles.submitButton}
                             loading={submit.isPending}
                             disabled={timeUp}
@@ -739,7 +754,15 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     <div className={styles.questionCard}>
                         <div className={styles.questionHead}>
                             <div className={styles.questionTop}>
-                                <h2 className={styles.questionNumber}>Câu {current + 1}</h2>
+                                <div className={styles.questionTitle}>
+                                    <h2 className={styles.questionNumber}>Câu {current + 1}</h2>
+                                    {question.difficulty !== null && (
+                                        <span className={styles[`level${question.difficulty}`]}>
+                                            <span className={styles.srOnly}>Mức độ: </span>
+                                            {DIFFICULTY_LABELS[question.difficulty]}
+                                        </span>
+                                    )}
+                                </div>
                                 <button
                                     type="button"
                                     className={flagged ? styles.flagOn : styles.flagOff}

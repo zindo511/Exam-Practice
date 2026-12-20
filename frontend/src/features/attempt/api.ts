@@ -1,5 +1,5 @@
 import { http } from '../../shared/http';
-import type { QuestionType } from '../questions/api';
+import type { Difficulty, QuestionType } from '../questions/api';
 import type { AttemptStatus } from '../sessions/api';
 
 /**
@@ -35,6 +35,8 @@ export type AttemptQuestion = {
     correct: boolean | null;
     /** Câu đã hủy, tính đúng cho mọi bài (ADR-0027); luôn `false` khi bài còn đang làm. */
     voided: boolean;
+    /** Mức độ của câu lúc mở kỳ thi (ADR-0035); `null` nếu câu chưa phân loại. */
+    difficulty: Difficulty | null;
 };
 
 /**

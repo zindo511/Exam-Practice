@@ -70,6 +70,8 @@ record AttemptResponse(
      * @param earnedPoints    điểm câu đạt được theo thang của kỳ thi, làm tròn 2 chữ số, chỉ để hiển thị; rỗng trừ khi
      *                        {@code answersRevealed}
      * @param maxPoints       điểm tối đa của câu theo thang của kỳ thi; rỗng trừ khi {@code answersRevealed}
+     * @param difficulty      mức độ của câu lúc mở kỳ thi (ADR-0035), hiện cho học sinh cả khi đang làm; rỗng nếu câu
+     *                        chưa phân loại
      */
     record Item(
             Long questionId,
@@ -90,7 +92,8 @@ record AttemptResponse(
             List<Boolean> trueFalse,
             List<Boolean> correctFlags,
             BigDecimal earnedPoints,
-            BigDecimal maxPoints) {
+            BigDecimal maxPoints,
+            Difficulty difficulty) {
     }
 
     static AttemptResponse of(Attempt attempt, ExamSession session, Instant now) {
@@ -127,7 +130,8 @@ record AttemptResponse(
                     answer == null ? null : answer.getTrueFalse(),
                     showAnswers ? question.getCorrectFlags() : null,
                     showAnswers ? grading.earnedPoints(question.getId(), answer) : null,
-                    showAnswers ? grading.maxPoints(question.getId()) : null));
+                    showAnswers ? grading.maxPoints(question.getId()) : null,
+                    question.getDifficulty()));
             if (finished && question.isAdjusted()) {
                 adjustedPositions.add(displayPosition);
             }

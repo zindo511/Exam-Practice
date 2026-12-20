@@ -171,6 +171,58 @@ h1.examTitle {
     min-width: 108px;
 }
 
+/* Nộp bài dùng màu hổ phách, khác màu "Câu tiếp", để luôn dễ tìm mà không lẫn với thao tác chuyển câu. */
+.submitButton:global(.ant-btn-primary):not(:disabled) {
+    background: var(--color-warning);
+    box-shadow: none;
+}
+
+.submitButton:global(.ant-btn-primary):not(:disabled):hover {
+    background: var(--color-warning-text);
+}
+
+/* Logo bên trái header, ngăn với tên bài bằng một vạch dọc. */
+.examBrand {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    padding-right: var(--space-5);
+    border-right: 1px solid var(--color-divider);
+    align-self: stretch;
+}
+
+/* Học sinh đang làm: avatar chữ cái đầu và họ tên, để chắc là đang làm đúng tài khoản. */
+.student {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 220px;
+    min-width: 0;
+}
+
+.studentAvatar {
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+}
+
+.studentName {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text);
+}
+
 .headerProgress {
     height: 3px;
     background: var(--color-surface-muted);
@@ -261,6 +313,47 @@ h1.examTitle {
 }
 
 /* Số câu là thông tin định hướng chính nên viết thành chữ to, không đóng khung nhãn. */
+/* Số câu và mức độ (ADR-0035) cùng một hàng. */
+.questionTitle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.level {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--space-3);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    line-height: var(--line-height-normal);
+    white-space: nowrap;
+}
+
+.levelKNOW {
+    composes: level;
+    border-color: var(--color-success-border);
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+
+.levelUNDERSTAND {
+    composes: level;
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+}
+
+.levelAPPLY {
+    composes: level;
+    border-color: var(--color-warning-border);
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+}
+
 h2.questionNumber {
     margin: 0;
     font-size: var(--font-size-xl);
@@ -547,11 +640,12 @@ button.cellCurrent:hover {
     box-shadow: none;
 }
 
+/* Chú thích xuống dòng theo bề rộng thật của khung, không ép hai cột (chữ dài bị tràn ra ngoài khung). */
 .legend {
     padding-top: var(--space-3);
     border-top: 1px solid var(--color-divider);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
@@ -884,6 +978,17 @@ button.cellCurrent:hover {
     }
 
     .timerLabel {
+        display: none;
+    }
+
+    /* Header điện thoại chỉ còn một hàng thao tác: bỏ logo và tên học sinh để không xuống thêm dòng. */
+    .examBrand,
+    .student {
+        display: none;
+    }
+
+    /* Bỏ biểu tượng của nút nộp để đủ chỗ cho chữ "Danh sách câu". */
+    .submitButton :global(.anticon) {
         display: none;
     }
 
