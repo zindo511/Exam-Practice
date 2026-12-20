@@ -302,7 +302,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
         <Modal
             open
             centered
-            width={960}
+            width="min(1360px, calc(100vw - 32px))"
             title="Nhập nhiều câu hỏi"
             onCancel={onClose}
             mask={{ closable: false }}
@@ -349,27 +349,30 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
                         aria-describedby="bulk-format"
                         onChange={(e) => setText(e.target.value)}
                     />
-                    <ul id="bulk-format" className={styles.rules}>
-                        <li>Các câu cách nhau bằng một dòng trống.</li>
-                        <li>Đầu câu ghi <code>Câu 1:</code>, <code>1.</code> hoặc không ghi số đều được.</li>
-                        <li>Lựa chọn bắt đầu bằng <code>A.</code>, <code>B.</code>… (hoặc <code>a)</code>), từ 2 đến 6 lựa chọn.</li>
-                        <li>Cuối mỗi câu có dòng <code>Đáp án: C</code>. Câu <b>nhiều đáp án</b> ghi nhiều chữ cái, ví dụ <code>Đáp án: A, C</code>; học sinh phải chọn đúng hết mới có điểm.</li>
-                        <li>
-                            Câu <b>đúng sai</b>: đúng 4 ý <code>a)</code>, <code>b)</code>, <code>c)</code>, <code>d)</code>,
-                            đáp án ghi Đ hoặc S cho từng ý, ví dụ <code>Đáp án: Đ S Đ Đ</code>.
-                        </li>
-                        <li>Tùy chọn ghi thêm <code>Lời giải: …</code> (hoặc <code>Giải thích: …</code>) ngay sau dòng đáp án.</li>
-                        <li>
-                            Tùy chọn ghi <code>Mức độ: Biết</code>, <code>Hiểu</code> hoặc <code>Vận dụng</code> (hay <code>NB</code>,
-                            {' '}<code>TH</code>, <code>VD</code>) sau dòng đáp án; câu không ghi lấy mức độ chung của cả lô ở trên.
-                        </li>
-                        <li>
-                            Câu <b>trả lời ngắn</b>: không ghi lựa chọn, ghi đáp án sau <code>Đáp án:</code>; nhiều đáp án
-                            cách nhau bằng <code>|</code>, ví dụ <code>Đáp án: Hà Nội | Ha Noi</code>.
-                        </li>
-                        <li>Câu cần hình: ở phần xem trước, bấm <b>Thêm hình</b> của câu đó rồi dán (Ctrl+V), kéo thả ảnh vào, hoặc chọn file.</li>
-                        <li>{limitText}</li>
-                    </ul>
+                    <details className={styles.format}>
+                        <summary>Định dạng câu hỏi (bấm để xem)</summary>
+                        <ul id="bulk-format" className={styles.rules}>
+                            <li>Các câu cách nhau bằng một dòng trống.</li>
+                            <li>Đầu câu ghi <code>Câu 1:</code>, <code>1.</code> hoặc không ghi số đều được.</li>
+                            <li>Lựa chọn bắt đầu bằng <code>A.</code>, <code>B.</code>… (hoặc <code>a)</code>), từ 2 đến 6 lựa chọn.</li>
+                            <li>Cuối mỗi câu có dòng <code>Đáp án: C</code>. Câu <b>nhiều đáp án</b> ghi nhiều chữ cái, ví dụ <code>Đáp án: A, C</code>; học sinh phải chọn đúng hết mới có điểm.</li>
+                            <li>
+                                Câu <b>đúng sai</b>: đúng 4 ý <code>a)</code>, <code>b)</code>, <code>c)</code>, <code>d)</code>,
+                                đáp án ghi Đ hoặc S cho từng ý, ví dụ <code>Đáp án: Đ S Đ Đ</code>.
+                            </li>
+                            <li>Tùy chọn ghi thêm <code>Lời giải: …</code> (hoặc <code>Giải thích: …</code>) ngay sau dòng đáp án.</li>
+                            <li>
+                                Tùy chọn ghi <code>Mức độ: Biết</code>, <code>Hiểu</code> hoặc <code>Vận dụng</code> (hay <code>NB</code>,
+                                {' '}<code>TH</code>, <code>VD</code>) sau dòng đáp án; câu không ghi lấy mức độ chung của cả lô ở trên.
+                            </li>
+                            <li>
+                                Câu <b>trả lời ngắn</b>: không ghi lựa chọn, ghi đáp án sau <code>Đáp án:</code>; nhiều đáp án
+                                cách nhau bằng <code>|</code>, ví dụ <code>Đáp án: Hà Nội | Ha Noi</code>.
+                            </li>
+                            <li>Câu cần hình: ở phần xem trước, bấm <b>Thêm hình</b> của câu đó rồi dán (Ctrl+V), kéo thả ảnh vào, hoặc chọn file.</li>
+                            <li>{limitText}</li>
+                        </ul>
+                    </details>
                 </div>
 
                 <section className={styles.previewColumn} aria-labelledby="bulk-preview-title" aria-live="polite">
