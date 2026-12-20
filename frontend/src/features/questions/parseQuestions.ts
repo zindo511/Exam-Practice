@@ -1,4 +1,4 @@
-import { TRUE_FALSE_STATEMENTS, type QuestionType } from './api';
+import { TRUE_FALSE_STATEMENTS, type Difficulty, type QuestionType } from './api';
 
 /**
  * Tách đoạn text giáo viên dán vào thành từng câu hỏi. Định dạng câu trắc nghiệm:
@@ -40,6 +40,10 @@ import { TRUE_FALSE_STATEMENTS, type QuestionType } from './api';
  * - Dòng "Đáp án: C" (hoặc "ĐA: C") cho biết đáp án đúng. Đáp án của câu trả lời ngắn phải có dấu hai chấm sau
  *   "Đáp án" / "ĐA", để dòng nội dung như "Đa dạng sinh học là gì?" không bị đọc nhầm.
  *
+ * - Dòng "Mức độ: Biết" (không bắt buộc, ADR-0035) đặt sau dòng đáp án, trước hoặc sau lời giải. Ghi "Biết",
+ *   "Hiểu", "Vận dụng", hoặc "Nhận biết", "Thông hiểu", viết tắt "NB", "TH", "VD"; không phân biệt hoa thường. Câu
+ *   không ghi thì lấy mức độ chung của cả lô.
+ *
  * Giới hạn giống backend: 2–6 lựa chọn, nội dung tối đa 2000 ký tự, mỗi lựa chọn tối đa 500 ký tự; 1–10 đáp án
  * chấp nhận được, mỗi đáp án tối đa 200 ký tự.
  */
@@ -76,6 +80,8 @@ export type ParsedQuestion = {
     acceptedAnswers: string[];
     /** Lời giải / giải thích đáp án (không bắt buộc); `null` nếu không có dòng Lời giải / Giải thích. */
     explanation: string | null;
+    /** Mức độ ghi ở dòng "Mức độ: …"; `null` nếu không ghi hoặc ghi sai (khi đó có lỗi). */
+    difficulty: Difficulty | null;
     errors: string[];
 };
 
@@ -96,6 +102,25 @@ const FLAG_WORD = /^(?:đúng|đ|sai|s)$/iu;
 const FLAG_LETTERS = /^[đs]+$/iu;
 /** "Lời giải: ..." hoặc "Giải thích: ..." (phải có dấu hai chấm để không nhầm với text thường). */
 const EXPLANATION_LINE = /^(?:lời\s*giải|giải\s*thích)\s*:\s*(.*)$/iu;
+/** "Mức độ: Hiểu" (phải có dấu hai chấm). */
+const DIFFICULTY_LINE = /^mức\s*độ\s*:\s*(.*)$/iu;
+/** Cách ghi mức độ được chấp nhận, đã viết thường và gộp khoảng trắng. */
+const DIFFICULTY_WORDS: Record<string, Difficulty> = {
+    'biết': 'KNOW',
+    'nhận biết': 'KNOW',
+    'nb': 'KNOW',
+    'hiểu': 'UNDERSTAND',
+    'thông hiểu': 'UNDERSTAND',
+    'th': 'UNDERSTAND',
+    'vận dụng': 'APPLY',
+    'vd': 'APPLY',
+};
+
+/** Mức độ ghi sau "Mức độ:"; `null` nếu không nhận ra. */
+export function parseDifficulty(text: string): Difficulty | null {
+    const key = text.normalize('NFC').replace(/\.$/u, '').trim().toLowerCase().replace(/\s+/gu, ' ');
+    return DIFFICULTY_WORDS[key] ?? null;
+}
 
 export function parseQuestions(text: string): ParsedQuestion[] {
     const lines = text.replace(/\r\n?/g, '\n').split('\n');
@@ -135,9 +160,19 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
     const options: string[] = [];
     let answerText: string | null = null;
     let explanationLines: string[] | null = null;
+    let difficultyText: string | null = null;
 
     lines.forEach((line, offset) => {
         const lineNumber = start + offset;
+        // Dòng mức độ chỉ đọc sau dòng đáp án, kể cả khi đang ở trong lời giải nhiều dòng.
+        const level = answerText === null ? null : DIFFICULTY_LINE.exec(line);
+        if (level !== null) {
+            if (difficultyText !== null) {
+                errors.push(`Dòng ${lineNumber}: có nhiều hơn một dòng Mức độ.`);
+            }
+            difficultyText = level[1]!.trim();
+            return;
+        }
         if (explanationLines !== null) {
             explanationLines.push(line);
             return;
@@ -195,6 +230,13 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
         errors.push(`Lời giải dài quá ${MAX_EXPLANATION_LENGTH} ký tự.`);
     }
 
+    // Gán trong forEach nên TypeScript không thấy; ép kiểu như với explanationLines.
+    const levelText = difficultyText as string | null;
+    const difficulty = levelText === null ? null : parseDifficulty(levelText);
+    if (levelText !== null && difficulty === null) {
+        errors.push(`Mức độ "${levelText}" không hợp lệ: ghi Biết, Hiểu hoặc Vận dụng.`);
+    }
+
     if (options.length === 0) {
         const acceptedAnswers = answerText === null ? [] : shortAnswers(answerText, errors);
         return {
@@ -207,6 +249,7 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
             correctFlags: null,
             acceptedAnswers,
             explanation,
+            difficulty,
             errors,
         };
     }
@@ -222,6 +265,7 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
             correctFlags: checkTrueFalse(options, flags, answerText!, errors),
             acceptedAnswers: [],
             explanation,
+            difficulty,
             errors,
         };
     }
@@ -237,6 +281,7 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
         correctFlags: null,
         acceptedAnswers: [],
         explanation,
+        difficulty,
         errors,
     };
 }

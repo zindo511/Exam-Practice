@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseQuestions } from './parseQuestions';
+import { parseDifficulty, parseQuestions } from './parseQuestions';
 
 test('tách nhiều câu cách nhau bằng dòng trống', () => {
     const result = parseQuestions([
@@ -28,6 +28,7 @@ test('tách nhiều câu cách nhau bằng dòng trống', () => {
             correctFlags: null,
             acceptedAnswers: [],
             explanation: null,
+            difficulty: null,
             errors: [],
         },
         {
@@ -40,6 +41,7 @@ test('tách nhiều câu cách nhau bằng dòng trống', () => {
             correctFlags: null,
             acceptedAnswers: [],
             explanation: null,
+            difficulty: null,
             errors: [],
         },
     ]);
@@ -185,6 +187,7 @@ test('đáp án Đ / S là câu đúng sai với 4 ý (ADR-0034)', () => {
         correctFlags: [true, false, true, true],
         acceptedAnswers: [],
         explanation: null,
+        difficulty: null,
         errors: [],
     });
     for (const question of [commas, joined, words]) {
@@ -217,6 +220,7 @@ test('khối không có lựa chọn là câu trả lời ngắn, nhiều đáp 
         correctFlags: null,
         acceptedAnswers: ['Hà Nội', 'Ha Noi'],
         explanation: null,
+        difficulty: null,
         errors: [],
     });
 });
@@ -269,4 +273,33 @@ test('đọc dòng Lời giải / Giải thích nhiều dòng sau dòng Đáp á
         explanation: 'Hà Nội là thủ đô của nước CHXHCN Việt Nam.',
         errors: [],
     });
+});
+
+test('dòng Mức độ sau đáp án, trước hoặc sau lời giải (ADR-0035)', () => {
+    const [before, after, none] = parseQuestions([
+        'Câu 1: Hai cộng hai?\nA. 3\nB. 4\nĐáp án: B\nMức độ: Biết\nLời giải: Đếm.',
+        'Câu 2: Thủ đô?\nĐáp án: Hà Nội\nLời giải: Dòng một.\nDòng hai.\nMức độ: vận  dụng',
+        'Câu 3: Một cộng một?\nA. 2\nB. 3\nĐáp án: A',
+    ].join('\n\n'));
+    expect(before).toMatchObject({ difficulty: 'KNOW', explanation: 'Đếm.', errors: [] });
+    expect(after).toMatchObject({ difficulty: 'APPLY', explanation: 'Dòng một.\nDòng hai.', errors: [] });
+    expect(none).toMatchObject({ difficulty: null, errors: [] });
+});
+
+test('nhận cách ghi mức độ quen thuộc, không phân biệt hoa thường', () => {
+    expect(['Biết', 'nhận biết', 'NB', 'Biết.'].map(parseDifficulty)).toEqual(['KNOW', 'KNOW', 'KNOW', 'KNOW']);
+    expect(['Hiểu', 'Thông hiểu', 'th'].map(parseDifficulty)).toEqual(['UNDERSTAND', 'UNDERSTAND', 'UNDERSTAND']);
+    expect(['Vận dụng', 'VD'].map(parseDifficulty)).toEqual(['APPLY', 'APPLY']);
+    expect(['Khó', 'Vận dụng cao', ''].map(parseDifficulty)).toEqual([null, null, null]);
+});
+
+test('báo lỗi mức độ ghi sai, ghi hai lần; trước dòng đáp án thì là nội dung', () => {
+    const [wrong, twice, beforeAnswer] = parseQuestions([
+        'Câu 1: Hai cộng hai?\nA. 3\nB. 4\nĐáp án: B\nMức độ: Khó',
+        'Câu 2: Hai cộng hai?\nA. 3\nB. 4\nĐáp án: B\nMức độ: Biết\nMức độ: Hiểu',
+        'Mức độ: Biết\nA. 3\nB. 4\nĐáp án: B',
+    ].join('\n\n'));
+    expect(wrong!.errors).toEqual(['Mức độ "Khó" không hợp lệ: ghi Biết, Hiểu hoặc Vận dụng.']);
+    expect(twice!.errors).toEqual(['Dòng 12: có nhiều hơn một dòng Mức độ.']);
+    expect(beforeAnswer).toMatchObject({ content: 'Mức độ: Biết', difficulty: null, errors: [] });
 });

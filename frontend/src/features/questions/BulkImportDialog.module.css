@@ -349,3 +349,24 @@ h3.previewTitle {
     font-weight: 400;
     color: var(--color-text-muted);
 }
+
+/* Mức độ của câu ở phần xem trước: ghi riêng thì đậm, lấy theo cả lô thì nhạt và viền đứt. */
+.level {
+    flex: 0 0 auto;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-primary-border);
+    border-radius: 999px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.levelInherited {
+    composes: level;
+    border-style: dashed;
+    background: none;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+}

@@ -51,7 +51,7 @@ Ràng buộc:
 
 - `GET /api/design/questions` thêm tham số `subjectId`, `topicId`, `difficulty` và `unclassified=true` (câu thiếu chuyên đề hoặc mức độ). Kết hợp được với `keyword`, `type`, `unused` đang có. Truy vấn vẫn là JPQL trong `QuestionRepository.search`.
 - `PUT /api/design/questions/classification`: body `{ "questionIds": [...], "topicId": ..., "difficulty": ... }`, gán cùng chuyên đề và/hoặc mức độ cho nhiều câu (tối đa 100). Trường bỏ trống thì giữ nguyên giá trị cũ. Đây là cách giáo viên phân loại nhanh ngân hàng câu cũ.
-- `POST`/`PUT /api/design/questions` nhận thêm `topicId` và `difficulty`. Nhập bằng dán text (`POST /api/design/questions/batch`) gửi hai trường này trong từng câu: giao diện cho chọn một lần rồi gán cho cả lô.
+- `POST`/`PUT /api/design/questions` nhận thêm `topicId` và `difficulty`. Nhập bằng dán text (`POST /api/design/questions/batch`) gửi hai trường này trong từng câu: giao diện cho chọn chuyên đề và mức độ chung cho cả lô; từng câu có thể ghi riêng dòng `Mức độ: Biết` (hoặc `Hiểu`, `Vận dụng`, viết tắt `NB`, `TH`, `VD`) sau dòng đáp án, ghi riêng được ưu tiên hơn mức độ chung.
 - API cây: `GET /api/design/subjects` trả mọi môn kèm danh sách chuyên đề và số câu của từng chuyên đề, danh sách phẳng, không phân trang (mỗi giáo viên chỉ vài chục chuyên đề). Môn: `POST /api/design/subjects`, `PUT`/`DELETE /api/design/subjects/{id}`. Chuyên đề: `POST /api/design/subjects/{id}/topics`, `PUT`/`DELETE /api/design/topics/{id}`. Chuyên đề không chuyển sang môn khác.
 - **Giao diện:** trang Ngân hàng câu hỏi có cây môn › chuyên đề bên trái, thêm mục **"Chưa phân loại"**; bộ lọc mức độ bên trên danh sách; chọn nhiều câu rồi bấm "Phân loại".
 

@@ -30,6 +30,7 @@ B. −cos x
 C. cos x
 D. tan x
 Đáp án: C
+Mức độ: Biết
 Lời giải: Theo bảng đạo hàm cơ bản, $(\\sin x)' = \\cos x$.
 
 Câu 2: 2 + 18 bằng bao nhiêu?
@@ -273,7 +274,8 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
         mutationFn: async () => {
             const created = toCreate.length === 0 ? [] : await createQuestions(toCreate.map((index) => {
                 const q = parsed[index]!;
-                return { ...toInput(q, images.get(q.content)), topicId, difficulty };
+                // Mức độ ghi riêng ở câu được ưu tiên hơn mức độ chung của cả lô.
+                return { ...toInput(q, images.get(q.content)), topicId, difficulty: q.difficulty ?? difficulty };
             }));
             // Giữ thứ tự đoạn dán: câu tạo mới, hoặc câu có sẵn trong ngân hàng; câu lặp lại trong đoạn dán thì bỏ.
             const byIndex = new Map(toCreate.map((index, i) => [index, created[i]!]));
@@ -358,6 +360,10 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
                         </li>
                         <li>Tùy chọn ghi thêm <code>Lời giải: …</code> (hoặc <code>Giải thích: …</code>) ngay sau dòng đáp án.</li>
                         <li>
+                            Tùy chọn ghi <code>Mức độ: Biết</code>, <code>Hiểu</code> hoặc <code>Vận dụng</code> (hay <code>NB</code>,
+                            {' '}<code>TH</code>, <code>VD</code>) sau dòng đáp án; câu không ghi lấy mức độ chung của cả lô ở trên.
+                        </li>
+                        <li>
                             Câu <b>trả lời ngắn</b>: không ghi lựa chọn, ghi đáp án sau <code>Đáp án:</code>; nhiều đáp án
                             cách nhau bằng <code>|</code>, ví dụ <code>Đáp án: Hà Nội | Ha Noi</code>.
                         </li>
@@ -425,6 +431,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
                                         <div className={styles.itemHead}>
                                             <span className={styles.number}>{index + 1}</span>
                                             <span className={styles.content}>{q.content === '' ? '(không có nội dung)' : <MathText text={q.content} />}</span>
+                                            {q.errors.length === 0 && <LevelBadge own={q.difficulty} batch={difficulty} />}
                                             <span className={styles.lineRef}>dòng {q.line}</span>
                                         </div>
                                         {q.type === 'SHORT_ANSWER' && q.acceptedAnswers.length > 0 && (
@@ -478,5 +485,21 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
             {save.error !== null && <Alert role="alert" className={styles.saveError} type="error" showIcon title={save.error.message} />}
             </div>
         </Modal>
+    );
+}
+
+/** Mức độ câu sẽ được lưu: ghi riêng ở câu, hoặc lấy mức độ chung của cả lô (chữ nhạt hơn). */
+function LevelBadge({ own, batch }: { own: Difficulty | null; batch: Difficulty | null }) {
+    const level = own ?? batch;
+    if (level === null) {
+        return null;
+    }
+    return (
+        <span
+            className={own !== null ? styles.level : styles.levelInherited}
+            title={own !== null ? 'Mức độ ghi ở câu' : 'Mức độ chung của cả lô'}
+        >
+            {DIFFICULTY_LABELS[level]}
+        </span>
     );
 }
