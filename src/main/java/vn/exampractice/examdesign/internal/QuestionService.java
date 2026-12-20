@@ -3,6 +3,7 @@ package vn.exampractice.examdesign.internal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -13,7 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import vn.exampractice.examdesign.dto.QuestionType;
+import vn.exampractice.examdesign.dto.Difficulty;
 import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.storage.FileKey;
 import vn.exampractice.shared.storage.FileStorage;
@@ -34,11 +35,14 @@ class QuestionService {
     private final QuestionRepository repository;
     private final ExamRepository examRepository;
     private final FileStorage storage;
+    private final SubjectService subjectService;
 
-    QuestionService(QuestionRepository repository, ExamRepository examRepository, FileStorage storage) {
+    QuestionService(QuestionRepository repository, ExamRepository examRepository, FileStorage storage,
+                    SubjectService subjectService) {
         this.repository = repository;
         this.examRepository = examRepository;
         this.storage = storage;
+        this.subjectService = subjectService;
     }
 
     @Transactional
@@ -125,21 +129,16 @@ class QuestionService {
         return text.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
-    /**
-     * @param keyword    lọc theo nội dung; rỗng hoặc toàn khoảng trắng thì không lọc
-     * @param type       lọc theo loại câu; rỗng thì mọi loại
-     * @param unusedOnly chỉ lấy câu chưa nằm trong đề nào đang dùng
-     */
     @Transactional(readOnly = true)
-    PageResponse<QuestionResponse> list(Long teacherId, String keyword, QuestionType type, boolean unusedOnly,
-                                        Pageable pageable) {
+    PageResponse<QuestionResponse> list(Long teacherId, QuestionFilter filter, Pageable pageable) {
         Pageable sorted = pageable.getSort().isSorted()
                 ? pageable
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), NEWEST_FIRST);
         // Truy vấn viết tay (@Query) không tự kiểm tra field sắp xếp; kiểm tra trước để field lạ báo
         // PropertyReferenceException (400 MALFORMED_REQUEST) thay vì lỗi Hibernate (500).
         sorted.getSort().forEach(order -> PropertyPath.from(order.getProperty(), Question.class));
-        var page = repository.search(teacherId, containsPattern(keyword), type, unusedOnly, sorted);
+        var page = repository.search(teacherId, containsPattern(filter.keyword()), filter.type(), filter.unused(),
+                filter.subjectId(), filter.topicId(), filter.difficulty(), filter.unclassified(), sorted);
         return PageResponse.from(page.map(QuestionResponse::from));
     }
 
@@ -177,7 +176,28 @@ class QuestionService {
         }
         question.changeImage(imageKey, now);
         question.changeExplanation(request.explanation(), now);
+        question.classify(requireTopic(teacherId, request.topicId()), request.difficulty(), now);
         return QuestionResponse.from(question);
+    }
+
+    /**
+     * Gán cùng chuyên đề và/hoặc mức độ cho nhiều câu (ADR-0035); trường rỗng giữ nguyên giá trị của từng câu. Có câu
+     * không phải câu đang dùng của giáo viên thì báo {@code QUESTION_NOT_FOUND} và không đổi câu nào.
+     */
+    @Transactional
+    void classify(Long teacherId, ClassificationRequest request) {
+        Long topicId = requireTopic(teacherId, request.topicId());
+        LinkedHashSet<Long> ids = new LinkedHashSet<>(request.questionIds());
+        List<Question> questions = repository.findActiveOwned(teacherId, ids);
+        if (questions.size() != ids.size()) {
+            throw new BusinessException(ExamDesignErrorCode.QUESTION_NOT_FOUND);
+        }
+        Instant now = Instant.now();
+        for (Question question : questions) {
+            Long newTopic = topicId != null ? topicId : question.getTopicId();
+            Difficulty newDifficulty = request.difficulty() != null ? request.difficulty() : question.getDifficulty();
+            question.classify(newTopic, newDifficulty, now);
+        }
     }
 
     /**
@@ -212,7 +232,13 @@ class QuestionService {
         }
         question.changeImage(imageKey, now);
         question.changeExplanation(request.explanation(), now);
+        question.classify(requireTopic(teacherId, request.topicId()), request.difficulty(), now);
         return question;
+    }
+
+    /** Chuyên đề phải là của giáo viên này; rỗng là câu chưa có chuyên đề. */
+    private Long requireTopic(Long teacherId, Long topicId) {
+        return topicId == null ? null : subjectService.findOwnedTopic(teacherId, topicId).getId();
     }
 
     /**

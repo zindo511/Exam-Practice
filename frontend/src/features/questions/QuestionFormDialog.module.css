@@ -317,3 +317,17 @@
         flex-direction: row;
     }
 }
+
+/* ---------- phân loại (ADR-0035): chuyên đề và mức độ cùng một hàng, xuống dòng khi hẹp ---------- */
+
+.classification {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--space-5);
+}
+
+@media (max-width: 576px) {
+    .classification {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

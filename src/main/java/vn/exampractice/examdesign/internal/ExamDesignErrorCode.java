@@ -42,7 +42,28 @@ enum ExamDesignErrorCode implements ErrorCode {
     EXAM_FOLDER_INVALID_PARENT(HttpStatus.CONFLICT, "Không thể chuyển thư mục vào chính nó hoặc thư mục con của nó"),
 
     /** Xóa thư mục còn thư mục con hoặc đề chưa lưu trữ. */
-    EXAM_FOLDER_NOT_EMPTY(HttpStatus.CONFLICT, "Thư mục còn thư mục con hoặc đề, hãy chuyển hoặc xóa chúng trước");
+    EXAM_FOLDER_NOT_EMPTY(HttpStatus.CONFLICT, "Thư mục còn thư mục con hoặc đề, hãy chuyển hoặc xóa chúng trước"),
+
+    /** Môn không tồn tại hoặc của giáo viên khác (ADR-0035). */
+    SUBJECT_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy môn"),
+
+    /** Giáo viên đã có môn tên này, không phân biệt hoa thường. */
+    SUBJECT_NAME_TAKEN(HttpStatus.CONFLICT, "Đã có môn cùng tên"),
+
+    /** Xóa môn còn chuyên đề. */
+    SUBJECT_NOT_EMPTY(HttpStatus.CONFLICT, "Môn còn chuyên đề, hãy xóa các chuyên đề trước"),
+
+    /** Chuyên đề không tồn tại hoặc thuộc môn của giáo viên khác (ADR-0035). */
+    TOPIC_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy chuyên đề"),
+
+    /** Môn đã có chuyên đề tên này, không phân biệt hoa thường. */
+    TOPIC_NAME_TAKEN(HttpStatus.CONFLICT, "Môn này đã có chuyên đề cùng tên"),
+
+    /** Xóa chuyên đề còn câu hỏi chưa lưu trữ. */
+    TOPIC_NOT_EMPTY(HttpStatus.CONFLICT, "Chuyên đề còn câu hỏi, hãy chuyển câu sang chuyên đề khác trước"),
+
+    /** Bốc câu theo ma trận mà có quy tắc không đủ câu; không bốc câu nào (ADR-0035). */
+    AUTO_PICK_NOT_ENOUGH(HttpStatus.CONFLICT, "Ngân hàng không đủ câu cho ma trận");
 
     private final HttpStatus status;
     private final String defaultMessage;

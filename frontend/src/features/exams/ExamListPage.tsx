@@ -37,6 +37,7 @@ import {
     type ExamFolder,
 } from './folders';
 import { MoveDialog } from './MoveDialog';
+import sideNav from '../../shared/sideNav.module.css';
 import styles from './ExamListPage.module.css';
 
 const DATE = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -388,10 +389,10 @@ export function ExamListPage() {
     const path = pathOf(folders, selectedId);
 
     return (
-        <div className={styles.layout}>
-            <aside className={styles.sidebar}>{nav}</aside>
+        <div className={sideNav.layout}>
+            <aside className={sideNav.sidebar}>{nav}</aside>
 
-            <Flex vertical gap={20} className={styles.main}>
+            <Flex vertical gap={20} className={sideNav.main}>
                 <PageHeader
                     breadcrumb={current !== undefined ? (
                         <Breadcrumb
@@ -436,7 +437,7 @@ export function ExamListPage() {
                     extra={(
                         <>
                             <Button
-                                className={styles.drawerButton}
+                                className={sideNav.drawerButton}
                                 icon={<FolderOutlined />}
                                 onClick={() => setDrawerOpen(true)}
                             >
@@ -480,7 +481,7 @@ export function ExamListPage() {
                 size={300}
                 open={drawerOpen}
                 onClose={() => setDrawerOpen(false)}
-                className={styles.drawer}
+                className={sideNav.drawer}
             >
                 {nav}
             </Drawer>

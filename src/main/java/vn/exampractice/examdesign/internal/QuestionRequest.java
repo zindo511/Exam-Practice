@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import vn.exampractice.examdesign.dto.Difficulty;
 import vn.exampractice.examdesign.dto.QuestionType;
 
 /**
@@ -31,6 +32,8 @@ import vn.exampractice.examdesign.dto.QuestionType;
  * @param explanation     lời giải / giải thích đáp án (không bắt buộc, tối đa 4000 ký tự)
  * @param correctOptions  các vị trí đáp án đúng của câu nhiều đáp án, bắt đầu từ 0; trùng thì chỉ tính một lần
  * @param correctFlags    ý nào đúng ({@code true}) hay sai ({@code false}) của câu đúng sai, theo thứ tự ý
+ * @param topicId         chuyên đề của câu (ADR-0035); bỏ trống là chưa phân loại. Sửa câu gửi lại giá trị cũ để giữ
+ * @param difficulty      mức độ Biết, Hiểu, Vận dụng; bỏ trống là chưa phân loại
  */
 record QuestionRequest(
         @NotBlank(message = "Không được để trống")
@@ -60,7 +63,11 @@ record QuestionRequest(
         List<@NotNull(message = "Không được để trống")
              @Min(value = 0, message = "Phải lớn hơn hoặc bằng 0") Integer> correctOptions,
 
-        List<Boolean> correctFlags) {
+        List<Boolean> correctFlags,
+
+        Long topicId,
+
+        Difficulty difficulty) {
 
     /** Câu một đáp án hoặc trả lời ngắn, không gửi {@code correctOptions}. */
     QuestionRequest(String content, List<String> options, Integer correctOption, String imageKey, QuestionType type,
@@ -72,6 +79,14 @@ record QuestionRequest(
     QuestionRequest(String content, List<String> options, Integer correctOption, String imageKey, QuestionType type,
                     List<String> acceptedAnswers, String explanation, List<Integer> correctOptions) {
         this(content, options, correctOption, imageKey, type, acceptedAnswers, explanation, correctOptions, null);
+    }
+
+    /** Câu chưa phân loại (ADR-0035). */
+    QuestionRequest(String content, List<String> options, Integer correctOption, String imageKey, QuestionType type,
+                    List<String> acceptedAnswers, String explanation, List<Integer> correctOptions,
+                    List<Boolean> correctFlags) {
+        this(content, options, correctOption, imageKey, type, acceptedAnswers, explanation, correctOptions,
+                correctFlags, null, null);
     }
 
     /** Loại câu thật sự: bỏ trống {@code type} là trắc nghiệm, để client cũ vẫn dùng được. */

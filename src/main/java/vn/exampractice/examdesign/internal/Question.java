@@ -15,6 +15,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import vn.exampractice.examdesign.dto.Difficulty;
 import vn.exampractice.examdesign.dto.QuestionType;
 import vn.exampractice.shared.text.ShortAnswer;
 
@@ -34,6 +35,9 @@ import vn.exampractice.shared.text.ShortAnswer;
  *
  * <p>{@code teacherId} là ID của {@code identity_user}, chỉ lưu số, không có foreign key
  * (ADR-0007).
+ *
+ * <p>Phân loại (ADR-0035): chuyên đề ({@code topicId}) và mức độ ({@code difficulty}) đều có thể rỗng, nghĩa là
+ * chưa phân loại. Chuyên đề có thuộc giáo viên này không do service kiểm tra.
  *
  * <p>Định dạng đầu vào đã được kiểm tra ở DTO request; các luật ở đây giữ cho entity không bao giờ
  * ở trạng thái sai, dù được gọi từ đâu.
@@ -94,6 +98,15 @@ class Question {
     /** Lời giải / giải thích đáp án (không bắt buộc, hỗ trợ LaTeX); rỗng nếu chưa có. */
     @Column(columnDefinition = "TEXT")
     private String explanation;
+
+    /** Chuyên đề trong {@code design_topic}; rỗng là chưa phân loại (ADR-0035). */
+    @Column(name = "topic_id")
+    private Long topicId;
+
+    /** Mức độ Biết, Hiểu, Vận dụng; rỗng là chưa phân loại (ADR-0035). */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Difficulty difficulty;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -204,6 +217,17 @@ class Question {
             }
             this.explanation = trimmed;
         }
+        this.updatedAt = Objects.requireNonNull(now, "now");
+    }
+
+    /**
+     * Đặt chuyên đề và mức độ (ADR-0035); {@code null} là bỏ phân loại tương ứng. Chuyên đề đã được service kiểm
+     * tra là của giáo viên này.
+     */
+    void classify(Long topicId, Difficulty difficulty, Instant now) {
+        requireActive();
+        this.topicId = topicId;
+        this.difficulty = difficulty;
         this.updatedAt = Objects.requireNonNull(now, "now");
     }
 
@@ -404,6 +428,14 @@ class Question {
 
     String getExplanation() {
         return explanation;
+    }
+
+    Long getTopicId() {
+        return topicId;
+    }
+
+    Difficulty getDifficulty() {
+        return difficulty;
     }
 
     Instant getCreatedAt() {

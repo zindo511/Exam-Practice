@@ -51,8 +51,8 @@ Ràng buộc:
 
 - `GET /api/design/questions` thêm tham số `subjectId`, `topicId`, `difficulty` và `unclassified=true` (câu thiếu chuyên đề hoặc mức độ). Kết hợp được với `keyword`, `type`, `unused` đang có. Truy vấn vẫn là JPQL trong `QuestionRepository.search`.
 - `PUT /api/design/questions/classification`: body `{ "questionIds": [...], "topicId": ..., "difficulty": ... }`, gán cùng chuyên đề và/hoặc mức độ cho nhiều câu (tối đa 100). Trường bỏ trống thì giữ nguyên giá trị cũ. Đây là cách giáo viên phân loại nhanh ngân hàng câu cũ.
-- Nhập bằng dán text (`POST /api/design/questions/batch`) nhận thêm `topicId` và `difficulty` dùng chung cho cả lô.
-- API cây: `GET /api/design/subjects` trả mọi môn kèm danh sách chuyên đề và số câu của từng chuyên đề, danh sách phẳng, không phân trang (mỗi giáo viên chỉ vài chục chuyên đề). `POST`/`PUT`/`DELETE` riêng cho `/api/design/subjects` và `/api/design/subjects/{id}/topics`.
+- `POST`/`PUT /api/design/questions` nhận thêm `topicId` và `difficulty`. Nhập bằng dán text (`POST /api/design/questions/batch`) gửi hai trường này trong từng câu: giao diện cho chọn một lần rồi gán cho cả lô.
+- API cây: `GET /api/design/subjects` trả mọi môn kèm danh sách chuyên đề và số câu của từng chuyên đề, danh sách phẳng, không phân trang (mỗi giáo viên chỉ vài chục chuyên đề). Môn: `POST /api/design/subjects`, `PUT`/`DELETE /api/design/subjects/{id}`. Chuyên đề: `POST /api/design/subjects/{id}/topics`, `PUT`/`DELETE /api/design/topics/{id}`. Chuyên đề không chuyển sang môn khác.
 - **Giao diện:** trang Ngân hàng câu hỏi có cây môn › chuyên đề bên trái, thêm mục **"Chưa phân loại"**; bộ lọc mức độ bên trên danh sách; chọn nhiều câu rồi bấm "Phân loại".
 
 ### 4. Bốc câu tự động theo ma trận vào đề tĩnh
@@ -71,12 +71,12 @@ Bốc câu là **công cụ soạn đề**, không phải loại đề mới: k�
   }
   ```
 
-  - `topicId` và `count` (1–100) bắt buộc; `difficulty` và `type` bỏ trống là không lọc theo tiêu chí đó.
+  - `topicId` và `count` (1–100) bắt buộc; `difficulty` và `type` bỏ trống là không lọc theo tiêu chí đó. Tối đa 20 quy tắc; tổng số câu bốc cộng số câu trong `excludeQuestionIds` không quá 100, bằng số câu tối đa của một đề.
   - `excludeQuestionIds` là các câu đang có trong đề trên màn soạn (có thể chưa lưu), để không bốc trùng.
 - **Chỉ trả về câu đã bốc, không ghi vào đề.** Giao diện thêm các câu này vào cuối danh sách đang soạn; giáo viên xem, đổi tay vài câu không ưng, đặt trọng số, rồi lưu bằng `PUT /api/design/exams/{id}/questions` như hiện nay. Không có đường ghi đề thứ hai, kiểm tra của đề (tối đa 100 câu, không trùng câu) giữ nguyên một chỗ.
 - **Câu được bốc:** của chính giáo viên, chưa lưu trữ, khớp đúng chuyên đề, mức độ, loại câu của quy tắc, không nằm trong `excludeQuestionIds` và chưa được quy tắc trước đó bốc. Câu chưa phân loại không bao giờ được bốc.
 - **Cách bốc:** mỗi quy tắc chạy một truy vấn JPQL lấy **danh sách ID** khớp điều kiện, xáo trong Java (`Collections.shuffle`) rồi lấy `count` ID đầu. Ngân hàng của một giáo viên chỉ vài nghìn câu nên lấy ID rồi xáo là đủ nhanh, không cần `ORDER BY random()` native.
-- **Thiếu câu thì không bốc gì cả.** Nếu có quy tắc nào không đủ câu, trả lỗi `AUTO_PICK_NOT_ENOUGH` (409) kèm danh sách quy tắc bị thiếu, mỗi quy tắc ghi số cần và số có, ví dụ "Số hữu tỉ, Vận dụng: cần 3, chỉ có 1". Bốc một phần dễ làm giáo viên tưởng đề đã đủ ma trận.
+- **Thiếu câu thì không bốc gì cả.** Nếu có quy tắc nào không đủ câu, trả lỗi `AUTO_PICK_NOT_ENOUGH` (409), `detail` liệt kê các quy tắc bị thiếu, mỗi quy tắc ghi số cần và số có, ví dụ "Số hữu tỉ, Vận dụng: cần 3, chỉ có 1". Bốc một phần dễ làm giáo viên tưởng đề đã đủ ma trận.
 - Đề sau khi bốc là đề tĩnh: mở nhiều kỳ thi từ một đề thì các kỳ thi có cùng bộ câu. Mỗi học sinh nhận thứ tự khác nhau nhờ đảo câu, đảo đáp án đã có.
 
 ### 5. Chụp phân loại vào bản đề của kỳ thi

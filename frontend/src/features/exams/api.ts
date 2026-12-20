@@ -1,6 +1,6 @@
 import { http } from '../../shared/http';
 import type { PageResponse } from '../../shared/page';
-import type { QuestionType } from '../questions/api';
+import type { Difficulty, Question, QuestionType } from '../questions/api';
 import type { ExamEntry } from './examQuestions';
 
 /** Thông tin tóm tắt của đề, dùng ở danh sách. */
@@ -92,4 +92,21 @@ export function replaceExamQuestions(id: number, questions: ExamEntry[]): Promis
 /** Backend chỉ lưu trữ. Kỳ thi đã lên lịch từ đề này sẽ không mở được. */
 export function deleteExam(id: number): Promise<void> {
     return http.delete(`/api/design/exams/${id}`);
+}
+
+/** Một dòng của ma trận đề (ADR-0035): bốc `count` câu của chuyên đề; mức độ, loại câu bỏ trống là không lọc. */
+export type AutoPickRule = {
+    topicId: number;
+    difficulty: Difficulty | null;
+    type: QuestionType | null;
+    count: number;
+};
+
+/**
+ * Bốc ngẫu nhiên câu theo ma trận, không ghi vào đề: trả về câu theo thứ tự dòng để thêm vào danh sách đang soạn.
+ * `excludeQuestionIds` là câu đang có trong đề, để không bốc trùng. Có dòng thiếu câu thì báo `AUTO_PICK_NOT_ENOUGH`
+ * (thông điệp ghi số cần và số có) và không bốc câu nào.
+ */
+export function autoPickQuestions(examId: number, rules: AutoPickRule[], excludeQuestionIds: number[]): Promise<Question[]> {
+    return http.post(`/api/design/exams/${examId}/auto-pick`, { rules, excludeQuestionIds });
 }

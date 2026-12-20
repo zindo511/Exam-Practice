@@ -1,12 +1,17 @@
 import { useMemo, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { PictureOutlined } from '@ant-design/icons';
-import { Alert, Button, Checkbox, Input, Modal } from 'antd';
+import { Alert, Button, Checkbox, Input, Modal, Select } from 'antd';
 import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
 import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
 import { QuestionImage } from '../../shared/QuestionImage';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
-import { createQuestions, findDuplicates, IMAGE_ACCEPT, type Question, type QuestionInput, type UploadedImage } from './api';
+import {
+    createQuestions, DIFFICULTIES, DIFFICULTY_LABELS, findDuplicates, IMAGE_ACCEPT, type Difficulty, type Question,
+    type QuestionInput, type UploadedImage,
+} from './api';
+import { useSubjects } from './subjects';
+import { TopicSelect } from './TopicSelect';
 import styles from './BulkImportDialog.module.css';
 import { toMarks } from './duplicates';
 import { isCorrectOption } from './optionKeys';
@@ -190,6 +195,8 @@ type Props = {
     examRemaining?: number;
     /** Chữ trên nút lưu sau số câu, ví dụ "và thêm vào đề". */
     saveSuffix?: string;
+    /** Chuyên đề chọn sẵn cho cả lô, ví dụ chuyên đề đang xem trong ngân hàng (ADR-0035). */
+    defaultTopicId?: number | null;
     onClose: () => void;
     onSaved: (questions: Question[]) => void;
 };
@@ -198,8 +205,12 @@ type Props = {
  * Dán nhiều câu theo định dạng quy ước, xem trước từng câu và lỗi, rồi lưu cả lô trong một lần gọi API.
  * Định dạng: xem {@link parseQuestions}.
  */
-export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }: Props) {
+export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = null, onClose, onSaved }: Props) {
     const [text, setText] = useState('');
+    const subjects = useSubjects().data ?? [];
+    /** Phân loại chung cho mọi câu của lô; để trống là câu chưa phân loại, phân loại sau trong ngân hàng. */
+    const [topicId, setTopicId] = useState<number | null>(defaultTopicId);
+    const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
     // Tách lại sau khi ngừng gõ một chút, để danh sách xem trước không nhảy theo từng phím.
     const settled = useDebouncedValue(text, 250);
     const parsed = useMemo(() => parseQuestions(settled), [settled]);
@@ -262,7 +273,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
         mutationFn: async () => {
             const created = toCreate.length === 0 ? [] : await createQuestions(toCreate.map((index) => {
                 const q = parsed[index]!;
-                return toInput(q, images.get(q.content));
+                return { ...toInput(q, images.get(q.content)), topicId, difficulty };
             }));
             // Giữ thứ tự đoạn dán: câu tạo mới, hoặc câu có sẵn trong ngân hàng; câu lặp lại trong đoạn dán thì bỏ.
             const byIndex = new Map(toCreate.map((index, i) => [index, created[i]!]));
@@ -305,6 +316,26 @@ export function BulkImportDialog({ examRemaining, saveSuffix, onClose, onSaved }
             <div className={styles.body}>
             <div className={styles.columns}>
                 <div className={styles.inputColumn}>
+                    <div className={styles.classification}>
+                        <span className={styles.label}>Phân loại cho cả lô <span className={styles.optional}>(không bắt buộc)</span></span>
+                        <div className={styles.classificationFields}>
+                            <TopicSelect
+                                subjects={subjects}
+                                value={topicId}
+                                onChange={setTopicId}
+                                aria-label="Chuyên đề cho cả lô"
+                                placeholder="Chuyên đề"
+                            />
+                            <Select<Difficulty>
+                                aria-label="Mức độ cho cả lô"
+                                allowClear
+                                placeholder="Mức độ"
+                                value={difficulty ?? undefined}
+                                onChange={(value) => setDifficulty(value ?? null)}
+                                options={DIFFICULTIES.map((value) => ({ value, label: DIFFICULTY_LABELS[value] }))}
+                            />
+                        </div>
+                    </div>
                     <label htmlFor="bulk-text" className={styles.label}>Dán các câu hỏi vào đây</label>
                     <Input.TextArea
                         id="bulk-text"

@@ -34,6 +34,8 @@ const bank: Question = {
     imageKey: 'abc.svg',
     imageUrl: '/api/files/abc.svg',
     explanation: 'Vì 2 + 2 = 4',
+    topicId: 12,
+    difficulty: 'UNDERSTAND',
     createdAt: '2026-12-01T00:00:00Z',
     updatedAt: '2026-12-01T00:00:00Z',
 };
@@ -48,7 +50,7 @@ test('câu gốc đã sửa nội dung hoặc đổi chỗ lựa chọn thì kh�
     expect(sameAsBank(sessionQuestion, { ...bank, options: ['3', '4'] })).toBe(false);
 });
 
-test('chỉ đổi đáp án của câu gốc, giữ nội dung, lựa chọn, hình và lời giải', () => {
+test('chỉ đổi đáp án của câu gốc, giữ nội dung, lựa chọn, hình, lời giải và phân loại', () => {
     expect(bankInput(bank, { correctOption: 1 })).toEqual({
         type: 'SINGLE_CHOICE',
         content: '2 + 2 = ?',
@@ -56,6 +58,8 @@ test('chỉ đổi đáp án của câu gốc, giữ nội dung, lựa chọn, h
         correctOption: 1,
         imageKey: 'abc.svg',
         explanation: 'Vì 2 + 2 = 4',
+        topicId: 12,
+        difficulty: 'UNDERSTAND',
     });
     expect(bankInput({ ...bank, type: 'SHORT_ANSWER', options: [] }, { acceptedAnswers: ['4', 'bốn'] })).toEqual({
         type: 'SHORT_ANSWER',
@@ -63,6 +67,8 @@ test('chỉ đổi đáp án của câu gốc, giữ nội dung, lựa chọn, h
         acceptedAnswers: ['4', 'bốn'],
         imageKey: 'abc.svg',
         explanation: 'Vì 2 + 2 = 4',
+        topicId: 12,
+        difficulty: 'UNDERSTAND',
     });
 });
 
@@ -74,6 +80,8 @@ test('chỉ đổi lời giải của câu gốc, giữ nguyên đáp án và n�
         correctOption: 0,
         imageKey: 'abc.svg',
         explanation: 'Lời giải mới',
+        topicId: 12,
+        difficulty: 'UNDERSTAND',
     });
     expect(bankExplanationInput({ ...bank, type: 'SHORT_ANSWER', options: [], correctOption: null, acceptedAnswers: ['4'] }, null)).toEqual({
         type: 'SHORT_ANSWER',
@@ -81,6 +89,8 @@ test('chỉ đổi lời giải của câu gốc, giữ nguyên đáp án và n�
         acceptedAnswers: ['4'],
         imageKey: 'abc.svg',
         explanation: null,
+        topicId: 12,
+        difficulty: 'UNDERSTAND',
     });
 });
 
@@ -100,10 +110,14 @@ test('câu đúng sai: sửa đáp án và lời giải giữ nguyên loại câ
         correctFlags: [false, false, true, true],
         imageKey: 'abc.svg',
         explanation: 'Vì 2 + 2 = 4',
+        topicId: 12,
+        difficulty: 'UNDERSTAND',
     });
     expect(bankExplanationInput(trueFalseBank, 'Lời giải mới')).toMatchObject({
         type: 'TRUE_FALSE',
         correctFlags: [true, false, true, true],
         explanation: 'Lời giải mới',
+        topicId: 12,
+        difficulty: 'UNDERSTAND',
     });
 });

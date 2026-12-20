@@ -15,6 +15,7 @@ import { getQuestion, QUESTION_TYPE_LABELS, type Question } from '../questions/a
 import { formatScore } from '../sessions/format';
 import { QuestionFormDialog } from '../questions/QuestionFormDialog';
 import { QuestionOptions } from '../questions/QuestionOptions';
+import { SUBJECTS_KEY } from '../questions/subjects';
 import { getExam, replaceExamQuestions, updateExam, type ExamDetail } from './api';
 import { ExamPreviewDialog } from './ExamPreviewDialog';
 import { FOLDERS_KEY, listFolders, pathOf } from './folders';
@@ -120,6 +121,7 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
         setEditing(null);
         setQuestions((qs) => replaceQuestion(qs, question));
         void queryClient.invalidateQueries({ queryKey: ['questions'] });
+        void queryClient.invalidateQueries({ queryKey: SUBJECTS_KEY });
         message.success('Đã lưu câu hỏi');
     }
 
@@ -498,6 +500,7 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                 )}
 
                 <QuestionBankPanel
+                    examId={exam.id}
                     addedIds={new Set(questionIds)}
                     full={full}
                     remaining={MAX_QUESTIONS - questions.length}

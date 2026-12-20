@@ -329,7 +329,8 @@ class ExamSessionService {
                 .map(q -> new ExamSession.SnapshotQuestion(q.position(), q.sourceQuestionId(),
                         QuestionType.valueOf(q.type().name()), q.content(), q.options(), q.correctOption(),
                         q.acceptedAnswers(), q.imageKey(), q.explanation(), q.correctOptions(), q.correctFlags(),
-                        q.weight()))
+                        q.weight(), q.topicId(), q.topicName(), q.subjectName(),
+                        q.difficulty() == null ? null : Difficulty.valueOf(q.difficulty().name())))
                 .toList();
     }
 }

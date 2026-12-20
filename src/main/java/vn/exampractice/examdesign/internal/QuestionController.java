@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import vn.exampractice.examdesign.dto.Difficulty;
 import vn.exampractice.examdesign.dto.QuestionType;
 import vn.exampractice.shared.security.AuthenticatedUser;
 import vn.exampractice.shared.web.PageResponse;
@@ -71,15 +72,31 @@ class QuestionController {
 
     /**
      * Mặc định mới nhất trước. {@code ?keyword=} lọc theo nội dung, {@code ?type=} theo loại câu,
-     * {@code ?unused=true} chỉ lấy câu chưa nằm trong đề nào đang dùng; các điều kiện ghép bằng "và".
+     * {@code ?unused=true} chỉ lấy câu chưa nằm trong đề nào đang dùng; {@code ?subjectId=}, {@code ?topicId=},
+     * {@code ?difficulty=} theo phân loại và {@code ?unclassified=true} chỉ lấy câu chưa phân loại đủ (ADR-0035). Các
+     * điều kiện ghép bằng "và".
      */
     @GetMapping
     PageResponse<QuestionResponse> list(@AuthenticationPrincipal AuthenticatedUser user,
                                         @RequestParam(required = false) String keyword,
                                         @RequestParam(required = false) QuestionType type,
                                         @RequestParam(defaultValue = "false") boolean unused,
+                                        @RequestParam(required = false) Long subjectId,
+                                        @RequestParam(required = false) Long topicId,
+                                        @RequestParam(required = false) Difficulty difficulty,
+                                        @RequestParam(defaultValue = "false") boolean unclassified,
                                         @ParameterObject Pageable pageable) {
-        return questionService.list(user.id(), keyword, type, unused, pageable);
+        QuestionFilter filter = new QuestionFilter(keyword, type, unused, subjectId, topicId, difficulty,
+                unclassified);
+        return questionService.list(user.id(), filter, pageable);
+    }
+
+    /** Gán cùng chuyên đề và/hoặc mức độ cho nhiều câu (ADR-0035). */
+    @PutMapping("/classification")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void classify(@AuthenticationPrincipal AuthenticatedUser user,
+                  @Valid @RequestBody ClassificationRequest request) {
+        questionService.classify(user.id(), request);
     }
 
     @GetMapping("/{id}")

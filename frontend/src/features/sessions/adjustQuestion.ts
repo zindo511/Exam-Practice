@@ -12,8 +12,12 @@ export function sameAsBank(question: SessionQuestion, bank: Question): boolean {
         && bank.options.every((option, index) => option === question.options[index]);
 }
 
-/** Câu gốc với đáp án mới, các phần khác (nội dung, lựa chọn, hình, lời giải) giữ nguyên. */
+/** Câu gốc với đáp án mới, các phần khác (nội dung, lựa chọn, hình, lời giải, phân loại) giữ nguyên. */
 export function bankInput(bank: Question, key: AnswerKeyInput): QuestionInput {
+    return { ...keyFields(bank, key), topicId: bank.topicId, difficulty: bank.difficulty };
+}
+
+function keyFields(bank: Question, key: AnswerKeyInput): QuestionInput {
     if ('acceptedAnswers' in key) {
         return {
             type: 'SHORT_ANSWER',
@@ -53,8 +57,12 @@ export function bankInput(bank: Question, key: AnswerKeyInput): QuestionInput {
     };
 }
 
-/** Câu gốc với lời giải mới, giữ nguyên nội dung, lựa chọn, đáp án đúng và hình. */
+/** Câu gốc với lời giải mới, giữ nguyên nội dung, lựa chọn, đáp án đúng, hình và phân loại. */
 export function bankExplanationInput(bank: Question, explanation: string | null): QuestionInput {
+    return { ...explanationFields(bank, explanation), topicId: bank.topicId, difficulty: bank.difficulty };
+}
+
+function explanationFields(bank: Question, explanation: string | null): QuestionInput {
     if (bank.type === 'SHORT_ANSWER') {
         return {
             type: 'SHORT_ANSWER',

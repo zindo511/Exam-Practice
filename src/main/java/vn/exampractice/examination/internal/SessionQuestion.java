@@ -107,6 +107,23 @@ class SessionQuestion {
     @Column(name = "original_accepted_answers_json", updatable = false, columnDefinition = "TEXT")
     private List<String> originalAcceptedAnswers;
 
+    /** ID chuyên đề trong {@code design_topic} lúc mở kỳ thi, chỉ để gom nhóm (ADR-0035); rỗng nếu chưa phân loại. */
+    @Column(name = "topic_id", updatable = false)
+    private Long topicId;
+
+    /** Tên chuyên đề lúc mở kỳ thi, không đổi khi giáo viên đổi tên chuyên đề sau đó. */
+    @Column(name = "topic_name", updatable = false, length = 100)
+    private String topicName;
+
+    /** Tên môn chứa chuyên đề lúc mở kỳ thi. */
+    @Column(name = "subject_name", updatable = false, length = 100)
+    private String subjectName;
+
+    /** Mức độ lúc mở kỳ thi; rỗng nếu chưa phân loại. */
+    @Enumerated(EnumType.STRING)
+    @Column(updatable = false, length = 20)
+    private Difficulty difficulty;
+
     /** Câu đã hủy được tính đúng cho mọi bài (ADR-0027). */
     @Column(nullable = false)
     private boolean voided;
@@ -168,6 +185,10 @@ class SessionQuestion {
         this.content = Objects.requireNonNull(snapshot.content(), "content");
         this.imageKey = snapshot.imageKey();
         this.explanation = normalizeExplanation(snapshot.explanation());
+        this.topicId = snapshot.topicId();
+        this.topicName = snapshot.topicName();
+        this.subjectName = snapshot.subjectName();
+        this.difficulty = snapshot.difficulty();
     }
 
     /** Đáp án đúng của câu, để chấm và để so khi trả kết quả. Câu đã hủy thì mọi đáp án đều đúng. */
@@ -363,5 +384,21 @@ class SessionQuestion {
     /** Rỗng nếu chưa điều chỉnh. */
     Instant getAdjustedAt() {
         return adjustedAt;
+    }
+
+    Long getTopicId() {
+        return topicId;
+    }
+
+    String getTopicName() {
+        return topicName;
+    }
+
+    String getSubjectName() {
+        return subjectName;
+    }
+
+    Difficulty getDifficulty() {
+        return difficulty;
     }
 }

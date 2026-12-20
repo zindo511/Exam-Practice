@@ -3,6 +3,7 @@ package vn.exampractice.examdesign.internal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -25,10 +26,15 @@ class ExamDesignApiImpl implements ExamDesignApi {
 
     private final ExamRepository examRepository;
     private final QuestionRepository questionRepository;
+    private final TopicRepository topicRepository;
+    private final SubjectRepository subjectRepository;
 
-    ExamDesignApiImpl(ExamRepository examRepository, QuestionRepository questionRepository) {
+    ExamDesignApiImpl(ExamRepository examRepository, QuestionRepository questionRepository,
+                      TopicRepository topicRepository, SubjectRepository subjectRepository) {
         this.examRepository = examRepository;
         this.questionRepository = questionRepository;
+        this.topicRepository = topicRepository;
+        this.subjectRepository = subjectRepository;
     }
 
     @Override
@@ -60,13 +66,19 @@ class ExamDesignApiImpl implements ExamDesignApi {
     /**
      * Lấy nội dung mọi câu bằng một truy vấn rồi ghép theo thứ tự trong đề. Câu trong đề chưa lưu
      * trữ luôn còn đọc được: câu hỏi chỉ xóa mềm, và không lưu trữ được khi đang nằm trong đề
-     * ({@code QUESTION_IN_USE}).
+     * ({@code QUESTION_IN_USE}). Tên chuyên đề và môn (ADR-0035) lấy thêm bằng hai truy vấn {@code IN}.
      */
     private ExamSnapshot toSnapshot(Exam exam) {
         List<ExamQuestion> entries = exam.getQuestions();
         Map<Long, Question> questionsById = questionRepository
                 .findAllById(entries.stream().map(ExamQuestion::getQuestionId).toList()).stream()
                 .collect(Collectors.toMap(Question::getId, Function.identity()));
+        Map<Long, Topic> topicsById = topicRepository.findAllById(questionsById.values().stream()
+                        .map(Question::getTopicId).filter(Objects::nonNull).distinct().toList()).stream()
+                .collect(Collectors.toMap(Topic::getId, Function.identity()));
+        Map<Long, String> subjectNames = subjectRepository.findAllById(topicsById.values().stream()
+                        .map(Topic::getSubjectId).distinct().toList()).stream()
+                .collect(Collectors.toMap(Subject::getId, Subject::getName));
         List<ExamSnapshotQuestion> questions = entries.stream()
                 .map(entry -> {
                     Question question = questionsById.get(entry.getQuestionId());
@@ -74,10 +86,13 @@ class ExamDesignApiImpl implements ExamDesignApi {
                         throw new IllegalStateException("Question " + entry.getQuestionId()
                                 + " of exam " + exam.getId() + " does not exist");
                     }
+                    Topic topic = question.getTopicId() == null ? null : topicsById.get(question.getTopicId());
                     return new ExamSnapshotQuestion(entry.getPosition(), question.getId(), question.getType(),
                             question.getContent(), question.getOptions(), question.getCorrectOption(),
                             question.getAcceptedAnswers(), question.getImageKey(), question.getExplanation(),
-                            question.getCorrectOptions(), question.getCorrectFlags(), entry.getWeight());
+                            question.getCorrectOptions(), question.getCorrectFlags(), entry.getWeight(),
+                            topic == null ? null : topic.getId(), topic == null ? null : topic.getName(),
+                            topic == null ? null : subjectNames.get(topic.getSubjectId()), question.getDifficulty());
                 })
                 .toList();
         return new ExamSnapshot(exam.getId(), exam.getTitle(), exam.getDurationMinutes(), questions);

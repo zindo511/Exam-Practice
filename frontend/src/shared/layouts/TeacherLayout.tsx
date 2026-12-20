@@ -8,7 +8,7 @@ const MENU: SidebarMenuItem[] = [
 ];
 
 /** Trang Đề thi có cây thư mục riêng nên chiếm hết bề rộng. */
-const FULL_WIDTH_PATHS = ['/teacher/exams'];
+const FULL_WIDTH_PATHS = ['/teacher/exams', '/teacher/questions'];
 
 export function TeacherLayout() {
     return <SidebarLayout menu={MENU} homePath="/teacher/questions" roleLabel="Giáo viên" fullWidthPaths={FULL_WIDTH_PATHS} />;

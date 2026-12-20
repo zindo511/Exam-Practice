@@ -18,6 +18,8 @@ import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
 import {
     createQuestion,
+    DIFFICULTIES,
+    DIFFICULTY_LABELS,
     IMAGE_ACCEPT,
     MAX_ACCEPTED_ANSWERS,
     MAX_ANSWER_LENGTH,
@@ -26,6 +28,7 @@ import {
     STATEMENT_LABELS,
     TRUE_FALSE_STATEMENTS,
     updateQuestion,
+    type Difficulty,
     type Question,
     type QuestionInput,
     type QuestionType,
@@ -33,6 +36,8 @@ import {
 } from './api';
 import styles from './QuestionFormDialog.module.css';
 import { QuestionOptions } from './QuestionOptions';
+import { useSubjects } from './subjects';
+import { TopicSelect } from './TopicSelect';
 import { firstImage, useImageUpload } from './useImageUpload';
 
 const MIN_OPTIONS = 2;
@@ -54,11 +59,16 @@ type Fields = {
     /** Đúng sai của từng ý; `null` là chưa chọn. */
     flags: (boolean | null)[];
     explanation: string;
+    /** Chuyên đề và mức độ (ADR-0035); `null` là chưa phân loại. */
+    topicId: number | null;
+    difficulty: Difficulty | null;
 };
 
 type Props = {
     /** `null` là thêm câu mới. */
     question: Question | null;
+    /** Chuyên đề chọn sẵn cho câu mới, ví dụ chuyên đề đang xem trong ngân hàng. */
+    defaultTopicId?: number | null;
     onClose: () => void;
     /** Nhận câu vừa lưu, để màn soạn đề thêm ngay câu mới vào đề. */
     onSaved: (question: Question) => void;
@@ -127,8 +137,9 @@ function ChoiceGroup({ multiple, className, groupRef, children, ...control }: {
 }
 
 /** Hộp thoại thêm và sửa câu hỏi. Mở mới mỗi lần, nên form luôn bắt đầu từ dữ liệu của câu đang chọn. */
-export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
+export function QuestionFormDialog({ question, defaultTopicId = null, onClose, onSaved }: Props) {
     const [form] = Form.useForm<Fields>();
+    const subjects = useSubjects().data ?? [];
     const optionsRef = useRef<HTMLDivElement>(null);
     const fileRef = useRef<HTMLInputElement>(null);
     const [dragging, setDragging] = useState(false);
@@ -191,8 +202,11 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         const explanationValue = trimmedExplanation === '' ? null : trimmedExplanation;
         // Ant Design chỉ trả giá trị của các ô đang hiện, nên phần của loại câu khác có thể không có.
         const options = (fields.options ?? []).map((option) => option.trim());
+        // Sửa câu là gửi lại đủ mọi trường: không gửi phân loại thì backend bỏ phân loại của câu.
+        const classification = { topicId: fields.topicId ?? null, difficulty: fields.difficulty ?? null };
         if (fields.type === 'SHORT_ANSWER') {
             save.mutate({
+                ...classification,
                 type: 'SHORT_ANSWER',
                 content,
                 acceptedAnswers: fields.acceptedAnswers.map((a) => a.trim()),
@@ -201,6 +215,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
             });
         } else if (fields.type === 'TRUE_FALSE') {
             save.mutate({
+                ...classification,
                 type: 'TRUE_FALSE',
                 content,
                 options: fields.statements.map((statement) => statement.trim()),
@@ -210,6 +225,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
             });
         } else if (fields.type === 'MULTIPLE_CHOICE') {
             save.mutate({
+                ...classification,
                 type: 'MULTIPLE_CHOICE',
                 content,
                 options,
@@ -219,6 +235,7 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
             });
         } else {
             save.mutate({
+                ...classification,
                 type: 'SINGLE_CHOICE',
                 content,
                 options,
@@ -265,7 +282,11 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
         statements: question?.type === 'TRUE_FALSE' ? question.options : Array<string>(TRUE_FALSE_STATEMENTS).fill(''),
         flags: question?.correctFlags ?? Array<boolean | null>(TRUE_FALSE_STATEMENTS).fill(null),
         explanation: question?.explanation ?? '',
+        topicId: question === null ? defaultTopicId : question.topicId,
+        difficulty: question?.difficulty ?? null,
     };
+    // Câu mới bắt buộc phân loại (ADR-0035); câu cũ chưa phân loại vẫn sửa được mà không phải phân loại ngay.
+    const classifyRequired = question === null;
 
     const trimmedContent = content.trim();
     const trimmedExplanation = explanation.trim();
@@ -312,6 +333,29 @@ export function QuestionFormDialog({ question, onClose, onSaved }: Props) {
                     <Form.Item name="type" label={<FieldLabel>Loại câu</FieldLabel>}>
                         <Segmented block options={TYPE_OPTIONS} className={styles.type} />
                     </Form.Item>
+
+                    <div className={styles.classification}>
+                        <Form.Item
+                            name="topicId"
+                            label={<FieldLabel aside={classifyRequired ? undefined : 'Không bắt buộc'}>Chuyên đề</FieldLabel>}
+                            rules={classifyRequired ? [{ required: true, message: 'Chọn chuyên đề' }] : []}
+                            extra={subjects.length === 0
+                                ? 'Chưa có chuyên đề: tạo môn và chuyên đề ở cột bên trái trang Ngân hàng câu hỏi.'
+                                : undefined}
+                        >
+                            <TopicSelect subjects={subjects} aria-label="Chuyên đề" />
+                        </Form.Item>
+                        <Form.Item
+                            name="difficulty"
+                            label={<FieldLabel aside={classifyRequired ? undefined : 'Không bắt buộc'}>Mức độ</FieldLabel>}
+                            rules={classifyRequired ? [{ required: true, message: 'Chọn mức độ' }] : []}
+                        >
+                            <Segmented<Difficulty>
+                                aria-label="Mức độ"
+                                options={DIFFICULTIES.map((value) => ({ value, label: DIFFICULTY_LABELS[value] }))}
+                            />
+                        </Form.Item>
+                    </div>
 
                     <Form.Item
                         name="content"
