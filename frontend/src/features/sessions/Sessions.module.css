@@ -419,7 +419,38 @@
 
 /* ---------- Bảng câu trong hộp thoại bài làm ---------- */
 
+/*
+ * Hộp thoại bài làm canh giữa màn hình và cao gần hết màn hình (chừa tiêu đề, nút Đóng và lề), thay cho mức chung
+ * của hộp thoại, để đọc được nhiều câu mà không phải cuộn liên tục.
+ */
+.attemptScrollBody {
+    composes: modalScrollBody from '../../shared/surface.module.css';
+    max-height: calc(100vh - 190px);
+}
+
+/* Danh sách câu bên trái, bảng câu bên phải dính theo khi cuộn vùng nội dung của hộp thoại. */
+.reviewColumns {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+}
+
+.reviewMain {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
 .paletteBox {
+    flex: 0 0 248px;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    max-height: calc(100vh - 200px);
+    box-sizing: border-box;
+    overflow-y: auto;
     padding: var(--space-4);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-control);
@@ -427,6 +458,44 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+}
+
+.paletteTitle {
+    margin: 0;
+    font-weight: 600;
+}
+
+/*
+ * Màn hẹp: bảng câu lên đầu và dính ở đó, các ô xếp một hàng cuộn ngang để không chiếm nửa màn hình. Chú thích ẩn
+ * đi; nhãn kết quả vẫn có ở từng câu và trong tên của từng ô.
+ */
+@media (max-width: 768px) {
+    .reviewColumns {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .paletteBox {
+        order: -1;
+        flex: none;
+        max-height: none;
+        padding: var(--space-3);
+        gap: var(--space-2);
+    }
+
+    .paletteBox .palette {
+        display: flex;
+        overflow-x: auto;
+        padding-bottom: 2px;
+    }
+
+    .paletteBox .cell {
+        flex: 0 0 36px;
+    }
+
+    .paletteBox .legend {
+        display: none;
+    }
 }
 
 .palette {
@@ -493,9 +562,11 @@
 }
 
 .legend {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-divider);
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
+    flex-direction: column;
+    gap: var(--space-2);
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
 }
@@ -571,11 +642,14 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Cùng cỡ chữ với màn làm bài và màn kết quả của học sinh, để công thức (phân số, số mũ) không bị nhỏ đi. */
 .answerContent {
     composes: math-scroll from global;
     min-width: 0;
+    max-width: 68ch;
+    font-size: var(--font-size-lg);
     font-weight: 500;
-    line-height: var(--line-height-normal);
+    line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
