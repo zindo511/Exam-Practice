@@ -381,6 +381,183 @@
     gap: var(--space-3);
 }
 
+/* Vạch màu bên trái theo kết quả câu, để lướt danh sách cũng thấy câu nào sai. */
+.answerRow_right {
+    composes: answerRow;
+    box-shadow: inset 4px 0 0 var(--color-success);
+}
+
+.answerRow_partial {
+    composes: answerRow;
+    box-shadow: inset 4px 0 0 var(--color-warning);
+}
+
+.answerRow_wrong {
+    composes: answerRow;
+    box-shadow: inset 4px 0 0 var(--color-danger);
+}
+
+.answerRow_blank {
+    composes: answerRow;
+    box-shadow: inset 4px 0 0 var(--color-danger);
+}
+
+.answerRow_pending {
+    composes: answerRow;
+}
+
+.answerRow_voided {
+    composes: answerRow;
+    box-shadow: inset 4px 0 0 var(--color-primary-border);
+}
+
+/* Câu vừa nhảy tới từ bảng câu. */
+.answerRowFocused {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+}
+
+/* ---------- Bảng câu trong hộp thoại bài làm ---------- */
+
+.paletteBox {
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.palette {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+    gap: var(--space-2);
+}
+
+.cell {
+    height: 36px;
+    border-radius: var(--radius-control);
+    border: 1px solid transparent;
+    font: inherit;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: filter var(--transition-fast);
+}
+
+.cell:hover {
+    filter: brightness(0.96);
+}
+
+.cell_right {
+    composes: cell;
+    background: var(--color-success-bg-strong);
+    border-color: var(--color-success);
+    color: var(--color-success-text);
+}
+
+.cell_wrong {
+    composes: cell;
+    background: var(--color-danger-bg);
+    border-color: var(--color-danger);
+    color: var(--color-danger-text);
+}
+
+.cell_blank {
+    composes: cell;
+    background: var(--color-surface-muted);
+    border: 1px dashed var(--color-border-strong);
+    color: var(--color-text-secondary);
+}
+
+.cell_pending {
+    composes: cell;
+    background: var(--color-surface-muted);
+    border: 1px dashed var(--color-border-strong);
+    color: var(--color-text-secondary);
+}
+
+.cell_partial {
+    composes: cell;
+    background: linear-gradient(135deg, var(--color-warning-bg-strong) 50%, var(--color-surface) 50%);
+    border-color: var(--color-warning);
+    color: var(--color-warning-text);
+}
+
+.cell_voided {
+    composes: cell;
+    background: var(--color-primary-soft);
+    border-color: var(--color-primary-border);
+    color: var(--color-primary);
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+}
+
+.swatch_right {
+    composes: swatch;
+    background: var(--color-success-bg-strong);
+    border-color: var(--color-success);
+}
+
+.swatch_wrong {
+    composes: swatch;
+    background: var(--color-danger-bg);
+    border-color: var(--color-danger);
+}
+
+.swatch_blank {
+    composes: swatch;
+    background: var(--color-surface-muted);
+    border: 1px dashed var(--color-border-strong);
+}
+
+.swatch_pending {
+    composes: swatch;
+    background: var(--color-surface-muted);
+    border: 1px dashed var(--color-border-strong);
+}
+
+.swatch_partial {
+    composes: swatch;
+    background: linear-gradient(135deg, var(--color-warning-bg-strong) 50%, var(--color-surface) 50%);
+    border-color: var(--color-warning);
+}
+
+.swatch_voided {
+    composes: swatch;
+    background: var(--color-primary-soft);
+    border-color: var(--color-primary-border);
+}
+
+.reviewFilter {
+    align-self: flex-start;
+}
+
+.reviewEmpty {
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
 .answerHead {
     display: flex;
     align-items: center;
