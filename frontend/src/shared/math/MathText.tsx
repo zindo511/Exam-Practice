@@ -5,6 +5,13 @@ import './MathText.css';
 import { splitMath, type MathSegment } from './splitMath';
 
 /**
+ * `\frac` trong dòng chữ mặc định dùng cỡ nhỏ (textstyle): tử và mẫu thu nhỏ, sát gạch ngang, có mũ là đè lên gạch.
+ * Đề toán phổ thông luôn in phân số cỡ đầy đủ, nên `\frac` được hiểu như `\dfrac`. Ai cần phân số nhỏ thì gõ
+ * `\tfrac`.
+ */
+const FRACTION_MACROS = { '\\frac': '\\dfrac' };
+
+/**
  * Hiển thị danh sách đoạn chữ + công thức LaTeX đã tách sẵn bằng KaTeX.
  */
 export function MathSegments({ segments }: { segments: MathSegment[] }) {
@@ -17,6 +24,7 @@ export function MathSegments({ segments }: { segments: MathSegment[] }) {
                 throwOnError: false,
                 trust: false,
                 strict: 'ignore',
+                macros: FRACTION_MACROS,
             }),
         })), [segments]);
 
