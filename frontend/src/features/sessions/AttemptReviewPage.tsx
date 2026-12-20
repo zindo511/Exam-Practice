@@ -216,7 +216,7 @@ export function AttemptReviewPage() {
                             aria-label={next === undefined ? 'Không có học sinh sau' : `Học sinh sau: ${nameOf(next)}`}
                             onClick={() => open(next)}
                         >
-                            <span className={styles.nextText}>Em tiếp</span>
+                            <span className={styles.nextText}>Học sinh sau</span>
                         </Button>
                     </Tooltip>
                 </div>
