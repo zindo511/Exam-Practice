@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { App, Button, Flex, Segmented, Skeleton, Table } from 'antd';
-import { PlusOutlined, TeamOutlined } from '@ant-design/icons';
+import { App, Button, Flex, Segmented, Skeleton, Table, Tooltip } from 'antd';
+import { CheckOutlined, CopyOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
@@ -23,6 +23,7 @@ export function ClassroomListPage() {
     const navigate = useNavigate();
     const [view, setView] = useState<View>('ACTIVE');
     const [creating, setCreating] = useState(false);
+    const [copiedId, setCopiedId] = useState<number | null>(null);
     const archived = view === 'ARCHIVED';
 
     const classrooms = useQuery({
@@ -40,6 +41,17 @@ export function ClassroomListPage() {
         onError: (error) => message.error(error.message),
         onSettled: () => void queryClient.invalidateQueries({ queryKey: CLASSROOMS_KEY }),
     });
+
+    async function copyCode(classroom: Classroom): Promise<void> {
+        try {
+            await navigator.clipboard.writeText(classroom.joinCode);
+            setCopiedId(classroom.id);
+            message.success(`Đã sao chép mã ${classroom.joinCode}`);
+            window.setTimeout(() => setCopiedId((id) => (id === classroom.id ? null : id)), 2000);
+        } catch {
+            message.error(`Không sao chép được, hãy chép tay: ${classroom.joinCode}`);
+        }
+    }
 
     const restoreColumn: ColumnsType<Classroom>[number] = {
         key: 'actions',
@@ -60,12 +72,27 @@ export function ClassroomListPage() {
         key: 'joinCode',
         width: 190,
         ...labelCell('Mã lớp'),
-        render: (_, classroom) => (
-            <Flex vertical gap={2} align="flex-start">
-                <span className={styles.codePill}>{classroom.joinCode}</span>
-                {!classroom.joinOpen && <span className={styles.muted}>Đã khóa vào lớp</span>}
-            </Flex>
-        ),
+        render: (_, classroom) => {
+            const isCopied = copiedId === classroom.id;
+            return (
+                <>
+                    <div className={styles.codeRow}>
+                        <span className={styles.codePill}>{classroom.joinCode}</span>
+                        <Tooltip title={isCopied ? 'Đã sao chép' : 'Sao chép mã'}>
+                            <Button
+                                type="text"
+                                size="small"
+                                icon={isCopied ? <CheckOutlined /> : <CopyOutlined />}
+                                className={isCopied ? styles.copiedIcon : styles.copyIcon}
+                                aria-label={`Sao chép mã lớp ${classroom.name}`}
+                                onClick={() => void copyCode(classroom)}
+                            />
+                        </Tooltip>
+                    </div>
+                    {!classroom.joinOpen && <div className={styles.muted}>Đã khóa vào lớp</div>}
+                </>
+            );
+        },
     };
     const columns: ColumnsType<Classroom> = [
         {
