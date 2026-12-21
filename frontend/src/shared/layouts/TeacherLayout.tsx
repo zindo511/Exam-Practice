@@ -1,10 +1,11 @@
-import { CalendarOutlined, FileTextOutlined, ProfileOutlined } from '@ant-design/icons';
+import { CalendarOutlined, FileTextOutlined, ProfileOutlined, TeamOutlined } from '@ant-design/icons';
 import { SidebarLayout, type SidebarMenuItem } from './SidebarLayout';
 
 const MENU: SidebarMenuItem[] = [
     { path: '/teacher/questions', label: 'Ngân hàng câu hỏi', icon: <ProfileOutlined /> },
     { path: '/teacher/exams', label: 'Đề thi', icon: <FileTextOutlined /> },
     { path: '/teacher/sessions', label: 'Kỳ thi', icon: <CalendarOutlined /> },
+    { path: '/teacher/classrooms', label: 'Lớp học', icon: <TeamOutlined /> },
 ];
 
 /** Trang Đề thi có cây thư mục riêng nên chiếm hết bề rộng. */

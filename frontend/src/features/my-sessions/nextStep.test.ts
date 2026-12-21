@@ -20,6 +20,7 @@ function session(overrides: Partial<MySession>): MySession {
         submittedAt: null,
         correctCount: null,
         score: null,
+        joined: true,
         ...overrides,
     };
 }
@@ -71,6 +72,7 @@ test('số trang trên URL đếm từ 1; sai hoặc thiếu thì về trang đ�
 
 test('quay lại từ bài làm về đúng trang lịch sử đã rời', () => {
     expect(backToHistory({ back: '/student?tab=history&page=3' })).toBe('/student?tab=history&page=3');
+    expect(backToHistory({ back: '/student/classrooms/4?tab=history' })).toBe('/student/classrooms/4?tab=history');
 });
 
 test('không đi từ bảng lịch sử thì về trang đầu của tab lịch sử', () => {

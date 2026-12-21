@@ -69,6 +69,9 @@ export function SessionListPage() {
             render: (_, session) => (
                 <>
                     <Link to={`/teacher/sessions/${session.id}`} className={styles.title}>{session.title}</Link>
+                    {session.accessMode === 'CLASS' && (
+                        <div className={styles.muted}>Giao cho {session.classrooms.map((c) => c.name).join(', ')}</div>
+                    )}
                     {session.examUsable === false && (
                         <div className={styles.warning}>Đề không còn dùng được: tới giờ kỳ thi sẽ bị hủy.</div>
                     )}

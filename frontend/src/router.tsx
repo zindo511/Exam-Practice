@@ -53,6 +53,20 @@ export const router = createBrowserRouter([
                                 }),
                             },
                             {
+                                path: 'classrooms',
+                                lazy: async () => ({
+                                    Component: (await import('./features/classrooms/ClassroomListPage'))
+                                        .ClassroomListPage,
+                                }),
+                            },
+                            {
+                                path: 'classrooms/:classroomId',
+                                lazy: async () => ({
+                                    Component: (await import('./features/classrooms/ClassroomDetailPage'))
+                                        .ClassroomDetailPage,
+                                }),
+                            },
+                            {
                                 path: 'sessions',
                                 lazy: async () => ({
                                     Component: (await import('./features/sessions/SessionListPage')).SessionListPage,
@@ -104,6 +118,13 @@ export const router = createBrowserRouter([
                                 path: 'sessions/:sessionId',
                                 lazy: async () => ({
                                     Component: (await import('./features/my-sessions/WaitingRoomPage')).WaitingRoomPage,
+                                }),
+                            },
+                            {
+                                path: 'classrooms/:classroomId',
+                                lazy: async () => ({
+                                    Component: (await import('./features/my-classrooms/MyClassroomPage'))
+                                        .MyClassroomPage,
                                 }),
                             },
                         ],
@@ -166,6 +187,25 @@ export const router = createBrowserRouter([
                                 index: true,
                                 lazy: async () => ({
                                     Component: (await import('./features/my-sessions/JoinByLinkPage')).JoinByLinkPage,
+                                }),
+                            },
+                        ],
+                    },
+                ],
+            },
+            {
+                // Link vào lớp giáo viên gửi.
+                path: '/join-class/:code',
+                element: <RequireRole role="STUDENT" />,
+                children: [
+                    {
+                        element: <StudentLayout />,
+                        children: [
+                            {
+                                index: true,
+                                lazy: async () => ({
+                                    Component: (await import('./features/my-classrooms/JoinClassByLinkPage'))
+                                        .JoinClassByLinkPage,
                                 }),
                             },
                         ],

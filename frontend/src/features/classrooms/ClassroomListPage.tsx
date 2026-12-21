@@ -1,0 +1,128 @@
+import { useState } from 'react';
+import { Button, Flex, Segmented, Skeleton, Table } from 'antd';
+import { PlusOutlined, TeamOutlined } from '@ant-design/icons';
+import type { ColumnsType } from 'antd/es/table';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from 'react-router';
+import { cardTableClass, labelCell } from '../../shared/cardTable';
+import { EmptyState } from '../../shared/EmptyState';
+import { PageHeader } from '../../shared/PageHeader';
+import { QueryError } from '../../shared/QueryError';
+import { useDocumentTitle } from '../../shared/useDocumentTitle';
+import { formatDateTime } from '../sessions/format';
+import { CLASSROOMS_KEY, listClassrooms, type Classroom } from './api';
+import { ClassroomNameDialog } from './ClassroomNameDialog';
+import styles from '../sessions/Sessions.module.css';
+
+type View = 'ACTIVE' | 'ARCHIVED';
+
+export function ClassroomListPage() {
+    useDocumentTitle('Lớp học');
+    const queryClient = useQueryClient();
+    const navigate = useNavigate();
+    const [view, setView] = useState<View>('ACTIVE');
+    const [creating, setCreating] = useState(false);
+    const archived = view === 'ARCHIVED';
+
+    const classrooms = useQuery({
+        queryKey: [...CLASSROOMS_KEY, archived],
+        queryFn: () => listClassrooms(archived),
+    });
+    const data = classrooms.data;
+
+    const codeColumn: ColumnsType<Classroom>[number] = {
+        title: 'Mã lớp',
+        key: 'joinCode',
+        width: 190,
+        ...labelCell('Mã lớp'),
+        render: (_, classroom) => (
+            <Flex vertical gap={2} align="flex-start">
+                <span className={styles.codePill}>{classroom.joinCode}</span>
+                {!classroom.joinOpen && <span className={styles.muted}>Đã khóa vào lớp</span>}
+            </Flex>
+        ),
+    };
+    const columns: ColumnsType<Classroom> = [
+        {
+            title: 'Lớp',
+            key: 'name',
+            render: (_, classroom) => (
+                <Link to={`/teacher/classrooms/${classroom.id}`} className={styles.title}>{classroom.name}</Link>
+            ),
+        },
+        {
+            title: 'Học sinh',
+            key: 'memberCount',
+            width: 130,
+            ...labelCell('Học sinh'),
+            render: (_, classroom) => <span className={styles.tabular}>{classroom.memberCount}</span>,
+        },
+        // Lớp đã lưu trữ không nhận học sinh nữa, nên không hiện mã.
+        ...(archived ? [] : [codeColumn]),
+        {
+            title: 'Ngày tạo',
+            key: 'createdAt',
+            width: 190,
+            ...labelCell('Ngày tạo'),
+            render: (_, classroom) => <span className={styles.muted}>{formatDateTime(classroom.createdAt)}</span>,
+        },
+    ];
+
+    const createButton = (
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Tạo lớp</Button>
+    );
+
+    return (
+        <Flex vertical gap={20}>
+            <PageHeader
+                title="Lớp học"
+                subtitle={data === undefined ? undefined : `${data.length} lớp${archived ? ' đã lưu trữ' : ''}`}
+                extra={createButton}
+            />
+            <div>
+                <Segmented<View>
+                    aria-label="Lọc lớp"
+                    options={[{ value: 'ACTIVE', label: 'Đang dùng' }, { value: 'ARCHIVED', label: 'Đã lưu trữ' }]}
+                    value={view}
+                    onChange={setView}
+                />
+            </div>
+
+            {classrooms.isError && <QueryError error={classrooms.error} onRetry={() => void classrooms.refetch()} />}
+            {classrooms.isPending && <Skeleton active paragraph={{ rows: 5 }} />}
+            {data !== undefined && (
+                <Table<Classroom>
+                    className={`${styles.table} ${cardTableClass}`}
+                    rowKey="id"
+                    columns={columns}
+                    dataSource={data}
+                    pagination={false}
+                    scroll={{ x: 640 }}
+                    locale={{
+                        emptyText: archived
+                            ? <EmptyState compact icon={<TeamOutlined />} title="Chưa có lớp nào được lưu trữ." />
+                            : (
+                                <EmptyState
+                                    icon={<TeamOutlined />}
+                                    title="Chưa có lớp nào"
+                                    description="Tạo lớp rồi gửi mã lớp cho học sinh. Giao kỳ thi cho lớp thì học sinh vào thẳng, không cần mã tham gia."
+                                    actions={createButton}
+                                />
+                            ),
+                    }}
+                />
+            )}
+
+            {creating && (
+                <ClassroomNameDialog
+                    onClose={() => setCreating(false)}
+                    onDone={(classroom) => {
+                        void queryClient.invalidateQueries({ queryKey: CLASSROOMS_KEY });
+                        queryClient.setQueryData(['classroom', classroom.id], classroom);
+                        navigate(`/teacher/classrooms/${classroom.id}`);
+                    }}
+                />
+            )}
+        </Flex>
+    );
+}

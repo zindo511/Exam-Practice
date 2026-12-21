@@ -238,6 +238,11 @@
     max-width: 420px;
 }
 
+.classrooms {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 /* Hai ô ghép thành một khối, cùng bề rộng tối đa với các ô chọn khác trong phần cài đặt. */
 .attemptsCompact {
     max-width: 420px;

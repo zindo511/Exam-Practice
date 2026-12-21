@@ -8,6 +8,12 @@ export type SessionStatus = 'SCHEDULED' | 'OPEN' | 'CLOSED' | 'CANCELLED';
 /** Học sinh được xem gì sau khi bài kết thúc; giáo viên luôn thấy đầy đủ. */
 export type ResultVisibility = 'HIDDEN' | 'SCORE' | 'SCORE_AND_ANSWERS';
 
+/** Ai vào được kỳ thi (ADR-0037): ai có mã cũng vào được, hoặc chỉ học sinh của các lớp được giao. Cố định từ lúc tạo. */
+export type AccessMode = 'CODE' | 'CLASS';
+
+/** Lớp được giao; `name` là tên lúc giao. */
+export type AssignedClass = { id: number; name: string };
+
 /** Trạng thái bài làm (docs/state-machines.md mục 2). Ba trạng thái sau `IN_PROGRESS` đều đã có điểm. */
 export type AttemptStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED' | 'LOCKED';
 
@@ -46,6 +52,11 @@ export type Session = {
     participantCount: number;
     /** Số học sinh có lần làm mới nhất đã kết thúc (nộp, hết giờ, bị khóa), khớp "Đã xong" của bảng điểm. */
     finishedCount: number;
+    accessMode: AccessMode;
+    /** Các lớp được giao; rỗng nếu vào bằng mã. */
+    classrooms: AssignedClass[];
+    /** Số học sinh của lớp đang lọc đã vào trên sĩ số; chỉ có khi lấy danh sách theo lớp, và kỳ thi không bị hủy. */
+    classProgress: { assigned: number; joined: number } | null;
 };
 
 export type SessionInput = {
@@ -59,6 +70,9 @@ export type SessionInput = {
     maxScore: number;
     /** 1–100, 0 là không giới hạn. */
     maxAttempts: number;
+    accessMode: AccessMode;
+    /** Bắt buộc có lớp khi `CLASS`, phải rỗng khi `CODE`. */
+    classroomIds: number[];
 };
 
 export type ResultSummary = {
@@ -217,12 +231,15 @@ export type Adjustment = { question: SessionQuestion; regradedCount: number };
 
 export const PAGE_SIZE = 20;
 
-/** Giờ bắt đầu muộn nhất trước. `status` rỗng thì lấy tất cả. */
-/** `keyword` tìm theo tên hoặc mã tham gia; chuỗi rỗng thì không lọc. */
+/**
+ * Giờ bắt đầu muộn nhất trước. `status` rỗng thì lấy tất cả. `keyword` tìm theo tên hoặc mã tham gia; chuỗi rỗng
+ * thì không lọc. Có `classroomId` thì chỉ lấy kỳ thi giao cho lớp đó, kèm `classProgress`.
+ */
 export function listSessions(
     page: number,
     status: SessionStatus | null,
     keyword = '',
+    classroomId?: number,
 ): Promise<PageResponse<Session>> {
     const params = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) });
     if (status !== null) {
@@ -230,6 +247,9 @@ export function listSessions(
     }
     if (keyword !== '') {
         params.set('keyword', keyword);
+    }
+    if (classroomId !== undefined) {
+        params.set('classroomId', String(classroomId));
     }
     return http.get(`/api/exam/sessions?${params}`);
 }
@@ -241,6 +261,11 @@ export function getSession(id: number): Promise<Session> {
 /** Đề không dùng được (đã xóa, chưa có câu) báo `EXAM_NOT_AVAILABLE`. */
 export function createSession(input: SessionInput): Promise<Session> {
     return http.post('/api/exam/sessions', input);
+}
+
+/** Thay danh sách lớp được giao, khi kỳ thi `CLASS` chưa đóng; người đã vào vẫn giữ chỗ. */
+export function changeClassrooms(id: number, classroomIds: number[]): Promise<Session> {
+    return http.put(`/api/exam/sessions/${id}/classrooms`, { classroomIds });
 }
 
 /** Mở sớm và chụp đề; sau đó sửa đề không ảnh hưởng kỳ thi. */

@@ -6,7 +6,7 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
 import { formatDateTime, formatScore } from '../sessions/format';
-import { listMySessions, PAGE_SIZE, type MySession } from './api';
+import { listMySessions, mySessionsKey, PAGE_SIZE, type MySession } from './api';
 import { MyAttemptList } from './MyAttemptList';
 import styles from './MySessions.module.css';
 import { canRetake, pageFromParam, retakeLabel, type BackState } from './nextStep';
@@ -30,7 +30,10 @@ function statusText(row: MySession): string {
         case 'IN_PROGRESS':
             return 'Đang làm';
         case null:
-            return row.status === 'CANCELLED' ? 'Kỳ thi bị hủy' : 'Không làm bài';
+            if (row.status === 'CANCELLED') {
+                return 'Kỳ thi bị hủy';
+            }
+            return row.joined ? 'Không làm bài' : 'Vắng thi';
     }
 }
 
@@ -114,9 +117,9 @@ function HistoryCard({ row, back }: { row: MySession; back: string }) {
 
 /**
  * Tab "Lịch sử điểm": bài đã làm xong, cùng kỳ thi đã đóng hay bị hủy mà học sinh không làm bài. Số trang nằm
- * trên URL (`?page=`, đếm từ 1), để mở bài làm rồi quay lại vẫn đúng trang.
+ * trên URL (`?page=`, đếm từ 1), để mở bài làm rồi quay lại vẫn đúng trang. Có `classroomId` thì chỉ của lớp đó.
  */
-export function HistoryList() {
+export function HistoryList({ classroomId }: { classroomId?: number }) {
     const [searchParams, setSearchParams] = useSearchParams();
     const page = pageFromParam(searchParams.get('page'));
     const location = useLocation();
@@ -134,8 +137,8 @@ export function HistoryList() {
     }
 
     const sessions = useQuery({
-        queryKey: ['my-sessions', 'PAST', page],
-        queryFn: () => listMySessions('PAST', page),
+        queryKey: mySessionsKey('PAST', page, classroomId),
+        queryFn: () => listMySessions('PAST', page, classroomId),
         placeholderData: keepPreviousData,
         staleTime: HISTORY_STALE_MS,
         refetchOnWindowFocus: false,

@@ -7,8 +7,11 @@ import { ApiError } from '../../shared/http';
 import { QueryError } from '../../shared/QueryError';
 import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
+import { sameClasses } from '../classrooms/classroomOptions';
+import { ClassroomSelect } from '../classrooms/ClassroomSelect';
 import {
     cancelSession,
+    changeClassrooms,
     changeMaxAttempts,
     changeProctored,
     changeResultVisibility,
@@ -76,6 +79,13 @@ function SessionDetail({ session }: { session: Session }) {
     const [maxAttempts, setMaxAttempts] = useState(session.maxAttempts);
     useEffect(() => setMaxAttempts(session.maxAttempts), [session.maxAttempts]);
 
+    /** Bản nháp các lớp được giao; bấm "Lưu" mới gửi, để thêm bớt nhiều lớp trong một lần. */
+    const assignedIds = session.classrooms.map((c) => c.id);
+    const [classroomIds, setClassroomIds] = useState(assignedIds);
+    const assignedKey = assignedIds.join();
+    // Trang tự tải lại 10 giây một lần: chỉ đặt lại bản nháp khi danh sách trên server thật sự đổi.
+    useEffect(() => setClassroomIds(assignedKey === '' ? [] : assignedKey.split(',').map(Number)), [assignedKey]);
+
     /** Mọi thao tác trả về kỳ thi mới; sai trạng thái (ví dụ job vừa mở kỳ thi) thì tải lại để thấy trạng thái thật. */
     const action = useMutation({
         mutationFn: ({ run }: { run: () => Promise<Session>; successMessage: string }) => run(),
@@ -137,6 +147,7 @@ function SessionDetail({ session }: { session: Session }) {
     }
 
     const active = session.status === 'SCHEDULED' || session.status === 'OPEN';
+    const forClass = session.accessMode === 'CLASS';
 
     return (
         <Flex vertical gap={24}>
@@ -212,7 +223,11 @@ function SessionDetail({ session }: { session: Session }) {
                         <span className={styles.bigCode}>{session.accessCode}</span>
                         {active ? (
                             <span className={session.joinOpen ? styles.muted : styles.warning}>
-                                {session.joinOpen ? 'Học sinh đang vào được bằng mã hoặc link.' : 'Đã khóa: học sinh mới không vào được.'}
+                                {!session.joinOpen
+                                    ? 'Đã khóa: học sinh mới không vào được.'
+                                    : forClass
+                                        ? 'Học sinh trong lớp vào thẳng, không cần mã. Người ngoài lớp có mã cũng không vào được.'
+                                        : 'Học sinh đang vào được bằng mã hoặc link.'}
                             </span>
                         ) : (
                             <span className={styles.muted}>Mã không còn dùng được.</span>
@@ -254,6 +269,8 @@ function SessionDetail({ session }: { session: Session }) {
                 <section className={styles.panel} aria-label="Thông tin kỳ thi">
                     <h2 className={styles.panelTitle}>Lịch thi</h2>
                     <dl className={styles.facts}>
+                        <dt>Ai được thi</dt>
+                        <dd>{forClass ? session.classrooms.map((c) => c.name).join(', ') : 'Ai có mã'}</dd>
                         <dt>Giờ mở</dt>
                         <dd>{formatDateTime(session.startAt)}</dd>
                         <dt>Giờ đóng</dt>
@@ -289,6 +306,38 @@ function SessionDetail({ session }: { session: Session }) {
 
                 <section className={styles.panel} aria-labelledby="settings-title">
                     <h2 id="settings-title" className={styles.panelTitle}>Cài đặt</h2>
+                    {forClass && active && (
+                        <div className={styles.field}>
+                            <label htmlFor="classrooms" className={styles.label}>Lớp được giao</label>
+                            <Flex gap={8} align="flex-start" className={styles.visibility}>
+                                <ClassroomSelect
+                                    id="classrooms"
+                                    aria-describedby="classrooms-help"
+                                    className={styles.classrooms}
+                                    value={classroomIds}
+                                    assigned={session.classrooms}
+                                    disabled={action.isPending}
+                                    onChange={setClassroomIds}
+                                />
+                                {!sameClasses(classroomIds, assignedIds) && (
+                                    <Button
+                                        type="primary"
+                                        loading={action.isPending}
+                                        disabled={classroomIds.length === 0}
+                                        onClick={() => action.mutate({
+                                            run: () => changeClassrooms(session.id, classroomIds),
+                                            successMessage: 'Đã cập nhật lớp được giao',
+                                        })}
+                                    >
+                                        Lưu
+                                    </Button>
+                                )}
+                            </Flex>
+                            <span id="classrooms-help" className={styles.help}>
+                                Phải còn ít nhất một lớp. Bỏ một lớp thì học sinh đã vào kỳ thi vẫn giữ chỗ.
+                            </span>
+                        </div>
+                    )}
                     <div className={styles.field}>
                         <label htmlFor="result-visibility" className={styles.label}>Học sinh được xem sau khi thi</label>
                         <Select<ResultVisibility>

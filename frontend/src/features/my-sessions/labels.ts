@@ -9,6 +9,11 @@ export const ATTEMPT_LABEL: Record<AttemptStatus, string> = {
     LOCKED: 'Bài bị giáo viên khóa',
 };
 
+/** Kỳ thi giao cho lớp mà học sinh chưa ở trong lớp: cần chỉ chỗ nhập mã lớp. */
+export function needsClass(error: Error): boolean {
+    return error instanceof ApiError && error.code === 'NOT_CLASS_MEMBER';
+}
+
 /** Lỗi khi tham gia bằng mã hoặc bằng link, theo cách học sinh hiểu. */
 export function joinErrorText(error: Error): string {
     if (error instanceof ApiError && error.code === 'INVALID_ACCESS_CODE') {

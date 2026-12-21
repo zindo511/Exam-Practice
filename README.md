@@ -213,10 +213,10 @@ Sự kiện bất thường và nhịp heartbeat do **trình duyệt học sinh*
 
 ### 3.5. Lớp học (`classroom`)
 
-Hiện có API, chưa có giao diện ([ADR-0037](docs/adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)).
+Giáo viên quản lý ở mục **Lớp học**, học sinh ở tab **Lớp của tôi** ([ADR-0037](docs/adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)).
 
 - Giáo viên tạo, đổi tên, lưu trữ lớp; khóa nhận thành viên, đổi mã lớp; xem, xóa và khôi phục thành viên
-- Học sinh vào lớp bằng **mã lớp** 8 ký tự; sai 5 lần trong 15 phút thì bị tạm chặn 15 phút
+- Học sinh vào lớp bằng **mã lớp** 8 ký tự hoặc link `/join-class/<mã>`; sai 5 lần trong 15 phút thì bị tạm chặn 15 phút
 - Học sinh bị xóa khỏi lớp không tự vào lại bằng mã được
 
 Giao kỳ thi cho lớp (phần này nằm ở `examination`):
