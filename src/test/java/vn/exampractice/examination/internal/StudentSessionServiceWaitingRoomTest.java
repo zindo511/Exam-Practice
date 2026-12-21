@@ -47,6 +47,9 @@ class StudentSessionServiceWaitingRoomTest {
     @Mock
     private WaitingRoomEvents waitingRoomEvents;
 
+    @Mock
+    private SessionClassrooms sessionClassrooms;
+
     @InjectMocks
     private StudentSessionService service;
 

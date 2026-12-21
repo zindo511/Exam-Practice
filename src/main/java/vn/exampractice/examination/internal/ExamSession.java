@@ -125,6 +125,11 @@ class ExamSession {
     @Column(name = "access_code", nullable = false, unique = true, length = ACCESS_CODE_LENGTH)
     private String accessCode;
 
+    /** Ai vào được kỳ thi (ADR-0037); chọn lúc tạo, không đổi được. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "access_mode", nullable = false, updatable = false, length = 20)
+    private AccessMode accessMode;
+
     @Column(name = "join_open", nullable = false)
     private boolean joinOpen;
 
@@ -204,6 +209,14 @@ class ExamSession {
         this.createdAt = now;
     }
 
+    /** Kỳ thi vào bằng mã ({@link AccessMode#CODE}). */
+    static ExamSession schedule(Long teacherId, Long examId, String title, Instant startAt, Instant endAt,
+                                ResultVisibility resultVisibility, boolean proctored, int maxScore,
+                                String accessCode, Instant now) {
+        return schedule(teacherId, examId, title, startAt, endAt, resultVisibility, proctored, maxScore,
+                accessCode, AccessMode.CODE, now);
+    }
+
     /**
      * Lên lịch kỳ thi mới ở trạng thái {@code SCHEDULED}, cho phép tham gia ngay. Việc đề có dùng
      * được không do service hỏi {@code ExamDesignApi} trước khi gọi hàm này.
@@ -214,7 +227,7 @@ class ExamSession {
      */
     static ExamSession schedule(Long teacherId, Long examId, String title, Instant startAt, Instant endAt,
                                 ResultVisibility resultVisibility, boolean proctored, int maxScore,
-                                String accessCode, Instant now) {
+                                String accessCode, AccessMode accessMode, Instant now) {
         Objects.requireNonNull(teacherId, "teacherId");
         Objects.requireNonNull(examId, "examId");
         Objects.requireNonNull(now, "now");
@@ -241,6 +254,7 @@ class ExamSession {
         session.startAt = startAt;
         session.endAt = endAt;
         session.accessCode = requireValidCode(accessCode);
+        session.accessMode = Objects.requireNonNull(accessMode, "accessMode");
         session.joinOpen = true;
         session.status = SessionStatus.SCHEDULED;
         return session;
@@ -298,6 +312,14 @@ class ExamSession {
     void lockJoin() {
         requireStatus(Set.of(SessionStatus.SCHEDULED, SessionStatus.OPEN), "khóa tham gia");
         this.joinOpen = false;
+    }
+
+    /** Chỉ kỳ thi giao cho lớp và chưa kết thúc mới đổi được danh sách lớp. */
+    void ensureCanChangeClasses() {
+        requireStatus(Set.of(SessionStatus.SCHEDULED, SessionStatus.OPEN), "đổi lớp của");
+        if (accessMode != AccessMode.CLASS) {
+            throw invalidState("Kỳ thi vào bằng mã, không giao cho lớp");
+        }
     }
 
     void unlockJoin() {
@@ -448,6 +470,10 @@ class ExamSession {
 
     String getAccessCode() {
         return accessCode;
+    }
+
+    AccessMode getAccessMode() {
+        return accessMode;
     }
 
     boolean isJoinOpen() {

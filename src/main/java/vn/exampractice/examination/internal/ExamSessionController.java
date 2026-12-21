@@ -52,13 +52,14 @@ class ExamSessionController {
         return ResponseEntity.created(location).body(created);
     }
 
-    /** Mặc định giờ bắt đầu muộn nhất trước; {@code ?status=} lọc theo trạng thái. */
+    /** Mặc định giờ bắt đầu muộn nhất trước; {@code ?status=} lọc theo trạng thái, {@code ?classroomId=} theo lớp. */
     @GetMapping
     PageResponse<SessionResponse> list(@AuthenticationPrincipal AuthenticatedUser user,
                                        @RequestParam(required = false) SessionStatus status,
                                        @RequestParam(required = false) String keyword,
+                                       @RequestParam(required = false) Long classroomId,
                                        @ParameterObject Pageable pageable) {
-        return sessionService.list(user.id(), status, keyword, pageable);
+        return sessionService.list(user.id(), status, keyword, classroomId, pageable);
     }
 
     @GetMapping("/{id}")
@@ -103,6 +104,13 @@ class ExamSessionController {
     SessionResponse changeMaxAttempts(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
                                       @Valid @RequestBody MaxAttemptsRequest request) {
         return sessionService.changeMaxAttempts(user.id(), id, request.maxAttempts());
+    }
+
+    /** Thay danh sách lớp được giao; chỉ với kỳ thi giao cho lớp, chưa kết thúc (ADR-0037). */
+    @PutMapping("/{id}/classrooms")
+    SessionResponse changeClassrooms(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
+                                     @Valid @RequestBody SessionClassroomsRequest request) {
+        return sessionService.changeClassrooms(user.id(), id, request.classroomIds());
     }
 
     /** Bật hoặc tắt đảo câu hỏi và đảo lựa chọn câu trắc nghiệm; áp dụng cho các lượt làm bài bắt đầu sau đó. */

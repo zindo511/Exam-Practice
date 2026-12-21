@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -56,14 +57,17 @@ class StudentSessionServiceMySessionsTest {
     @Mock
     private JoinFailureRecorder failureRecorder;
 
+    @Mock
+    private SessionClassrooms sessionClassrooms;
+
     @InjectMocks
     private StudentSessionService service;
 
     @Test
     void upcoming_tab_lists_earliest_start_first() {
-        when(sessionRepository.findUpcomingJoinedBy(STUDENT, EARLIEST_FIRST)).thenReturn(Page.empty(EARLIEST_FIRST));
+        when(sessionRepository.findUpcomingFor(STUDENT, Set.of(), null, EARLIEST_FIRST)).thenReturn(Page.empty(EARLIEST_FIRST));
 
-        PageResponse<MySessionResponse> response = service.mySessions(STUDENT, MySessionScope.UPCOMING, FIRST_PAGE);
+        PageResponse<MySessionResponse> response = service.mySessions(STUDENT, MySessionScope.UPCOMING, null, FIRST_PAGE);
 
         assertThat(response.content()).isEmpty();
         verifyNoInteractions(attemptRepository);
@@ -72,12 +76,12 @@ class StudentSessionServiceMySessionsTest {
     @Test
     void past_tab_lists_latest_start_first_with_score_and_end_time() {
         ExamSession session = session(ResultVisibility.SCORE);
-        when(sessionRepository.findPastJoinedBy(STUDENT, LATEST_FIRST))
+        when(sessionRepository.findPastFor(STUDENT, Set.of(), null, LATEST_FIRST))
                 .thenReturn(new PageImpl<>(List.of(session), LATEST_FIRST, 1));
         when(attemptRepository.findByStudentIdAndSessionIdIn(STUDENT, List.of(SESSION)))
                 .thenReturn(List.of(submittedAttempt()));
 
-        PageResponse<MySessionResponse> response = service.mySessions(STUDENT, MySessionScope.PAST, FIRST_PAGE);
+        PageResponse<MySessionResponse> response = service.mySessions(STUDENT, MySessionScope.PAST, null, FIRST_PAGE);
 
         MySessionResponse row = response.content().getFirst();
         assertThat(row.attemptStatus()).isEqualTo(AttemptStatus.SUBMITTED);
@@ -89,12 +93,12 @@ class StudentSessionServiceMySessionsTest {
     @Test
     void past_tab_hides_score_when_session_hides_it_but_keeps_end_time() {
         ExamSession session = session(ResultVisibility.HIDDEN);
-        when(sessionRepository.findPastJoinedBy(STUDENT, LATEST_FIRST))
+        when(sessionRepository.findPastFor(STUDENT, Set.of(), null, LATEST_FIRST))
                 .thenReturn(new PageImpl<>(List.of(session), LATEST_FIRST, 1));
         when(attemptRepository.findByStudentIdAndSessionIdIn(STUDENT, List.of(SESSION)))
                 .thenReturn(List.of(submittedAttempt()));
 
-        MySessionResponse row = service.mySessions(STUDENT, MySessionScope.PAST, FIRST_PAGE).content().getFirst();
+        MySessionResponse row = service.mySessions(STUDENT, MySessionScope.PAST, null, FIRST_PAGE).content().getFirst();
 
         assertThat(row.submittedAt()).isEqualTo(START.plusSeconds(120));
         assertThat(row.correctCount()).isNull();
@@ -103,21 +107,21 @@ class StudentSessionServiceMySessionsTest {
 
     @Test
     void no_scope_lists_every_joined_session() {
-        when(sessionRepository.findJoinedBy(STUDENT, LATEST_FIRST)).thenReturn(Page.empty(LATEST_FIRST));
+        when(sessionRepository.findVisibleTo(STUDENT, Set.of(), null, LATEST_FIRST)).thenReturn(Page.empty(LATEST_FIRST));
 
-        service.mySessions(STUDENT, null, FIRST_PAGE);
+        service.mySessions(STUDENT, null, null, FIRST_PAGE);
 
-        verify(sessionRepository).findJoinedBy(STUDENT, LATEST_FIRST);
+        verify(sessionRepository).findVisibleTo(STUDENT, Set.of(), null, LATEST_FIRST);
     }
 
     @Test
     void keeps_sort_chosen_by_client() {
         Pageable byTitle = PageRequest.of(1, 10, Sort.by("title"));
-        when(sessionRepository.findPastJoinedBy(STUDENT, byTitle)).thenReturn(Page.empty(byTitle));
+        when(sessionRepository.findPastFor(STUDENT, Set.of(), null, byTitle)).thenReturn(Page.empty(byTitle));
 
-        service.mySessions(STUDENT, MySessionScope.PAST, byTitle);
+        service.mySessions(STUDENT, MySessionScope.PAST, null, byTitle);
 
-        verify(sessionRepository).findPastJoinedBy(STUDENT, byTitle);
+        verify(sessionRepository).findPastFor(STUDENT, Set.of(), null, byTitle);
     }
 
     /** Trả lời đúng câu 1, bỏ trống câu 2, rồi nộp: 1/2 câu, 5 điểm. */

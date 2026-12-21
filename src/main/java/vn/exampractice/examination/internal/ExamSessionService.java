@@ -2,6 +2,7 @@ package vn.exampractice.examination.internal;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -55,10 +56,12 @@ class ExamSessionService {
     private final AccessCodeGenerator codeGenerator;
     private final ConflictRetry retry;
     private final WaitingRoomEvents waitingRoomEvents;
+    private final SessionClassrooms sessionClassrooms;
 
     ExamSessionService(ExamSessionRepository repository, AttemptRepository attemptRepository,
-                       SessionParticipantRepository participantRepository, ExamDesignApi examDesignApi, AccessCodeGenerator codeGenerator, ConflictRetry retry,
-                       WaitingRoomEvents waitingRoomEvents) {
+                       SessionParticipantRepository participantRepository, ExamDesignApi examDesignApi,
+                       AccessCodeGenerator codeGenerator, ConflictRetry retry, WaitingRoomEvents waitingRoomEvents,
+                       SessionClassrooms sessionClassrooms) {
         this.repository = repository;
         this.attemptRepository = attemptRepository;
         this.participantRepository = participantRepository;
@@ -66,6 +69,7 @@ class ExamSessionService {
         this.codeGenerator = codeGenerator;
         this.retry = retry;
         this.waitingRoomEvents = waitingRoomEvents;
+        this.sessionClassrooms = sessionClassrooms;
     }
 
     /** Đề phải dùng được (của giáo viên này, chưa lưu trữ, có câu); tiêu đề kỳ thi sao chép từ đề. */
@@ -75,32 +79,46 @@ class ExamSessionService {
                 .orElseThrow(() -> new BusinessException(ExaminationErrorCode.EXAM_NOT_AVAILABLE));
         ExamSession session = ExamSession.schedule(teacherId, exam.id(), exam.title(), request.startAt(),
                 request.endAt(), request.resultVisibility(), request.proctoredOrDefault(), request.maxScoreOrDefault(),
-                uniqueCode(), Instant.now());
+                uniqueCode(), request.accessModeOrDefault(), Instant.now());
         session.changeMaxAttempts(request.maxAttemptsOrDefault());
         session.changeShuffle(request.shuffleQuestionsOrDefault(), request.shuffleOptionsOrDefault());
-        return SessionResponse.from(repository.save(session), true, 0, 0);
+        repository.save(session);
+        if (session.getAccessMode() == AccessMode.CLASS) {
+            sessionClassrooms.assign(session, request.classroomIds());
+        }
+        return SessionResponse.from(session, true, 0, 0,
+                sessionClassrooms.findBySession(List.of(session.getId())).getOrDefault(session.getId(), List.of()), null);
     }
 
     /**
      * @param status  lọc theo trạng thái; rỗng thì lấy tất cả
      * @param keyword tìm theo tên hoặc mã tham gia, không phân biệt hoa thường; rỗng hoặc toàn khoảng trắng
      *                thì không lọc
+     * @param classroomId chỉ lấy kỳ thi giao cho lớp này, kèm số người của lớp đã vào (ADR-0037); rỗng thì không
+     *                lọc. Lớp của giáo viên khác cho danh sách rỗng, vì chỉ lấy kỳ thi của {@code teacherId}
      */
     @Transactional(readOnly = true)
-    PageResponse<SessionResponse> list(Long teacherId, SessionStatus status, String keyword, Pageable pageable) {
+    PageResponse<SessionResponse> list(Long teacherId, SessionStatus status, String keyword, Long classroomId,
+                                       Pageable pageable) {
         Pageable sorted = pageable.getSort().isSorted()
                 ? pageable
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LATEST_START_FIRST);
         Page<ExamSession> page;
-        if (keyword != null && !keyword.isBlank()) {
-            String pattern = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
+        boolean searching = keyword != null && !keyword.isBlank();
+        String pattern = searching ? "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%" : "%";
+        if (classroomId != null) {
+            page = repository.searchInClassroom(teacherId, classroomId, status, pattern, sorted);
+            return PageResponse.from(page.map(responder(teacherId, page.getContent(),
+                    sessionClassrooms.progress(classroomId, page.getContent()))));
+        }
+        if (searching) {
             page = repository.search(teacherId, status, pattern, sorted);
         } else if (status != null) {
             page = repository.findByTeacherIdAndStatus(teacherId, status, sorted);
         } else {
             page = repository.findByTeacherId(teacherId, sorted);
         }
-        return PageResponse.from(page.map(responder(teacherId, page.getContent())));
+        return PageResponse.from(page.map(responder(teacherId, page.getContent(), Collections.emptyMap())));
     }
 
     @Transactional(readOnly = true)
@@ -210,10 +228,11 @@ class ExamSessionService {
 
     /**
      * Đóng kỳ thi đang mở; mọi bài còn đang làm chuyển {@code EXPIRED}, ghi nhận kết thúc lúc đóng hoặc
-     * lúc hạn chót nếu sớm hơn.
+     * lúc hạn chót nếu sớm hơn. Kỳ thi giao cho lớp thì chụp danh sách lớp trong cùng transaction (ADR-0037).
      */
     private void closeAndExpireAttempts(ExamSession session, Instant closedAt) {
         session.close(closedAt);
+        sessionClassrooms.captureRoster(session);
         Grading grading = session.grading();
         for (Attempt attempt : attemptRepository.findBySessionIdAndStatus(session.getId(), AttemptStatus.IN_PROGRESS)) {
             attempt.expire(grading, attempt.getDeadline().isBefore(closedAt) ? attempt.getDeadline() : closedAt);
@@ -261,6 +280,15 @@ class ExamSessionService {
         return change(teacherId, sessionId, ExamSession::unlockJoin);
     }
 
+    /** Thay danh sách lớp được giao (ADR-0037); học sinh đã vào kỳ thi vẫn giữ chỗ dù lớp bị bỏ ra. */
+    @Transactional
+    SessionResponse changeClassrooms(Long teacherId, Long sessionId, List<Long> classroomIds) {
+        ExamSession session = findOwned(teacherId, sessionId);
+        session.ensureCanChangeClasses();
+        sessionClassrooms.assign(session, classroomIds);
+        return respond(teacherId, session);
+    }
+
     /** Lấy kỳ thi của giáo viên, áp một thao tác; Hibernate tự ghi thay đổi khi commit. */
     private SessionResponse change(Long teacherId, Long sessionId, Consumer<ExamSession> action) {
         ExamSession session = findOwned(teacherId, sessionId);
@@ -269,7 +297,7 @@ class ExamSessionService {
     }
 
     private SessionResponse respond(Long teacherId, ExamSession session) {
-        return responder(teacherId, List.of(session)).apply(session);
+        return responder(teacherId, List.of(session), Collections.emptyMap()).apply(session);
     }
 
     /**
@@ -277,10 +305,14 @@ class ExamSessionService {
      * <ul>
      *   <li>hỏi examdesign một lần cho mọi kỳ thi {@code SCHEDULED} xem đề còn dùng được không; các trạng thái
      *       khác không cần hỏi;</li>
-     *   <li>đếm số học sinh đã tham gia và đã nộp của mọi kỳ thi bằng hai truy vấn.</li>
+     *   <li>đếm số học sinh đã tham gia và đã nộp của mọi kỳ thi bằng hai truy vấn;</li>
+     *   <li>lấy các lớp được giao bằng một truy vấn.</li>
      * </ul>
+     *
+     * @param progress số người đã vào của lớp đang xem, theo ID kỳ thi; rỗng nếu không xem theo lớp
      */
-    private Function<ExamSession, SessionResponse> responder(Long teacherId, Collection<ExamSession> sessions) {
+    private Function<ExamSession, SessionResponse> responder(Long teacherId, Collection<ExamSession> sessions,
+                                                             Map<Long, SessionResponse.ClassProgress> progress) {
         Set<Long> scheduledExamIds = sessions.stream()
                 .filter(s -> s.getStatus() == SessionStatus.SCHEDULED)
                 .map(ExamSession::getExamId)
@@ -293,9 +325,11 @@ class ExamSessionService {
                 ? Map.of() : toMap(participantRepository.countBySessionIds(sessionIds));
         Map<Long, Long> finished = sessionIds.isEmpty()
                 ? Map.of() : toMap(attemptRepository.countFinishedBySessionIds(sessionIds));
+        Map<Long, List<SessionResponse.AssignedClass>> classrooms = sessionClassrooms.findBySession(sessionIds);
         return s -> SessionResponse.from(s,
                 s.getStatus() == SessionStatus.SCHEDULED ? usable.contains(s.getExamId()) : null,
-                participants.getOrDefault(s.getId(), 0L), finished.getOrDefault(s.getId(), 0L));
+                participants.getOrDefault(s.getId(), 0L), finished.getOrDefault(s.getId(), 0L),
+                classrooms.getOrDefault(s.getId(), List.of()), progress.get(s.getId()));
     }
 
     private static Map<Long, Long> toMap(List<SessionParticipantRepository.SessionCount> counts) {

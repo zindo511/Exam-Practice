@@ -50,11 +50,11 @@ identity ◀───┤                 ├── examination ◀── proctor
 | `CLASS` | Chỉ học sinh đang thuộc một trong các lớp được giao |
 
 - `exam_session_class` (`session_id`, `classroom_id`, tên lớp lúc giao): một kỳ thi giao được cho **nhiều lớp**, ít nhất một. Thêm, bớt lớp được khi kỳ thi `SCHEDULED` hoặc `OPEN`. Các lớp dùng chung giờ thi; lớp thi khác giờ thì tạo kỳ thi riêng.
-- Kỳ thi được giao hiện trong "Kỳ thi của tôi" ngay cả khi học sinh chưa vào. Học sinh bấm vào thì vào phòng chờ, không cần mã.
+- Kỳ thi được giao hiện trong "Kỳ thi của tôi" ngay cả khi học sinh chưa vào. Học sinh bấm vào thì vào phòng chờ, không cần mã (`POST /api/exam/my-sessions/{id}/join`).
 - Kỳ thi `CLASS` vẫn có mã, làm **lối tắt** cho học sinh trong lớp (giáo viên chiếu mã hoặc gửi link), không phải quyền vào thi.
 - Người ngoài lớp nhập đúng mã của kỳ thi `CLASS` đang nhận tham gia thì nhận `NOT_CLASS_MEMBER` (403): "Bạn chưa tham gia lớp học của kỳ thi này. Hãy dùng mã lớp để vào lớp trước." Không tính là một lần sai. Response không có tên kỳ thi, tên lớp hay giáo viên. Giao diện kèm nút "Nhập mã lớp"; vào lớp xong thì quay lại kỳ thi, không phải gõ lại mã.
 - Thứ tự kiểm tra khi nhập mã: đã tham gia thì cho vào; kỳ thi đã khóa tham gia hoặc kết thúc thì `INVALID_ACCESS_CODE` như ADR-0010; sau đó mới kiểm tra lớp. Gọi thẳng bằng ID kỳ thi mà không có quyền thì vẫn `SESSION_NOT_FOUND`.
-- Khóa tham gia áp dụng cho cả hai cách.
+- Khóa tham gia áp dụng cho cả hai cách; học sinh trong lớp bấm vào kỳ thi đang khóa thì nhận `SESSION_JOIN_CLOSED`.
 
 ### "Được giao" khác "đã tham gia"
 

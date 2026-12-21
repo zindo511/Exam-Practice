@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -19,11 +20,11 @@ import vn.exampractice.shared.security.JoinAttemptLimiter;
 import vn.exampractice.shared.web.PageResponse;
 
 /**
- * Phía học sinh của kỳ thi: nhập mã để tham gia, và quay lại phòng chờ qua danh sách đã tham gia
- * (ADR-0010).
+ * Phía học sinh của kỳ thi: nhập mã để tham gia, vào thẳng kỳ thi được giao qua lớp (ADR-0037), và quay lại
+ * phòng chờ qua danh sách kỳ thi (ADR-0010).
  *
  * <p>Mọi hàm nhận {@code studentId} của người gọi (ADR-0015). Học sinh chỉ thấy kỳ thi mình đã có tên
- * trong {@link SessionParticipant}; kỳ thi khác báo {@code SESSION_NOT_FOUND}.
+ * trong {@link SessionParticipant} hoặc được giao qua lớp; kỳ thi khác báo {@code SESSION_NOT_FOUND}.
  */
 @Service
 class StudentSessionService {
@@ -40,19 +41,22 @@ class StudentSessionService {
     private final JoinFailureRepository failureRepository;
     private final JoinFailureRecorder failureRecorder;
     private final WaitingRoomEvents waitingRoomEvents;
+    private final SessionClassrooms sessionClassrooms;
 
     StudentSessionService(ExamSessionRepository sessionRepository,
                           SessionParticipantRepository participantRepository,
                           AttemptRepository attemptRepository,
                           JoinFailureRepository failureRepository,
                           JoinFailureRecorder failureRecorder,
-                          WaitingRoomEvents waitingRoomEvents) {
+                          WaitingRoomEvents waitingRoomEvents,
+                          SessionClassrooms sessionClassrooms) {
         this.sessionRepository = sessionRepository;
         this.participantRepository = participantRepository;
         this.attemptRepository = attemptRepository;
         this.failureRepository = failureRepository;
         this.failureRecorder = failureRecorder;
         this.waitingRoomEvents = waitingRoomEvents;
+        this.sessionClassrooms = sessionClassrooms;
     }
 
     /**
@@ -63,7 +67,8 @@ class StudentSessionService {
      *       kiểm tra mã.</li>
      *   <li>Đã có tên trong kỳ thi của mã này thì trả lại kỳ thi, kể cả khi giáo viên đã khóa tham
      *       gia: nhập lại mã không bao giờ làm mất chỗ.</li>
-     *   <li>Kỳ thi còn nhận tham gia thì thêm tên vào danh sách.</li>
+     *   <li>Kỳ thi còn nhận tham gia thì thêm tên vào danh sách. Riêng kỳ thi giao cho lớp mà học sinh không
+     *       thuộc lớp nào được giao thì báo {@code NOT_CLASS_MEMBER}, không tính là một lần sai (ADR-0037).</li>
      *   <li>Kỳ thi đã kết thúc hoặc đã khóa tham gia: báo {@code INVALID_ACCESS_CODE}, <b>không</b>
      *       tính là một lần sai, vì mã đúng; học sinh đến muộn bấm thử nhiều lần không bị chặn.</li>
      *   <li>Mã không khớp kỳ thi nào: ghi một lần sai rồi báo {@code INVALID_ACCESS_CODE}. Thông báo
@@ -87,35 +92,67 @@ class StudentSessionService {
         if (!session.acceptsJoin()) {
             throw new BusinessException(ExaminationErrorCode.INVALID_ACCESS_CODE);
         }
+        if (session.getAccessMode() == AccessMode.CLASS && !sessionClassrooms.isAssigned(session.getId(), studentId)) {
+            throw new BusinessException(ExaminationErrorCode.NOT_CLASS_MEMBER);
+        }
         participantRepository.save(SessionParticipant.join(session.getId(), studentId, now));
         return MySessionResponse.from(session, null);
     }
 
     /**
-     * Các kỳ thi đã tham gia, kèm bài làm của học sinh trong từng kỳ thi, để quay lại phòng chờ, làm
+     * Vào phòng chờ của kỳ thi được giao qua lớp, không cần mã (ADR-0037). Đã vào rồi thì trả lại kỳ thi. Quyền
+     * kiểm tra lúc vào: không thuộc lớp nào được giao thì coi như không có kỳ thi.
+     */
+    @Transactional
+    MySessionResponse joinAssigned(Long studentId, Long sessionId) {
+        ExamSession session = sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new BusinessException(ExaminationErrorCode.SESSION_NOT_FOUND));
+        if (participantRepository.existsBySessionIdAndStudentId(sessionId, studentId)) {
+            return withAttempt(session, studentId);
+        }
+        if (session.getAccessMode() != AccessMode.CLASS || !sessionClassrooms.isAssigned(sessionId, studentId)) {
+            throw new BusinessException(ExaminationErrorCode.SESSION_NOT_FOUND);
+        }
+        if (!session.acceptsJoin()) {
+            throw new BusinessException(ExaminationErrorCode.SESSION_JOIN_CLOSED);
+        }
+        participantRepository.save(SessionParticipant.join(sessionId, studentId, Instant.now()));
+        return MySessionResponse.from(session, null);
+    }
+
+    /**
+     * Các kỳ thi đã tham gia hoặc được giao qua lớp, kèm bài làm của học sinh trong từng kỳ thi, để quay lại phòng chờ, làm
      * tiếp hoặc xem điểm mà không nhập lại mã. Bài làm của cả trang lấy bằng một truy vấn.
      *
      * @param scope tab cần lấy; {@code null} là mọi kỳ thi. Tab "Sắp tới" mặc định giờ bắt đầu sớm
      *              nhất trước (việc gần nhất lên đầu), còn lại mặc định giờ bắt đầu muộn nhất trước
+     * @param classroomId chỉ lấy kỳ thi giao cho lớp này; rỗng thì không lọc
      */
     @Transactional(readOnly = true)
-    PageResponse<MySessionResponse> mySessions(Long studentId, MySessionScope scope, Pageable pageable) {
+    PageResponse<MySessionResponse> mySessions(Long studentId, MySessionScope scope, Long classroomId,
+                                               Pageable pageable) {
         Sort defaultSort = scope == MySessionScope.UPCOMING ? EARLIEST_START_FIRST : LATEST_START_FIRST;
         Pageable sorted = pageable.getSort().isSorted()
                 ? pageable
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), defaultSort);
+        Set<Long> classroomIds = sessionClassrooms.classroomIdsOf(studentId);
         Page<ExamSession> page;
         if (scope == MySessionScope.UPCOMING) {
-            page = sessionRepository.findUpcomingJoinedBy(studentId, sorted);
+            page = sessionRepository.findUpcomingFor(studentId, classroomIds, classroomId, sorted);
         } else if (scope == MySessionScope.PAST) {
-            page = sessionRepository.findPastJoinedBy(studentId, sorted);
+            page = sessionRepository.findPastFor(studentId, classroomIds, classroomId, sorted);
         } else {
-            page = sessionRepository.findJoinedBy(studentId, sorted);
+            page = sessionRepository.findVisibleTo(studentId, classroomIds, classroomId, sorted);
         }
-        Map<Long, StudentAttempts> attempts = page.isEmpty() ? Map.of()
-                : StudentAttempts.bySession(attemptRepository.findByStudentIdAndSessionIdIn(studentId,
-                        page.getContent().stream().map(ExamSession::getId).toList()));
-        return PageResponse.from(page.map(session -> MySessionResponse.from(session, attempts.get(session.getId()))));
+        if (page.isEmpty()) {
+            return PageResponse.from(page.map(session -> MySessionResponse.from(session, null)));
+        }
+        List<Long> sessionIds = page.getContent().stream().map(ExamSession::getId).toList();
+        Map<Long, StudentAttempts> attempts = StudentAttempts.bySession(
+                attemptRepository.findByStudentIdAndSessionIdIn(studentId, sessionIds));
+        Set<Long> joined = participantRepository.findJoinedSessionIds(studentId, sessionIds);
+        return PageResponse.from(page.map(session -> MySessionResponse.from(session, attempts.get(session.getId()),
+                joined.contains(session.getId()))));
     }
 
     /**

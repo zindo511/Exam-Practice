@@ -24,7 +24,7 @@ Database duy nhất là PostgreSQL ([ADR-0014](adr/0014-chi-dung-postgresql-test
 | `identity` | `identity_user`, `identity_refresh_token`, `identity_otp` |
 | `examdesign` | `design_subject`, `design_topic`, `design_question`, `design_exam_folder`, `design_exam`, `design_exam_question` |
 | `classroom` | `class_classroom`, `class_member`, `class_join_failure` |
-| `examination` | `exam_session`, `exam_session_question`, `exam_participant`, `exam_attempt`, `exam_answer`, `exam_join_failure` |
+| `examination` | `exam_session`, `exam_session_question`, `exam_participant`, `exam_attempt`, `exam_answer`, `exam_join_failure`, `exam_session_class`, `exam_session_roster` |
 | `proctoring` | `proctor_event`, `proctor_presence` |
 
 ## 3. `identity`
@@ -165,6 +165,7 @@ erDiagram
         bigint teacher_id "ID identity_user"
         varchar title "sao chép từ đề lúc tạo"
         char access_code UK "6 ký tự"
+        varchar access_mode "CODE hoặc CLASS, cố định từ lúc tạo"
         boolean join_open
         timestamptz start_at
         timestamptz end_at
@@ -245,6 +246,20 @@ erDiagram
         timestamptz failed_at
     }
     exam_session ||--o{ exam_session_question : "snapshot"
+    exam_session_class {
+        bigint id PK
+        bigint session_id FK
+        bigint classroom_id "ID class_classroom"
+        varchar classroom_name "chép lúc giao"
+    }
+    exam_session_roster {
+        bigint id PK
+        bigint session_id FK
+        bigint classroom_id "ID class_classroom"
+        bigint student_id "ID identity_user"
+    }
+    exam_session ||--o{ exam_session_class : "giao cho"
+    exam_session ||--o{ exam_session_roster : "danh sách chụp lúc đóng"
     exam_session ||--o{ exam_participant : "có"
     exam_session ||--o{ exam_attempt : "có"
     exam_attempt ||--o{ exam_answer : "gồm"
@@ -259,6 +274,7 @@ erDiagram
 - **`question_order_seed` và `option_order_seed`** lưu riêng trên từng bài làm lúc bắt đầu (rỗng nếu không bật đảo): giúp tải lại trang, nộp bài và xem lại kết quả luôn giữ đúng thứ tự học sinh đã thấy, đồng thời giáo viên đổi cài đặt đảo của kỳ thi chỉ áp dụng cho các lượt bắt đầu sau đó. Đảo đáp án chỉ áp dụng cho câu trắc nghiệm (`SINGLE_CHOICE`, `MULTIPLE_CHOICE`); 4 ý của câu đúng sai giữ nguyên thứ tự. Đảo câu chỉ trong từng phần, tức khối các câu cùng loại liền nhau ([ADR-0034](adr/0034-cau-dung-sai-va-trong-so-cau.md)). Thứ tự tính lại từ seed mỗi lần đọc bài, nên đổi thuật toán đảo sẽ đổi thứ tự hiển thị của bài cũ (không đổi điểm). Bảng `exam_answer` vẫn luôn lưu vị trí đáp án gốc trong `exam_session_question`, nên chấm điểm và chấm lại ([ADR-0027](adr/0027-sua-dap-an-va-huy-cau-trong-ky-thi.md)) không phụ thuộc thứ tự đảo.
 - **`exam_answer`**: `UNIQUE (attempt_id, session_question_id)`, mỗi câu một đáp án; đổi đáp án là sửa dòng cũ. Mỗi dòng có đúng một trong `selected_option`, `selected_options_json`, `true_false_json` và `text_answer` (`CHECK`); xóa text của câu trả lời ngắn, bỏ hết lựa chọn của câu nhiều đáp án hoặc bỏ hết các ý của câu đúng sai là xóa dòng. Là danh sách con của `Attempt`, không có repository riêng.
 - **`exam_participant`**: `UNIQUE (session_id, student_id)`, mỗi học sinh một dòng trong mỗi kỳ thi. Không phải danh sách con của `ExamSession` (số người tham gia lớn), nên có repository riêng.
+- **Giao cho lớp** ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)): `exam_session_class` là các lớp được giao của kỳ thi `CLASS`. Khi kỳ thi chưa đóng, ai được giao lấy từ thành viên hiện tại của lớp qua `ClassroomApi`; lúc đóng, danh sách được chụp vào `exam_session_roster`. Người có trong bản chụp mà không có dòng `exam_participant` là vắng thi.
 - **`exam_join_failure`** ghi các lần nhập sai mã để giới hạn 5 lần trong 15 phút ([ADR-0010](adr/0010-tham-gia-bang-ma-ky-thi.md)). Quyết định chặn cần đọc lại 30 phút gần nhất (15 phút đếm lần sai và 15 phút bị chặn), nên dòng cũ hơn 30 phút có thể xóa định kỳ.
 - **`version`** có ở `exam_session` (giáo viên và job cùng mở hoặc đóng kỳ thi) và `exam_attempt` (học sinh, giáo viên và job cùng ghi).
 
@@ -335,6 +351,8 @@ Các cột dưới đây chỉ lưu ID, không có foreign key. Module sở hữ
 | `exam_participant.student_id`, `exam_attempt.student_id`, `exam_join_failure.student_id` | `identity_user.id` | Lấy từ người đang đăng nhập |
 | `class_classroom.teacher_id`, `class_member.student_id`, `class_join_failure.student_id` | `identity_user.id` | Lấy từ người đang đăng nhập |
 | `exam_session.exam_id` | `design_exam.id` | Khi tạo và khi mở kỳ thi, qua `ExamDesignApi` |
+| `exam_session_class.classroom_id` | `class_classroom.id` | Khi giao kỳ thi, qua `ClassroomApi` |
+| `exam_session_roster` (`classroom_id`, `student_id`) | `class_classroom`, `identity_user` | Chụp từ `ClassroomApi` lúc đóng kỳ thi |
 | `exam_session_question.source_question_id` | `design_question.id` | Không kiểm tra; chỉ để truy vết |
 | `exam_session_question.topic_id` | `design_topic.id` | Không kiểm tra; chép lúc mở kỳ thi để gom nhóm (ADR-0035) |
 | `proctor_event`, `proctor_presence` (`attempt_id`, `session_id`, `student_id`) | `exam_attempt`, `exam_session`, `identity_user` | Mỗi khi nhận sự kiện hoặc heartbeat, qua `ExaminationApi` |
@@ -360,5 +378,7 @@ Các cột dưới đây chỉ lưu ID, không có foreign key. Module sở hữ
 | `exam_attempt` | `UNIQUE (session_id, student_id, attempt_number)`, `UNIQUE (session_id, student_id) WHERE latest`, `(deadline) WHERE status = 'IN_PROGRESS'`, `(student_id)` | Số thứ tự lần làm; một lần mới nhất; job chốt bài hết giờ; lịch sử của học sinh |
 | `exam_answer` | `UNIQUE (attempt_id, session_question_id)` | Mỗi câu một đáp án |
 | `exam_join_failure` | `(student_id, failed_at)` | Đếm số lần nhập sai gần đây |
+| `exam_session_class` | `UNIQUE (session_id, classroom_id)`, `(classroom_id)` | Các lớp được giao; kỳ thi của một lớp |
+| `exam_session_roster` | `UNIQUE (session_id, classroom_id, student_id)`, `(student_id)` | Sĩ số lúc đóng; kỳ thi đã đóng của một học sinh |
 | `proctor_event` | `(session_id, received_at)`, `(attempt_id, received_at)` | Đếm vi phạm của cả kỳ thi; nhật ký của một học sinh |
 | `proctor_presence` | `PK (attempt_id)`, `(session_id)` | Upsert heartbeat theo bài làm; đọc trạng thái kết nối cả kỳ thi |

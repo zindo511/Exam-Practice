@@ -45,15 +45,22 @@ class StudentSessionController {
     }
 
     /**
-     * "Kỳ thi của tôi": các kỳ thi đã tham gia. {@code scope=UPCOMING} cho tab "Sắp tới" (mặc định giờ
+     * "Kỳ thi của tôi": các kỳ thi đã tham gia hoặc được giao qua lớp; {@code classroomId} lọc theo lớp (ADR-0037). {@code scope=UPCOMING} cho tab "Sắp tới" (mặc định giờ
      * bắt đầu sớm nhất trước), {@code scope=PAST} cho tab "Lịch sử điểm"; bỏ trống là mọi kỳ thi. Hai
      * trường hợp sau mặc định giờ bắt đầu muộn nhất trước.
      */
     @GetMapping("/my-sessions")
     PageResponse<MySessionResponse> mySessions(@AuthenticationPrincipal AuthenticatedUser user,
                                                @RequestParam(required = false) MySessionScope scope,
+                                               @RequestParam(required = false) Long classroomId,
                                                @ParameterObject Pageable pageable) {
-        return studentSessionService.mySessions(user.id(), scope, pageable);
+        return studentSessionService.mySessions(user.id(), scope, classroomId, pageable);
+    }
+
+    /** Vào phòng chờ của kỳ thi được giao qua lớp, không cần mã; đã vào rồi thì trả lại kỳ thi. */
+    @PostMapping("/my-sessions/{id}/join")
+    MySessionResponse joinAssigned(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
+        return studentSessionService.joinAssigned(user.id(), id);
     }
 
     /**

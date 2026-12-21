@@ -213,11 +213,18 @@ Sự kiện bất thường và nhịp heartbeat do **trình duyệt học sinh*
 
 ### 3.5. Lớp học (`classroom`)
 
-Hiện có API, chưa có giao diện và chưa giao được kỳ thi cho lớp ([ADR-0037](docs/adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)).
+Hiện có API, chưa có giao diện ([ADR-0037](docs/adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)).
 
 - Giáo viên tạo, đổi tên, lưu trữ lớp; khóa nhận thành viên, đổi mã lớp; xem, xóa và khôi phục thành viên
 - Học sinh vào lớp bằng **mã lớp** 8 ký tự; sai 5 lần trong 15 phút thì bị tạm chặn 15 phút
 - Học sinh bị xóa khỏi lớp không tự vào lại bằng mã được
+
+Giao kỳ thi cho lớp (phần này nằm ở `examination`):
+
+- Lúc tạo kỳ thi, giáo viên chọn **vào bằng mã** hoặc **giao cho lớp** (một hoặc nhiều lớp, đổi được tới khi kỳ thi đóng)
+- Học sinh trong lớp thấy kỳ thi trong "Kỳ thi của tôi" và vào thẳng, không cần mã; người ngoài lớp nhập đúng mã thì được nhắc vào lớp trước
+- Xem kỳ thi của một lớp bằng `?classroomId=`, kèm số học sinh trong lớp đã vào trên sĩ số
+- Lúc đóng, danh sách lớp được chụp lại, nên lớp đổi người không làm đổi kết quả cũ
 
 ### 3.6. Ngoài phạm vi MVP
 
@@ -226,7 +233,7 @@ Hiện có API, chưa có giao diện và chưa giao được kỳ thi cho lớp
 | Câu hỏi tự luận, giáo viên chấm tay | Khi đó tách module `grading` riêng |
 | Chấm lại, hủy câu hỏi sai đáp án trong kỳ thi đang diễn ra | |
 | Làm lại nhiều lần (chế độ luyện tập) | Thêm `maxAttempts` cho kỳ thi |
-| Giao kỳ thi cho lớp, biết ai vắng thi | Đã có module `classroom`; phần giao bài làm ở `examination` ([ADR-0037](docs/adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)) |
+| Hiện tên người vắng trong bảng điểm và màn giám sát | Đã có danh sách chụp lúc đóng ([ADR-0037](docs/adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)) |
 | Ngân hàng câu hỏi dùng chung, gắn tag, đề động bốc câu riêng cho từng ca thi, câu hỏi chùm | Đã có phân loại môn › chuyên đề › mức độ và bốc câu theo ma trận vào đề tĩnh ([ADR-0035](docs/adr/0035-phan-loai-cau-hoi-va-boc-cau-tu-dong.md)) |
 | Phiên bản đề | Hiện tại dùng snapshot lúc mở kỳ thi |
 | Giám sát realtime bằng SSE/WebSocket, phát hiện học sinh mất kết nối | MVP dùng polling, không có heartbeat ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)); SSE mới dùng cho phòng chờ ([ADR-0024](docs/adr/0024-sse-cho-phong-cho.md)) |
@@ -248,8 +255,9 @@ flowchart RL
     PR["proctoring"] -->|"ExaminationApi<br/>trạng thái bài làm,<br/>cộng giờ, khóa bài"| EX["examination"]
     EX -->|"ExamDesignApi<br/>kiểm tra đề, lấy snapshot đề"| ED["examdesign"]
     EX -->|"IdentityApi<br/>tên học sinh trên bảng điểm"| ID["identity"]
+    EX -->|"ClassroomApi<br/>lớp được giao, ai thuộc lớp"| CL["classroom"]
     PR -->|"IdentityApi<br/>tên học sinh"| ID
-    CL["classroom"] -->|"IdentityApi<br/>tên học sinh, giáo viên"| ID
+    CL -->|"IdentityApi<br/>tên học sinh, giáo viên"| ID
 ```
 
 - **Mũi tên là chiều phụ thuộc**, cũng là chiều gọi: `A → B` nghĩa là A gọi Api của B. Sơ đồ vẽ các lời gọi có trong code.
@@ -259,7 +267,7 @@ flowchart RL
   identity ◀───┤                 ├── examination ◀── proctoring
                └── classroom  ◀──┘
   ```
-- `classroom` không biết đề hay kỳ thi, và `examdesign` không biết lớp học. `ClassroomApi` đã có nhưng `examination` chưa gọi.
+- `classroom` không biết đề hay kỳ thi, và `examdesign` không biết lớp học. Lớp chỉ nối vào kỳ thi, ở `examination`.
 - Mọi giao tiếp giữa module là gọi Api đồng bộ; MVP **chưa dùng event** ([ADR-0011](docs/adr/0011-giam-sat-hoi-qua-examination-api.md)).
 - Không có mũi tên nào đi ra từ `examination` tới `proctoring`: `examination` không biết `proctoring` tồn tại.
 - Mọi module được dùng `shared` (`ErrorCode`, `BusinessException`, `PageResponse`, `GlobalExceptionHandler`, `FileStorage`, `EmailSender`). `shared` không phụ thuộc module nào và không chứa logic nghiệp vụ.

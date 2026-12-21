@@ -2,6 +2,7 @@ package vn.exampractice.examination.internal;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -59,6 +60,20 @@ interface SessionParticipantRepository extends JpaRepository<SessionParticipant,
             where p.sessionId in :sessionIds
             group by p.sessionId""")
     List<SessionCount> countBySessionIds(@Param("sessionIds") Collection<Long> sessionIds);
+
+    /** Trong các học sinh {@code studentIds}, bao nhiêu người đã vào từng kỳ thi (ADR-0037). */
+    @Query("""
+            select p.sessionId as sessionId, count(p) as total
+            from SessionParticipant p
+            where p.sessionId in :sessionIds and p.studentId in :studentIds
+            group by p.sessionId""")
+    List<SessionCount> countBySessionIdsAndStudentIds(@Param("sessionIds") Collection<Long> sessionIds,
+                                                      @Param("studentIds") Collection<Long> studentIds);
+
+    /** Trong các kỳ thi {@code sessionIds}, học sinh đã vào kỳ thi nào. */
+    @Query("select p.sessionId from SessionParticipant p where p.studentId = :studentId and p.sessionId in :sessionIds")
+    Set<Long> findJoinedSessionIds(@Param("studentId") Long studentId,
+                                   @Param("sessionIds") Collection<Long> sessionIds);
 
     /** Một kỳ thi và một số đếm, kết quả của các truy vấn đếm theo kỳ thi. */
     interface SessionCount {

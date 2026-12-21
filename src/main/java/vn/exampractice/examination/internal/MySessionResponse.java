@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
- * Kỳ thi trả cho học sinh đã tham gia: đủ để hiện phòng chờ và biết khi nào kỳ thi mở. Không có mã
+ * Kỳ thi trả cho học sinh đã tham gia hoặc được giao qua lớp: đủ để hiện phòng chờ và biết khi nào kỳ thi mở. Không có mã
  * tham gia và ID đề, vì đó là thông tin của giáo viên. Học sinh làm nhiều lần (ADR-0026) thì trạng thái lấy
  * từ lần mới nhất, còn điểm là điểm đại diện (cao nhất trong các lần đã kết thúc).
  *
@@ -20,6 +20,8 @@ import java.time.Instant;
  * @param submittedAt      lúc lần mới nhất kết thúc (nộp, hết giờ hoặc bị khóa); rỗng khi chưa kết thúc
  * @param correctCount     của lần đại diện; chỉ có khi đã có lần kết thúc và kỳ thi không ẩn điểm
  * @param score            điểm đại diện; chỉ có khi đã có lần kết thúc và kỳ thi không ẩn điểm
+ * @param joined           đã vào kỳ thi chưa; {@code false} là được giao qua lớp mà chưa vào (ADR-0037): kỳ thi chưa
+ *                         kết thúc thì giao diện gọi {@code POST /my-sessions/{id}/join}, đã đóng thì là vắng thi
  */
 record MySessionResponse(
         Long id,
@@ -37,10 +39,16 @@ record MySessionResponse(
         AttemptStatus attemptStatus,
         Instant submittedAt,
         Integer correctCount,
-        BigDecimal score) {
+        BigDecimal score,
+        boolean joined) {
 
     /** @param attempts các lần làm của học sinh trong kỳ thi, hoặc {@code null} nếu chưa bắt đầu */
     static MySessionResponse from(ExamSession session, StudentAttempts attempts) {
+        return from(session, attempts, true);
+    }
+
+    /** @param joined học sinh đã vào kỳ thi chưa */
+    static MySessionResponse from(ExamSession session, StudentAttempts attempts, boolean joined) {
         Attempt latest = attempts == null ? null : attempts.latest();
         Attempt best = attempts == null ? null : attempts.best();
         boolean showScore = best != null && session.getResultVisibility() != ResultVisibility.HIDDEN;
@@ -52,6 +60,7 @@ record MySessionResponse(
                 latest == null ? null : latest.getStatus(),
                 latest == null ? null : latest.getSubmittedAt(),
                 showScore ? best.getCorrectCount() : null,
-                showScore ? best.getScore() : null);
+                showScore ? best.getScore() : null,
+                joined);
     }
 }
