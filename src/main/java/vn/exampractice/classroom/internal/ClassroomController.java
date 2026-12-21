@@ -84,11 +84,17 @@ class ClassroomController {
         return classroomService.changeJoinCode(user.id(), id);
     }
 
-    /** Xóa lớp là lưu trữ, không xóa dữ liệu. */
+    /** Xóa lớp là lưu trữ, không xóa dữ liệu; khôi phục bằng {@code /unarchive}. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void archive(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
         classroomService.archive(user.id(), id);
+    }
+
+    /** Đưa lớp lưu trữ về đang dùng; vẫn khóa nhận thành viên tới khi giáo viên mở lại. */
+    @PostMapping("/{id}/unarchive")
+    ClassroomResponse unarchive(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
+        return classroomService.unarchive(user.id(), id);
     }
 
     /** Thành viên lớp; {@code status=PENDING} để xem người chờ duyệt, {@code REMOVED} để xem người bị từ chối hoặc đã xóa. */

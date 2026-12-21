@@ -75,6 +75,7 @@ class ClassroomServiceTest {
     void classroom_of_another_teacher_is_not_found() {
         assertFails(() -> service.get(8L, CLASSROOM), ClassroomErrorCode.CLASSROOM_NOT_FOUND);
         assertFails(() -> service.archive(8L, CLASSROOM), ClassroomErrorCode.CLASSROOM_NOT_FOUND);
+        assertFails(() -> service.unarchive(8L, CLASSROOM), ClassroomErrorCode.CLASSROOM_NOT_FOUND);
         assertFails(() -> service.removeMember(8L, CLASSROOM, STUDENT), ClassroomErrorCode.CLASSROOM_NOT_FOUND);
     }
 

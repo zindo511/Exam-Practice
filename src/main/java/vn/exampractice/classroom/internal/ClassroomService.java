@@ -96,6 +96,12 @@ class ClassroomService {
         findOwned(teacherId, classroomId).archive(Instant.now());
     }
 
+    /** Khôi phục lớp đã lưu trữ; thành viên, mã lớp và kỳ thi đã giao còn nguyên. */
+    @Transactional
+    ClassroomResponse unarchive(Long teacherId, Long classroomId) {
+        return change(teacherId, classroomId, Classroom::unarchive);
+    }
+
     /**
      * Một trang thành viên, ai vào trước đứng trước; {@code Sort} trong {@code pageable} bị bỏ qua. Tên lấy qua
      * {@link IdentityApi}, gọi một lần cho cả trang.

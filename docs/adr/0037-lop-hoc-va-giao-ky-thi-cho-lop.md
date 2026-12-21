@@ -40,7 +40,7 @@ identity ◀───┤                 ├── examination ◀── proctor
 - Nhập đúng mã lớp thì vào trạng thái `PENDING`, **giáo viên duyệt mới thành thành viên**. Mã lớp sống cả năm và dễ bị chuyển tay, mà vào lớp là vào được mọi kỳ thi giao cho lớp, nên biết mã không đủ để vào. Mọi lớp đều phải duyệt, không có tùy chọn tắt. Người chờ duyệt không thấy, không vào được kỳ thi của lớp và không tính vào sĩ số hay danh sách vắng.
 - Duyệt gửi danh sách ID học sinh (`POST /api/classrooms/{id}/members/approve`) chứ không phải "duyệt hết", để người vừa xin vào sau khi giáo viên tải trang không được duyệt theo.
 - Học sinh bị từ chối hoặc bị xóa khỏi lớp chuyển `REMOVED`, **không tự vào lại bằng mã được**; giáo viên cho vào lại được. Nhập đúng mã lớp thì nhận `CLASS_MEMBER_REMOVED` (403), báo liên hệ giáo viên, để không bị dẫn vòng giữa mã kỳ thi và mã lớp.
-- Xóa lớp là lưu trữ: không nhận thành viên và không giao kỳ thi mới; kỳ thi đã giao vẫn chạy bình thường với danh sách hiện có.
+- Xóa lớp là lưu trữ: không nhận thành viên và không giao kỳ thi mới; kỳ thi đã giao vẫn chạy bình thường với danh sách hiện có. Khôi phục được (`POST /api/classrooms/{id}/unarchive`), thành viên và mã lớp còn nguyên; việc vào lớp vẫn khóa tới khi giáo viên mở lại.
 
 ### Cách vào kỳ thi
 

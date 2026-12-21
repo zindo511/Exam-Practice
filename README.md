@@ -215,7 +215,7 @@ Sự kiện bất thường và nhịp heartbeat do **trình duyệt học sinh*
 
 Giáo viên quản lý ở mục **Lớp học**, học sinh ở tab **Lớp của tôi** ([ADR-0037](docs/adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)).
 
-- Giáo viên tạo, đổi tên, lưu trữ lớp; khóa nhận thành viên, đổi mã lớp; **duyệt** hoặc từ chối học sinh xin vào (từng em hoặc tất cả), xóa thành viên và cho vào lại
+- Giáo viên tạo, đổi tên, lưu trữ và khôi phục lớp; khóa nhận thành viên, đổi mã lớp; **duyệt** hoặc từ chối học sinh xin vào (từng em hoặc tất cả), xóa thành viên và cho vào lại
 - Học sinh xin vào lớp bằng **mã lớp** 8 ký tự hoặc link `/join-class/<mã>`, giáo viên duyệt rồi mới thấy và vào được kỳ thi của lớp; sai 5 lần trong 15 phút thì bị tạm chặn 15 phút
 - Học sinh bị từ chối hoặc bị xóa khỏi lớp không tự vào lại bằng mã được
 

@@ -15,6 +15,7 @@ import {
     CLASSROOMS_KEY,
     getClassroom,
     setClassroomJoinOpen,
+    unarchiveClassroom,
     type Classroom,
 } from './api';
 import { ClassroomMembers } from './ClassroomMembers';
@@ -114,7 +115,7 @@ function ClassroomDetail({ classroom }: { classroom: Classroom }) {
         modal.confirm({
             title: 'Lưu trữ lớp này?',
             content: 'Lớp chỉ còn xem được: học sinh không vào thêm được và bạn không giao thêm kỳ thi mới được. '
-                + 'Kỳ thi đã giao vẫn diễn ra. Không hoàn tác được.',
+                + 'Kỳ thi đã giao vẫn diễn ra. Bạn khôi phục được ở mục "Đã lưu trữ".',
             okText: 'Lưu trữ',
             okButtonProps: { danger: true },
             cancelText: 'Hủy',
@@ -129,7 +130,18 @@ function ClassroomDetail({ classroom }: { classroom: Classroom }) {
                 subtitle={`${classroom.memberCount} học sinh`}
                 back={{ to: '/teacher/classrooms', label: 'Tất cả lớp học' }}
                 tags={classroom.archived ? <Tag variant="filled">Đã lưu trữ</Tag> : undefined}
-                extra={classroom.archived ? undefined : (
+                extra={classroom.archived ? (
+                    <Button
+                        type="primary"
+                        loading={action.isPending}
+                        onClick={() => action.mutate({
+                            run: () => unarchiveClassroom(classroom.id),
+                            successMessage: 'Đã khôi phục lớp. Bấm "Mở lại vào lớp" nếu muốn nhận thêm học sinh.',
+                        })}
+                    >
+                        Khôi phục lớp
+                    </Button>
+                ) : (
                     <>
                         <Button danger onClick={confirmArchive}>Lưu trữ</Button>
                         <Button onClick={() => setRenaming(true)}>Đổi tên</Button>

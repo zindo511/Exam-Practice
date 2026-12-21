@@ -64,9 +64,14 @@ export function changeClassroomCode(id: number): Promise<Classroom> {
     return http.post(`/api/classrooms/${id}/change-code`);
 }
 
-/** Lưu trữ lớp; chưa có cách khôi phục. */
+/** Lưu trữ lớp; khôi phục bằng `unarchiveClassroom`. */
 export function archiveClassroom(id: number): Promise<void> {
     return http.delete(`/api/classrooms/${id}`);
+}
+
+/** Đưa lớp về đang dùng; việc vào lớp vẫn khóa tới khi mở lại. */
+export function unarchiveClassroom(id: number): Promise<Classroom> {
+    return http.post(`/api/classrooms/${id}/unarchive`);
 }
 
 /** Ai vào lớp trước đứng trước. */

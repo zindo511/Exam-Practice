@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Button, Flex, Segmented, Skeleton, Table } from 'antd';
+import { App, Button, Flex, Segmented, Skeleton, Table } from 'antd';
 import { PlusOutlined, TeamOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
@@ -10,7 +10,7 @@ import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { formatDateTime } from '../sessions/format';
-import { CLASSROOMS_KEY, listClassrooms, type Classroom } from './api';
+import { CLASSROOMS_KEY, listClassrooms, unarchiveClassroom, type Classroom } from './api';
 import { ClassroomNameDialog } from './ClassroomNameDialog';
 import styles from '../sessions/Sessions.module.css';
 
@@ -18,6 +18,7 @@ type View = 'ACTIVE' | 'ARCHIVED';
 
 export function ClassroomListPage() {
     useDocumentTitle('Lớp học');
+    const { message } = App.useApp();
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const [view, setView] = useState<View>('ACTIVE');
@@ -30,6 +31,30 @@ export function ClassroomListPage() {
     });
     const data = classrooms.data;
 
+    const unarchive = useMutation({
+        mutationFn: (classroom: Classroom) => unarchiveClassroom(classroom.id),
+        onSuccess: (updated) => {
+            queryClient.setQueryData(['classroom', updated.id], updated);
+            message.success(`Đã khôi phục lớp ${updated.name}`);
+        },
+        onError: (error) => message.error(error.message),
+        onSettled: () => void queryClient.invalidateQueries({ queryKey: CLASSROOMS_KEY }),
+    });
+
+    const restoreColumn: ColumnsType<Classroom>[number] = {
+        key: 'actions',
+        width: 140,
+        align: 'right',
+        render: (_, classroom) => (
+            <Button
+                disabled={unarchive.isPending}
+                aria-label={`Khôi phục lớp ${classroom.name}`}
+                onClick={() => unarchive.mutate(classroom)}
+            >
+                Khôi phục
+            </Button>
+        ),
+    };
     const codeColumn: ColumnsType<Classroom>[number] = {
         title: 'Mã lớp',
         key: 'joinCode',
@@ -73,6 +98,7 @@ export function ClassroomListPage() {
             ...labelCell('Ngày tạo'),
             render: (_, classroom) => <span className={styles.muted}>{formatDateTime(classroom.createdAt)}</span>,
         },
+        ...(archived ? [restoreColumn] : []),
     ];
 
     const createButton = (

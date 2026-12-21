@@ -99,6 +99,14 @@ class Classroom {
         this.joinOpen = false;
     }
 
+    /**
+     * Đưa lớp lưu trữ về đang dùng; đang dùng rồi thì không đổi gì. Vẫn khóa nhận thành viên như lúc lưu trữ, giáo viên
+     * tự mở lại khi cần, để mã cũ không tự có hiệu lực.
+     */
+    void unarchive() {
+        this.archivedAt = null;
+    }
+
     void requireNotArchived() {
         if (isArchived()) {
             throw new BusinessException(ClassroomErrorCode.CLASSROOM_ARCHIVED);
