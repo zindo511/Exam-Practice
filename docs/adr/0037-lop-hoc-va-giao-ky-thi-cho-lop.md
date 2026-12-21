@@ -34,6 +34,7 @@ identity ◀───┤                 ├── examination ◀── proctor
 ### Lớp và thành viên
 
 - `class_classroom`: giáo viên sở hữu, tên, mã lớp, có nhận thành viên mới không, `archived_at`. Mỗi lớp một giáo viên.
+- Các lớp đang dùng của một giáo viên không trùng tên (không phân biệt hoa thường), để không chọn nhầm lớp khi giao kỳ thi. Lớp đã lưu trữ không tính, nên năm sau dùng lại tên cũ được. Kiểm tra ở service, không có ràng buộc trong database.
 - `class_member`: lớp, học sinh, trạng thái `PENDING`, `ACTIVE` hoặc `REMOVED`, `UNIQUE (classroom_id, student_id)`.
 - Học sinh xin vào lớp bằng **mã lớp** 8 ký tự, khác độ dài mã kỳ thi để không nhập nhầm. Giáo viên khóa nhận thành viên và đổi mã lớp được. Khác mã kỳ thi, mã lớp sống cả năm học và đổi mã không ảnh hưởng người đã vào, nên cho đổi.
 - Giới hạn nhập sai theo luật của ADR-0010: sai 5 lần trong 15 phút thì chặn 15 phút, đếm riêng với mã kỳ thi (bảng `class_join_failure`). Phần tính thời gian chặn chuyển sang `shared` để dùng chung.

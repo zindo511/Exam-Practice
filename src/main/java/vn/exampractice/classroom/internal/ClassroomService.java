@@ -65,6 +65,9 @@ class ClassroomService {
 
     @Transactional
     ClassroomResponse create(Long teacherId, ClassroomRequest request) {
+        if (isNameTaken(teacherId, request.name(), null)) {
+            throw new BusinessException(ClassroomErrorCode.CLASSROOM_NAME_TAKEN);
+        }
         Classroom classroom = classroomRepository.save(
                 Classroom.create(teacherId, request.name(), uniqueCode(), Instant.now()));
         return ClassroomResponse.from(classroom, 0, 0);
@@ -72,7 +75,13 @@ class ClassroomService {
 
     @Transactional
     ClassroomResponse rename(Long teacherId, Long classroomId, ClassroomRequest request) {
-        return change(teacherId, classroomId, classroom -> classroom.rename(request.name()));
+        return change(teacherId, classroomId, classroom -> {
+            classroom.requireNotArchived();
+            if (isNameTaken(teacherId, request.name(), classroomId)) {
+                throw new BusinessException(ClassroomErrorCode.CLASSROOM_NAME_TAKEN);
+            }
+            classroom.rename(request.name());
+        });
     }
 
     @Transactional
@@ -96,10 +105,19 @@ class ClassroomService {
         findOwned(teacherId, classroomId).archive(Instant.now());
     }
 
-    /** Khôi phục lớp đã lưu trữ; thành viên, mã lớp và kỳ thi đã giao còn nguyên. */
+    /**
+     * Khôi phục lớp đã lưu trữ; thành viên, mã lớp và kỳ thi đã giao còn nguyên. Tên đã được lớp khác dùng lại thì
+     * phải đổi tên lớp kia trước.
+     */
     @Transactional
     ClassroomResponse unarchive(Long teacherId, Long classroomId) {
-        return change(teacherId, classroomId, Classroom::unarchive);
+        return change(teacherId, classroomId, classroom -> {
+            if (classroom.isArchived() && isNameTaken(teacherId, classroom.getName(), classroomId)) {
+                throw new BusinessException(ClassroomErrorCode.CLASSROOM_NAME_TAKEN,
+                        "Bạn đang có lớp khác tên " + classroom.getName() + ". Hãy đổi tên lớp đó rồi khôi phục lại.");
+            }
+            classroom.unarchive();
+        });
     }
 
     /**
@@ -144,6 +162,12 @@ class ClassroomService {
         Classroom classroom = findOwned(teacherId, classroomId);
         action.accept(classroom);
         return toResponse(classroom);
+    }
+
+    /** Có lớp đang dùng khác trùng tên không; {@code exceptId} là chính lớp đang sửa, rỗng khi tạo mới. */
+    private boolean isNameTaken(Long teacherId, String name, Long exceptId) {
+        return classroomRepository.findByTeacherIdAndArchivedAtIsNullOrderByCreatedAtDescIdDesc(teacherId).stream()
+                .anyMatch(other -> !other.getId().equals(exceptId) && other.hasSameName(name));
     }
 
     private ClassroomResponse toResponse(Classroom classroom) {

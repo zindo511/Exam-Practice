@@ -72,6 +72,38 @@ class ClassroomServiceTest {
     }
 
     @Test
+    void name_of_another_active_classroom_cannot_be_reused() {
+        Classroom other = Classroom.create(TEACHER, "Toán 10A2", "WXYZ2345", Instant.now());
+        ReflectionTestUtils.setField(other, "id", 13L);
+        when(classroomRepository.findByTeacherIdAndArchivedAtIsNullOrderByCreatedAtDescIdDesc(TEACHER))
+                .thenReturn(List.of(classroom, other));
+
+        assertFails(() -> service.create(TEACHER, new ClassroomRequest(" toán  10a2 ")),
+                ClassroomErrorCode.CLASSROOM_NAME_TAKEN);
+        assertFails(() -> service.rename(TEACHER, CLASSROOM, new ClassroomRequest("TOÁN 10A2")),
+                ClassroomErrorCode.CLASSROOM_NAME_TAKEN);
+        assertThat(classroom.getName()).isEqualTo("10A1");
+
+        // Chỉ đổi hoa thường tên của chính mình thì được.
+        assertThat(service.rename(TEACHER, CLASSROOM, new ClassroomRequest("10a1")).name()).isEqualTo("10a1");
+    }
+
+    @Test
+    void classroom_is_not_restored_while_its_name_is_in_use() {
+        classroom.archive(Instant.now());
+        Classroom other = Classroom.create(TEACHER, "10A1", "WXYZ2345", Instant.now());
+        ReflectionTestUtils.setField(other, "id", 13L);
+        when(classroomRepository.findByTeacherIdAndArchivedAtIsNullOrderByCreatedAtDescIdDesc(TEACHER))
+                .thenReturn(List.of(other));
+
+        assertFails(() -> service.unarchive(TEACHER, CLASSROOM), ClassroomErrorCode.CLASSROOM_NAME_TAKEN);
+        assertThat(classroom.isArchived()).isTrue();
+
+        other.rename("10A1 mới");
+        assertThat(service.unarchive(TEACHER, CLASSROOM).archived()).isFalse();
+    }
+
+    @Test
     void classroom_of_another_teacher_is_not_found() {
         assertFails(() -> service.get(8L, CLASSROOM), ClassroomErrorCode.CLASSROOM_NOT_FOUND);
         assertFails(() -> service.archive(8L, CLASSROOM), ClassroomErrorCode.CLASSROOM_NOT_FOUND);

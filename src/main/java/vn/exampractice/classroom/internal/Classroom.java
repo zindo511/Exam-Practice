@@ -1,6 +1,7 @@
 package vn.exampractice.classroom.internal;
 
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Objects;
 
 import jakarta.persistence.Column;
@@ -136,6 +137,15 @@ class Classroom {
             throw new IllegalArgumentException("joinCode must be " + JOIN_CODE_LENGTH + " characters A-Z, 0-9");
         }
         return code;
+    }
+
+    /** Trùng tên khi chỉ khác chữ hoa thường hoặc khoảng trắng: "Toán 10A1" và "toán  10a1" là một. */
+    boolean hasSameName(String other) {
+        return comparableName(name).equals(comparableName(other));
+    }
+
+    private static String comparableName(String name) {
+        return name.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
     Long getId() {

@@ -37,6 +37,8 @@ export function ClassroomNameDialog({ classroom, onClose, onDone }: Props) {
                 layout="vertical"
                 requiredMark={false}
                 initialValues={{ name: classroom?.name ?? '' }}
+                // Sửa tên thì bỏ lỗi cũ, để không tưởng tên mới cũng trùng.
+                onValuesChange={() => save.reset()}
                 onFinish={(values) => {
                     if (!save.isPending) {
                         save.mutate(values);

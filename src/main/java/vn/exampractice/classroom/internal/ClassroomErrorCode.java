@@ -12,6 +12,9 @@ enum ClassroomErrorCode implements ErrorCode {
     /** Sửa lớp đã lưu trữ. */
     CLASSROOM_ARCHIVED(HttpStatus.CONFLICT, "Lớp học đã được lưu trữ"),
 
+    /** Giáo viên đang có lớp khác cùng tên; lớp đã lưu trữ không tính. */
+    CLASSROOM_NAME_TAKEN(HttpStatus.CONFLICT, "Bạn đang có lớp khác cùng tên"),
+
     /** Học sinh chưa từng xin vào lớp này, hoặc vừa tự hủy yêu cầu. */
     CLASS_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy học sinh, có thể em vừa hủy yêu cầu vào lớp. Hãy xem lại danh sách."),
 
