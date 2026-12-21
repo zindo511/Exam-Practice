@@ -4,7 +4,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { PageHeader } from '../../shared/PageHeader';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
-import { MyClassroomList } from '../my-classrooms/MyClassroomList';
+import { listMyClassrooms, MY_CLASSROOMS_KEY } from '../my-classrooms/api';
+import { JoinClassForm, MyClassroomList } from '../my-classrooms/MyClassroomList';
 import { joinSession, listMySessions, mySessionsKey } from './api';
 import { HISTORY_STALE_MS, HistoryList } from './HistoryList';
 import { JoinCodeForm } from './JoinCodeForm';
@@ -20,7 +21,7 @@ export function MySessionsPage() {
     const param = searchParams.get('tab');
     const tab = param === HISTORY_TAB || param === CLASSES_TAB ? param : 'upcoming';
 
-    // Tải sẵn trang đầu của cả hai tab: lần đầu đổi tab hiện ngay dữ liệu, không nháy khung chờ rồi mới ra bảng.
+    // Tải sẵn dữ liệu của cả ba tab: lần đầu đổi tab hiện ngay dữ liệu, không nháy khung chờ rồi mới ra bảng.
     const queryClient = useQueryClient();
     useEffect(() => {
         for (const scope of ['UPCOMING', 'PAST'] as const) {
@@ -31,14 +32,15 @@ export function MySessionsPage() {
                 staleTime: scope === 'PAST' ? HISTORY_STALE_MS : 0,
             });
         }
+        void queryClient.prefetchQuery({ queryKey: MY_CLASSROOMS_KEY, queryFn: listMyClassrooms });
     }, [queryClient]);
 
     return (
         <div className={styles.page}>
             <PageHeader title="Kỳ thi của tôi" />
 
-            {/* Tab lớp có khung nhập mã lớp riêng; hiện một khung mã một lúc để không nhập nhầm chỗ. */}
-            {tab !== CLASSES_TAB && <JoinSessionForm />}
+            {/* Tab lớp nhập mã lớp, tab khác nhập mã kỳ thi. Cả hai cùng một chỗ, cùng cỡ để đổi tab thì hàng tab không nhảy. */}
+            {tab === CLASSES_TAB ? <JoinClassForm /> : <JoinSessionForm />}
 
             <Tabs
                 activeKey={tab}

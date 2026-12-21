@@ -8,14 +8,11 @@ import { JoinCodeForm } from '../my-sessions/JoinCodeForm';
 import styles from '../my-sessions/MySessions.module.css';
 import { joinClassroom, listMyClassrooms, MY_CLASSROOMS_KEY } from './api';
 
-/** Tab "Lớp của tôi": nhập mã lớp một lần, rồi mở từng lớp để xem kỳ thi được giao. */
-export function MyClassroomList() {
+/** Khung nhập mã lớp; mỗi lớp nhập một lần, đúng thì mở luôn trang lớp. */
+export function JoinClassForm() {
     const { message } = App.useApp();
     const queryClient = useQueryClient();
     const navigate = useNavigate();
-    const classrooms = useQuery({ queryKey: MY_CLASSROOMS_KEY, queryFn: listMyClassrooms });
-    const data = classrooms.data;
-
     const join = useMutation({
         mutationFn: joinClassroom,
         onSuccess: (classroom) => {
@@ -29,19 +26,28 @@ export function MyClassroomList() {
     });
 
     return (
+        <JoinCodeForm
+            id="class-code"
+            title="Vào lớp học"
+            subtitle="Nhập mã lớp 8 ký tự giáo viên gửi, mỗi lớp một lần."
+            label="Mã lớp"
+            placeholder="Ví dụ: K7M2PQ9X"
+            submitLabel="Vào lớp"
+            pending={join.isPending}
+            error={join.error?.message ?? null}
+            onReset={join.reset}
+            onSubmit={(code) => join.mutate(code)}
+        />
+    );
+}
+
+/** Tab "Lớp của tôi": mở từng lớp để xem kỳ thi được giao. */
+export function MyClassroomList() {
+    const classrooms = useQuery({ queryKey: MY_CLASSROOMS_KEY, queryFn: listMyClassrooms });
+    const data = classrooms.data;
+
+    return (
         <section aria-label="Lớp của tôi" className={styles.page}>
-            <JoinCodeForm
-                id="class-code"
-                title="Vào lớp học"
-                subtitle="Nhập mã lớp 8 ký tự giáo viên gửi. Chỉ cần nhập một lần cho mỗi lớp."
-                label="Mã lớp"
-                placeholder="Ví dụ: K7M2PQ9X"
-                submitLabel="Vào lớp"
-                pending={join.isPending}
-                error={join.error?.message ?? null}
-                onReset={join.reset}
-                onSubmit={(code) => join.mutate(code)}
-            />
             {classrooms.isError && <QueryError error={classrooms.error} onRetry={() => void classrooms.refetch()} />}
             {classrooms.isPending && <Skeleton active paragraph={{ rows: 3 }} />}
             {data !== undefined && data.length === 0 && (
