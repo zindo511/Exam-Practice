@@ -170,44 +170,6 @@
     border-left: 3px solid var(--color-border-strong);
 }
 
-/* Ô ngày kiểu tờ lịch: lướt xuống là thấy ngày thi, không phải đọc cả dòng. */
-.dateLeaf {
-    box-sizing: border-box;
-    flex: none;
-    width: 60px;
-    overflow: hidden;
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-control);
-    background: var(--color-surface);
-    text-align: center;
-}
-
-.dateMonth {
-    padding: 2px 0;
-    background: var(--color-surface-muted);
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    color: var(--color-text-secondary);
-}
-
-.dateDay {
-    padding: var(--space-1) 0;
-    font-family: var(--font-serif);
-    font-size: var(--font-size-2xl);
-    font-weight: 700;
-    line-height: var(--line-height-tight);
-    color: var(--color-text);
-}
-
-.cardLive .dateLeaf {
-    border-color: var(--color-primary);
-}
-
-.cardLive .dateMonth {
-    background: var(--color-primary);
-    color: var(--color-text-on-primary);
-}
-
 .cardBody {
     flex: 1 1 220px;
     min-width: 0;
@@ -689,12 +651,12 @@
 /* Điện thoại: ô điểm và tên vẫn cùng hàng, nút xuống dòng dưới; form nhập mã xếp dọc. */
 @media (max-width: 480px) {
     /* Ô ngày (60px) và tên cùng hàng, nút xuống dòng dưới rộng hết thẻ. */
-    .dateLeaf + .cardBody {
+    .card > div + .cardBody {
         flex-basis: calc(100% - 60px - var(--space-5));
     }
 
-    .dateLeaf ~ a,
-    .dateLeaf ~ button {
+    .card > a,
+    .card > button {
         flex: 1 1 100%;
     }
 

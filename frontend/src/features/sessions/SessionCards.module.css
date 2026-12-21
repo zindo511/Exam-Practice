@@ -1,0 +1,159 @@
+/* Danh sách kỳ thi của giáo viên: mỗi kỳ thi một thẻ, các cột thẳng hàng giữa các thẻ để so nhanh. */
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+/* Đang tải trang khác: giữ danh sách cũ nhưng mờ đi. */
+.loading {
+    composes: list;
+    opacity: 0.55;
+}
+
+.card {
+    box-sizing: border-box;
+    position: relative;
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr) 150px 110px 38px;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-border-strong);
+    border-radius: var(--radius-card);
+    transition: box-shadow var(--transition-fast);
+}
+
+.card:hover {
+    box-shadow: var(--shadow-hover);
+}
+
+/* Trong trang một lớp: không có cột mã, vì học sinh của lớp vào thẳng. */
+.withoutCode {
+    grid-template-columns: 60px minmax(0, 1fr) 110px 38px;
+}
+
+.live {
+    border-left-color: var(--color-primary);
+}
+
+.past {
+    background: var(--color-surface-subtle);
+}
+
+.main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.headLine {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+}
+
+/* Link ở tên phủ cả thẻ; nút sao chép và menu nằm trên lớp phủ nên vẫn bấm riêng được. */
+.title {
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+.title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-card);
+}
+
+.title:hover {
+    color: var(--color-primary);
+}
+
+.title:focus-visible {
+    outline: none;
+}
+
+.title:focus-visible::after {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.card button {
+    position: relative;
+    z-index: 1;
+}
+
+.note {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.warning {
+    composes: note;
+    font-weight: 500;
+    color: var(--color-warning-text);
+}
+
+.menu {
+    justify-self: end;
+}
+
+.pagination {
+    margin-top: var(--space-4);
+}
+
+/* Màn hẹp: mã và tiến độ xuống hàng dưới, thẳng với tên kỳ thi. */
+@media (max-width: 992px) {
+    .card {
+        grid-template-columns: 60px minmax(0, 1fr) auto 38px;
+        align-items: start;
+    }
+
+    .main {
+        grid-column: 2 / 4;
+    }
+
+    .menu {
+        grid-column: 4;
+        grid-row: 1;
+        align-self: start;
+    }
+
+    .code {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    .progress {
+        grid-column: 3 / 5;
+        grid-row: 2;
+        justify-self: end;
+    }
+
+    .withoutCode .progress {
+        grid-column: 2 / 5;
+        justify-self: start;
+    }
+}
+
+@media (max-width: 480px) {
+    .card {
+        padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4);
+        column-gap: var(--space-4);
+    }
+
+    .code {
+        grid-column: 1 / 3;
+    }
+}

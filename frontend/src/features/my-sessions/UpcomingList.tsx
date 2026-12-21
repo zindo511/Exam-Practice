@@ -3,6 +3,7 @@ import { App, Button, Pagination, Skeleton } from 'antd';
 import { ArrowRightOutlined, CalendarOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
+import { DateLeaf } from '../../shared/DateLeaf';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
 import { formatRelativeRange, SESSION_STATUS_LABEL } from '../sessions/format';
@@ -69,7 +70,6 @@ function byUrgency(sessions: MySession[]): MySession[] {
 
 /** Thẻ của tab "Sắp tới"; bài đã làm xong nằm ở tab lịch sử nên thẻ không hiện điểm. */
 function SessionCard({ session, inClassroom }: { session: MySession; inClassroom: boolean }) {
-    const start = new Date(session.startAt);
     const step = nextStep(session);
     const inProgress = session.attemptStatus === 'IN_PROGRESS';
     const open = session.status === 'OPEN';
@@ -81,10 +81,7 @@ function SessionCard({ session, inClassroom }: { session: MySession; inClassroom
 
     return (
         <li className={cardClass}>
-            <div aria-hidden="true" className={styles.dateLeaf}>
-                <div className={styles.dateMonth}>Tháng {start.getMonth() + 1}</div>
-                <div className={styles.dateDay}>{start.getDate()}</div>
-            </div>
+            <DateLeaf iso={session.startAt} live={open} />
             <div className={styles.cardBody}>
                 <div className={styles.cardHeadLine}>
                     <div className={styles.cardTitle}>{session.title}</div>

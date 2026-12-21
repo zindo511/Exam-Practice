@@ -85,7 +85,7 @@
     display: inline-flex;
     flex-direction: column;
     gap: 6px;
-    width: 72px;
+    min-width: 96px;
     font-variant-numeric: tabular-nums;
 }
 
