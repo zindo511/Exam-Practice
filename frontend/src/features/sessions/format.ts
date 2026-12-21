@@ -112,3 +112,8 @@ export function suggestedStart(now: Date): Date {
     }
     return start;
 }
+
+/** Học sinh được giao mà không có trong kỳ thi: đang mở là "Chưa vào", đóng rồi mới gọi là vắng (ADR-0037). */
+export function notJoinedLabel(closed: boolean): string {
+    return closed ? 'Vắng' : 'Chưa vào';
+}

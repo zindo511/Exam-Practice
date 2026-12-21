@@ -32,6 +32,11 @@
     max-width: 100%;
 }
 
+.classFilter {
+    width: 200px;
+    max-width: 100%;
+}
+
 @media (max-width: 768px) {
     .filter :global(.ant-segmented-group) {
         flex-wrap: wrap;
@@ -274,6 +279,16 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+/* Kỳ thi giao cho lớp có thêm ô "Chưa vào". */
+.statsGroupsByClass {
+    composes: statsGroups;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+}
+
+.statsGroupsByClass .stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 .statsScore {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -324,6 +339,13 @@
     font-weight: 600;
     line-height: var(--line-height-tight);
     white-space: nowrap;
+}
+
+.attemptTag_NOT_JOINED {
+    composes: attemptTag;
+    border-style: dashed;
+    border-color: var(--color-border);
+    color: var(--color-text-secondary);
 }
 
 .attemptTag_NONE {
@@ -939,7 +961,8 @@ h3.partHeading strong {
 }
 
 @media (max-width: 992px) {
-    .statsGroups {
+    .statsGroups,
+    .statsGroupsByClass {
         grid-template-columns: minmax(0, 1fr);
     }
 }
@@ -949,7 +972,8 @@ h3.partHeading strong {
         font-size: var(--font-size-3xl);
     }
 
-    .stats {
+    .stats,
+    .statsGroupsByClass .stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 

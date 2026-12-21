@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Flex, Segmented, Skeleton, Table } from 'antd';
+import { Button, Flex, Segmented, Select, Skeleton, Table } from 'antd';
 import { FilterOutlined, TeamOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -8,7 +8,7 @@ import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
 import { getResults, PAGE_SIZE, type ResultFilter, type Session, type StudentResultRow } from './api';
-import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
+import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore, notJoinedLabel } from './format';
 import { attemptPath } from './paths';
 import { QuickPeekDialog } from './QuickPeekDialog';
 import { StudentAttemptList } from './StudentAttemptList';
@@ -22,9 +22,10 @@ const FILTERS: { value: Filter; label: string }[] = [
     ...(['IN_PROGRESS', 'SUBMITTED', 'EXPIRED', 'LOCKED'] as const).map((s) => ({ value: s, label: ATTEMPT_STATUS_LABEL[s] })),
 ];
 
-/** Học sinh đã nhập mã và điểm của từng người; giáo viên luôn thấy điểm, không phụ thuộc cài đặt của học sinh. */
+/** Học sinh đã vào hoặc được giao kỳ thi, và điểm của từng người; giáo viên luôn thấy điểm, không phụ thuộc cài đặt của học sinh. */
 export function SessionResults({ session }: { session: Session }) {
     const [filter, setFilter] = useState<Filter>('ALL');
+    const [pickedClass, setPickedClass] = useState<number | null>(null);
     const [page, setPage] = useState(0);
     /** Bài đang mở xem nhanh. */
     const [peeking, setPeeking] = useState<number | null>(null);
@@ -39,15 +40,24 @@ export function SessionResults({ session }: { session: Session }) {
         }
     }, [location.state]);
 
+    // Kỳ thi giao cho lớp thì biết cả người chưa vào (ADR-0037); vào bằng mã thì không biết ai lẽ ra phải thi.
+    const byClass = session.accessMode === 'CLASS' && session.status !== 'CANCELLED';
+    const absentLabel = notJoinedLabel(session.status === 'CLOSED');
+    // Lớp đang lọc có thể vừa bị bỏ khỏi kỳ thi ở phần cài đặt.
+    const classroomId = session.classrooms.some((c) => c.id === pickedClass) ? pickedClass : null;
+    const filters = byClass
+        ? [...FILTERS.slice(0, 1), { value: 'NOT_JOINED' as const, label: absentLabel }, ...FILTERS.slice(1)]
+        : FILTERS;
+
     const results = useQuery({
-        queryKey: ['session-results', session.id, page, filter],
-        queryFn: () => getResults(session.id, page, filter === 'ALL' ? null : filter),
+        queryKey: ['session-results', session.id, page, filter, classroomId],
+        queryFn: () => getResults(session.id, page, filter === 'ALL' ? null : filter, classroomId),
         placeholderData: keepPreviousData,
         // Lúc chờ và lúc thi học sinh vào, nộp liên tục; xong rồi thì không đổi nữa.
         refetchInterval: session.status === 'CLOSED' ? false : 10_000,
     });
 
-    useEffect(() => setPage(0), [filter]);
+    useEffect(() => setPage(0), [filter, classroomId]);
 
     const data = results.data;
     // Kỳ thi cho làm nhiều lần (ADR-0026): điểm là lần cao nhất, trạng thái là lần mới nhất, mở dòng để xem từng lần.
@@ -69,9 +79,14 @@ export function SessionResults({ session }: { session: Session }) {
             key: 'status',
             width: 140,
             ...labelCell('Trạng thái'),
-            render: (_, row) => (row.attemptStatus === null
-                ? <span className={styles.attemptTag_NONE}>Chưa làm</span>
-                : <span className={styles[`attemptTag_${row.attemptStatus}`]}>{ATTEMPT_STATUS_LABEL[row.attemptStatus]}</span>),
+            render: (_, row) => {
+                if (row.joinedAt === null) {
+                    return <span className={styles.attemptTag_NOT_JOINED}>{absentLabel}</span>;
+                }
+                return row.attemptStatus === null
+                    ? <span className={styles.attemptTag_NONE}>Chưa làm</span>
+                    : <span className={styles[`attemptTag_${row.attemptStatus}`]}>{ATTEMPT_STATUS_LABEL[row.attemptStatus]}</span>;
+            },
         },
         ...(multiple ? [{
             title: 'Số lần',
@@ -158,9 +173,10 @@ export function SessionResults({ session }: { session: Session }) {
             </Flex>
 
             {summary !== undefined && (
-                <div className={styles.statsGroups}>
+                <div className={byClass ? styles.statsGroupsByClass : styles.statsGroups}>
                     <dl className={styles.stats} aria-label="Tình trạng tham gia">
                         <div><dt>Đã vào</dt><dd>{summary.participantCount}</dd></div>
+                        {byClass && <div><dt>{absentLabel}</dt><dd>{summary.notJoinedCount}</dd></div>}
                         <div><dt>Chưa làm</dt><dd>{summary.notStartedCount}</dd></div>
                         <div><dt>Đang làm</dt><dd>{summary.inProgressCount}</dd></div>
                         <div><dt>Đã xong</dt><dd>{summary.finishedCount}</dd></div>
@@ -173,13 +189,27 @@ export function SessionResults({ session }: { session: Session }) {
                 </div>
             )}
 
-            <Segmented<Filter>
-                className={styles.filter}
-                aria-label="Lọc học sinh theo trạng thái bài làm"
-                options={FILTERS}
-                value={filter}
-                onChange={setFilter}
-            />
+            <Flex wrap gap={12} align="center">
+                {byClass && session.classrooms.length > 1 && (
+                    <Select<number | 'ALL'>
+                        className={styles.classFilter}
+                        aria-label="Lọc theo lớp"
+                        options={[
+                            { value: 'ALL', label: 'Tất cả lớp' },
+                            ...session.classrooms.map((c) => ({ value: c.id, label: c.name })),
+                        ]}
+                        value={classroomId ?? 'ALL'}
+                        onChange={(value) => setPickedClass(value === 'ALL' ? null : value)}
+                    />
+                )}
+                <Segmented<Filter>
+                    className={styles.filter}
+                    aria-label="Lọc học sinh theo trạng thái bài làm"
+                    options={filters}
+                    value={filter}
+                    onChange={setFilter}
+                />
+            </Flex>
 
             {results.isError && <QueryError error={results.error} onRetry={() => void results.refetch()} />}
 
@@ -211,7 +241,7 @@ export function SessionResults({ session }: { session: Session }) {
                                 compact
                                 icon={filter === 'ALL' ? <TeamOutlined /> : <FilterOutlined />}
                                 title={filter === 'ALL'
-                                    ? 'Chưa có học sinh nào nhập mã.'
+                                    ? byClass ? 'Lớp được giao chưa có học sinh nào.' : 'Chưa có học sinh nào nhập mã.'
                                     : 'Không có học sinh nào ở trạng thái này.'}
                             />
                         ),

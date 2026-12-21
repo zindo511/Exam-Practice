@@ -17,6 +17,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import vn.exampractice.classroom.ClassroomApi;
 import vn.exampractice.classroom.dto.ClassroomStudent;
 import vn.exampractice.classroom.dto.ClassroomSummary;
+import vn.exampractice.examination.dto.SessionClassroom;
 import vn.exampractice.shared.error.BusinessException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -140,6 +141,45 @@ class SessionClassroomsTest {
         assertThat(classrooms.progress(12L, List.of(closed, open, cancelled))).isEqualTo(Map.of(
                 1L, new SessionResponse.ClassProgress(40, 38),
                 2L, new SessionResponse.ClassProgress(2, 1)));
+    }
+
+    @Test
+    void students_by_class_follow_the_current_class_while_the_session_is_active() {
+        when(classRepository.findBySessionIdInOrderByIdAsc(List.of(SESSION)))
+                .thenReturn(List.of(new SessionClass(SESSION, 1L, "10A1"), new SessionClass(SESSION, 2L, "10A2")));
+        when(classroomApi.findStudents(List.of(1L, 2L))).thenReturn(List.of(new ClassroomStudent(1L, 5L)));
+
+        assertThat(classrooms.studentsByClass(session(AccessMode.CLASS))).containsExactly(
+                new SessionClassroom(1L, "10A1", List.of(5L)), new SessionClassroom(2L, "10A2", List.of()));
+        verifyNoInteractions(rosterRepository);
+    }
+
+    @Test
+    void students_by_class_come_from_the_roster_once_closed() {
+        ExamSession closed = withStatus(SESSION, SessionStatus.CLOSED);
+        when(classRepository.findBySessionIdInOrderByIdAsc(List.of(SESSION)))
+                .thenReturn(List.of(new SessionClass(SESSION, 1L, "10A1")));
+        when(rosterRepository.findBySessionIdOrderByIdAsc(SESSION)).thenReturn(List.of(
+                new SessionRosterEntry(SESSION, 1L, 5L), new SessionRosterEntry(SESSION, 1L, 6L)));
+
+        assertThat(classrooms.studentsByClass(closed))
+                .containsExactly(new SessionClassroom(1L, "10A1", List.of(5L, 6L)));
+        verifyNoInteractions(classroomApi);
+    }
+
+    @Test
+    void code_or_cancelled_session_has_no_assigned_students() {
+        assertThat(classrooms.studentsByClass(session(AccessMode.CODE))).isEmpty();
+        assertThat(classrooms.studentsByClass(withStatus(SESSION, SessionStatus.CANCELLED))).isEmpty();
+        verifyNoInteractions(classRepository, rosterRepository, classroomApi);
+    }
+
+    @Test
+    void student_in_two_classes_is_not_joined_once() {
+        List<SessionClassroom> assigned = List.of(new SessionClassroom(1L, "10A1", List.of(5L, 6L)),
+                new SessionClassroom(2L, "10A2", List.of(6L, 7L)));
+
+        assertThat(SessionClassrooms.notJoined(assigned, Set.of(5L))).containsExactly(6L, 7L);
     }
 
     private static ExamSession withStatus(long id, SessionStatus status) {

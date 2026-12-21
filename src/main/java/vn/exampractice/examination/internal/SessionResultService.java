@@ -1,13 +1,19 @@
 package vn.exampractice.examination.internal;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.exampractice.examination.dto.SessionClassroom;
 import vn.exampractice.identity.IdentityApi;
 import vn.exampractice.identity.dto.UserSummary;
 import vn.exampractice.shared.error.BusinessException;
@@ -28,59 +34,78 @@ class SessionResultService {
     private final SessionParticipantRepository participantRepository;
     private final AttemptRepository attemptRepository;
     private final IdentityApi identityApi;
+    private final SessionClassrooms sessionClassrooms;
 
     SessionResultService(ExamSessionRepository sessionRepository,
                          SessionParticipantRepository participantRepository,
                          AttemptRepository attemptRepository,
-                         IdentityApi identityApi) {
+                         IdentityApi identityApi,
+                         SessionClassrooms sessionClassrooms) {
         this.sessionRepository = sessionRepository;
         this.participantRepository = participantRepository;
         this.attemptRepository = attemptRepository;
         this.identityApi = identityApi;
+        this.sessionClassrooms = sessionClassrooms;
     }
 
     /**
-     * Bảng điểm: mọi học sinh đã nhập mã, kể cả người chưa bắt đầu làm bài, kèm bài làm và điểm. Xếp
-     * điểm cao trước, chưa có điểm xuống cuối (xem {@link SessionParticipantRepository#findResultPage}).
+     * Bảng điểm: mọi học sinh đã vào kỳ thi, kể cả người chưa bắt đầu làm bài, kèm bài làm và điểm. Xếp điểm cao
+     * trước, chưa có điểm xuống sau (xem {@link SessionParticipantRepository#findResultPage}); người được giao qua
+     * lớp mà chưa vào nằm cuối cùng (ADR-0037).
      *
      * <ol>
      *   <li>Lấy một trang học sinh đã tham gia, đã lọc và xếp theo điểm.</li>
-     *   <li>Lấy bài làm của các học sinh trong trang bằng một truy vấn.</li>
-     *   <li>Lấy tên của các học sinh trong trang bằng một lần gọi {@link IdentityApi}.</li>
-     *   <li>Ghép lại thành từng dòng; tóm tắt tính trên cả kỳ thi.</li>
+     *   <li>Trang còn chỗ thì điền tiếp người chưa vào.</li>
+     *   <li>Lấy bài làm và tên của các học sinh trong trang, mỗi thứ một lần gọi.</li>
+     *   <li>Ghép lại thành từng dòng; tóm tắt tính trên cả kỳ thi, hoặc cả lớp đang lọc.</li>
      * </ol>
      *
-     * @param filter lọc theo trạng thái; rỗng thì lấy tất cả
+     * @param filter      lọc theo trạng thái; rỗng thì lấy tất cả
+     * @param classroomId chỉ lấy học sinh của lớp này; rỗng thì lấy tất cả
      */
-    SessionResultsResponse results(Long teacherId, Long sessionId, ResultFilter filter, Pageable pageable) {
+    SessionResultsResponse results(Long teacherId, Long sessionId, ResultFilter filter, Long classroomId,
+                                   Pageable pageable) {
         ExamSession session = findOwned(teacherId, sessionId);
+        boolean everyone = classroomId == null;
+        List<SessionClassroom> classrooms = sessionClassrooms.studentsByClass(session).stream()
+                .filter(c -> everyone || c.id().equals(classroomId)).toList();
+        Set<Long> joined = participantRepository.findStudentIds(sessionId);
+        List<Long> notJoined = SessionClassrooms.notJoined(classrooms, joined);
+        Set<Long> inClass = classrooms.stream().flatMap(c -> c.studentIds().stream()).collect(Collectors.toSet());
 
-        boolean notStarted = filter == ResultFilter.NOT_STARTED;
-        AttemptStatus status = filter == null ? null : filter.attemptStatus();
         Pageable unsorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
-        Page<SessionParticipant> participants =
-                participantRepository.findResultPage(sessionId, notStarted, status, unsorted);
-        List<Long> studentIds = participants.getContent().stream().map(SessionParticipant::getStudentId).toList();
+        Page<SessionParticipant> participants = filter == ResultFilter.NOT_JOINED ? Page.empty(unsorted)
+                : participantRepository.findResultPage(sessionId, filter == ResultFilter.NOT_STARTED,
+                        filter == null ? null : filter.attemptStatus(), everyone, everyone ? Set.of() : inClass,
+                        unsorted);
+        List<Long> joinedIds = participants.getContent().stream().map(SessionParticipant::getStudentId).toList();
 
-        Map<Long, StudentAttempts> attemptByStudent = Map.of();
-        Map<Long, UserSummary> users = Map.of();
-        if (!studentIds.isEmpty()) {
-            attemptByStudent = StudentAttempts.byStudent(
-                    attemptRepository.findBySessionIdAndStudentIdIn(sessionId, studentIds));
-            users = identityApi.findUsers(studentIds);
+        List<Long> listed = filter == null || filter == ResultFilter.NOT_JOINED ? notJoined : List.of();
+        List<Long> notJoinedIds = listed.stream()
+                .skip(Math.max(0, unsorted.getOffset() - participants.getTotalElements()))
+                .limit(unsorted.getPageSize() - joinedIds.size())
+                .toList();
+
+        List<Long> studentIds = Stream.concat(joinedIds.stream(), notJoinedIds.stream()).toList();
+        Map<Long, UserSummary> users = studentIds.isEmpty() ? Map.of() : identityApi.findUsers(studentIds);
+        Map<Long, StudentAttempts> attempts = joinedIds.isEmpty() ? Map.of() : StudentAttempts.byStudent(
+                attemptRepository.findBySessionIdAndStudentIdIn(sessionId, joinedIds));
+
+        List<StudentResultRow> rows = new ArrayList<>();
+        for (SessionParticipant participant : participants) {
+            Long studentId = participant.getStudentId();
+            rows.add(StudentResultRow.from(participant, users.get(studentId), attempts.get(studentId)));
         }
+        notJoinedIds.forEach(studentId -> rows.add(StudentResultRow.notJoined(studentId, users.get(studentId))));
 
-        Map<Long, StudentAttempts> attemptsById = attemptByStudent;
-
-        Map<Long, UserSummary> usersById = users;
-        Page<StudentResultRow> rows = participants.map(participant -> StudentResultRow.from(participant,
-                usersById.get(participant.getStudentId()), attemptsById.get(participant.getStudentId())));
-
-        ResultSummary summary = ResultSummary.of(participantRepository.countBySessionId(sessionId),
-                attemptRepository.findBySessionId(sessionId));
+        List<Attempt> counted = attemptRepository.findBySessionId(sessionId).stream()
+                .filter(attempt -> everyone || inClass.contains(attempt.getStudentId())).toList();
+        ResultSummary summary = ResultSummary.of(everyone ? joined.size() : inClass.size() - notJoined.size(),
+                notJoined.size(), counted);
 
         return new SessionResultsResponse(session.getId(), session.getTitle(), session.getStatus(),
-                session.getMaxScore(), session.getQuestions().size(), summary, PageResponse.from(rows));
+                session.getMaxScore(), session.getQuestions().size(), summary,
+                PageResponse.from(new PageImpl<>(rows, unsorted, participants.getTotalElements() + listed.size())));
     }
 
     /**

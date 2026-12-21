@@ -125,5 +125,6 @@ Trạng thái lưu ở cột `status` ([ADR-0030](adr/0030-vai-tro-quan-tri-admi
 | Khái niệm | Vì sao không có trạng thái riêng |
 |---|---|
 | Tham gia kỳ thi (`SessionParticipant`) | Có dòng là đã tham gia; không có vòng đời nào khác |
-| "Chưa vào thi" trên màn hình giám sát | Tính lúc đọc: đã tham gia nhưng chưa có bài làm |
+| "Chưa làm" / "Chưa bắt đầu" (`NOT_STARTED`) | Tính lúc đọc: đã tham gia nhưng chưa có bài làm |
+| "Chưa vào" / "Vắng" (`NOT_JOINED`) | Tính lúc đọc: được giao qua lớp nhưng chưa tham gia; kỳ thi đã đóng thì gọi là vắng ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)) |
 | Số vi phạm | Đếm từ nhật ký lúc đọc, không phải trạng thái; giáo viên tự quyết định ([ADR-0012](adr/0012-mat-ket-noi-khong-tu-dong-xu-ly.md)) |

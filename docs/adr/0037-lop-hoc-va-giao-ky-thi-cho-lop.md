@@ -68,6 +68,7 @@ Quyền kiểm tra **lúc vào**. Đã vào rồi thì không kiểm tra lại: 
 - Khi kỳ thi chuyển `CLOSED`, chụp danh sách vào `exam_session_roster` (`session_id`, `classroom_id`, `student_id`), trong cùng transaction với việc đóng, dù giáo viên hay job đóng. Từ đó chỉ đọc bản chụp, lớp đổi người không làm đổi kết quả cũ. Kỳ thi bị hủy thì không chụp.
 - **Vắng thi** = có trong danh sách nhưng không có dòng `exam_participant`. Khi kỳ thi đang mở thì hiện là "Chưa vào"; đóng rồi mới gọi là vắng. Người vắng không có điểm và không tính vào điểm trung bình.
 - Học sinh thuộc hai lớp cùng được giao vẫn chỉ một dòng tham gia, tính một người khi đếm sĩ số, và hiện khi lọc theo lớp nào trong hai lớp.
+- Bảng điểm (`GET /api/exam/sessions/{id}/results`) xếp người chưa vào sau mọi người đã vào, lọc bằng `?status=NOT_JOINED` và `?classroomId=`; lọc theo lớp thì phần tóm tắt cũng chỉ tính lớp đó. Màn giám sát trả cả kỳ thi kèm danh sách lớp, giao diện tự lọc.
 
 ### Danh sách kỳ thi trong màn chi tiết lớp
 

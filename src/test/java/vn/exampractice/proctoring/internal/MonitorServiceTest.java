@@ -20,6 +20,7 @@ import vn.exampractice.examination.ExaminationApi;
 import vn.exampractice.examination.dto.AttemptState;
 import vn.exampractice.examination.dto.AttemptSummary;
 import vn.exampractice.examination.dto.SessionAttempts;
+import vn.exampractice.examination.dto.SessionClassroom;
 import vn.exampractice.examination.dto.SessionState;
 import vn.exampractice.identity.IdentityApi;
 import vn.exampractice.identity.dto.UserSummary;
@@ -134,6 +135,22 @@ class MonitorServiceTest {
         assertThat(row.currentQuestion()).isNull();
     }
 
+    /** Người được giao qua lớp mà chưa vào vẫn có dòng, và màn hình nhận danh sách lớp để lọc (ADR-0037). */
+    @Test
+    void student_who_has_not_joined_has_a_row_without_connection_status() {
+        givenSession(inProgress(AN, AN_ATTEMPT),
+                new AttemptSummary(SESSION, CHI, null, AttemptState.NOT_JOINED, 0, null, null, null));
+        when(identityApi.findUsers(List.of(AN, CHI)))
+                .thenReturn(Map.of(CHI, new UserSummary(CHI, "chi", "Lê Chi")));
+
+        MonitorResponse response = service.monitor(TEACHER, SESSION);
+
+        assertThat(response.students().get(1)).isEqualTo(new MonitorRow(CHI, "chi", "Lê Chi", null,
+                AttemptState.NOT_JOINED, 0, null, null, null, 0, null, null, null));
+        assertThat(response.classrooms())
+                .containsExactly(new MonitorResponse.ClassGroup(1L, "10A1", List.of(AN, CHI)));
+    }
+
     @Test
     void only_violations_are_counted() {
         givenSession(inProgress(AN, AN_ATTEMPT));
@@ -223,7 +240,8 @@ class MonitorServiceTest {
 
     private void givenSession(boolean proctored, AttemptSummary... attempts) {
         when(examinationApi.getSessionAttempts(SESSION, TEACHER)).thenReturn(Optional.of(new SessionAttempts(SESSION,
-                "Kiểm tra 45 phút", SessionState.OPEN, START, END, proctored, 40, List.of(attempts))));
+                "Kiểm tra 45 phút", SessionState.OPEN, START, END, proctored, 40, List.of(attempts),
+                List.of(new SessionClassroom(1L, "10A1", List.of(AN, CHI))))));
     }
 
     private static AttemptSummary inProgress(long studentId, long attemptId) {

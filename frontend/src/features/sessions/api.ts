@@ -17,8 +17,11 @@ export type AssignedClass = { id: number; name: string };
 /** Trạng thái bài làm (docs/state-machines.md mục 2). Ba trạng thái sau `IN_PROGRESS` đều đã có điểm. */
 export type AttemptStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED' | 'LOCKED';
 
-/** Lọc bảng điểm; `NOT_STARTED` là đã vào phòng chờ nhưng chưa làm bài. */
-export type ResultFilter = 'NOT_STARTED' | AttemptStatus;
+/**
+ * Lọc bảng điểm; `NOT_JOINED` là được giao qua lớp mà chưa vào (kỳ thi đã đóng thì là vắng thi, ADR-0037),
+ * `NOT_STARTED` là đã vào phòng chờ nhưng chưa làm bài.
+ */
+export type ResultFilter = 'NOT_JOINED' | 'NOT_STARTED' | AttemptStatus;
 
 /**
  * Kỳ thi, dùng cho cả danh sách và chi tiết. Thời điểm là chuỗi ISO-8601 UTC.
@@ -77,6 +80,8 @@ export type SessionInput = {
 
 export type ResultSummary = {
     participantCount: number;
+    /** Được giao mà chưa vào, hoặc vắng thi; không tính vào điểm. */
+    notJoinedCount: number;
     notStartedCount: number;
     inProgressCount: number;
     finishedCount: number;
@@ -93,7 +98,8 @@ export type StudentResultRow = {
     studentId: number;
     username: string | null;
     fullName: string | null;
-    joinedAt: string;
+    /** `null`: được giao qua lớp mà chưa vào kỳ thi. */
+    joinedAt: string | null;
     attemptId: number | null;
     attemptStatus: AttemptStatus | null;
     startedAt: string | null;
@@ -305,11 +311,19 @@ export function changeResultVisibility(id: number, resultVisibility: ResultVisib
     return http.put(`/api/exam/sessions/${id}/result-visibility`, { resultVisibility });
 }
 
-/** Điểm cao trước, chưa có điểm xuống cuối. */
-export function getResults(id: number, page: number, status: ResultFilter | null): Promise<SessionResults> {
+/** Điểm cao trước, chưa có điểm xuống sau, chưa vào thi ở cuối. Lọc theo lớp thì tóm tắt cũng chỉ tính lớp đó. */
+export function getResults(
+    id: number,
+    page: number,
+    status: ResultFilter | null,
+    classroomId: number | null,
+): Promise<SessionResults> {
     const params = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) });
     if (status !== null) {
         params.set('status', status);
+    }
+    if (classroomId !== null) {
+        params.set('classroomId', String(classroomId));
     }
     return http.get(`/api/exam/sessions/${id}/results?${params}`);
 }

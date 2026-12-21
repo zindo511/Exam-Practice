@@ -1,8 +1,9 @@
-import type { EventType, MonitorRow, MonitorState } from './api';
+import { notJoinedLabel } from '../sessions/format';
+import type { EventType, MonitorClass, MonitorRow, MonitorState } from './api';
 
-export type Filter = 'ALL' | 'IN_PROGRESS' | 'OFFLINE' | 'VIOLATION' | 'NOT_STARTED' | 'ENDED';
+export type Filter = 'ALL' | 'NOT_JOINED' | 'IN_PROGRESS' | 'OFFLINE' | 'VIOLATION' | 'NOT_STARTED' | 'ENDED';
 
-export const FILTER_LABEL: Record<Filter, string> = {
+const FILTER_LABEL: Record<Exclude<Filter, 'NOT_JOINED'>, string> = {
     ALL: 'Tất cả',
     IN_PROGRESS: 'Đang làm',
     OFFLINE: 'Mất kết nối',
@@ -11,8 +12,28 @@ export const FILTER_LABEL: Record<Filter, string> = {
     ENDED: 'Đã kết thúc',
 };
 
+/** Các nút lọc theo thứ tự: chỉ có "Mất kết nối" khi bật giám sát, chỉ có "Chưa vào" khi kỳ thi giao cho lớp. */
+export function filtersFor(proctored: boolean, byClass: boolean, closed: boolean): { key: Filter; label: string }[] {
+    const keys = (Object.keys(FILTER_LABEL) as (keyof typeof FILTER_LABEL)[])
+        .filter((key) => proctored || key !== 'OFFLINE');
+    return [
+        ...keys.map((key) => ({ key, label: FILTER_LABEL[key] })),
+        ...(byClass ? [{ key: 'NOT_JOINED' as const, label: notJoinedLabel(closed) }] : []),
+    ];
+}
+
+/** Học sinh của lớp đang lọc; không lọc thì trả nguyên danh sách. */
+export function inClass(rows: MonitorRow[], classroom: MonitorClass | undefined): MonitorRow[] {
+    if (classroom === undefined) {
+        return rows;
+    }
+    const ids = new Set(classroom.studentIds);
+    return rows.filter((row) => ids.has(row.studentId));
+}
+
 const TESTS: Record<Filter, (row: MonitorRow) => boolean> = {
     ALL: () => true,
+    NOT_JOINED: (row) => row.status === 'NOT_JOINED',
     IN_PROGRESS: (row) => row.status === 'IN_PROGRESS',
     OFFLINE: (row) => row.connectionStatus === 'OFFLINE',
     VIOLATION: (row) => row.violationCount > 0,
@@ -24,13 +45,18 @@ export function matches(filter: Filter, row: MonitorRow): boolean {
     return TESTS[filter](row);
 }
 
-export const STATE_LABEL: Record<MonitorState, string> = {
+const STATE_LABEL: Record<Exclude<MonitorState, 'NOT_JOINED'>, string> = {
     NOT_STARTED: 'Chưa bắt đầu',
     IN_PROGRESS: 'Đang làm',
     SUBMITTED: 'Đã nộp',
     EXPIRED: 'Hết giờ',
     LOCKED: 'Bị khóa',
 };
+
+/** Chưa vào thì gọi là vắng khi kỳ thi đã đóng. */
+export function stateLabel(state: MonitorState, closed: boolean): string {
+    return state === 'NOT_JOINED' ? notJoinedLabel(closed) : STATE_LABEL[state];
+}
 
 /** Câu nhật ký; sự kiện của giáo viên kèm ghi chú backend lưu, ví dụ "Cộng 10 phút". */
 export function eventText(type: EventType, detail: string | null): string {

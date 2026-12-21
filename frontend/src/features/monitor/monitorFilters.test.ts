@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { MonitorRow } from './api';
-import { eventText, formatOfflineDuration, matches, newViolators } from './monitorFilters';
+import { eventText, filtersFor, formatOfflineDuration, inClass, matches, newViolators, stateLabel } from './monitorFilters';
 
 function row(overrides: Partial<MonitorRow>): MonitorRow {
     return {
@@ -26,6 +26,27 @@ test('đã kết thúc gồm tự nộp, hết giờ và bị khóa', () => {
     expect(matches('ENDED', row({ status: 'EXPIRED' }))).toBe(true);
     expect(matches('ENDED', row({ status: 'LOCKED' }))).toBe(true);
     expect(matches('ENDED', row({ status: 'IN_PROGRESS' }))).toBe(false);
+});
+
+test('chưa vào khác chưa bắt đầu, và gọi là vắng khi kỳ thi đã đóng', () => {
+    expect(matches('NOT_JOINED', row({ status: 'NOT_JOINED' }))).toBe(true);
+    expect(matches('NOT_STARTED', row({ status: 'NOT_JOINED' }))).toBe(false);
+    expect(matches('ENDED', row({ status: 'NOT_JOINED' }))).toBe(false);
+    expect(stateLabel('NOT_JOINED', false)).toBe('Chưa vào');
+    expect(stateLabel('NOT_JOINED', true)).toBe('Vắng');
+});
+
+test('nút lọc theo cách vào thi và chế độ giám sát', () => {
+    expect(filtersFor(false, false, false).map((f) => f.key))
+        .toEqual(['ALL', 'IN_PROGRESS', 'VIOLATION', 'NOT_STARTED', 'ENDED']);
+    expect(filtersFor(true, true, true).at(-1)).toEqual({ key: 'NOT_JOINED', label: 'Vắng' });
+});
+
+test('lọc theo lớp giữ thứ tự; không chọn lớp thì giữ nguyên', () => {
+    const rows = [row({ studentId: 1 }), row({ studentId: 2 }), row({ studentId: 3 })];
+
+    expect(inClass(rows, { id: 7, name: '10A1', studentIds: [3, 1] }).map((r) => r.studentId)).toEqual([1, 3]);
+    expect(inClass(rows, undefined)).toBe(rows);
 });
 
 test('có vi phạm tính theo số lần, không theo trạng thái', () => {

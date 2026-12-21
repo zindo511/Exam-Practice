@@ -6,12 +6,14 @@ import java.time.Instant;
 import vn.exampractice.identity.dto.UserSummary;
 
 /**
- * Một dòng trên bảng điểm của giáo viên: một học sinh đã tham gia kỳ thi. Học sinh làm nhiều lần thì vẫn một
+ * Một dòng trên bảng điểm của giáo viên: một học sinh đã tham gia kỳ thi, hoặc được
+ * giao qua lớp mà chưa vào (ADR-0037). Học sinh làm nhiều lần thì vẫn một
  * dòng; các lần xem ở {@code GET /api/exam/sessions/{id}/attempts?studentId=} (ADR-0026). Giáo viên luôn thấy
  * điểm, không phụ thuộc {@link ResultVisibility}.
  *
  * @param username      rỗng nếu không tìm thấy tài khoản
  * @param fullName      rỗng nếu không tìm thấy tài khoản
+ * @param joinedAt      rỗng nếu được giao mà chưa vào; kỳ thi đã đóng thì là vắng thi
  * @param attemptId     lần làm mới nhất; rỗng nếu học sinh chưa làm lần nào
  * @param attemptStatus trạng thái của lần mới nhất
  * @param startedAt     lúc bắt đầu lần mới nhất
@@ -32,6 +34,12 @@ record StudentResultRow(
         int attemptCount,
         Integer correctCount,
         BigDecimal score) {
+
+    /** Học sinh được giao mà chưa vào kỳ thi. */
+    static StudentResultRow notJoined(Long studentId, UserSummary user) {
+        return new StudentResultRow(studentId, user == null ? null : user.username(),
+                user == null ? null : user.fullName(), null, null, null, null, null, 0, null, null);
+    }
 
     /**
      * @param user     {@code null} nếu không tìm thấy tài khoản

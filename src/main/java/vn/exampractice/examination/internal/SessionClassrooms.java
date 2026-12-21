@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import vn.exampractice.classroom.ClassroomApi;
 import vn.exampractice.classroom.dto.ClassroomStudent;
 import vn.exampractice.classroom.dto.ClassroomSummary;
+import vn.exampractice.examination.dto.SessionClassroom;
 import vn.exampractice.shared.error.BusinessException;
 
 /**
@@ -87,6 +88,37 @@ class SessionClassrooms {
                 .map(SessionClass::getClassroomId).toList();
         rosterRepository.saveAll(classroomApi.findStudents(classroomIds).stream()
                 .map(s -> new SessionRosterEntry(session.getId(), s.classroomId(), s.studentId())).toList());
+    }
+
+    /**
+     * Các lớp được giao kèm học sinh của từng lớp, để biết ai chưa vào thi. Kỳ thi đã đóng lấy từ bản chụp, chưa đóng
+     * lấy theo lớp hiện tại; kỳ thi vào bằng mã hoặc đã bị hủy thì rỗng.
+     */
+    List<SessionClassroom> studentsByClass(ExamSession session) {
+        if (session.getAccessMode() != AccessMode.CLASS || session.getStatus() == SessionStatus.CANCELLED) {
+            return List.of();
+        }
+        List<SessionClass> classes = classRepository.findBySessionIdInOrderByIdAsc(List.of(session.getId()));
+        Map<Long, List<Long>> students = session.getStatus() == SessionStatus.CLOSED
+                ? rosterRepository.findBySessionIdOrderByIdAsc(session.getId()).stream()
+                        .collect(Collectors.groupingBy(SessionRosterEntry::getClassroomId,
+                                Collectors.mapping(SessionRosterEntry::getStudentId, Collectors.toList())))
+                : classroomApi.findStudents(classes.stream().map(SessionClass::getClassroomId).toList()).stream()
+                        .collect(Collectors.groupingBy(ClassroomStudent::classroomId,
+                                Collectors.mapping(ClassroomStudent::studentId, Collectors.toList())));
+        return classes.stream()
+                .map(c -> new SessionClassroom(c.getClassroomId(), c.getClassroomName(),
+                        students.getOrDefault(c.getClassroomId(), List.of())))
+                .toList();
+    }
+
+    /** Học sinh được giao mà chưa vào kỳ thi, mỗi người một lần dù thuộc nhiều lớp. */
+    static List<Long> notJoined(Collection<SessionClassroom> classrooms, Set<Long> joinedStudentIds) {
+        return classrooms.stream()
+                .flatMap(c -> c.studentIds().stream())
+                .distinct()
+                .filter(id -> !joinedStudentIds.contains(id))
+                .toList();
     }
 
     /**

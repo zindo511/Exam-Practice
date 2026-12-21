@@ -65,6 +65,11 @@
     background: transparent;
 }
 
+.classFilter {
+    width: 180px;
+    max-width: 100%;
+}
+
 .filter {
     min-height: 32px;
     padding: var(--space-1) var(--space-4);
@@ -183,6 +188,13 @@
     font-weight: 600;
     line-height: var(--line-height-tight);
     white-space: nowrap;
+}
+
+.tag_NOT_JOINED {
+    composes: tag;
+    border-style: dashed;
+    border-color: var(--color-border);
+    color: var(--color-text-secondary);
 }
 
 .tag_NOT_STARTED {

@@ -138,8 +138,9 @@ class ExamSessionController {
     @GetMapping("/{id}/results")
     SessionResultsResponse results(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
                                    @RequestParam(required = false) ResultFilter status,
+                                   @RequestParam(required = false) Long classroomId,
                                    @ParameterObject Pageable pageable) {
-        return resultService.results(user.id(), id, status, pageable);
+        return resultService.results(user.id(), id, status, classroomId, pageable);
     }
 
     /**

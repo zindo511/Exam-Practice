@@ -204,7 +204,7 @@ Màn hình giám sát của giáo viên, cập nhật định kỳ bằng pollin
 
 | Giáo viên xem được | Giáo viên can thiệp được |
 |---|---|
-| Ai đang ở phòng chờ, đang làm, đã nộp | **Cộng thêm giờ** cho một học sinh |
+| Ai chưa vào (kỳ thi giao cho lớp), đang ở phòng chờ, đang làm, đã nộp | **Cộng thêm giờ** cho một học sinh |
 | Tiến độ từng học sinh (đã trả lời bao nhiêu câu, đang xem câu nào) và thời gian còn lại | **Khóa bài** của học sinh vi phạm |
 | **Trạng thái kết nối** (trực tuyến / mất kết nối qua heartbeat 15 giây, ngưỡng 45 giây) và bộ lọc học sinh mất kết nối | |
 | **Sự kiện bất thường** (rời tab, thoát toàn màn hình, mở ứng dụng khác) và nhật ký chi tiết của từng học sinh | |
@@ -224,6 +224,7 @@ Giao kỳ thi cho lớp (phần này nằm ở `examination`):
 - Lúc tạo kỳ thi, giáo viên chọn **vào bằng mã** hoặc **giao cho lớp** (một hoặc nhiều lớp, đổi được tới khi kỳ thi đóng)
 - Học sinh trong lớp thấy kỳ thi trong "Kỳ thi của tôi" và vào thẳng, không cần mã; người ngoài lớp nhập đúng mã thì được nhắc vào lớp trước
 - Xem kỳ thi của một lớp bằng `?classroomId=`, kèm số học sinh trong lớp đã vào trên sĩ số
+- Bảng điểm và màn giám sát hiện cả học sinh **chưa vào** (đóng kỳ thi rồi thì là **vắng**), lọc được theo từng lớp; người vắng không tính vào điểm trung bình
 - Lúc đóng, danh sách lớp được chụp lại, nên lớp đổi người không làm đổi kết quả cũ
 
 ### 3.6. Ngoài phạm vi MVP
@@ -233,7 +234,6 @@ Giao kỳ thi cho lớp (phần này nằm ở `examination`):
 | Câu hỏi tự luận, giáo viên chấm tay | Khi đó tách module `grading` riêng |
 | Chấm lại, hủy câu hỏi sai đáp án trong kỳ thi đang diễn ra | |
 | Làm lại nhiều lần (chế độ luyện tập) | Thêm `maxAttempts` cho kỳ thi |
-| Hiện tên người vắng trong bảng điểm và màn giám sát | Đã có danh sách chụp lúc đóng ([ADR-0037](docs/adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)) |
 | Ngân hàng câu hỏi dùng chung, gắn tag, đề động bốc câu riêng cho từng ca thi, câu hỏi chùm | Đã có phân loại môn › chuyên đề › mức độ và bốc câu theo ma trận vào đề tĩnh ([ADR-0035](docs/adr/0035-phan-loai-cau-hoi-va-boc-cau-tu-dong.md)) |
 | Phiên bản đề | Hiện tại dùng snapshot lúc mở kỳ thi |
 | Giám sát realtime bằng SSE/WebSocket, phát hiện học sinh mất kết nối | MVP dùng polling, không có heartbeat ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)); SSE mới dùng cho phòng chờ ([ADR-0024](docs/adr/0024-sse-cho-phong-cho.md)) |
