@@ -92,7 +92,8 @@ class QuestionControllerTest {
     void blank_option_is_rejected() throws Exception {
         perform(post(URL), teacher(TEACHER_ID), body("Câu hỏi", List.of("A", " "), 0))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].field").value("options[1]"));
+                .andExpect(jsonPath("$.errors", hasSize(1)))
+                .andExpect(jsonPath("$.errors[0].field").value("optionTextPresent"));
     }
 
     @Test
