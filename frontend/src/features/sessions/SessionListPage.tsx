@@ -120,17 +120,18 @@ export function SessionListPage() {
             },
         },
         {
-            title: 'Đã nộp / Tham gia',
+            // Số bài đã nộp trên số học sinh đã vào thi, kèm thanh tiến độ; tiêu đề ngắn để không xuống dòng.
+            title: 'Đã nộp',
             key: 'progress',
-            width: 150,
-            ...labelCell('Đã nộp / Tham gia'),
-            render: (_, session) => (session.status === 'SCHEDULED' && session.participantCount === 0
-                ? <span className={styles.muted}>Chưa có ai</span>
-                : (
-                    <span className={styles.progress}>
-                        <strong>{session.finishedCount}</strong>/{session.participantCount}
+            width: 120,
+            ...labelCell('Đã nộp'),
+            render: (_, session) => (session.participantCount === 0
+                ? (
+                    <span className={styles.muted}>
+                        {session.status === 'CLOSED' || session.status === 'CANCELLED' ? 'Không ai thi' : 'Chưa có ai'}
                     </span>
-                )),
+                )
+                : <SubmitProgress finished={session.finishedCount} joined={session.participantCount} />),
         },
         {
             title: 'Trạng thái',
@@ -241,5 +242,23 @@ export function SessionListPage() {
                 />
             )}
         </Flex>
+    );
+}
+
+/** "3/5" cùng thanh tiến độ; nộp đủ thì thanh xanh. */
+function SubmitProgress({ finished, joined }: { finished: number; joined: number }) {
+    const percent = Math.round((finished / joined) * 100);
+    return (
+        <span className={styles.progress} title={`${finished} bài đã nộp trên ${joined} học sinh đã vào thi`}>
+            <span className={styles.progressText}>
+                <strong>{finished}</strong>/{joined}
+            </span>
+            <span className={styles.progressTrack} aria-hidden="true">
+                <span
+                    className={finished >= joined ? styles.progressFillDone : styles.progressFill}
+                    style={{ width: `${percent}%` }}
+                />
+            </span>
+        </span>
     );
 }

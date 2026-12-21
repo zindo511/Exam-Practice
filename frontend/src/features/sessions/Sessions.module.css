@@ -77,7 +77,34 @@
 }
 
 .progress {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 72px;
     font-variant-numeric: tabular-nums;
+}
+
+.progressText {
+    line-height: 1.2;
+}
+
+.progressTrack {
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-muted);
+    overflow: hidden;
+}
+
+.progressFill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-primary);
+}
+
+.progressFillDone {
+    composes: progressFill;
+    background: var(--color-success);
 }
 
 .warning {
@@ -362,6 +389,38 @@
     background: var(--color-surface-subtle);
 }
 
+/* Các phần của đề, mỗi phần có tiêu đề và điểm của phần (ADR-0034). */
+.partList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+h3.partHeading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    margin: 0 0 var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--font-size-md);
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
+h3.partHeading strong {
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.partScore {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+}
+
 .answerList {
     list-style: none;
     margin: 0;
@@ -423,12 +482,52 @@
  * Hộp thoại bài làm canh giữa màn hình và cao gần hết màn hình (chừa tiêu đề, nút Đóng và lề), thay cho mức chung
  * của hộp thoại, để đọc được nhiều câu mà không phải cuộn liên tục.
  */
-.attemptScrollBody {
-    composes: modalScrollBody from '../../shared/surface.module.css';
-    max-height: calc(100vh - 190px);
+/* Thông tin chung của bài làm xếp thành hàng ngang, xuống dòng khi hẹp. */
+.factsRow {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
 }
 
-/* Danh sách câu bên trái, bảng câu bên phải dính theo khi cuộn vùng nội dung của hộp thoại. */
+.factsRow dt {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.factsRow dd {
+    margin: 0;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.factScore {
+    font-size: var(--font-size-lg);
+    color: var(--color-primary);
+}
+
+/* Số câu kèm chuyên đề, mức độ của câu (ADR-0035). */
+.answerTitle {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.answerTopic {
+    padding: 0 var(--space-2);
+    border-radius: 999px;
+    background: var(--color-surface-muted);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+}
+
+/*
+ * Danh sách câu bên trái, bảng câu bên phải dính theo khi cuộn trang. `--review-sticky-top` là đáy của thanh chuyển
+ * học sinh đang dính ở đầu trang, do trang xem bài làm đặt.
+ */
 .reviewColumns {
     display: flex;
     align-items: flex-start;
@@ -446,9 +545,9 @@
 .paletteBox {
     flex: 0 0 248px;
     position: sticky;
-    top: 0;
+    top: calc(var(--review-sticky-top, 0px) + var(--space-3));
     z-index: 1;
-    max-height: calc(100vh - 200px);
+    max-height: calc(100vh - var(--review-sticky-top, 0px) - var(--space-6));
     box-sizing: border-box;
     overflow-y: auto;
     padding: var(--space-4);
@@ -493,6 +592,15 @@
         flex: 0 0 36px;
     }
 
+    .paletteBox .paletteGroup {
+        flex: none;
+        margin: 0 0 0 var(--space-2);
+    }
+
+    .paletteBox .paletteGroup:first-child {
+        margin-left: 0;
+    }
+
     .paletteBox .legend {
         display: none;
     }
@@ -502,6 +610,21 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
     gap: var(--space-2);
+}
+
+/* Nhãn phần chen giữa các ô: trọn một hàng của lưới; màn hẹp (các ô xếp một hàng ngang) thành nhãn nhỏ đứng trước. */
+.paletteGroup {
+    grid-column: 1 / -1;
+    align-self: center;
+    margin-top: var(--space-1);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+
+.paletteGroup:first-child {
+    margin-top: 0;
 }
 
 .cell {
@@ -648,7 +771,6 @@
     min-width: 0;
     max-width: 68ch;
     font-size: var(--font-size-lg);
-    font-weight: 500;
     line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -793,6 +915,24 @@
     font-weight: 600;
 }
 
+/* Lựa chọn có hình (ADR-0036): xếp 2 cột để so các hình, ghi chú xuống dưới để không ép nhỏ hình. */
+.choices:has(> li img) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(180px, 50% - var(--space-2))), 1fr));
+}
+
+.choices > li:has(img) {
+    flex-wrap: wrap;
+}
+
+.choices > li:has(img) .choiceText {
+    flex: 1 1 0;
+}
+
+.choices > li:has(img) .choiceNote {
+    flex-basis: 100%;
+}
+
 @media (max-width: 992px) {
     .statsGroups {
         grid-template-columns: minmax(0, 1fr);
@@ -872,4 +1012,161 @@
     background: var(--color-success-bg) !important;
     color: var(--color-success-text) !important;
     border-color: var(--color-success-border) !important;
+}
+
+/* ---------- Xem nhanh bài làm ---------- */
+
+.peek {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.peekStats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+}
+
+.peekStats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-subtle);
+}
+
+.peekLabel {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.peekValue {
+    font-size: var(--font-size-lg);
+    font-variant-numeric: tabular-nums;
+}
+
+.peekValue strong {
+    color: var(--color-primary);
+}
+
+.peekCounts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.peekCount {
+    padding: 2px var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.peekRight {
+    composes: peekCount;
+    border-color: var(--color-success-border);
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+
+.peekWrong {
+    composes: peekCount;
+    border-color: var(--color-danger-border);
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+}
+
+.peekBlank {
+    composes: peekCount;
+    border-color: var(--color-border);
+    background: var(--color-surface-muted);
+    color: var(--color-text-secondary);
+}
+
+h3.peekHeading {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+}
+
+.peekTopics {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.peekTopicHead {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-1);
+    font-size: var(--font-size-sm);
+}
+
+.peekTopicNone {
+    font-style: italic;
+    color: var(--color-text-secondary);
+}
+
+.peekTopicValue {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+}
+
+.peekParts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--font-size-sm);
+}
+
+.peekParts li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.peekBar {
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-muted);
+    overflow: hidden;
+}
+
+.peekFill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+}
+
+.peekFillHigh {
+    composes: peekFill;
+    background: var(--color-success);
+}
+
+.peekFillMid {
+    composes: peekFill;
+    background: var(--color-warning-accent);
+}
+
+.peekFillLow {
+    composes: peekFill;
+    background: var(--color-danger);
+}
+
+.peekFooter {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
 }

@@ -13,7 +13,11 @@ const existing: Question = {
     acceptedAnswers: null,
     imageKey: null,
     imageUrl: null,
+    optionImageKeys: null,
+    optionImageUrls: null,
     explanation: null,
+    topicId: null,
+    difficulty: null,
     createdAt: '',
     updatedAt: '',
 };

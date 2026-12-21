@@ -21,6 +21,7 @@ import vn.exampractice.shared.storage.FileKey;
  * @param voided           câu đã hủy, được tính đúng cho mọi bài
  * @param adjusted         câu đang khác bản chụp đề (đã hủy, hoặc đáp án khác đáp án gốc)
  * @param adjustedAt       lần cuối sửa đáp án, hủy hoặc bỏ hủy; rỗng nếu chưa đụng tới
+ * @param optionImageUrls  đường dẫn hình của từng lựa chọn (ADR-0036); rỗng nếu không lựa chọn nào có hình
  */
 record SessionQuestionResponse(
         Long id,
@@ -38,12 +39,14 @@ record SessionQuestionResponse(
         boolean adjusted,
         Instant adjustedAt,
         List<Boolean> correctFlags,
-        int weight) {
+        int weight,
+        List<String> optionImageUrls) {
 
     static SessionQuestionResponse from(SessionQuestion question) {
         return new SessionQuestionResponse(question.getId(), question.getPosition(), question.getSourceQuestionId(),
                 question.getType(), question.getContent(), FileKey.urlOf(question.getImageKey()), question.getOptions(),
                 question.getCorrectOption(), question.getCorrectOptions(), question.getAcceptedAnswers(), question.getExplanation(), question.isVoided(),
-                question.isAdjusted(), question.getAdjustedAt(), question.getCorrectFlags(), question.getWeight());
+                question.isAdjusted(), question.getAdjustedAt(), question.getCorrectFlags(), question.getWeight(),
+                FileKey.urlsOf(question.getOptionImageKeys()));
     }
 }

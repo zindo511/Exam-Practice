@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Flex, Input, Pagination, Skeleton, Tag } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { NodeIndexOutlined, SearchOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '../../shared/EmptyState';
 import { MathText } from '../../shared/math/MathText';
@@ -9,9 +9,13 @@ import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { listQuestions, PAGE_SIZE, type Question } from '../questions/api';
 import { BulkImportDialog } from '../questions/BulkImportDialog';
 import { QuestionFormDialog } from '../questions/QuestionFormDialog';
+import { SUBJECTS_KEY, useSubjects } from '../questions/subjects';
+import { TopicSelect } from '../questions/TopicSelect';
+import { AutoPickDialog } from './AutoPickDialog';
 import styles from './ExamEditorPage.module.css';
 
 type Props = {
+    examId: number;
     /** ID các câu đang có trong đề, để hiện "Đã thêm". */
     addedIds: Set<number>;
     /** Đề đã đủ số câu tối đa. */
@@ -27,21 +31,30 @@ type Props = {
  * Cột bên phải màn soạn đề: tìm câu trong ngân hàng để thêm vào đề, hoặc soạn câu mới ngay tại đây.
  * Câu mới được lưu vào ngân hàng rồi tự thêm vào cuối đề, nên không phải rời màn soạn đề.
  */
-export function QuestionBankPanel({ addedIds, full, remaining, onAdd, onAddMany }: Props) {
+export function QuestionBankPanel({ examId, addedIds, full, remaining, onAdd, onAddMany }: Props) {
     const [keyword, setKeyword] = useState('');
+    const [topicId, setTopicId] = useState<number | null>(null);
     const [page, setPage] = useState(0);
     const [creating, setCreating] = useState(false);
     const [importing, setImporting] = useState(false);
+    const [picking, setPicking] = useState(false);
     const queryClient = useQueryClient();
+    const subjects = useSubjects().data ?? [];
     const search = useDebouncedValue(keyword.trim(), 300);
 
     const questions = useQuery({
-        queryKey: ['questions', page, search],
-        queryFn: () => listQuestions(page, search),
+        queryKey: ['questions', page, search, 'topic', topicId],
+        queryFn: () => listQuestions(page, search, { topicId }),
         placeholderData: keepPreviousData,
     });
 
-    useEffect(() => setPage(0), [search]);
+    useEffect(() => setPage(0), [search, topicId]);
+
+    /** Câu mới làm đổi số câu trên cây môn › chuyên đề. */
+    function refresh(): void {
+        void queryClient.invalidateQueries({ queryKey: ['questions'] });
+        void queryClient.invalidateQueries({ queryKey: SUBJECTS_KEY });
+    }
 
     const data = questions.data;
 
@@ -50,6 +63,7 @@ export function QuestionBankPanel({ addedIds, full, remaining, onAdd, onAddMany 
             <Flex wrap justify="space-between" align="center" gap={8}>
                 <h2 id="bank-title" className={styles.panelTitle}>Thêm từ ngân hàng</h2>
                 <Flex wrap gap={8}>
+                    <Button disabled={full} icon={<NodeIndexOutlined />} onClick={() => setPicking(true)}>Bốc theo ma trận</Button>
                     <Button disabled={full} onClick={() => setImporting(true)}>Nhập nhiều câu</Button>
                     <Button disabled={full} onClick={() => setCreating(true)}>Soạn câu mới</Button>
                 </Flex>
@@ -64,6 +78,15 @@ export function QuestionBankPanel({ addedIds, full, remaining, onAdd, onAddMany 
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
                 />
+                {subjects.length > 0 && (
+                    <TopicSelect
+                        subjects={subjects}
+                        value={topicId}
+                        onChange={setTopicId}
+                        placeholder="Mọi chuyên đề"
+                        aria-label="Lọc theo chuyên đề"
+                    />
+                )}
             </div>
 
             {full && <Alert type="warning" showIcon title="Đề đã đủ 100 câu, không thêm được nữa." />}
@@ -128,7 +151,7 @@ export function QuestionBankPanel({ addedIds, full, remaining, onAdd, onAddMany 
                     onSaved={(questions) => {
                         setImporting(false);
                         onAddMany(questions);
-                        void queryClient.invalidateQueries({ queryKey: ['questions'] });
+                        refresh();
                     }}
                 />
             )}
@@ -140,7 +163,19 @@ export function QuestionBankPanel({ addedIds, full, remaining, onAdd, onAddMany 
                     onSaved={(question) => {
                         setCreating(false);
                         onAdd(question);
-                        void queryClient.invalidateQueries({ queryKey: ['questions'] });
+                        refresh();
+                    }}
+                />
+            )}
+            {picking && (
+                <AutoPickDialog
+                    examId={examId}
+                    excludeIds={[...addedIds]}
+                    remaining={remaining}
+                    onClose={() => setPicking(false)}
+                    onPicked={(picked) => {
+                        setPicking(false);
+                        onAddMany(picked);
                     }}
                 />
             )}

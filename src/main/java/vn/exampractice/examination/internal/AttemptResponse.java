@@ -70,6 +70,10 @@ record AttemptResponse(
      * @param earnedPoints    điểm câu đạt được theo thang của kỳ thi, làm tròn 2 chữ số, chỉ để hiển thị; rỗng trừ khi
      *                        {@code answersRevealed}
      * @param maxPoints       điểm tối đa của câu theo thang của kỳ thi; rỗng trừ khi {@code answersRevealed}
+     * @param difficulty      mức độ của câu lúc mở kỳ thi (ADR-0035), hiện cho học sinh cả khi đang làm; rỗng nếu câu
+     *                        chưa phân loại
+     * @param optionImageUrls đường dẫn hình của từng lựa chọn (ADR-0036), cùng thứ tự với {@code options}; rỗng nếu
+     *                        không lựa chọn nào có hình, phần tử rỗng là lựa chọn không có hình
      */
     record Item(
             Long questionId,
@@ -90,7 +94,9 @@ record AttemptResponse(
             List<Boolean> trueFalse,
             List<Boolean> correctFlags,
             BigDecimal earnedPoints,
-            BigDecimal maxPoints) {
+            BigDecimal maxPoints,
+            Difficulty difficulty,
+            List<String> optionImageUrls) {
     }
 
     static AttemptResponse of(Attempt attempt, ExamSession session, Instant now) {
@@ -127,7 +133,8 @@ record AttemptResponse(
                     answer == null ? null : answer.getTrueFalse(),
                     showAnswers ? question.getCorrectFlags() : null,
                     showAnswers ? grading.earnedPoints(question.getId(), answer) : null,
-                    showAnswers ? grading.maxPoints(question.getId()) : null));
+                    showAnswers ? grading.maxPoints(question.getId()) : null,
+                    question.getDifficulty(), order.orderOptionImageUrls(question)));
             if (finished && question.isAdjusted()) {
                 adjustedPositions.add(displayPosition);
             }

@@ -3,7 +3,7 @@ import { Button, Typography } from 'antd';
 import type { TooltipProps } from 'antd';
 import { AppstoreOutlined, DownOutlined, FolderOpenOutlined, FolderOutlined, PlusOutlined } from '@ant-design/icons';
 import { childrenOf, pathOf, totalExamCount, type ExamFolder } from './folders';
-import styles from './ExamListPage.module.css';
+import styles from '../../shared/sideNav.module.css';
 
 type Props = {
     folders: ExamFolder[];

@@ -12,6 +12,17 @@ export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
     SHORT_ANSWER: 'Trả lời ngắn',
 };
 
+/** Mức độ nhận thức theo chương trình GDPT 2018 (ADR-0035). */
+export type Difficulty = 'KNOW' | 'UNDERSTAND' | 'APPLY';
+
+export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
+    KNOW: 'Biết',
+    UNDERSTAND: 'Hiểu',
+    APPLY: 'Vận dụng',
+};
+
+export const DIFFICULTIES: Difficulty[] = ['KNOW', 'UNDERSTAND', 'APPLY'];
+
 export type Question = {
     id: number;
     type: QuestionType;
@@ -30,24 +41,40 @@ export type Question = {
     imageKey: string | null;
     /** Đường dẫn hiện ảnh, không cần đăng nhập; `null` nếu không có ảnh. */
     imageUrl: string | null;
+    /** Key ảnh của từng lựa chọn hay từng ý (ADR-0036), gửi lại khi sửa câu; `null` nếu không lựa chọn nào có hình. */
+    optionImageKeys: (string | null)[] | null;
+    /** Đường dẫn hình của từng lựa chọn, cùng thứ tự với `options`; `null` nếu không có hình nào. */
+    optionImageUrls: (string | null)[] | null;
     /** Lời giải / giải thích đáp án (hỗ trợ LaTeX); `null` nếu chưa có. */
     explanation: string | null;
+    /** Chuyên đề (ADR-0035); `null` là chưa phân loại. Tên lấy từ cây môn › chuyên đề. */
+    topicId: number | null;
+    /** `null` là chưa phân loại. */
+    difficulty: Difficulty | null;
     createdAt: string;
     updatedAt: string;
 };
+
+/**
+ * Phân loại gửi kèm câu (ADR-0035). Sửa câu là gửi lại đủ mọi trường, nên không gửi (hoặc gửi `null`) là bỏ phân
+ * loại: muốn giữ thì gửi lại giá trị cũ.
+ */
+export type Classification = { topicId?: number | null; difficulty?: Difficulty | null };
 
 /**
  * Câu gửi lên khi tạo hoặc sửa. Câu trắc nghiệm gửi `options` và `correctOption`; câu nhiều đáp án gửi `options` và
  * `correctOptions`; câu đúng sai gửi 4 ý trong `options` và `correctFlags`; câu trả lời ngắn gửi
  * `acceptedAnswers` và không gửi `options`. Sửa câu mà không gửi `imageKey` (hoặc gửi `null`) là bỏ ảnh.
  */
-export type QuestionInput =
+export type QuestionInput = Classification & (
     | {
         type: 'SINGLE_CHOICE';
         content: string;
         options: string[];
         correctOption: number;
         imageKey?: string | null;
+        /** Hình của từng lựa chọn (ADR-0036), dài bằng `options`; `null` là không có hình nào. */
+        optionImageKeys?: (string | null)[] | null;
         explanation?: string | null;
     }
     | {
@@ -56,6 +83,7 @@ export type QuestionInput =
         options: string[];
         correctOptions: number[];
         imageKey?: string | null;
+        optionImageKeys?: (string | null)[] | null;
         explanation?: string | null;
     }
     | {
@@ -64,6 +92,7 @@ export type QuestionInput =
         options: string[];
         correctFlags: boolean[];
         imageKey?: string | null;
+        optionImageKeys?: (string | null)[] | null;
         explanation?: string | null;
     }
     | {
@@ -72,7 +101,7 @@ export type QuestionInput =
         acceptedAnswers: string[];
         imageKey?: string | null;
         explanation?: string | null;
-    };
+    });
 
 /** Giống giới hạn của backend (ADR-0025). */
 export const MAX_ACCEPTED_ANSWERS = 10;
@@ -101,9 +130,17 @@ export const PAGE_SIZE = 20;
 
 /**
  * Lọc ngân hàng câu hỏi. `type` rỗng là mọi loại; `unused` chỉ lấy câu chưa nằm trong đề nào đang dùng (đề đã
- * lưu trữ không tính).
+ * lưu trữ không tính); `subjectId`, `topicId`, `difficulty` lọc theo phân loại và `unclassified` chỉ lấy câu thiếu
+ * chuyên đề hoặc mức độ (ADR-0035).
  */
-export type QuestionFilter = { type?: QuestionType | null; unused?: boolean };
+export type QuestionFilter = {
+    type?: QuestionType | null;
+    unused?: boolean;
+    subjectId?: number | null;
+    topicId?: number | null;
+    difficulty?: Difficulty | null;
+    unclassified?: boolean;
+};
 
 /** Câu hỏi của giáo viên, mới nhất trước. `keyword` rỗng thì không lọc; các điều kiện ghép bằng "và". */
 export function listQuestions(
@@ -121,6 +158,18 @@ export function listQuestions(
     }
     if (filter.unused === true) {
         params.set('unused', 'true');
+    }
+    if (filter.subjectId != null) {
+        params.set('subjectId', String(filter.subjectId));
+    }
+    if (filter.topicId != null) {
+        params.set('topicId', String(filter.topicId));
+    }
+    if (filter.difficulty != null) {
+        params.set('difficulty', filter.difficulty);
+    }
+    if (filter.unclassified === true) {
+        params.set('unclassified', 'true');
     }
     return http.get(`/api/design/questions?${params}`);
 }
@@ -168,4 +217,46 @@ export type DuplicateResult = { index: number; existing: Question | null; duplic
  */
 export function findDuplicates(questions: { content: string; options: string[] }[]): Promise<DuplicateResult[]> {
     return http.post('/api/design/questions/duplicates', { questions });
+}
+
+export type Topic = { id: number; subjectId: number; name: string; questionCount: number };
+
+export type Subject = { id: number; name: string; topics: Topic[] };
+
+/** Cây môn › chuyên đề của giáo viên, theo tên (ADR-0035). */
+export function listSubjects(): Promise<Subject[]> {
+    return http.get('/api/design/subjects');
+}
+
+/** Trùng tên báo `SUBJECT_NAME_TAKEN`. */
+export function createSubject(name: string): Promise<Subject> {
+    return http.post('/api/design/subjects', { name });
+}
+
+export function renameSubject(id: number, name: string): Promise<Subject> {
+    return http.put(`/api/design/subjects/${id}`, { name });
+}
+
+/** Môn còn chuyên đề báo `SUBJECT_NOT_EMPTY`. */
+export function deleteSubject(id: number): Promise<void> {
+    return http.delete(`/api/design/subjects/${id}`);
+}
+
+/** Trùng tên trong môn báo `TOPIC_NAME_TAKEN`. */
+export function createTopic(subjectId: number, name: string): Promise<Topic> {
+    return http.post(`/api/design/subjects/${subjectId}/topics`, { name });
+}
+
+export function renameTopic(id: number, name: string): Promise<Topic> {
+    return http.put(`/api/design/topics/${id}`, { name });
+}
+
+/** Chuyên đề còn câu hỏi báo `TOPIC_NOT_EMPTY`. */
+export function deleteTopic(id: number): Promise<void> {
+    return http.delete(`/api/design/topics/${id}`);
+}
+
+/** Gán cùng chuyên đề và/hoặc mức độ cho nhiều câu (tối đa 100); trường bỏ trống giữ nguyên giá trị cũ. */
+export function classifyQuestions(questionIds: number[], change: Classification): Promise<void> {
+    return http.put('/api/design/questions/classification', { questionIds, ...change });
 }

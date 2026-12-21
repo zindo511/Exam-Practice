@@ -49,6 +49,44 @@ describe('splitMath', () => {
     });
 });
 
+describe('chữ đậm **...**', () => {
+    it('in đậm một vài từ, kể cả khi đứng cạnh công thức', () => {
+        expect(splitMath('Điểm $O(0;0)$ **không** thuộc')).toEqual([
+            { kind: 'text', value: 'Điểm ' },
+            { kind: 'math', value: 'O(0;0)', display: false },
+            { kind: 'text', value: ' ' },
+            { kind: 'text', value: 'không', bold: true },
+            { kind: 'text', value: ' thuộc' },
+        ]);
+    });
+
+    it('phần đậm có thể chứa công thức', () => {
+        expect(splitMath('**Cho $x$** và **$y$**')).toEqual([
+            { kind: 'text', value: 'Cho ', bold: true },
+            { kind: 'math', value: 'x', display: false, bold: true },
+            { kind: 'text', value: ' và ' },
+            { kind: 'math', value: 'y', display: false, bold: true },
+        ]);
+    });
+
+    it('dấu lẻ, dấu đứng rời, dấu rỗng và dấu khác dòng giữ nguyên là chữ', () => {
+        for (const text of ['a **b', '2 ** 3 ** 4', '****', 'a **b\nc** d', 'ghi chú**']) {
+            expect(splitMath(text)).toEqual([{ kind: 'text', value: text }]);
+        }
+    });
+
+    it('không đụng tới ** trong công thức', () => {
+        expect(splitMath('$a**b**c$')).toEqual([{ kind: 'math', value: 'a**b**c', display: false }]);
+    });
+
+    it('giữ chữ đậm khi tách dòng lời giải', () => {
+        expect(splitMathLines('Dòng 1\n**Vậy** x')).toEqual([
+            [{ kind: 'text', value: 'Dòng 1' }],
+            [{ kind: 'text', value: 'Vậy', bold: true }, { kind: 'text', value: ' x' }],
+        ]);
+    });
+});
+
 describe('splitMathLines', () => {
     it('giữ một dòng cho text và công thức trên cùng dòng', () => {
         expect(splitMathLines('Giá trị là $x = 5$.')).toEqual([

@@ -3,6 +3,7 @@ import { Alert, Button, Drawer, Input, Modal } from 'antd';
 import {
     CheckOutlined,
     ClockCircleOutlined,
+    SendOutlined,
     FlagFilled,
     FlagOutlined,
     LeftOutlined,
@@ -10,9 +11,14 @@ import {
     UnorderedListOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../auth/AuthContext';
+import { DIFFICULTY_LABELS } from '../questions/api';
+import { partOf, splitParts } from '../questions/examParts';
+import { BrandLogo } from '../../shared/BrandLogo';
 import { ApiError } from '../../shared/http';
+import { initials } from '../../shared/initials';
 import { MathText } from '../../shared/math/MathText';
-import { QuestionImage } from '../../shared/QuestionImage';
+import { OptionImage, QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import {
     FINISHED_CODES,
@@ -23,6 +29,7 @@ import {
     type AnswerValue,
     type ReceivedAttempt,
 } from './api';
+import { questionLayout } from './questionLayout';
 import styles from './Attempt.module.css';
 import { answerState, chooseStatement, isAnswered, isTrueFalseValue } from './answerState';
 import { formatClock, formatTimeOfDay, remainingMs } from './clock';
@@ -70,6 +77,7 @@ function toggleOption(value: AnswerValue | undefined, option: number): number[] 
  */
 export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     useDocumentTitle(`${attempt.title} – Làm bài`);
+    const { user } = useAuth();
     const queryClient = useQueryClient();
     const questions = attempt.questions;
     const total = questions.length;
@@ -550,10 +558,14 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     }, [timeUp]);
 
     const unansweredIndexes = questions.flatMap((q, index) => (isAnswered(answers[q.questionId]) ? [] : [index]));
-    /** Câu đúng sai còn ý chưa chọn; ý bỏ trống tính là sai nên nhắc riêng khi nộp (ADR-0034). */
+    /** Câu đúng sai còn ý chưa chọn; ý bỏ trống không có điểm nên nhắc riêng khi nộp (ADR-0034). */
     const partialIndexes = questions.flatMap((q, index) => (answerState(answers[q.questionId]) === 'partial' ? [index] : []));
     const hasTrueFalse = questions.some((q) => q.type === 'TRUE_FALSE');
+    // Phần của đề suy ra từ loại câu (ADR-0034); đề một loại câu thì không hiện phần.
+    const parts = splitParts(questions);
+    const currentPart = partOf(parts, current);
     const flaggedIndexes = questions.flatMap((q, index) => (flags.has(q.questionId) ? [index] : []));
+    const needsReview = unansweredIndexes.length + partialIndexes.length + flaggedIndexes.length > 0;
     const flagged = flags.has(question.questionId);
     const failedList = Object.values(failedSaves).sort((a, b) => a.position - b.position);
     const hasFailedSaves = failedList.length > 0;
@@ -565,7 +577,8 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         : hasFailedSaves ? `Chưa lưu được câu ${failedPositions}. Kiểm tra mạng rồi thử lại.`
         : isSaving ? 'Đang lưu…'
         : lastSavedAt !== null ? `Đã lưu lúc ${formatTimeOfDay(lastSavedAt)}`
-            : 'Đáp án được lưu ngay khi bạn chọn hoặc ngừng gõ.';
+            // Chưa lưu câu nào thì để trống: header chỉ báo trạng thái lưu thật, không nhắc cách lưu.
+            : '';
 
     function openConfirm(): void {
         if (!submit.isPending) {
@@ -596,6 +609,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         <>
             <nav aria-label="Danh sách câu" className={styles.palette}>
                 {questions.map((q, index) => {
+                    const part = parts.length > 1 ? parts.find((p) => p.first === index) : undefined;
                     const state = answerState(answers[q.questionId]);
                     const here = index === current;
                     const isFlagged = flags.has(q.questionId);
@@ -604,7 +618,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         here ? styles.cellCurrent : '',
                         isFlagged ? styles.cellFlagged : '',
                     ].join(' ');
-                    return (
+                    const cell = (
                         <button
                             key={q.questionId}
                             type="button"
@@ -618,12 +632,22 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                             {index + 1}
                         </button>
                     );
+                    if (part === undefined) {
+                        return cell;
+                    }
+                    return [
+                        <div key={`part-${index}`} className={styles.paletteGroup} title={part.title}>
+                            {part.label}
+                            <span className={styles.paletteGroupTitle}>{part.title}</span>
+                        </div>,
+                        cell,
+                    ];
                 })}
             </nav>
             <div className={styles.legend}>
                 <div><span aria-hidden="true" className={styles.swatchAnswered} />Đã trả lời</div>
                 {hasTrueFalse && (
-                    <div><span aria-hidden="true" className={styles.swatchPartial} />Làm dở (còn ý chưa chọn)</div>
+                    <div><span aria-hidden="true" className={styles.swatchPartial} />Còn ý chưa chọn</div>
                 )}
                 <div><span aria-hidden="true" className={styles.swatch} />Chưa trả lời</div>
                 <div><span aria-hidden="true" className={styles.swatchCurrent} />Câu đang xem</div>
@@ -636,6 +660,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         <div className={styles.examPage}>
             <header className={styles.examHeader}>
                 <div className={styles.examHeaderInner}>
+                    <span className={styles.examBrand}><BrandLogo size="sm" /></span>
                     <div className={styles.examTitleBox}>
                         <h1 className={styles.examTitle}>{attempt.title}</h1>
                         <div className={styles.saveRow}>
@@ -657,6 +682,12 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         </div>
                     </div>
                     <div className={styles.examActions}>
+                        {user !== null && (
+                            <div className={styles.student} title={user.fullName}>
+                                <span aria-hidden="true" className={styles.studentAvatar}>{initials(user.fullName)}</span>
+                                <span className={styles.studentName}>{user.fullName}</span>
+                            </div>
+                        )}
                         <Button
                             className={styles.mobilePaletteButton}
                             icon={<UnorderedListOutlined />}
@@ -676,9 +707,10 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                             </span>
                         </div>
                         <span className={styles.srOnly} aria-live="polite">{timerAnnouncement}</span>
-                        {/* Chưa làm hết thì nút viền, để thao tác chính lúc làm bài là "Câu tiếp"; làm hết thì nổi lên. */}
+                        {/* Nút nộp luôn nổi màu cam để dễ thấy, khác màu với "Câu tiếp"; làm hết câu thì có dấu tích. */}
                         <Button
-                            type={allAnswered ? 'primary' : 'default'}
+                            type="primary"
+                            icon={allAnswered ? <CheckOutlined /> : <SendOutlined />}
                             className={styles.submitButton}
                             loading={submit.isPending}
                             disabled={timeUp}
@@ -738,8 +770,24 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                 <main className={styles.questionColumn}>
                     <div className={styles.questionCard}>
                         <div className={styles.questionHead}>
+                            {currentPart !== undefined && (
+                                <p className={styles.partBanner}>
+                                    <strong>{currentPart.label}</strong> · {currentPart.title}
+                                    <span className={styles.partRange}>
+                                        Câu {currentPart.first + 1}{currentPart.last > currentPart.first && `–${currentPart.last + 1}`}
+                                    </span>
+                                </p>
+                            )}
                             <div className={styles.questionTop}>
-                                <h2 className={styles.questionNumber}>Câu {current + 1}</h2>
+                                <div className={styles.questionTitle}>
+                                    <h2 className={styles.questionNumber}>Câu {current + 1}</h2>
+                                    {question.difficulty !== null && (
+                                        <span className={styles[`level${question.difficulty}`]}>
+                                            <span className={styles.srOnly}>Mức độ: </span>
+                                            {DIFFICULTY_LABELS[question.difficulty]}
+                                        </span>
+                                    )}
+                                </div>
                                 <button
                                     type="button"
                                     className={flagged ? styles.flagOn : styles.flagOff}
@@ -750,105 +798,124 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                     <span>{flagged ? 'Đã đánh dấu xem lại' : 'Đánh dấu xem lại'}</span>
                                 </button>
                             </div>
-                            <p id="question" className={styles.questionContent}><MathText text={question.content} /></p>
-                            <QuestionImage url={question.imageUrl} alt={`Hình của câu ${current + 1}`} />
                         </div>
-                        {question.type === 'SHORT_ANSWER' ? (
-                            <div className={styles.shortAnswerBox}>
-                                <label htmlFor={`short-answer-${question.questionId}`} className={styles.shortAnswerLabel}>
-                                    Câu trả lời của bạn
-                                </label>
-                                <Input
-                                    id={`short-answer-${question.questionId}`}
-                                    key={question.questionId}
-                                    size="large"
-                                    aria-labelledby="question"
-                                    placeholder="Nhập đáp án ngắn gọn"
-                                    maxLength={MAX_TEXT_ANSWER}
-                                    autoComplete="off"
-                                    spellCheck={false}
-                                    aria-describedby="text-answer-meta"
-                                    disabled={timeUp}
-                                    value={textValue}
-                                    onChange={(event) => typeAnswer(question.questionId, current + 1, event.target.value)}
-                                    onBlur={() => flushText(current)}
-                                    onPressEnter={() => flushText(current)}
-                                />
-                                <div id="text-answer-meta" className={styles.textMeta}>
-                                    <span className={
-                                        textState === 'failed'
-                                            ? styles.textMetaError
-                                            : textState === 'saved'
-                                                ? styles.textMetaSaved
-                                                : undefined
-                                    }
-                                    >
-                                        {textState === 'saved' && <CheckOutlined aria-hidden="true" />} {textStateLabel}
-                                    </span>
-                                    <span className={styles.textCount}>{textValue.length}/{MAX_TEXT_ANSWER} ký tự</span>
-                                </div>
+                        <div className={styles[`layout_${questionLayout(question)}`]}>
+                            <div className={styles.questionPrompt}>
+                                <p id="question" className={styles.questionContent}><MathText text={question.content} /></p>
+                                <QuestionImage url={question.imageUrl} alt={`Hình của câu ${current + 1}`} />
                             </div>
-                        ) : question.type === 'TRUE_FALSE' ? (
-                            <div aria-labelledby="question" aria-describedby="true-false-hint" role="group" className={styles.options}>
-                                <p id="true-false-hint" className={styles.multipleHint}>
-                                    Chọn Đúng hoặc Sai cho từng ý. Ý bỏ trống tính là sai; bấm lại lựa chọn để bỏ chọn.
-                                </p>
-                                <TrueFalseInput
-                                    statements={question.options}
-                                    value={(() => {
-                                        const value = answers[question.questionId];
-                                        return isTrueFalseValue(value) ? value.trueFalse : null;
-                                    })()}
-                                    disabled={timeUp}
-                                    onChoose={(index, flag) => chooseTrueFalse(question.questionId, current + 1, index, flag)}
-                                />
-                            </div>
-                        ) : question.type === 'MULTIPLE_CHOICE' ? (
-                            <div role="group" aria-labelledby="question" aria-describedby="multiple-hint" className={styles.options}>
-                                <p id="multiple-hint" className={styles.multipleHint}>
-                                    Chọn tất cả đáp án đúng. Phải chọn đúng hết mới được điểm.
-                                </p>
-                                {question.options.map((option, index) => {
-                                    const value = answers[question.questionId];
-                                    const checked = Array.isArray(value) && value.includes(index);
-                                    return (
-                                        <label key={index} className={checked ? styles.optionChecked : styles.option}>
-                                            <input
-                                                type="checkbox"
-                                                className={styles.optionInput}
-                                                checked={checked}
-                                                disabled={timeUp}
-                                                onChange={() => toggle(question.questionId, current + 1, index)}
-                                            />
-                                            <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
-                                            <span className={styles.optionText}><MathText text={option} /></span>
-                                            {checked && <CheckOutlined aria-hidden="true" className={styles.optionCheck} />}
+                            <div className={styles.questionAnswer}>
+                                {question.type === 'SHORT_ANSWER' ? (
+                                    <div className={styles.shortAnswerBox}>
+                                        <label htmlFor={`short-answer-${question.questionId}`} className={styles.shortAnswerLabel}>
+                                            Câu trả lời của bạn
                                         </label>
-                                    );
-                                })}
+                                        <Input
+                                            id={`short-answer-${question.questionId}`}
+                                            key={question.questionId}
+                                            size="large"
+                                            aria-labelledby="question"
+                                            placeholder="Nhập đáp án ngắn gọn"
+                                            maxLength={MAX_TEXT_ANSWER}
+                                            autoComplete="off"
+                                            spellCheck={false}
+                                            aria-describedby="text-answer-meta"
+                                            disabled={timeUp}
+                                            value={textValue}
+                                            onChange={(event) => typeAnswer(question.questionId, current + 1, event.target.value)}
+                                            onBlur={() => flushText(current)}
+                                            onPressEnter={() => flushText(current)}
+                                        />
+                                        <div id="text-answer-meta" className={styles.textMeta}>
+                                            <span className={
+                                                textState === 'failed'
+                                                    ? styles.textMetaError
+                                                    : textState === 'saved'
+                                                        ? styles.textMetaSaved
+                                                        : undefined
+                                            }
+                                            >
+                                                {textState === 'saved' && <CheckOutlined aria-hidden="true" />} {textStateLabel}
+                                            </span>
+                                            <span className={styles.textCount}>{textValue.length}/{MAX_TEXT_ANSWER} ký tự</span>
+                                        </div>
+                                    </div>
+                                ) : question.type === 'TRUE_FALSE' ? (
+                                    <div aria-labelledby="question" aria-describedby="true-false-hint" role="group" className={styles.options}>
+                                        <p id="true-false-hint" className={styles.multipleHint}>
+                                            Chọn Đúng hoặc Sai cho từng ý. Ý bỏ trống không có điểm, các ý đã chọn vẫn được chấm. Bấm lại lựa chọn để bỏ chọn.
+                                        </p>
+                                        <TrueFalseInput
+                                            statements={question.options}
+                                            imageUrls={question.optionImageUrls}
+                                            value={(() => {
+                                                const value = answers[question.questionId];
+                                                return isTrueFalseValue(value) ? value.trueFalse : null;
+                                            })()}
+                                            disabled={timeUp}
+                                            onChoose={(index, flag) => chooseTrueFalse(question.questionId, current + 1, index, flag)}
+                                        />
+                                    </div>
+                                ) : question.type === 'MULTIPLE_CHOICE' ? (
+                                    <div role="group" aria-labelledby="question" aria-describedby="multiple-hint" className={styles.options}>
+                                        <p id="multiple-hint" className={styles.multipleHint}>
+                                            Chọn tất cả đáp án đúng. Phải chọn đúng hết mới được điểm.
+                                        </p>
+                                        {question.options.map((option, index) => {
+                                            const value = answers[question.questionId];
+                                            const checked = Array.isArray(value) && value.includes(index);
+                                            return (
+                                                <label key={index} className={checked ? styles.optionChecked : styles.option}>
+                                                    <input
+                                                        type="checkbox"
+                                                        className={styles.optionInput}
+                                                        checked={checked}
+                                                        disabled={timeUp}
+                                                        onChange={() => toggle(question.questionId, current + 1, index)}
+                                                    />
+                                                    <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
+                                                    <span className={styles.optionText}>
+                                                        <MathText text={option} />
+                                                        <OptionImage
+                                                            url={question.optionImageUrls?.[index] ?? null}
+                                                            alt={`Hình của lựa chọn ${LETTERS[index]}`}
+                                                        />
+                                                    </span>
+                                                    {checked && <CheckOutlined aria-hidden="true" className={styles.optionCheck} />}
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    <div role="radiogroup" aria-labelledby="question" className={styles.options}>
+                                        {question.options.map((option, index) => {
+                                            const checked = answers[question.questionId] === index;
+                                            return (
+                                                <label key={index} className={checked ? styles.optionChecked : styles.option}>
+                                                    <input
+                                                        type="radio"
+                                                        className={styles.optionInput}
+                                                        name={`answer-${question.questionId}`}
+                                                        checked={checked}
+                                                        disabled={timeUp}
+                                                        onChange={() => pick(question.questionId, current + 1, index)}
+                                                    />
+                                                    <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
+                                                    <span className={styles.optionText}>
+                                                        <MathText text={option} />
+                                                        <OptionImage
+                                                            url={question.optionImageUrls?.[index] ?? null}
+                                                            alt={`Hình của lựa chọn ${LETTERS[index]}`}
+                                                        />
+                                                    </span>
+                                                    {checked && <CheckOutlined aria-hidden="true" className={styles.optionCheck} />}
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                )}
                             </div>
-                        ) : (
-                            <div role="radiogroup" aria-labelledby="question" className={styles.options}>
-                                {question.options.map((option, index) => {
-                                    const checked = answers[question.questionId] === index;
-                                    return (
-                                        <label key={index} className={checked ? styles.optionChecked : styles.option}>
-                                            <input
-                                                type="radio"
-                                                className={styles.optionInput}
-                                                name={`answer-${question.questionId}`}
-                                                checked={checked}
-                                                disabled={timeUp}
-                                                onChange={() => pick(question.questionId, current + 1, index)}
-                                            />
-                                            <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
-                                            <span className={styles.optionText}><MathText text={option} /></span>
-                                            {checked && <CheckOutlined aria-hidden="true" className={styles.optionCheck} />}
-                                        </label>
-                                    );
-                                })}
-                            </div>
-                        )}
+                        </div>
                     </div>
                     <div className={styles.navButtons}>
                         <Button icon={<LeftOutlined />} disabled={current === 0} onClick={() => setCurrent(current - 1)}>
@@ -937,59 +1004,56 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         >
                             Làm tiếp
                         </Button>
-                        <Button type="primary" danger loading={submit.isPending} onClick={() => submit.mutate('manual')}>Nộp bài</Button>
+                        <Button type="primary" className={styles.submitButton} loading={submit.isPending} onClick={() => submit.mutate('manual')}>
+                            Nộp bài
+                        </Button>
                     </div>
                 )}
             >
-                <div className={styles.dialogStats}>
-                    <div className={styles.dialogStat}>
-                        <span className={styles.dialogStatLabel}>Đã trả lời</span>
-                        <strong className={styles.dialogStatValue}>{done}/{total}</strong>
+                <div className={styles.dialogProgress}>
+                    <div>Đã làm <strong>{done}/{total}</strong> câu</div>
+                    <div className={styles.dialogProgressTrack} aria-hidden="true">
+                        <div className={styles.dialogProgressBar} style={{ width: `${progressPct}%` }} />
                     </div>
-                    <div className={styles.dialogStat}>
-                        <span className={styles.dialogStatLabel}>Chưa trả lời</span>
-                        <strong className={left > 0 ? styles.dialogStatWarn : styles.dialogStatValue}>{left}</strong>
-                    </div>
-                    {hasTrueFalse && (
-                        <div className={styles.dialogStat}>
-                            <span className={styles.dialogStatLabel}>Còn ý bỏ trống</span>
-                            <strong className={partialIndexes.length > 0 ? styles.dialogStatWarn : styles.dialogStatValue}>
-                                {partialIndexes.length}
-                            </strong>
-                        </div>
-                    )}
-                    <div className={styles.dialogStat}>
-                        <span className={styles.dialogStatLabel}>Đánh dấu xem lại</span>
-                        <strong className={flaggedIndexes.length > 0 ? styles.dialogStatWarn : styles.dialogStatValue}>
-                            {flaggedIndexes.length}
-                        </strong>
-                    </div>
+                    {needsReview
+                        ? <p className={styles.dialogHint}>Bấm vào số câu để quay lại làm.</p>
+                        : <p className={styles.dialogComplete}>Bạn đã trả lời đủ các câu.</p>}
                 </div>
-                <JumpList title="Câu chưa trả lời" indexes={unansweredIndexes} disabled={submit.isPending} onJump={goTo} />
+                <JumpList title="Chưa trả lời" indexes={unansweredIndexes} disabled={submit.isPending} onJump={goTo} />
                 <JumpList
-                    title="Câu đúng sai còn ý bỏ trống (ý bỏ trống tính là sai)"
+                    title="Đúng sai còn ý bỏ trống"
+                    note="Ý bỏ trống không có điểm, các ý đã chọn vẫn được chấm."
+                    variant="partial"
                     indexes={partialIndexes}
                     disabled={submit.isPending}
                     onJump={goTo}
                 />
-                <JumpList title="Câu đánh dấu xem lại" variant="flagged" indexes={flaggedIndexes} disabled={submit.isPending} onJump={goTo} />
-                <p className={styles.muted}>Nộp bài rồi sẽ không sửa đáp án được nữa.</p>
+                <JumpList title="Đánh dấu xem lại" variant="flagged" indexes={flaggedIndexes} disabled={submit.isPending} onJump={goTo} />
+                <p className={styles.dialogFinal}>Nộp bài rồi sẽ không sửa đáp án được nữa.</p>
                 {submit.error !== null && <p role="alert" className={styles.saveError}>{submit.error.message}</p>}
             </Modal>
         </div>
     );
 }
 
-/** Các số câu bấm được để quay lại câu đó; không có câu nào thì không hiện. */
+const JUMP_CELL_CLASS = {
+    default: styles.jumpCell,
+    partial: styles.jumpCellPartial,
+    flagged: styles.jumpCellFlagged,
+};
+
+/** Các số câu bấm được để quay lại câu đó, kèm tổng số câu ở tiêu đề; không có câu nào thì không hiện. */
 function JumpList({
     title,
+    note,
     variant = 'default',
     indexes,
     disabled = false,
     onJump,
 }: {
     title: string;
-    variant?: 'default' | 'flagged';
+    note?: string;
+    variant?: keyof typeof JUMP_CELL_CLASS;
     indexes: number[];
     disabled?: boolean;
     onJump: (index: number) => void;
@@ -999,14 +1063,15 @@ function JumpList({
     }
     return (
         <div className={styles.jumpList}>
-            <div className={styles.jumpTitle}>{title}</div>
+            <div className={styles.jumpTitle}>{title} <span className={styles.jumpCount}>{indexes.length} câu</span></div>
+            {note !== undefined && <p className={styles.jumpNote}>{note}</p>}
             <div className={styles.jumpCells}>
                 {indexes.map((index) => (
                     <button
                         key={index}
                         type="button"
                         disabled={disabled}
-                        className={variant === 'flagged' ? styles.jumpCellFlagged : styles.jumpCell}
+                        className={JUMP_CELL_CLASS[variant]}
                         aria-label={`Quay lại câu ${index + 1}`}
                         onClick={() => onJump(index)}
                     >

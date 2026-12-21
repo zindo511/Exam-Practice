@@ -2,13 +2,79 @@
  * Tách text có công thức LaTeX thành các đoạn chữ và công thức (ADR-0021):
  * `$...$` là công thức trong dòng, `$$...$$` là công thức đứng riêng một dòng, `\$` là dấu đô la thật.
  * Dấu `$` không có dấu đóng thì giữ nguyên là chữ, để câu cũ có `$` vẫn hiện đúng.
+ *
+ * `**...**` là chữ đậm, có thể chứa công thức; xem {@link applyBold}.
  */
 
 export type MathSegment =
-    | { kind: 'text'; value: string }
-    | { kind: 'math'; value: string; display: boolean };
+    | { kind: 'text'; value: string; bold?: boolean }
+    | { kind: 'math'; value: string; display: boolean; bold?: boolean };
 
 export function splitMath(text: string): MathSegment[] {
+    return applyBold(splitFormulas(text));
+}
+
+const BOLD = '**';
+
+/**
+ * Đánh dấu các đoạn nằm giữa hai dấu `**` cùng dòng là chữ đậm. Như Markdown, dấu mở phải đứng sát chữ phía sau, dấu
+ * đóng sát chữ phía trước; dấu lẻ hay đứng rời ("2 ** 3") giữ nguyên là chữ. Dấu `**` trong công thức không bị đụng tới.
+ */
+function applyBold(segments: MathSegment[]): MathSegment[] {
+    const result: MathSegment[] = [];
+    /** Vị trí trong `result` của dấu mở chưa có dấu đóng. */
+    let open: number | null = null;
+
+    segments.forEach((segment, index) => {
+        if (segment.kind === 'math') {
+            result.push(segment);
+            return;
+        }
+        const parts = segment.value.split(BOLD);
+        parts.forEach((part, i) => {
+            if (i > 0) {
+                // Hết đoạn chữ thì bên cạnh là công thức (tính là sát chữ), hoặc là đầu, cuối của cả text.
+                const before = parts[i - 1] === '' ? i > 1 || index > 0 : !/\s$/u.test(parts[i - 1]!);
+                const after = part === '' ? i < parts.length - 1 || index < segments.length - 1 : !/^\s/u.test(part);
+                if (open !== null && before && result.length > open + 1) {
+                    for (let k = open + 1; k < result.length; k++) {
+                        result[k] = { ...result[k]!, bold: true };
+                    }
+                    result.splice(open, 1);
+                    open = null;
+                } else {
+                    if (open === null && after) {
+                        open = result.length;
+                    }
+                    result.push({ kind: 'text', value: BOLD });
+                }
+            }
+            if (part !== '') {
+                result.push({ kind: 'text', value: part });
+            }
+            if (part.includes('\n')) {
+                open = null;
+            }
+        });
+    });
+    return mergeText(result);
+}
+
+/** Gộp các đoạn chữ liền nhau cùng kiểu đậm hay thường. */
+function mergeText(segments: MathSegment[]): MathSegment[] {
+    const merged: MathSegment[] = [];
+    for (const segment of segments) {
+        const last = merged[merged.length - 1];
+        if (segment.kind === 'text' && last?.kind === 'text' && last.bold === segment.bold) {
+            merged[merged.length - 1] = { ...last, value: last.value + segment.value };
+        } else {
+            merged.push(segment);
+        }
+    }
+    return merged;
+}
+
+function splitFormulas(text: string): MathSegment[] {
     const segments: MathSegment[] = [];
     let buffer = '';
     let i = 0;
@@ -75,12 +141,12 @@ export function splitMathLines(text: string): MathSegment[][] {
         }
         const parts = segment.value.split(/\r?\n/);
         if (parts[0] !== '') {
-            current.push({ kind: 'text', value: parts[0]! });
+            current.push({ ...segment, value: parts[0]! });
         }
         for (let i = 1; i < parts.length; i++) {
             flush();
             if (parts[i] !== '') {
-                current.push({ kind: 'text', value: parts[i]! });
+                current.push({ ...segment, value: parts[i]! });
             }
         }
     }

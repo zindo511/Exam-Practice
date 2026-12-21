@@ -3,6 +3,7 @@ package vn.exampractice.examdesign.internal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -13,7 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import vn.exampractice.examdesign.dto.QuestionType;
+import vn.exampractice.examdesign.dto.Difficulty;
 import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.storage.FileKey;
 import vn.exampractice.shared.storage.FileStorage;
@@ -34,11 +35,14 @@ class QuestionService {
     private final QuestionRepository repository;
     private final ExamRepository examRepository;
     private final FileStorage storage;
+    private final SubjectService subjectService;
 
-    QuestionService(QuestionRepository repository, ExamRepository examRepository, FileStorage storage) {
+    QuestionService(QuestionRepository repository, ExamRepository examRepository, FileStorage storage,
+                    SubjectService subjectService) {
         this.repository = repository;
         this.examRepository = examRepository;
         this.storage = storage;
+        this.subjectService = subjectService;
     }
 
     @Transactional
@@ -63,7 +67,7 @@ class QuestionService {
      * Đánh dấu câu trùng trước khi nhập nhiều câu; không chặn việc tạo. Hai câu trùng khi cùng nội dung
      * <b>và</b> cùng các lựa chọn, không tính thứ tự lựa chọn (xem {@link #duplicateKey}). Đáp án đúng và ảnh
      * không được so. Câu trả lời ngắn không có lựa chọn nên chỉ so nội dung, và không bao giờ trùng câu trắc
-     * nghiệm (câu trắc nghiệm luôn có ít nhất 2 lựa chọn).
+     * nghiệm (câu trắc nghiệm luôn có ít nhất 2 lựa chọn). Câu có lựa chọn chỉ là hình thì không bao giờ báo trùng.
      *
      * <ul>
      *   <li>Trùng câu đang dùng trong ngân hàng của giáo viên: trả kèm câu có sẵn.</li>
@@ -84,7 +88,8 @@ class QuestionService {
         List<DuplicateResponse> duplicates = new ArrayList<>();
         for (int index = 0; index < items.size(); index++) {
             DuplicateCheckRequest.Item item = items.get(index);
-            if (item.content().isBlank()) {
+            // Lựa chọn trống chữ là lựa chọn chỉ có hình (ADR-0036): không so được hình nên không coi là trùng.
+            if (item.content().isBlank() || item.options().stream().anyMatch(String::isBlank)) {
                 continue;
             }
             String key = duplicateKey(item.content(), item.options());
@@ -125,21 +130,16 @@ class QuestionService {
         return text.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
-    /**
-     * @param keyword    lọc theo nội dung; rỗng hoặc toàn khoảng trắng thì không lọc
-     * @param type       lọc theo loại câu; rỗng thì mọi loại
-     * @param unusedOnly chỉ lấy câu chưa nằm trong đề nào đang dùng
-     */
     @Transactional(readOnly = true)
-    PageResponse<QuestionResponse> list(Long teacherId, String keyword, QuestionType type, boolean unusedOnly,
-                                        Pageable pageable) {
+    PageResponse<QuestionResponse> list(Long teacherId, QuestionFilter filter, Pageable pageable) {
         Pageable sorted = pageable.getSort().isSorted()
                 ? pageable
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), NEWEST_FIRST);
         // Truy vấn viết tay (@Query) không tự kiểm tra field sắp xếp; kiểm tra trước để field lạ báo
         // PropertyReferenceException (400 MALFORMED_REQUEST) thay vì lỗi Hibernate (500).
         sorted.getSort().forEach(order -> PropertyPath.from(order.getProperty(), Question.class));
-        var page = repository.search(teacherId, containsPattern(keyword), type, unusedOnly, sorted);
+        var page = repository.search(teacherId, containsPattern(filter.keyword()), filter.type(), filter.unused(),
+                filter.subjectId(), filter.topicId(), filter.difficulty(), filter.unclassified(), sorted);
         return PageResponse.from(page.map(QuestionResponse::from));
     }
 
@@ -165,19 +165,42 @@ class QuestionService {
     QuestionResponse update(Long teacherId, Long questionId, QuestionRequest request) {
         Question question = findActiveOwned(teacherId, questionId);
         String imageKey = requireImage(request.imageKey());
+        List<String> optionImages = requireOptionImages(request.effectiveOptionImageKeys());
         Instant now = Instant.now();
         if (request.isShortAnswer()) {
             question.updateShortAnswer(request.content(), request.acceptedAnswers(), now);
         } else if (request.isMultipleChoice()) {
-            question.updateMultipleChoice(request.content(), request.options(), request.correctOptions(), now);
+            question.updateMultipleChoice(request.content(), request.options(), optionImages,
+                    request.correctOptions(), now);
         } else if (request.isTrueFalse()) {
-            question.updateTrueFalse(request.content(), request.options(), request.correctFlags(), now);
+            question.updateTrueFalse(request.content(), request.options(), optionImages, request.correctFlags(), now);
         } else {
-            question.update(request.content(), request.options(), request.correctOption(), now);
+            question.update(request.content(), request.options(), optionImages, request.correctOption(), now);
         }
         question.changeImage(imageKey, now);
         question.changeExplanation(request.explanation(), now);
+        question.classify(requireTopic(teacherId, request.topicId()), request.difficulty(), now);
         return QuestionResponse.from(question);
+    }
+
+    /**
+     * Gán cùng chuyên đề và/hoặc mức độ cho nhiều câu (ADR-0035); trường rỗng giữ nguyên giá trị của từng câu. Có câu
+     * không phải câu đang dùng của giáo viên thì báo {@code QUESTION_NOT_FOUND} và không đổi câu nào.
+     */
+    @Transactional
+    void classify(Long teacherId, ClassificationRequest request) {
+        Long topicId = requireTopic(teacherId, request.topicId());
+        LinkedHashSet<Long> ids = new LinkedHashSet<>(request.questionIds());
+        List<Question> questions = repository.findActiveOwned(teacherId, ids);
+        if (questions.size() != ids.size()) {
+            throw new BusinessException(ExamDesignErrorCode.QUESTION_NOT_FOUND);
+        }
+        Instant now = Instant.now();
+        for (Question question : questions) {
+            Long newTopic = topicId != null ? topicId : question.getTopicId();
+            Difficulty newDifficulty = request.difficulty() != null ? request.difficulty() : question.getDifficulty();
+            question.classify(newTopic, newDifficulty, now);
+        }
     }
 
     /**
@@ -198,21 +221,29 @@ class QuestionService {
 
     private Question newQuestion(Long teacherId, QuestionRequest request, Instant now) {
         String imageKey = requireImage(request.imageKey());
+        List<String> optionImages = requireOptionImages(request.effectiveOptionImageKeys());
         Question question;
         if (request.isShortAnswer()) {
             question = Question.createShortAnswer(teacherId, request.content(), request.acceptedAnswers(), now);
         } else if (request.isMultipleChoice()) {
-            question = Question.createMultipleChoice(teacherId, request.content(), request.options(),
+            question = Question.createMultipleChoice(teacherId, request.content(), request.options(), optionImages,
                     request.correctOptions(), now);
         } else if (request.isTrueFalse()) {
-            question = Question.createTrueFalse(teacherId, request.content(), request.options(),
+            question = Question.createTrueFalse(teacherId, request.content(), request.options(), optionImages,
                     request.correctFlags(), now);
         } else {
-            question = Question.create(teacherId, request.content(), request.options(), request.correctOption(), now);
+            question = Question.create(teacherId, request.content(), request.options(), optionImages,
+                    request.correctOption(), now);
         }
         question.changeImage(imageKey, now);
         question.changeExplanation(request.explanation(), now);
+        question.classify(requireTopic(teacherId, request.topicId()), request.difficulty(), now);
         return question;
+    }
+
+    /** Chuyên đề phải là của giáo viên này; rỗng là câu chưa có chuyên đề. */
+    private Long requireTopic(Long teacherId, Long topicId) {
+        return topicId == null ? null : subjectService.findOwnedTopic(teacherId, topicId).getId();
     }
 
     /**
@@ -229,6 +260,22 @@ class QuestionService {
                 .filter(storage::exists)
                 .orElseThrow(() -> new BusinessException(ExamDesignErrorCode.IMAGE_NOT_FOUND));
         return key.value();
+    }
+
+    /**
+     * Kiểm tra từng key ảnh của lựa chọn như {@link #requireImage} (ADR-0036). Phần tử rỗng là lựa chọn không có hình.
+     *
+     * @return các key giữ nguyên thứ tự, phần tử rỗng thành {@code null}; {@code null} nếu không gửi
+     */
+    private List<String> requireOptionImages(List<String> imageKeys) {
+        if (imageKeys == null) {
+            return null;
+        }
+        List<String> checked = new ArrayList<>(imageKeys.size());
+        for (String key : imageKeys) {
+            checked.add(requireImage(key));
+        }
+        return checked;
     }
 
     private Question findActiveOwned(Long teacherId, Long questionId) {

@@ -15,6 +15,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import vn.exampractice.examdesign.dto.Difficulty;
 import vn.exampractice.examdesign.dto.QuestionType;
 import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.storage.FileKey;
@@ -49,35 +50,95 @@ class QuestionServiceTest {
     @Mock
     private FileStorage storage;
 
+    @Mock
+    private SubjectService subjectService;
+
     @InjectMocks
     private QuestionService service;
 
     @Test
+    void create_with_foreign_topic_is_rejected() {
+        when(subjectService.findOwnedTopic(TEACHER, 10L))
+                .thenThrow(new BusinessException(ExamDesignErrorCode.TOPIC_NOT_FOUND));
+
+        assertThatThrownBy(() -> service.create(TEACHER, classified(10L, Difficulty.KNOW)))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        error -> assertThat(error.getErrorCode()).isEqualTo(ExamDesignErrorCode.TOPIC_NOT_FOUND));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void create_stores_topic_and_difficulty() {
+        when(subjectService.findOwnedTopic(TEACHER, 10L)).thenReturn(SubjectServiceTest.topic(10L, 1L, "Số hữu tỉ"));
+        when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
+
+        QuestionResponse created = service.create(TEACHER, classified(10L, Difficulty.UNDERSTAND));
+
+        assertThat(created.topicId()).isEqualTo(10L);
+        assertThat(created.difficulty()).isEqualTo(Difficulty.UNDERSTAND);
+    }
+
+    @Test
+    void classify_sets_given_fields_and_keeps_the_others() {
+        Question first = Question.create(TEACHER, "Câu 1", List.of("A", "B"), 0, Instant.EPOCH);
+        first.classify(10L, Difficulty.KNOW, Instant.EPOCH);
+        Question second = Question.create(TEACHER, "Câu 2", List.of("A", "B"), 0, Instant.EPOCH);
+        when(repository.findActiveOwned(eq(TEACHER), any())).thenReturn(List.of(first, second));
+
+        service.classify(TEACHER, new ClassificationRequest(List.of(1L, 2L, 2L), null, Difficulty.APPLY));
+
+        assertThat(first.getTopicId()).isEqualTo(10L);
+        assertThat(first.getDifficulty()).isEqualTo(Difficulty.APPLY);
+        assertThat(second.getTopicId()).isNull();
+        assertThat(second.getDifficulty()).isEqualTo(Difficulty.APPLY);
+        verifyNoInteractions(subjectService);
+    }
+
+    @Test
+    void classify_with_missing_question_changes_nothing() {
+        when(subjectService.findOwnedTopic(TEACHER, 10L)).thenReturn(SubjectServiceTest.topic(10L, 1L, "Số hữu tỉ"));
+        Question only = Question.create(TEACHER, "Câu 1", List.of("A", "B"), 0, Instant.EPOCH);
+        when(repository.findActiveOwned(eq(TEACHER), any())).thenReturn(List.of(only));
+
+        assertThatThrownBy(() -> service.classify(TEACHER, new ClassificationRequest(List.of(1L, 99L), 10L, null)))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        error -> assertThat(error.getErrorCode()).isEqualTo(ExamDesignErrorCode.QUESTION_NOT_FOUND));
+        assertThat(only.getTopicId()).isNull();
+    }
+
+    private static QuestionRequest classified(Long topicId, Difficulty difficulty) {
+        return new QuestionRequest("Câu hỏi", List.of("A", "B"), 0, null, null, null, null, null, null, topicId,
+                difficulty);
+    }
+
+    @Test
     void list_passes_filters_to_one_query_newest_first_by_default() {
         when(repository.search(eq(TEACHER), eq("%lập phương%"), eq(QuestionType.SHORT_ANSWER), eq(true),
-                any(Pageable.class))).thenReturn(Page.empty());
+                eq(4L), eq(12L), eq(Difficulty.APPLY), eq(true), any(Pageable.class))).thenReturn(Page.empty());
 
-        service.list(TEACHER, "  lập phương ", QuestionType.SHORT_ANSWER, true, PageRequest.of(0, 20));
+        service.list(TEACHER, new QuestionFilter("  lập phương ", QuestionType.SHORT_ANSWER, true, 4L, 12L,
+                Difficulty.APPLY, true), PageRequest.of(0, 20));
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(repository).search(eq(TEACHER), eq("%lập phương%"), eq(QuestionType.SHORT_ANSWER), eq(true),
-                pageable.capture());
+                eq(4L), eq(12L), eq(Difficulty.APPLY), eq(true), pageable.capture());
         assertThat(pageable.getValue().getSort().getOrderFor("createdAt")).isNotNull();
     }
 
     @Test
     void list_without_filters_matches_every_question() {
-        when(repository.search(eq(TEACHER), eq("%"), isNull(), eq(false), any(Pageable.class)))
-                .thenReturn(Page.empty());
+        when(repository.search(eq(TEACHER), eq("%"), isNull(), eq(false), isNull(), isNull(), isNull(), eq(false),
+                any(Pageable.class))).thenReturn(Page.empty());
 
-        service.list(TEACHER, "   ", null, false, PageRequest.of(0, 20));
+        service.list(TEACHER, new QuestionFilter("   ", null, false), PageRequest.of(0, 20));
 
-        verify(repository).search(eq(TEACHER), eq("%"), isNull(), eq(false), any(Pageable.class));
+        verify(repository).search(eq(TEACHER), eq("%"), isNull(), eq(false), isNull(), isNull(), isNull(), eq(false),
+                any(Pageable.class));
     }
 
     @Test
     void list_sorted_by_unknown_field_fails_before_querying() {
-        assertThatThrownBy(() -> service.list(TEACHER, null, null, false,
+        assertThatThrownBy(() -> service.list(TEACHER, QuestionFilter.NONE,
                 PageRequest.of(0, 20, Sort.by("khongCo"))))
                 .isInstanceOf(PropertyReferenceException.class);
 

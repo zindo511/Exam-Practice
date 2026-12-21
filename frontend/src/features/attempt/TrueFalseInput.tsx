@@ -1,5 +1,6 @@
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import { MathText } from '../../shared/math/MathText';
+import { OptionImage } from '../../shared/QuestionImage';
 import { STATEMENT_LABELS } from '../questions/api';
 import styles from './TrueFalseInput.module.css';
 
@@ -13,6 +14,8 @@ type Props = {
     disabled?: boolean;
     /** Có thì đánh dấu từng ý đúng hay sai và hiện đáp án. */
     correctFlags?: boolean[] | null;
+    /** Hình của từng ý (ADR-0036); `null` là không có hình nào. */
+    imageUrls?: (string | null)[] | null;
 };
 
 const CHOICES = [
@@ -24,7 +27,7 @@ const CHOICES = [
  * Câu đúng sai: mỗi ý a) b) c) d) một dòng với hai nút Đúng / Sai. Bấm lại nút đang chọn là bỏ chọn ý đó. Dùng nút
  * bấm có `aria-pressed` thay cho radio để bỏ chọn được.
  */
-export function TrueFalseInput({ statements, value, onChoose, disabled = false, correctFlags = null }: Props) {
+export function TrueFalseInput({ statements, value, onChoose, disabled = false, correctFlags = null, imageUrls = null }: Props) {
     return (
         <div className={styles.statements}>
             {statements.map((statement, index) => {
@@ -37,7 +40,10 @@ export function TrueFalseInput({ statements, value, onChoose, disabled = false, 
                 return (
                     <div key={index} className={rowClass} role="group" aria-label={`Ý ${label}`}>
                         <span aria-hidden="true" className={styles.label}>{label})</span>
-                        <span className={styles.text}><MathText text={statement} /></span>
+                        <span className={styles.text}>
+                            <MathText text={statement} />
+                            <OptionImage url={imageUrls?.[index] ?? null} alt={`Hình của ý ${label}`} />
+                        </span>
                         <span className={styles.choices}>
                             {CHOICES.map(({ flag, label: choiceLabel }) => {
                                 const pressed = chosen === flag;

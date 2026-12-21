@@ -1,6 +1,8 @@
 package vn.exampractice.examination.internal;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.TreeSet;
@@ -80,6 +82,14 @@ class SessionQuestion {
     @Column(nullable = false, updatable = false)
     private int weight;
 
+    /**
+     * Key ảnh của từng lựa chọn chép từ câu gốc (ADR-0036), theo thứ tự gốc của {@link #options}; rỗng nếu không lựa
+     * chọn nào có hình.
+     */
+    @Convert(converter = SessionOptionImageKeysConverter.class)
+    @Column(name = "option_image_keys_json", updatable = false, columnDefinition = "TEXT")
+    private List<String> optionImageKeys;
+
     /** Key ảnh chép từ câu gốc (ADR-0023); rỗng nếu không có ảnh. */
     @Column(name = "image_key", updatable = false, length = 64)
     private String imageKey;
@@ -106,6 +116,23 @@ class SessionQuestion {
     @Convert(converter = SessionOptionsConverter.class)
     @Column(name = "original_accepted_answers_json", updatable = false, columnDefinition = "TEXT")
     private List<String> originalAcceptedAnswers;
+
+    /** ID chuyên đề trong {@code design_topic} lúc mở kỳ thi, chỉ để gom nhóm (ADR-0035); rỗng nếu chưa phân loại. */
+    @Column(name = "topic_id", updatable = false)
+    private Long topicId;
+
+    /** Tên chuyên đề lúc mở kỳ thi, không đổi khi giáo viên đổi tên chuyên đề sau đó. */
+    @Column(name = "topic_name", updatable = false, length = 100)
+    private String topicName;
+
+    /** Tên môn chứa chuyên đề lúc mở kỳ thi. */
+    @Column(name = "subject_name", updatable = false, length = 100)
+    private String subjectName;
+
+    /** Mức độ lúc mở kỳ thi; rỗng nếu chưa phân loại. */
+    @Enumerated(EnumType.STRING)
+    @Column(updatable = false, length = 20)
+    private Difficulty difficulty;
 
     /** Câu đã hủy được tính đúng cho mọi bài (ADR-0027). */
     @Column(nullable = false)
@@ -167,7 +194,12 @@ class SessionQuestion {
         this.sourceQuestionId = Objects.requireNonNull(snapshot.sourceQuestionId(), "sourceQuestionId");
         this.content = Objects.requireNonNull(snapshot.content(), "content");
         this.imageKey = snapshot.imageKey();
+        this.optionImageKeys = optionImageKeysOf(snapshot);
         this.explanation = normalizeExplanation(snapshot.explanation());
+        this.topicId = snapshot.topicId();
+        this.topicName = snapshot.topicName();
+        this.subjectName = snapshot.subjectName();
+        this.difficulty = snapshot.difficulty();
     }
 
     /** Đáp án đúng của câu, để chấm và để so khi trả kết quả. Câu đã hủy thì mọi đáp án đều đúng. */
@@ -312,6 +344,23 @@ class SessionQuestion {
         return options;
     }
 
+    /** Key ảnh của từng lựa chọn theo thứ tự gốc; {@code null} nếu không lựa chọn nào có hình (ADR-0036). */
+    List<String> getOptionImageKeys() {
+        return optionImageKeys;
+    }
+
+    /** Mảng key ảnh phải dài bằng các lựa chọn; câu không có lựa chọn hoặc không có hình nào thì {@code null}. */
+    private List<String> optionImageKeysOf(ExamSession.SnapshotQuestion snapshot) {
+        List<String> keys = snapshot.optionImageKeys();
+        if (keys == null || options == null || options.isEmpty() || keys.stream().allMatch(Objects::isNull)) {
+            return null;
+        }
+        if (keys.size() != options.size()) {
+            throw new IllegalArgumentException("optionImageKeys must have one entry per option");
+        }
+        return Collections.unmodifiableList(new ArrayList<>(keys));
+    }
+
     String getImageKey() {
         return imageKey;
     }
@@ -363,5 +412,21 @@ class SessionQuestion {
     /** Rỗng nếu chưa điều chỉnh. */
     Instant getAdjustedAt() {
         return adjustedAt;
+    }
+
+    Long getTopicId() {
+        return topicId;
+    }
+
+    String getTopicName() {
+        return topicName;
+    }
+
+    String getSubjectName() {
+        return subjectName;
+    }
+
+    Difficulty getDifficulty() {
+        return difficulty;
     }
 }

@@ -22,6 +22,10 @@
     padding-inline: 0.05em;
 }
 
+.math-unbroken {
+    white-space: nowrap;
+}
+
 .katex-display {
     margin: 0.65em 0;
     padding-block: 4px;

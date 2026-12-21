@@ -1,129 +1,70 @@
 import { useState } from 'react';
-import { Button, Modal, Segmented, Skeleton } from 'antd';
-import { useQuery } from '@tanstack/react-query';
+import { Segmented } from 'antd';
 import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
-import { QueryError } from '../../shared/QueryError';
-import { QuestionImage } from '../../shared/QuestionImage';
-import surfaceStyles from '../../shared/surface.module.css';
+import { OptionImage, QuestionImage } from '../../shared/QuestionImage';
 import { TrueFalseInput } from '../attempt/TrueFalseInput';
-import { hasNoChoice, isChosenOption, isCorrectOption } from '../questions/optionKeys';
-import { getAttempt, type AttemptItem } from './api';
+import { DIFFICULTY_LABELS } from '../questions/api';
+import { partPoints, shownParts, splitParts } from '../questions/examParts';
+import { isChosenOption, isCorrectOption } from '../questions/optionKeys';
+import type { AttemptItem, TeacherAttempt } from './api';
+import { formatDuration, isUnanswered, needsReview, VERDICT_LABEL, verdictOf, type Verdict } from './attemptVerdict';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
 import styles from './Sessions.module.css';
 
 const LETTERS = 'ABCDEF';
 
-/** Kết quả một câu, quyết định màu ô trong bảng câu, vạch màu bên trái câu và nhãn. */
-type Verdict = 'right' | 'partial' | 'wrong' | 'blank' | 'pending' | 'voided';
-
-const VERDICT_LABEL: Record<Verdict, string> = {
-    right: 'Đúng',
-    partial: 'Đúng một phần',
-    wrong: 'Sai',
-    blank: 'Bỏ trống',
-    pending: 'Chưa trả lời',
-    voided: 'Câu đã hủy, tính đúng',
-};
-
 type Filter = 'all' | 'review';
 
-type Props = { sessionId: number; attemptId: number; onClose: () => void };
-
-/** Bài đang làm thì tải lại định kỳ để thấy câu học sinh vừa chọn. */
-const IN_PROGRESS_POLL_MS = 5_000;
-
 /**
- * Bài làm của một học sinh: từng câu chọn gì, đáp án đúng là gì. Giáo viên xem được cả bài đang làm; khi
- * đó chưa có điểm (server chỉ chấm lúc chốt bài) nên hiện số câu đúng tạm tính trên các câu đã trả lời.
+ * Bài làm của một học sinh: thông tin chung, rồi từng câu chọn gì, đáp án đúng là gì. Giáo viên xem được cả bài đang
+ * làm; khi đó chưa có điểm (server chỉ chấm lúc chốt bài) nên hiện số câu đúng tạm tính trên các câu đã trả lời.
  */
-export function AttemptDialog({ sessionId, attemptId, onClose }: Props) {
-    const attempt = useQuery({
-        queryKey: ['attempt', sessionId, attemptId],
-        queryFn: () => getAttempt(sessionId, attemptId),
-        refetchInterval: (query) => (query.state.data?.status === 'IN_PROGRESS' ? IN_PROGRESS_POLL_MS : false),
-    });
-    const data = attempt.data;
-    const inProgress = data?.status === 'IN_PROGRESS';
-
+export function AttemptReview({ attempt }: { attempt: TeacherAttempt }) {
+    const inProgress = attempt.status === 'IN_PROGRESS';
     return (
-        <Modal
-            open
-            centered
-            width={1040}
-            title={data === undefined ? 'Bài làm' : `Bài làm của ${data.fullName ?? data.username ?? 'học sinh'}${data.attemptNumber > 1 ? ` – lần ${data.attemptNumber}` : ''}`}
-            footer={<Button onClick={onClose}>Đóng</Button>}
-            onCancel={onClose}
-        >
-            <div className={styles.attemptScrollBody}>
-                {attempt.isError && <QueryError error={attempt.error} onRetry={() => void attempt.refetch()} />}
-                {attempt.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
-                {data !== undefined && (
-                    <div className={styles.attempt}>
-                        <div className={styles.attemptFacts}>
-                            <dl className={styles.facts}>
-                                <dt>Trạng thái</dt>
-                                <dd>
-                                    <span className={styles[`attemptTag_${data.status}`]}>
-                                        {ATTEMPT_STATUS_LABEL[data.status]}
-                                    </span>
-                                </dd>
-                                <dt>Điểm</dt>
-                                <dd>
-                                    {data.score === null
-                                        ? `Chưa có (bài đang làm). Tạm tính: đúng ${countCorrect(data.questions)}/${data.answeredCount} câu đã trả lời`
-                                        : `${formatScore(data.score)}/${data.maxScore}, đúng hoàn toàn ${data.correctCount}/${data.totalQuestions} câu`}
-                                </dd>
-                                <dt>Đã trả lời</dt>
-                                <dd>{data.answeredCount}/{data.totalQuestions} câu</dd>
-                                <dt>Bắt đầu</dt>
-                                <dd>{formatDateTime(data.startedAt)}</dd>
-                                <dt>Hạn chót</dt>
-                                <dd>{formatDateTime(data.deadline)}</dd>
-                                {data.submittedAt !== null && (
-                                    <>
-                                        <dt>Kết thúc</dt>
-                                        <dd>{formatDateTime(data.submittedAt)}</dd>
-                                    </>
-                                )}
-                            </dl>
-                        </div>
-                        <AnswerReview questions={data.questions} inProgress={inProgress} />
+        <div className={styles.attempt}>
+            <div className={styles.attemptFacts}>
+                <dl className={styles.factsRow}>
+                    <div>
+                        <dt>Trạng thái</dt>
+                        <dd>
+                            <span className={styles[`attemptTag_${attempt.status}`]}>
+                                {ATTEMPT_STATUS_LABEL[attempt.status]}
+                            </span>
+                        </dd>
                     </div>
-                )}
+                    <div>
+                        <dt>Điểm</dt>
+                        <dd>
+                            {attempt.score === null
+                                ? `Chưa có · tạm tính đúng ${attempt.questions.filter((q) => q.correct).length}/${attempt.answeredCount} câu đã trả lời`
+                                : <><strong className={styles.factScore}>{formatScore(attempt.score)}</strong>/{attempt.maxScore}</>}
+                        </dd>
+                    </div>
+                    {attempt.correctCount !== null && (
+                        <div>
+                            <dt>Đúng hoàn toàn</dt>
+                            <dd>{attempt.correctCount}/{attempt.totalQuestions} câu</dd>
+                        </div>
+                    )}
+                    <div>
+                        <dt>Đã trả lời</dt>
+                        <dd>{attempt.answeredCount}/{attempt.totalQuestions} câu</dd>
+                    </div>
+                    <div>
+                        <dt>Thời gian làm</dt>
+                        <dd>
+                            {attempt.submittedAt === null
+                                ? `Đang làm, hạn chót ${formatDateTime(attempt.deadline)}`
+                                : `${formatDuration(attempt.startedAt, attempt.submittedAt)} (${formatDateTime(attempt.startedAt)} – ${formatDateTime(attempt.submittedAt)})`}
+                        </dd>
+                    </div>
+                </dl>
             </div>
-        </Modal>
+            <AnswerReview questions={attempt.questions} inProgress={inProgress} />
+        </div>
     );
-}
-
-function countCorrect(questions: AttemptItem[]): number {
-    return questions.filter((q) => q.correct).length;
-}
-
-function isUnanswered(item: AttemptItem): boolean {
-    return hasNoChoice(item) && item.textAnswer === null && item.trueFalse === null;
-}
-
-/**
- * Bài đang làm thì câu chưa chọn là "Chưa trả lời" (chưa tính sai); bài đã kết thúc mới là "Bỏ trống". Câu đã hủy
- * tính đúng cho mọi bài (ADR-0027). Câu đúng sai có điểm mà chưa đúng cả 4 ý là "Đúng một phần" (ADR-0034).
- */
-function verdictOf(item: AttemptItem, inProgress: boolean): Verdict {
-    if (item.voided) {
-        return 'voided';
-    }
-    if (isUnanswered(item)) {
-        return inProgress ? 'pending' : 'blank';
-    }
-    if (item.correct) {
-        return 'right';
-    }
-    return item.type === 'TRUE_FALSE' && item.earnedPoints > 0 ? 'partial' : 'wrong';
-}
-
-/** Câu giáo viên cần xem kỹ: sai, đúng một phần, bỏ trống. */
-function needsReview(verdict: Verdict): boolean {
-    return verdict === 'wrong' || verdict === 'partial' || verdict === 'blank';
 }
 
 /**
@@ -139,25 +80,27 @@ function AnswerReview({ questions, inProgress }: { questions: AttemptItem[]; inP
     const toReview = questions.filter((q) => needsReview(verdict(q)));
     const shown = filter === 'review' ? toReview : questions;
     const present = new Set(verdicts.values());
+    // Phần của đề suy ra từ loại câu (ADR-0034); đề một loại câu thì không chia.
+    const parts = splitParts(questions);
+    const multiPart = parts.length > 1;
 
     function jumpTo(question: AttemptItem): void {
         if (filter === 'review' && !needsReview(verdict(question))) {
             setFilter('all');
         }
         setFocused(question.questionId);
-        // Chờ danh sách vẽ lại khi vừa đổi bộ lọc. Chỉ cuộn vùng nội dung của hộp thoại: scrollIntoView cuộn cả
-        // trang phía sau làm hộp thoại bị đẩy lệch.
+        // Chờ danh sách vẽ lại khi vừa đổi bộ lọc. Chừa phần bị thanh chuyển học sinh dính ở đầu trang che, và cả bảng
+        // câu khi nó dính ở đầu (màn hẹp).
         setTimeout(() => {
             const row = document.getElementById(`attempt-q-${question.questionId}`);
-            const box = row?.closest(`.${surfaceStyles.modalScrollBody}`);
-            if (row && box) {
-                const boxRect = box.getBoundingClientRect();
-                // Màn hẹp: bảng câu dính ở đầu và che mất phần trên của câu, nên chừa thêm chiều cao của bảng.
-                const palette = box.querySelector(`.${styles.paletteBox}`)?.getBoundingClientRect();
-                const covered = palette !== undefined && palette.width > boxRect.width / 2 ? palette.height : 0;
-                const offset = row.getBoundingClientRect().top - boxRect.top - covered;
-                box.scrollBy({ top: offset - 8, behavior: 'smooth' });
+            if (row === null) {
+                return;
             }
+            const nav = document.querySelector('[data-review-nav]')?.getBoundingClientRect();
+            const palette = document.querySelector(`.${styles.paletteBox}`)?.getBoundingClientRect();
+            const coveredByPalette = palette !== undefined && palette.width > window.innerWidth / 2 ? palette.height : 0;
+            const top = (nav?.bottom ?? 0) + coveredByPalette;
+            window.scrollBy({ top: row.getBoundingClientRect().top - top - 12, behavior: 'smooth' });
         });
     }
 
@@ -176,25 +119,45 @@ function AnswerReview({ questions, inProgress }: { questions: AttemptItem[]; inP
                 {shown.length === 0 ? (
                     <p className={styles.reviewEmpty}>Không có câu sai hay bỏ trống.</p>
                 ) : (
-                    <ol className={styles.answerList}>
-                        {shown.map((item) => (
-                            <AnswerRow
-                                key={item.questionId}
-                                item={item}
-                                verdict={verdict(item)}
-                                inProgress={inProgress}
-                                focused={focused === item.questionId}
-                            />
-                        ))}
-                    </ol>
+                    <div className={styles.partList}>
+                        {(multiPart ? shownParts(parts, shown) : [{ part: undefined, items: shown }]).map(({ part, items }) => {
+                            const points = part === undefined || inProgress ? null : partPoints(part.items);
+                            return (
+                                <section key={part?.label ?? 'all'} aria-label={part === undefined ? undefined : `${part.label}: ${part.title}`}>
+                                    {part !== undefined && (
+                                        <h3 className={styles.partHeading}>
+                                            <span><strong>{part.label}</strong> · {part.title}</span>
+                                            {points !== null && (
+                                                <span className={styles.partScore}>
+                                                    {formatScore(points.earned)}/{formatScore(points.max)} điểm
+                                                </span>
+                                            )}
+                                        </h3>
+                                    )}
+                                    <ol className={styles.answerList}>
+                                        {items.map((item) => (
+                                            <AnswerRow
+                                                key={item.questionId}
+                                                item={item}
+                                                verdict={verdict(item)}
+                                                inProgress={inProgress}
+                                                focused={focused === item.questionId}
+                                            />
+                                        ))}
+                                    </ol>
+                                </section>
+                            );
+                        })}
+                    </div>
                 )}
             </div>
             <aside className={styles.paletteBox} aria-label="Kết quả từng câu">
                 <p className={styles.paletteTitle}>Tất cả {questions.length} câu</p>
                 <div className={styles.palette}>
-                    {questions.map((q) => {
+                    {questions.map((q, index) => {
                         const v = verdict(q);
-                        return (
+                        const part = multiPart ? parts.find((p) => p.first === index) : undefined;
+                        const cell = (
                             <button
                                 key={q.questionId}
                                 type="button"
@@ -206,6 +169,10 @@ function AnswerReview({ questions, inProgress }: { questions: AttemptItem[]; inP
                                 {q.position}
                             </button>
                         );
+                        return part === undefined ? cell : [
+                            <span key={`part-${index}`} className={styles.paletteGroup} title={part.title}>{part.label}</span>,
+                            cell,
+                        ];
                     })}
                 </div>
                 <div className={styles.legend}>
@@ -237,7 +204,13 @@ function AnswerRow({ item, verdict, inProgress, focused }: {
             className={`${styles[`answerRow_${verdict}`]} ${focused ? styles.answerRowFocused : ''}`}
         >
             <div className={styles.answerHead}>
-                <span className={styles.number}>Câu {item.position}</span>
+                <span className={styles.answerTitle}>
+                    <span className={styles.number}>Câu {item.position}</span>
+                    {item.topicName !== null && <span className={styles.answerTopic}>{item.topicName}</span>}
+                    {item.difficulty !== null && (
+                        <span className={styles.answerTopic}>{DIFFICULTY_LABELS[item.difficulty]}</span>
+                    )}
+                </span>
                 <span className={styles.answerVerdict}>
                     {!inProgress && (
                         <span className={styles.answerPoints}>
@@ -250,7 +223,12 @@ function AnswerRow({ item, verdict, inProgress, focused }: {
             <div className={styles.answerContent}><MathText text={item.content} /></div>
             <QuestionImage url={item.imageUrl} alt={`Hình của câu ${item.position}`} thumbnail />
             {item.type === 'TRUE_FALSE' ? (
-                <TrueFalseInput statements={item.options} value={item.trueFalse} correctFlags={item.correctFlags} />
+                <TrueFalseInput
+                    statements={item.options}
+                    value={item.trueFalse}
+                    correctFlags={item.correctFlags}
+                    imageUrls={item.optionImageUrls}
+                />
             ) : item.type === 'SHORT_ANSWER' ? (
                 <ul className={styles.choices}>
                     <li className={unanswered ? styles.choice : item.correct ? styles.choiceCorrect : styles.choiceWrong}>
@@ -282,7 +260,10 @@ function AnswerRow({ item, verdict, inProgress, focused }: {
                         return (
                             <li key={index} className={correct ? styles.choiceCorrect : chosen ? styles.choiceWrong : styles.choice}>
                                 <span aria-hidden="true" className={styles.choiceLetter}>{LETTERS[index]}</span>
-                                <span className={styles.choiceText}><MathText text={option} /></span>
+                                <span className={styles.choiceText}>
+                                    <MathText text={option} />
+                                    <OptionImage url={item.optionImageUrls?.[index] ?? null} alt={`Hình của lựa chọn ${LETTERS[index]}`} />
+                                </span>
                                 {note !== null && <span className={styles.choiceNote}>{note}</span>}
                             </li>
                         );

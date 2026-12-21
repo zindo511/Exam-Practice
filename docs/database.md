@@ -22,7 +22,7 @@ Database duy nhất là PostgreSQL ([ADR-0014](adr/0014-chi-dung-postgresql-test
 | Module | Bảng |
 |---|---|
 | `identity` | `identity_user`, `identity_refresh_token`, `identity_otp` |
-| `examdesign` | `design_question`, `design_exam_folder`, `design_exam`, `design_exam_question` |
+| `examdesign` | `design_subject`, `design_topic`, `design_question`, `design_exam_folder`, `design_exam`, `design_exam_question` |
 | `examination` | `exam_session`, `exam_session_question`, `exam_participant`, `exam_attempt`, `exam_answer`, `exam_join_failure` |
 | `proctoring` | `proctor_event`, `proctor_presence` |
 
@@ -87,9 +87,25 @@ erDiagram
         text accepted_answers_json "đáp án chấp nhận được; chỉ có với trả lời ngắn"
         varchar image_key "key file ảnh, rỗng nếu không có ảnh"
         text explanation "lời giải / giải thích đáp án, hỗ trợ LaTeX; rỗng nếu chưa có"
+        bigint topic_id FK "chuyên đề, rỗng là chưa phân loại"
+        varchar difficulty "KNOW, UNDERSTAND, APPLY; rỗng là chưa phân loại"
         timestamptz created_at
         timestamptz updated_at
         timestamptz archived_at "rỗng là đang dùng"
+    }
+    design_subject {
+        bigint id PK
+        bigint teacher_id "ID identity_user"
+        varchar name "100 ký tự"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    design_topic {
+        bigint id PK
+        bigint subject_id FK
+        varchar name "100 ký tự"
+        timestamptz created_at
+        timestamptz updated_at
     }
     design_exam_folder {
         bigint id PK
@@ -116,6 +132,8 @@ erDiagram
         bigint question_id FK
         int weight "trọng số điểm 1-100, mặc định 1"
     }
+    design_subject ||--o{ design_topic : "gồm"
+    design_topic |o--o{ design_question : "phân loại"
     design_exam_folder ||--o{ design_exam_folder : "chứa"
     design_exam_folder ||--o{ design_exam : "chứa"
     design_exam ||--o{ design_exam_question : "gồm"
@@ -129,6 +147,9 @@ erDiagram
 - **Thư mục đề** ([ADR-0028](adr/0028-thu-muc-de-thi.md)): `design_exam_folder` là cây thư mục của từng giáo viên, lồng tối đa 5 cấp qua `parent_id` (foreign key tới chính bảng). Số cấp, vòng lặp và trùng tên cùng cha (không phân biệt hoa thường) do service kiểm tra, vì cần cả cây.
   - `CHECK (archived_at IS NOT NULL OR folder_id IS NOT NULL)`: đề đang dùng luôn thuộc một thư mục. Chỉ xóa được thư mục rỗng; đề đã lưu trữ trong đó được bỏ `folder_id` trước khi xóa.
   - Migration tạo cho mỗi giáo viên đang có đề một thư mục gốc "Đề chưa phân loại" chứa mọi đề cũ.
+- **Môn, chuyên đề và mức độ** ([ADR-0035](adr/0035-phan-loai-cau-hoi-va-boc-cau-tu-dong.md)): `design_subject` › `design_topic` là cây cố định 2 tầng của từng giáo viên. Câu hỏi chỉ lưu `topic_id`, môn suy ra từ chuyên đề. `difficulty` là 3 mức Biết, Hiểu, Vận dụng (`CHECK`). Cả hai cột rỗng được, nghĩa là chưa phân loại; câu có sẵn giữ rỗng.
+  - Trùng tên (không phân biệt hoa thường) và "chỉ xóa khi rỗng" do service kiểm tra. Xóa chuyên đề thì câu đã lưu trữ trong đó được bỏ `topic_id` trước.
+  - Bốc câu theo ma trận lọc theo `topic_id`, mức độ, loại câu bằng JPQL, lấy danh sách ID rồi xáo trong Java.
 - **Loại câu** ([ADR-0025](adr/0025-cau-hoi-tra-loi-ngan.md), [ADR-0033](adr/0033-trac-nghiem-nhieu-dap-an.md), [ADR-0034](adr/0034-cau-dung-sai-va-trong-so-cau.md)): `CHECK` giữ cho mỗi loại chỉ có cột đáp án của loại đó: trắc nghiệm có `correct_option`, nhiều đáp án có `correct_options_json`, đúng sai có `correct_flags_json`, trả lời ngắn có `accepted_answers_json`. Cùng ràng buộc ở `exam_session_question`.
 - **Trọng số** ([ADR-0034](adr/0034-cau-dung-sai-va-trong-so-cau.md)): `design_exam_question.weight` là trọng số tương đối của câu trong đề, không phải điểm thật; chép sang `exam_session_question.weight` lúc mở kỳ thi và không đổi sau đó. Dòng có sẵn nhận `DEFAULT 1` nên điểm chấm lại vẫn như cũ.
 - **Lựa chọn và đáp án chấp nhận được của câu hỏi lưu dạng JSON** trong cột `TEXT`, chuyển đổi bằng `AttributeConverter` viết tay. Lựa chọn luôn được đọc và ghi cùng câu hỏi, không bao giờ truy vấn bên trong nội dung JSON, nên `TEXT` là đủ. Nếu sau này cần truy vấn vào trong, có thể chuyển sang `JSONB`.
@@ -180,6 +201,10 @@ erDiagram
         text original_correct_flags_json "đáp án đúng sai lúc mở kỳ thi, không đổi"
         boolean voided "câu đã hủy, tính đúng cho mọi bài"
         timestamptz adjusted_at "lần cuối sửa đáp án, hủy hoặc bỏ hủy, rỗng nếu chưa"
+        bigint topic_id "ID design_topic lúc mở, để gom nhóm; rỗng nếu chưa phân loại"
+        varchar topic_name "tên chuyên đề lúc mở"
+        varchar subject_name "tên môn lúc mở"
+        varchar difficulty "mức độ lúc mở"
     }
     exam_participant {
         bigint id PK
@@ -274,10 +299,11 @@ Các cột dưới đây chỉ lưu ID, không có foreign key. Module sở hữ
 
 | Cột | Trỏ tới | Kiểm tra lúc nào |
 |---|---|---|
-| `design_question.teacher_id`, `design_exam.teacher_id`, `exam_session.teacher_id` | `identity_user.id` | Lấy từ người đang đăng nhập |
+| `design_question.teacher_id`, `design_subject.teacher_id`, `design_exam.teacher_id`, `exam_session.teacher_id` | `identity_user.id` | Lấy từ người đang đăng nhập |
 | `exam_participant.student_id`, `exam_attempt.student_id`, `exam_join_failure.student_id` | `identity_user.id` | Lấy từ người đang đăng nhập |
 | `exam_session.exam_id` | `design_exam.id` | Khi tạo và khi mở kỳ thi, qua `ExamDesignApi` |
 | `exam_session_question.source_question_id` | `design_question.id` | Không kiểm tra; chỉ để truy vết |
+| `exam_session_question.topic_id` | `design_topic.id` | Không kiểm tra; chép lúc mở kỳ thi để gom nhóm (ADR-0035) |
 | `proctor_event`, `proctor_presence` (`attempt_id`, `session_id`, `student_id`) | `exam_attempt`, `exam_session`, `identity_user` | Mỗi khi nhận sự kiện hoặc heartbeat, qua `ExaminationApi` |
 
 ## 8. Index
@@ -287,7 +313,8 @@ Các cột dưới đây chỉ lưu ID, không có foreign key. Module sở hữ
 | `identity_user` | `UNIQUE (username)`, `UNIQUE (email)` | Đăng nhập; tìm tài khoản theo email khi quên mật khẩu, chặn trùng email |
 | `identity_refresh_token` | `UNIQUE (token_hash)`, `(user_id)` | Làm mới phiên; thu hồi và dọn token của một người |
 | `identity_otp` | `(user_id, purpose, created_at)` | Mã mới nhất; thời gian chờ gửi lại; đếm số lần gửi trong 1 giờ |
-| `design_question` | `(teacher_id, created_at)` | Danh sách câu hỏi của giáo viên, phân trang |
+| `design_question` | `(teacher_id, created_at)`, `(topic_id) WHERE archived_at IS NULL` | Danh sách câu hỏi của giáo viên, phân trang; lọc, đếm và bốc câu theo chuyên đề |
+| `design_subject`, `design_topic` | `(teacher_id)`, `(subject_id)` | Cây môn › chuyên đề của giáo viên |
 | `design_exam_folder` | `(teacher_id)`, `(parent_id)` | Cây thư mục của giáo viên; foreign key tới thư mục cha |
 | `design_exam` | `(teacher_id, created_at)`, `(folder_id) WHERE archived_at IS NULL` | Danh sách đề của giáo viên; đề trong một thư mục |
 | `design_exam_question` | `PK (exam_id, position)`, `UNIQUE (exam_id, question_id)`, `(question_id)` | Câu hỏi của đề; kiểm tra câu hỏi có đang nằm trong đề nào không |

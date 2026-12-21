@@ -7,7 +7,7 @@
 
 .columns {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
     margin-top: var(--space-2);
 }
@@ -25,6 +25,7 @@
 }
 
 .textarea {
+    resize: none;
     font-family: var(--font-mono);
     font-size: var(--font-size-sm);
     line-height: var(--line-height-normal);
@@ -59,7 +60,7 @@ h3.previewTitle {
     list-style: none;
     margin: 0;
     padding: 0;
-    max-height: 420px;
+    max-height: 60vh;
     overflow-y: auto;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-control);
@@ -221,6 +222,31 @@ h3.previewTitle {
     padding-left: var(--space-6);
 }
 
+/* Ô hình của một lựa chọn, một ý (ADR-0036): nằm sau chữ; có hình thì xuống dưới chữ. */
+.imageCompact {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    max-width: 100%;
+    margin-left: var(--space-1);
+    vertical-align: middle;
+    font-weight: 400;
+}
+
+.imageCompact:has(img) {
+    display: flex;
+    margin: var(--space-1) 0 0;
+}
+
+/* Hình trên, nút dưới, để vài đáp án có hình nằm được cạnh nhau. */
+.imageCompact .imageDrop:has(img) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2) var(--space-2);
+}
+
 /* Vùng nhận ảnh dán (Ctrl+V) và kéo thả của từng câu; viền đậm khi điều khiển bên trong đang focus. */
 .imageDrop {
     display: flex;
@@ -328,4 +354,97 @@ h3.previewTitle {
 /* Ô chọn file ẩn; nút "Thêm hình" mở nó. */
 .fileInput {
     display: none;
+}
+
+/* ---------- phân loại chung cho cả lô (ADR-0035) ---------- */
+
+.classification {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+.classificationFields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 170px;
+    gap: var(--space-2);
+}
+
+.optional {
+    font-weight: 400;
+    color: var(--color-text-muted);
+}
+
+/* Mức độ của câu ở phần xem trước: ghi riêng thì đậm, lấy theo cả lô thì nhạt và viền đứt. */
+.level {
+    flex: 0 0 auto;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-primary-border);
+    border-radius: 999px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.levelInherited {
+    composes: level;
+    border-style: dashed;
+    background: none;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+}
+
+/* Hướng dẫn định dạng gập lại mặc định, để ô dán được cao nhất có thể. */
+.format summary {
+    cursor: pointer;
+    width: fit-content;
+    color: var(--color-primary);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+}
+
+.format[open] summary {
+    margin-bottom: var(--space-2);
+}
+
+/*
+ * Màn rộng: hộp thoại cao gần hết màn hình, hai cột cạnh nhau. Ô dán và danh sách xem trước giãn hết phần còn lại
+ * của cột và tự cuộn bên trong, thay vì là hai ô nhỏ cố định chiều cao.
+ */
+@media (min-width: 900px) {
+    .body {
+        height: calc(100vh - 180px);
+        max-height: none;
+        overflow: hidden;
+    }
+
+    .columns {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+        height: 100%;
+        margin-top: 0;
+    }
+
+    .inputColumn,
+    .previewColumn {
+        min-height: 0;
+    }
+
+    .textarea {
+        flex: 1 1 0;
+        min-height: 160px;
+    }
+
+    .format[open] {
+        max-height: 45%;
+        overflow-y: auto;
+    }
+
+    .preview {
+        flex: 1 1 0;
+        min-height: 0;
+        max-height: none;
+    }
 }

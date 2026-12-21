@@ -11,7 +11,7 @@ import { Button, Input, Modal, Segmented, Switch } from 'antd';
 import { EmptyState } from '../../shared/EmptyState';
 import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
-import { QuestionImage } from '../../shared/QuestionImage';
+import { OptionImage, QuestionImage } from '../../shared/QuestionImage';
 import type { TrueFalseValue } from '../attempt/api';
 import { chooseStatement, correctStatements, isAnswered, isTrueFalseValue } from '../attempt/answerState';
 import { keyAction } from '../attempt/examKeys';
@@ -372,6 +372,7 @@ function QuestionCard({
                 <div role="group" aria-labelledby={headingId}>
                     <TrueFalseInput
                         statements={question.options}
+                        imageUrls={question.optionImageUrls ?? null}
                         value={isTrueFalseValue(value) ? value.trueFalse : null}
                         correctFlags={showAnswers ? question.correctFlags : null}
                         onChoose={onChoose}
@@ -422,7 +423,13 @@ function QuestionCard({
                                     onChange={() => onPick(optionIndex)}
                                 />
                                 <span aria-hidden="true" className={styles.letter}>{LETTERS[optionIndex]}</span>
-                                <span className={styles.optionText}><MathText text={option} /></span>
+                                <span className={styles.optionText}>
+                                    <MathText text={option} />
+                                    <OptionImage
+                                        url={question.optionImageUrls?.[optionIndex] ?? null}
+                                        alt={`Hình của lựa chọn ${LETTERS[optionIndex]}`}
+                                    />
+                                </span>
                                 {isCorrectOption && (
                                     <span className={styles.noteCorrect}>
                                         <CheckOutlined aria-hidden="true" />

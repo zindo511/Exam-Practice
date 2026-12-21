@@ -14,12 +14,13 @@ import { Link, useLocation } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
-import { QuestionImage } from '../../shared/QuestionImage';
+import { OptionImage, QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { getMySession, listMyAttempts, type MyAttempt } from '../my-sessions/api';
 import { ATTEMPT_LABEL } from '../my-sessions/labels';
 import { backToHistory, canRetake, retakeLabel } from '../my-sessions/nextStep';
 import { scoreLevel, scorePercent } from '../my-sessions/scoreLevel';
+import { partPoints, shownParts, splitParts } from '../questions/examParts';
 import { formatDateTime, formatScore } from '../sessions/format';
 import { isChosenOption, isCorrectOption } from '../questions/optionKeys';
 import type { Attempt, AttemptQuestion } from './api';
@@ -191,6 +192,9 @@ function Review({ attempt }: { attempt: Attempt }) {
     const [filter, setFilter] = useState<Filter>(toReview.length > 0 ? 'review' : 'all');
     const [focused, setFocused] = useState<number | null>(null);
     const shown = filter === 'review' ? toReview : attempt.questions;
+    // Phần của đề suy ra từ loại câu (ADR-0034); đề một loại câu thì không chia.
+    const parts = splitParts(attempt.questions);
+    const multiPart = parts.length > 1;
 
     function jumpTo(question: AttemptQuestion): void {
         if (filter === 'review' && !needsReview(question)) {
@@ -225,20 +229,40 @@ function Review({ attempt }: { attempt: Attempt }) {
                         description="Chuyển sang “Tất cả” nếu bạn muốn xem lại chi tiết từng câu."
                     />
                 ) : (
-                    <ol className={styles.questionList}>
-                        {shown.map((q) => (
-                            <QuestionReview key={q.questionId} question={q} focused={focused === q.questionId} />
-                        ))}
-                    </ol>
+                    <div className={styles.partList}>
+                        {(multiPart ? shownParts(parts, shown) : [{ part: undefined, items: shown }]).map(({ part, items }) => {
+                            const points = part === undefined ? null : partPoints(part.items);
+                            return (
+                                <section key={part?.label ?? 'all'} aria-label={part === undefined ? undefined : `${part.label}: ${part.title}`}>
+                                    {part !== undefined && (
+                                        <h3 className={styles.partHeading}>
+                                            <span><strong>{part.label}</strong> · {part.title}</span>
+                                            {points !== null && (
+                                                <span className={styles.partScore}>
+                                                    {formatScore(points.earned)}/{formatScore(points.max)} điểm
+                                                </span>
+                                            )}
+                                        </h3>
+                                    )}
+                                    <ol className={styles.questionList}>
+                                        {items.map((q) => (
+                                            <QuestionReview key={q.questionId} question={q} focused={focused === q.questionId} />
+                                        ))}
+                                    </ol>
+                                </section>
+                            );
+                        })}
+                    </div>
                 )}
             </section>
 
             <aside className={styles.palettePanel} aria-labelledby="palette-title">
                 <h2 id="palette-title" className={styles.paletteTitle}>Tất cả {attempt.totalQuestions} câu</h2>
                 <div className={styles.palette}>
-                    {attempt.questions.map((q) => {
+                    {attempt.questions.map((q, index) => {
                         const verdict = verdictOf(q);
-                        return (
+                        const part = multiPart ? parts.find((p) => p.first === index) : undefined;
+                        const cell = (
                             <button
                                 key={q.questionId}
                                 type="button"
@@ -249,6 +273,10 @@ function Review({ attempt }: { attempt: Attempt }) {
                                 {q.position}
                             </button>
                         );
+                        return part === undefined ? cell : [
+                            <div key={`part-${index}`} className={styles.paletteGroup} title={part.title}>{part.label}</div>,
+                            cell,
+                        ];
                     })}
                 </div>
                 <div className={styles.legend}>
@@ -291,7 +319,12 @@ function QuestionReview({ question, focused }: { question: AttemptQuestion; focu
             {question.type === 'SHORT_ANSWER' ? (
                 <ShortAnswerReview question={question} />
             ) : question.type === 'TRUE_FALSE' ? (
-                <TrueFalseInput statements={question.options} value={question.trueFalse} correctFlags={question.correctFlags} />
+                <TrueFalseInput
+                    statements={question.options}
+                    value={question.trueFalse}
+                    correctFlags={question.correctFlags}
+                    imageUrls={question.optionImageUrls}
+                />
             ) : (
                 <ChoiceReview question={question} />
             )}
@@ -310,7 +343,10 @@ function ChoiceReview({ question }: { question: AttemptQuestion }) {
                 return (
                     <li key={index} className={className}>
                         <span aria-hidden="true" className={styles.letter}>{LETTERS[index]}</span>
-                        <span className={styles.optionText}><MathText text={option} /></span>
+                        <span className={styles.optionText}>
+                            <MathText text={option} />
+                            <OptionImage url={question.optionImageUrls?.[index] ?? null} alt={`Hình của lựa chọn ${LETTERS[index]}`} />
+                        </span>
                         {(chosen || correct) && (
                             <span className={styles.optionNote}>
                                 {chosen && correct ? 'Bạn chọn, đúng' : chosen ? 'Bạn chọn' : 'Đáp án đúng'}

@@ -110,6 +110,34 @@ class AttemptOrderTest {
     }
 
     @Test
+    void option_images_follow_their_options_when_shuffled() {
+        SessionQuestion question = new SessionQuestion(new ExamSession.SnapshotQuestion(1, 10L,
+                QuestionType.SINGLE_CHOICE, "Câu", List.of("A", "B", "C", "D"), 0, null, null, null, null, null, 1,
+                null, null, null, null, java.util.Arrays.asList("a.png", null, "c.png", null)));
+        AttemptOrder order = new AttemptOrder(null, 424242L);
+
+        List<String> options = order.orderOptions(question);
+        List<String> images = order.orderOptionImageUrls(question);
+
+        assertThat(options).isNotEqualTo(List.of("A", "B", "C", "D"));
+        for (int i = 0; i < options.size(); i++) {
+            String expected = switch (options.get(i)) {
+                case "A" -> "/api/files/a.png";
+                case "C" -> "/api/files/c.png";
+                default -> null;
+            };
+            assertThat(images.get(i)).isEqualTo(expected);
+        }
+    }
+
+    @Test
+    void question_without_option_images_has_no_image_urls() {
+        SessionQuestion question = sampleQuestions(1).getFirst();
+
+        assertThat(new AttemptOrder(null, 99L).orderOptionImageUrls(question)).isNull();
+    }
+
+    @Test
     void out_of_range_option_indices_are_rejected() {
         SessionQuestion question = sampleQuestions(1).getFirst();
         AttemptOrder order = new AttemptOrder(null, 99L);
@@ -262,6 +290,27 @@ class AttemptOrderTest {
         assertThat(question.isAdjusted()).isFalse();
         assertThatThrownBy(() -> question.changeCorrectOptions(List.of(0), NOW))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    /** ADR-0035: học sinh thấy mức độ của câu ngay khi đang làm; câu chưa phân loại không có mức độ. */
+    @Test
+    void attempt_response_shows_difficulty_while_in_progress() {
+        ExamSession session = ExamSession.schedule(1L, 5L, "Kiểm tra", NOW.plus(Duration.ofHours(1)),
+                NOW.plus(Duration.ofHours(3)), ResultVisibility.HIDDEN, false, 10, "LEVEL1", NOW);
+        session.open(List.of(
+                new ExamSession.SnapshotQuestion(1, 101L, QuestionType.SINGLE_CHOICE, "Câu 1", List.of("A", "B"), 0,
+                        null, null, null, null, null, 1, 7L, "Số hữu tỉ", "Toán 7", Difficulty.APPLY),
+                new ExamSession.SnapshotQuestion(2, 102L, QuestionType.SINGLE_CHOICE, "Câu 2", List.of("A", "B"), 1,
+                        null, null)), 30, NOW);
+        for (int i = 0; i < session.getQuestions().size(); i++) {
+            setId(session.getQuestions().get(i), 2000L + i);
+        }
+        Attempt attempt = Attempt.start(10L, 20L, 1, 30, NOW.plus(Duration.ofHours(3)), NOW, 1L, 2L);
+
+        AttemptResponse response = AttemptResponse.of(attempt, session, NOW);
+
+        assertThat(response.questions()).extracting(AttemptResponse.Item::difficulty)
+                .containsExactly(Difficulty.APPLY, null);
     }
 
     private static SessionQuestion choiceQuestion(int position) {

@@ -85,6 +85,18 @@ class QuestionServiceDuplicateTest {
         verifyNoInteractions(repository);
     }
 
+    /** Lựa chọn trống chữ là lựa chọn chỉ có hình (ADR-0036): không so được hình nên không báo trùng. */
+    @Test
+    void question_with_image_only_option_is_never_duplicate() {
+        when(repository.findActiveByLowerContent(eq(TEACHER), anyCollection())).thenReturn(List.of());
+
+        List<DuplicateResponse> duplicates = service.findDuplicates(TEACHER, List.of(
+                item("Hình nào là đồ thị?", List.of("", "")),
+                item("Hình nào là đồ thị?", List.of("", ""))));
+
+        assertThat(duplicates).isEmpty();
+    }
+
     private static DuplicateCheckRequest.Item item(String content, List<String> options) {
         return new DuplicateCheckRequest.Item(content, options);
     }

@@ -53,6 +53,8 @@
 /* ---------- Làm bài ---------- */
 
 .examPage {
+    /* Rộng hơn các trang khác: câu có hình cần chỗ để đặt đề và đáp án cạnh nhau. */
+    --exam-width: 1520px;
     min-height: 100vh;
     background: var(--color-bg-layout);
 }
@@ -66,7 +68,7 @@
 }
 
 .examHeaderInner {
-    max-width: 1180px;
+    max-width: var(--exam-width);
     margin: 0 auto;
     padding: var(--space-3) var(--space-6);
     box-sizing: border-box;
@@ -171,6 +173,58 @@ h1.examTitle {
     min-width: 108px;
 }
 
+/* Nộp bài dùng màu hổ phách, khác màu "Câu tiếp", để luôn dễ tìm mà không lẫn với thao tác chuyển câu. */
+.submitButton:global(.ant-btn-primary):not(:disabled) {
+    background: var(--color-warning);
+    box-shadow: none;
+}
+
+.submitButton:global(.ant-btn-primary):not(:disabled):hover {
+    background: var(--color-warning-text);
+}
+
+/* Logo bên trái header, ngăn với tên bài bằng một vạch dọc. */
+.examBrand {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    padding-right: var(--space-5);
+    border-right: 1px solid var(--color-divider);
+    align-self: stretch;
+}
+
+/* Học sinh đang làm: avatar chữ cái đầu và họ tên, để chắc là đang làm đúng tài khoản. */
+.student {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 220px;
+    min-width: 0;
+}
+
+.studentAvatar {
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+}
+
+.studentName {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text);
+}
+
 .headerProgress {
     height: 3px;
     background: var(--color-surface-muted);
@@ -190,7 +244,7 @@ h1.examTitle {
 }
 
 .warningInner {
-    max-width: 1180px;
+    max-width: var(--exam-width);
     margin: 0 auto;
     padding: var(--space-3) var(--space-6);
     box-sizing: border-box;
@@ -221,14 +275,14 @@ h1.examTitle {
 }
 
 .submitErrorBanner {
-    max-width: 1180px;
+    max-width: var(--exam-width);
     margin: var(--space-4) auto 0;
     padding: 0 var(--space-6);
     box-sizing: border-box;
 }
 
 .examBody {
-    max-width: 1180px;
+    max-width: var(--exam-width);
     margin: 0 auto;
     padding: var(--space-8) var(--space-6) var(--space-12);
     box-sizing: border-box;
@@ -248,6 +302,7 @@ h1.examTitle {
 
 .questionCard {
     composes: card from '../../shared/surface.module.css';
+    container-type: inline-size;
     padding: var(--space-8);
     display: flex;
     flex-direction: column;
@@ -260,7 +315,144 @@ h1.examTitle {
     gap: var(--space-4);
 }
 
+/* ---------- Bố cục đề và đáp án (questionLayout.ts); theo bề rộng khung câu hỏi, hẹp thì luôn một cột ---------- */
+
+.layout_single,
+.layout_grid,
+.layout_split {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.questionPrompt {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+}
+
+.questionAnswer {
+    min-width: 0;
+}
+
+@container (min-width: 560px) {
+    .layout_grid .options {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .layout_grid .options > p {
+        grid-column: 1 / -1;
+    }
+
+    .layout_single .shortAnswerBox {
+        max-width: 480px;
+    }
+}
+
+/* Đủ rộng thì đề và hình bên trái, đáp án bên phải: nhìn được cả hai mà không phải cuộn. */
+@container (min-width: 820px) {
+    .layout_split {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: calc(2 * var(--space-6));
+    }
+
+    .layout_split::before {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 50%;
+        border-left: 1px solid var(--color-divider);
+    }
+
+    /* Bên ngắn hơn đứng lại dưới thanh đầu trang khi cuộn bên dài hơn: đề rất dài thì đáp án vẫn trong tầm mắt. */
+    .layout_split .questionPrompt,
+    .layout_split .questionAnswer {
+        position: sticky;
+        top: 84px;
+    }
+
+    /* Đáp án là hình: 2 × 2 trong nửa bên phải. */
+    .layout_split .options:has(> label img) {
+        grid-template-columns: repeat(auto-fill, minmax(max(170px, 50% - var(--space-3)), 1fr));
+    }
+
+    /* Hình không cao quá phần còn lại của màn hình, để đọc trọn hình cùng đáp án. */
+    .layout_split .questionPrompt > img {
+        max-height: clamp(260px, calc(100vh - 400px), 560px);
+        margin: 0;
+    }
+}
+
 /* Số câu là thông tin định hướng chính nên viết thành chữ to, không đóng khung nhãn. */
+/* Số câu và mức độ (ADR-0035) cùng một hàng. */
+.questionTitle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.level {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--space-3);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    line-height: var(--line-height-normal);
+    white-space: nowrap;
+}
+
+.levelKNOW {
+    composes: level;
+    border-color: var(--color-success-border);
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+
+.levelUNDERSTAND {
+    composes: level;
+    border-color: var(--color-primary-border);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+}
+
+.levelAPPLY {
+    composes: level;
+    border-color: var(--color-warning-border);
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+}
+
+/* Phần của câu đang xem, trên số câu; chỉ hiện khi đề có nhiều phần. */
+p.partBanner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px dashed var(--color-border);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+p.partBanner strong {
+    color: var(--color-primary);
+}
+
+.partRange {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+}
+
 h2.questionNumber {
     margin: 0;
     font-size: var(--font-size-xl);
@@ -270,14 +462,12 @@ h2.questionNumber {
     color: var(--color-primary);
 }
 
-/* Đề bài chữ thường (không đậm cả đoạn) và giới hạn độ dài dòng để đề dài, đề có công thức dễ đọc. */
+/* Đề bài chữ thường, không giới hạn bề rộng: đề dài đã được chia đôi (questionLayout.ts), đề ngắn thì khỏi xuống dòng khi còn chỗ. */
 .questionContent {
     composes: math-scroll from global;
     margin: 0;
-    max-width: 68ch;
     font-size: var(--font-size-lg);
     line-height: 1.6;
-    font-weight: 500;
     color: var(--color-text);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -287,6 +477,16 @@ h2.questionNumber {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+}
+
+/* Lựa chọn có hình (ADR-0036): xếp 2 cột để so các hình mà không phải cuộn; màn hẹp thì về 1 cột. */
+.options:has(> label img) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(240px, 50% - var(--space-3))), 1fr));
+}
+
+.options:has(> label img) > p {
+    grid-column: 1 / -1;
 }
 
 /* Câu nhiều đáp án (ADR-0033): nhắc học sinh chọn mọi đáp án đúng. */
@@ -479,6 +679,31 @@ h2.questionNumber {
     overflow-y: auto;
 }
 
+/* Tiêu đề phần chen giữa các ô, chiếm trọn một hàng của lưới (ADR-0034). */
+.paletteGroup {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-width: 0;
+    margin-top: var(--space-2);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    color: var(--color-text);
+    white-space: nowrap;
+}
+
+.paletteGroup:first-child {
+    margin-top: 0;
+}
+
+.paletteGroupTitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
 .cell {
     height: 40px;
     padding: 0;
@@ -547,11 +772,12 @@ button.cellCurrent:hover {
     box-shadow: none;
 }
 
+/* Chú thích xuống dòng theo bề rộng thật của khung, không ép hai cột (chữ dài bị tràn ra ngoài khung). */
 .legend {
     padding-top: var(--space-3);
     border-top: 1px solid var(--color-divider);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
@@ -598,39 +824,47 @@ button.cellCurrent:hover {
     font-weight: 700;
 }
 
-.dialogStats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-    gap: var(--space-2);
-    margin: var(--space-3) 0;
+.dialogProgress {
+    margin-top: var(--space-3);
 }
 
-.dialogStat {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-3);
-    background: var(--color-surface-subtle);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-control);
-}
-
-.dialogStatLabel {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-}
-
-.dialogStatValue {
-    font-size: var(--font-size-lg);
-    line-height: var(--line-height-tight);
+.dialogProgress strong {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: var(--color-text);
 }
 
-.dialogStatWarn {
-    composes: dialogStatValue;
-    color: var(--color-warning-text);
+.dialogProgressTrack {
+    height: 6px;
+    margin-top: var(--space-2);
+    border-radius: 999px;
+    background: var(--color-surface-muted);
+    overflow: hidden;
+}
+
+.dialogProgressBar {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-primary);
+}
+
+.dialogHint,
+.dialogComplete {
+    margin: var(--space-2) 0 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.dialogComplete {
+    color: var(--color-success-text);
+    font-weight: 600;
+}
+
+.dialogFinal {
+    margin: var(--space-5) 0 0;
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-divider);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
 }
 
 .dialogButtons {
@@ -754,7 +988,7 @@ button.cellCurrent:hover {
 }
 
 .jumpList {
-    margin: var(--space-3) 0;
+    margin-top: var(--space-5);
 }
 
 .jumpTitle {
@@ -763,16 +997,30 @@ button.cellCurrent:hover {
     font-weight: 600;
 }
 
+.jumpCount {
+    margin-left: var(--space-1);
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
+.jumpNote {
+    margin: calc(-1 * var(--space-1)) 0 var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+/* Ô chia đều hết bề ngang. Đề nhiều câu thì danh sách tự cuộn, để nút Nộp bài không bị đẩy khỏi màn hình. */
 .jumpCells {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
     gap: var(--space-2);
+    max-height: 278px;
+    overflow-y: auto;
 }
 
 .jumpCell {
-    min-width: 38px;
     height: 36px;
-    padding: 0 var(--space-2);
+    padding: 0;
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-control);
     background: var(--color-surface);
@@ -791,6 +1039,12 @@ button.cellCurrent:hover {
     border-color: var(--color-primary);
     background: var(--color-primary-subtle);
     color: var(--color-primary);
+}
+
+.jumpCellPartial {
+    composes: jumpCell;
+    border-style: dashed;
+    border-color: var(--color-primary);
 }
 
 .jumpCellFlagged {
@@ -887,6 +1141,17 @@ button.cellCurrent:hover {
         display: none;
     }
 
+    /* Header điện thoại chỉ còn một hàng thao tác: bỏ logo và tên học sinh để không xuống thêm dòng. */
+    .examBrand,
+    .student {
+        display: none;
+    }
+
+    /* Bỏ biểu tượng của nút nộp để đủ chỗ cho chữ "Danh sách câu". */
+    .submitButton :global(.anticon) {
+        display: none;
+    }
+
     .time {
         font-size: var(--font-size-lg);
     }
@@ -928,18 +1193,6 @@ button.cellCurrent:hover {
 @media (hover: none), (max-width: 768px) {
     .keyHint {
         display: none;
-    }
-}
-
-@media (max-width: 480px) {
-    .dialogStats {
-        grid-template-columns: 1fr;
-    }
-
-    .dialogStat {
-        flex-direction: row;
-        align-items: baseline;
-        justify-content: space-between;
     }
 }
 

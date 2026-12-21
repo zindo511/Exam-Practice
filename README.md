@@ -166,8 +166,10 @@ Sơ đồ use case chi tiết (làm bài, quản lý và giám sát kỳ thi, qu
 - Gắn **một hình** cho mỗi câu hỏi bằng cách chọn file hoặc **dán ảnh** (Ctrl+V); PNG, JPEG, WebP, SVG, tối đa 2 MB; hình TikZ thì biên dịch ra SVG rồi tải lên ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md))
 - Viết **công thức toán** bằng LaTeX trong nội dung câu hỏi, lựa chọn và **lời giải / giải thích đáp án** (không bắt buộc, tối đa 4.000 ký tự): `$...$` trong dòng, `$$...$$` đứng riêng một dòng; form soạn câu có xem trước ([ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md))
 - Tìm kiếm và phân trang ngân hàng câu hỏi của mình
-- **Nhập nhiều câu** bằng cách dán text theo định dạng quy ước (khối không có dòng `A.`, `B.` là câu trả lời ngắn, nhiều đáp án cách nhau bằng `|`; `Đáp án: A, C` là câu nhiều đáp án; tùy chọn thêm `Lời giải:` / `Giải thích:` sau dòng đáp án); câu đã có trong ngân hàng hoặc lặp lại trong đoạn dán (cùng nội dung và cùng các lựa chọn, backend so) được **đánh dấu trùng** và mặc định bỏ qua (nhập từ màn soạn đề thì dùng câu có sẵn)
+- **Phân loại câu hỏi** theo cây **môn › chuyên đề** (2 tầng, mỗi giáo viên một cây) và **mức độ** Biết / Hiểu / Vận dụng; lọc theo môn, chuyên đề, mức độ hoặc "chưa phân loại"; chọn nhiều câu để phân loại một lần ([ADR-0035](docs/adr/0035-phan-loai-cau-hoi-va-boc-cau-tu-dong.md))
+- **Nhập nhiều câu** bằng cách dán text theo định dạng quy ước (khối không có dòng `A.`, `B.` là câu trả lời ngắn, nhiều đáp án cách nhau bằng `|`; `Đáp án: A, C` là câu nhiều đáp án; tùy chọn thêm `Lời giải:` / `Giải thích:` và `Mức độ: Biết` / `Hiểu` / `Vận dụng` sau dòng đáp án); câu đã có trong ngân hàng hoặc lặp lại trong đoạn dán (cùng nội dung và cùng các lựa chọn, backend so) được **đánh dấu trùng** và mặc định bỏ qua (nhập từ màn soạn đề thì dùng câu có sẵn)
 - Ghép câu hỏi thành **đề thi**: chọn câu, sắp thứ tự, đặt thời lượng làm bài (1–300 phút); tối đa 100 câu một đề
+- **Bốc câu theo ma trận** khi soạn đề: mỗi dòng gồm chuyên đề, mức độ, loại câu và số câu; hệ thống bốc ngẫu nhiên câu chưa có trong đề rồi thêm vào danh sách đang soạn để giáo viên xem, đổi tay trước khi lưu; thiếu câu ở dòng nào thì báo rõ và không bốc gì ([ADR-0035](docs/adr/0035-phan-loai-cau-hoi-va-boc-cau-tu-dong.md))
 - Xếp đề vào **thư mục** lồng nhau (khối › lớp › học kỳ, tối đa 5 cấp); mỗi đề thuộc một thư mục, tìm đề trong mọi thư mục ([ADR-0028](docs/adr/0028-thu-muc-de-thi.md))
 - Mỗi câu trong đề có **trọng số** (số nguyên 1–100, mặc định 1); điểm bài quy về thang điểm giáo viên chọn khi tạo kỳ thi: tổng (trọng số × tỉ lệ đạt) × thang điểm / tổng trọng số, làm tròn 2 chữ số. Ví dụ đề Toán THPT đặt trọng số 1/4/2 cho phần trắc nghiệm / đúng sai / trả lời ngắn thì mỗi câu được 0,25 / 1 / 0,5 điểm trên thang 10. Mọi câu trọng số 1 thì điểm bằng số câu đúng / tổng số câu × thang điểm ([ADR-0016](docs/adr/0016-moi-cau-mot-diem-quy-ve-thang-10.md), [ADR-0034](docs/adr/0034-cau-dung-sai-va-trong-so-cau.md))
 - Một đề có thể dùng lại cho nhiều kỳ thi
@@ -215,7 +217,7 @@ Sự kiện bất thường và nhịp heartbeat do **trình duyệt học sinh*
 | Chấm lại, hủy câu hỏi sai đáp án trong kỳ thi đang diễn ra | |
 | Làm lại nhiều lần (chế độ luyện tập) | Thêm `maxAttempts` cho kỳ thi |
 | Lớp học, giao bài theo danh sách, biết ai vắng thi | Thêm module `classroom` |
-| Ngân hàng câu hỏi dùng chung, gắn tag, sinh đề ngẫu nhiên | |
+| Ngân hàng câu hỏi dùng chung, gắn tag, đề động bốc câu riêng cho từng ca thi, câu hỏi chùm | Đã có phân loại môn › chuyên đề › mức độ và bốc câu theo ma trận vào đề tĩnh ([ADR-0035](docs/adr/0035-phan-loai-cau-hoi-va-boc-cau-tu-dong.md)) |
 | Phiên bản đề | Hiện tại dùng snapshot lúc mở kỳ thi |
 | Giám sát realtime bằng SSE/WebSocket, phát hiện học sinh mất kết nối | MVP dùng polling, không có heartbeat ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)); SSE mới dùng cho phòng chờ ([ADR-0024](docs/adr/0024-sse-cho-phong-cho.md)) |
 | Biên dịch TikZ trên server, ảnh trong từng lựa chọn, dọn ảnh không còn dùng | Hiện giáo viên tải SVG đã biên dịch, mỗi câu một ảnh ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md)) |

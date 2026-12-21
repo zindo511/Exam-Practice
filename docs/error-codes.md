@@ -60,6 +60,13 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 | `EXAM_FOLDER_TOO_DEEP` | 409 | Tạo hoặc chuyển thư mục làm cây sâu quá 5 cấp |
 | `EXAM_FOLDER_INVALID_PARENT` | 409 | Chuyển thư mục vào chính nó hoặc thư mục con của nó |
 | `EXAM_FOLDER_NOT_EMPTY` | 409 | Xóa thư mục còn thư mục con hoặc đề chưa lưu trữ |
+| `SUBJECT_NOT_FOUND` | 404 | Môn không tồn tại hoặc của giáo viên khác (ADR-0035) |
+| `SUBJECT_NAME_TAKEN` | 409 | Giáo viên đã có môn tên này, không phân biệt hoa thường |
+| `SUBJECT_NOT_EMPTY` | 409 | Xóa môn còn chuyên đề |
+| `TOPIC_NOT_FOUND` | 404 | Chuyên đề không tồn tại hoặc thuộc môn của giáo viên khác (ADR-0035) |
+| `TOPIC_NAME_TAKEN` | 409 | Môn đã có chuyên đề tên này, không phân biệt hoa thường |
+| `TOPIC_NOT_EMPTY` | 409 | Xóa chuyên đề còn câu hỏi chưa lưu trữ |
+| `AUTO_PICK_NOT_ENOUGH` | 409 | Bốc câu theo ma trận mà có quy tắc không đủ câu; `detail` ghi số cần và số có của từng quy tắc thiếu, không bốc câu nào |
 
 ### examination
 

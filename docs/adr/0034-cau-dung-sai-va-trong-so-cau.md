@@ -114,6 +114,7 @@ score = tổng điểm đạt × max_score / tổng tối đa
   ```
 
 - **Giao diện làm bài** hiện tiêu đề ở đầu mỗi phần, ví dụ "Phần II: Câu trắc nghiệm đúng sai", suy ra từ loại câu.
+- Màn kết quả của học sinh, trang giáo viên xem bài và ô "Xem nhanh" cũng chia câu theo phần, kèm điểm của từng phần (cộng điểm các câu trong phần). Đề chỉ có một loại câu thì không hiện phần. Cách chia nằm ở frontend (`examParts.ts`), không thêm trường nào vào API.
 - **Đảo câu chỉ trong từng phần.** Khi kỳ thi bật đảo câu, câu chỉ đổi chỗ với các câu cùng phần. Các phần giữ nguyên thứ tự: phần 1 luôn trước phần 2. Câu của phần này không bao giờ sang phần khác.
 - **Cách làm trong `AttemptOrder`:** chia danh sách câu gốc thành các phần, tạo **một** `Random(questionOrderSeed)` rồi lần lượt đảo từng phần bằng nó, theo thứ tự các phần. Đề chỉ có một loại câu thì cả đề là một phần, nên thứ tự ra **đúng như cách đảo cũ** với cùng seed.
 - **Bài làm cũ:** thứ tự câu không được lưu mà tính lại từ seed mỗi lần đọc bài. Vì vậy với đề trộn nhiều loại câu, cách đảo mới cho bài làm cũ ra thứ tự khác lúc làm. Chấp nhận điều này, không thêm cột ghi phiên bản cách đảo:

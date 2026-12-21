@@ -1,6 +1,6 @@
 import { http } from '../../shared/http';
 import type { PageResponse } from '../../shared/page';
-import type { QuestionType } from '../questions/api';
+import type { Difficulty, QuestionType } from '../questions/api';
 
 /** Trạng thái kỳ thi (docs/state-machines.md mục 1). */
 export type SessionStatus = 'SCHEDULED' | 'OPEN' | 'CLOSED' | 'CANCELLED';
@@ -148,6 +148,11 @@ export type AttemptItem = {
     maxPoints: number;
     /** Câu đã hủy, tính đúng cho mọi bài (ADR-0027). */
     voided: boolean;
+    /** Tên chuyên đề và mức độ lúc mở kỳ thi (ADR-0035); `null` nếu câu chưa phân loại. */
+    topicName: string | null;
+    difficulty: Difficulty | null;
+    /** Hình của từng lựa chọn (ADR-0036), theo thứ tự gốc như `options`; `null` nếu không có hình nào. */
+    optionImageUrls: (string | null)[] | null;
 };
 
 export type TeacherAttempt = {
@@ -178,6 +183,8 @@ export type SessionQuestion = {
     type: QuestionType;
     content: string;
     imageUrl: string | null;
+    /** Hình của từng lựa chọn (ADR-0036), cùng thứ tự với `options`; `null` nếu không có hình nào. */
+    optionImageUrls: (string | null)[] | null;
     options: string[];
     correctOption: number | null;
     correctOptions: number[] | null;
@@ -289,6 +296,25 @@ export function listStudentAttempts(sessionId: number, studentId: number): Promi
 
 export function getAttempt(sessionId: number, attemptId: number): Promise<TeacherAttempt> {
     return http.get(`/api/exam/sessions/${sessionId}/attempts/${attemptId}`);
+}
+
+/** Cỡ trang lớn nhất backend cho (`max-page-size`). */
+const MAX_PAGE_SIZE = 100;
+
+/** Mọi học sinh của kỳ thi kèm tên kỳ thi, cho thanh chuyển học sinh ở trang xem bài làm. */
+export type Roster = { title: string; status: SessionStatus; maxScore: number; rows: StudentResultRow[] };
+
+/** Một lớp thường vừa một trang; lớp đông thì tải lần lượt các trang còn lại. */
+export async function getRoster(id: number): Promise<Roster> {
+    const rows: StudentResultRow[] = [];
+    for (let page = 0; ; page++) {
+        const params = new URLSearchParams({ page: String(page), size: String(MAX_PAGE_SIZE) });
+        const result = await http.get<SessionResults>(`/api/exam/sessions/${id}/results?${params}`);
+        rows.push(...result.students.content);
+        if (page + 1 >= result.students.totalPages) {
+            return { title: result.title, status: result.status, maxScore: result.maxScore, rows };
+        }
+    }
 }
 
 /** Các câu của kỳ thi theo thứ tự; rỗng nếu kỳ thi chưa mở. */

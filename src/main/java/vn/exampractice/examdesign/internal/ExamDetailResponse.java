@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import vn.exampractice.examdesign.dto.QuestionType;
+import vn.exampractice.shared.storage.FileKey;
 
 /**
  * Chi tiết đề trả cho giáo viên: thông tin đề và danh sách câu theo thứ tự, mỗi câu kèm nội dung,
@@ -34,7 +35,8 @@ record ExamDetailResponse(
             List<String> acceptedAnswers,
             String explanation,
             List<Boolean> correctFlags,
-            int weight) {
+            int weight,
+            List<String> optionImageUrls) {
     }
 
     /**
@@ -49,7 +51,8 @@ record ExamDetailResponse(
                             question.getContent(), QuestionResponse.imageUrl(question.getImageKey()),
                             question.getOptions(), question.getCorrectOption(), question.getCorrectOptions(),
                             question.getAcceptedAnswers(),
-                            question.getExplanation(), question.getCorrectFlags(), entry.getWeight());
+                            question.getExplanation(), question.getCorrectFlags(), entry.getWeight(),
+                            FileKey.urlsOf(question.getOptionImageKeys()));
                 })
                 .toList();
         return new ExamDetailResponse(exam.getId(), exam.getFolderId(), exam.getTitle(), exam.getDurationMinutes(), items.size(),
