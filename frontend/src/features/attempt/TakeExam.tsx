@@ -558,13 +558,14 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     }, [timeUp]);
 
     const unansweredIndexes = questions.flatMap((q, index) => (isAnswered(answers[q.questionId]) ? [] : [index]));
-    /** Câu đúng sai còn ý chưa chọn; ý bỏ trống tính là sai nên nhắc riêng khi nộp (ADR-0034). */
+    /** Câu đúng sai còn ý chưa chọn; ý bỏ trống không có điểm nên nhắc riêng khi nộp (ADR-0034). */
     const partialIndexes = questions.flatMap((q, index) => (answerState(answers[q.questionId]) === 'partial' ? [index] : []));
     const hasTrueFalse = questions.some((q) => q.type === 'TRUE_FALSE');
     // Phần của đề suy ra từ loại câu (ADR-0034); đề một loại câu thì không hiện phần.
     const parts = splitParts(questions);
     const currentPart = partOf(parts, current);
     const flaggedIndexes = questions.flatMap((q, index) => (flags.has(q.questionId) ? [index] : []));
+    const needsReview = unansweredIndexes.length + partialIndexes.length + flaggedIndexes.length > 0;
     const flagged = flags.has(question.questionId);
     const failedList = Object.values(failedSaves).sort((a, b) => a.position - b.position);
     const hasFailedSaves = failedList.length > 0;
@@ -842,7 +843,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                 ) : question.type === 'TRUE_FALSE' ? (
                                     <div aria-labelledby="question" aria-describedby="true-false-hint" role="group" className={styles.options}>
                                         <p id="true-false-hint" className={styles.multipleHint}>
-                                            Chọn Đúng hoặc Sai cho từng ý. Ý bỏ trống tính là sai; bấm lại lựa chọn để bỏ chọn.
+                                            Chọn Đúng hoặc Sai cho từng ý. Ý bỏ trống không có điểm, các ý đã chọn vẫn được chấm. Bấm lại lựa chọn để bỏ chọn.
                                         </p>
                                         <TrueFalseInput
                                             statements={question.options}
@@ -1003,59 +1004,56 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         >
                             Làm tiếp
                         </Button>
-                        <Button type="primary" danger loading={submit.isPending} onClick={() => submit.mutate('manual')}>Nộp bài</Button>
+                        <Button type="primary" className={styles.submitButton} loading={submit.isPending} onClick={() => submit.mutate('manual')}>
+                            Nộp bài
+                        </Button>
                     </div>
                 )}
             >
-                <div className={styles.dialogStats}>
-                    <div className={styles.dialogStat}>
-                        <span className={styles.dialogStatLabel}>Đã trả lời</span>
-                        <strong className={styles.dialogStatValue}>{done}/{total}</strong>
+                <div className={styles.dialogProgress}>
+                    <div>Đã làm <strong>{done}/{total}</strong> câu</div>
+                    <div className={styles.dialogProgressTrack} aria-hidden="true">
+                        <div className={styles.dialogProgressBar} style={{ width: `${progressPct}%` }} />
                     </div>
-                    <div className={styles.dialogStat}>
-                        <span className={styles.dialogStatLabel}>Chưa trả lời</span>
-                        <strong className={left > 0 ? styles.dialogStatWarn : styles.dialogStatValue}>{left}</strong>
-                    </div>
-                    {hasTrueFalse && (
-                        <div className={styles.dialogStat}>
-                            <span className={styles.dialogStatLabel}>Còn ý bỏ trống</span>
-                            <strong className={partialIndexes.length > 0 ? styles.dialogStatWarn : styles.dialogStatValue}>
-                                {partialIndexes.length}
-                            </strong>
-                        </div>
-                    )}
-                    <div className={styles.dialogStat}>
-                        <span className={styles.dialogStatLabel}>Đánh dấu xem lại</span>
-                        <strong className={flaggedIndexes.length > 0 ? styles.dialogStatWarn : styles.dialogStatValue}>
-                            {flaggedIndexes.length}
-                        </strong>
-                    </div>
+                    {needsReview
+                        ? <p className={styles.dialogHint}>Bấm vào số câu để quay lại làm.</p>
+                        : <p className={styles.dialogComplete}>Bạn đã trả lời đủ các câu.</p>}
                 </div>
-                <JumpList title="Câu chưa trả lời" indexes={unansweredIndexes} disabled={submit.isPending} onJump={goTo} />
+                <JumpList title="Chưa trả lời" indexes={unansweredIndexes} disabled={submit.isPending} onJump={goTo} />
                 <JumpList
-                    title="Câu đúng sai còn ý bỏ trống (ý bỏ trống tính là sai)"
+                    title="Đúng sai còn ý bỏ trống"
+                    note="Ý bỏ trống không có điểm, các ý đã chọn vẫn được chấm."
+                    variant="partial"
                     indexes={partialIndexes}
                     disabled={submit.isPending}
                     onJump={goTo}
                 />
-                <JumpList title="Câu đánh dấu xem lại" variant="flagged" indexes={flaggedIndexes} disabled={submit.isPending} onJump={goTo} />
-                <p className={styles.muted}>Nộp bài rồi sẽ không sửa đáp án được nữa.</p>
+                <JumpList title="Đánh dấu xem lại" variant="flagged" indexes={flaggedIndexes} disabled={submit.isPending} onJump={goTo} />
+                <p className={styles.dialogFinal}>Nộp bài rồi sẽ không sửa đáp án được nữa.</p>
                 {submit.error !== null && <p role="alert" className={styles.saveError}>{submit.error.message}</p>}
             </Modal>
         </div>
     );
 }
 
-/** Các số câu bấm được để quay lại câu đó; không có câu nào thì không hiện. */
+const JUMP_CELL_CLASS = {
+    default: styles.jumpCell,
+    partial: styles.jumpCellPartial,
+    flagged: styles.jumpCellFlagged,
+};
+
+/** Các số câu bấm được để quay lại câu đó, kèm tổng số câu ở tiêu đề; không có câu nào thì không hiện. */
 function JumpList({
     title,
+    note,
     variant = 'default',
     indexes,
     disabled = false,
     onJump,
 }: {
     title: string;
-    variant?: 'default' | 'flagged';
+    note?: string;
+    variant?: keyof typeof JUMP_CELL_CLASS;
     indexes: number[];
     disabled?: boolean;
     onJump: (index: number) => void;
@@ -1065,14 +1063,15 @@ function JumpList({
     }
     return (
         <div className={styles.jumpList}>
-            <div className={styles.jumpTitle}>{title}</div>
+            <div className={styles.jumpTitle}>{title} <span className={styles.jumpCount}>{indexes.length} câu</span></div>
+            {note !== undefined && <p className={styles.jumpNote}>{note}</p>}
             <div className={styles.jumpCells}>
                 {indexes.map((index) => (
                     <button
                         key={index}
                         type="button"
                         disabled={disabled}
-                        className={variant === 'flagged' ? styles.jumpCellFlagged : styles.jumpCell}
+                        className={JUMP_CELL_CLASS[variant]}
                         aria-label={`Quay lại câu ${index + 1}`}
                         onClick={() => onJump(index)}
                     >

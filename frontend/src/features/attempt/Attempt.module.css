@@ -824,39 +824,47 @@ button.cellCurrent:hover {
     font-weight: 700;
 }
 
-.dialogStats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-    gap: var(--space-2);
-    margin: var(--space-3) 0;
+.dialogProgress {
+    margin-top: var(--space-3);
 }
 
-.dialogStat {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-3);
-    background: var(--color-surface-subtle);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-control);
-}
-
-.dialogStatLabel {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-}
-
-.dialogStatValue {
-    font-size: var(--font-size-lg);
-    line-height: var(--line-height-tight);
+.dialogProgress strong {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: var(--color-text);
 }
 
-.dialogStatWarn {
-    composes: dialogStatValue;
-    color: var(--color-warning-text);
+.dialogProgressTrack {
+    height: 6px;
+    margin-top: var(--space-2);
+    border-radius: 999px;
+    background: var(--color-surface-muted);
+    overflow: hidden;
+}
+
+.dialogProgressBar {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-primary);
+}
+
+.dialogHint,
+.dialogComplete {
+    margin: var(--space-2) 0 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.dialogComplete {
+    color: var(--color-success-text);
+    font-weight: 600;
+}
+
+.dialogFinal {
+    margin: var(--space-5) 0 0;
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-divider);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
 }
 
 .dialogButtons {
@@ -980,7 +988,7 @@ button.cellCurrent:hover {
 }
 
 .jumpList {
-    margin: var(--space-3) 0;
+    margin-top: var(--space-5);
 }
 
 .jumpTitle {
@@ -989,16 +997,30 @@ button.cellCurrent:hover {
     font-weight: 600;
 }
 
+.jumpCount {
+    margin-left: var(--space-1);
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
+.jumpNote {
+    margin: calc(-1 * var(--space-1)) 0 var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+/* Ô chia đều hết bề ngang. Đề nhiều câu thì danh sách tự cuộn, để nút Nộp bài không bị đẩy khỏi màn hình. */
 .jumpCells {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
     gap: var(--space-2);
+    max-height: 278px;
+    overflow-y: auto;
 }
 
 .jumpCell {
-    min-width: 38px;
     height: 36px;
-    padding: 0 var(--space-2);
+    padding: 0;
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-control);
     background: var(--color-surface);
@@ -1017,6 +1039,12 @@ button.cellCurrent:hover {
     border-color: var(--color-primary);
     background: var(--color-primary-subtle);
     color: var(--color-primary);
+}
+
+.jumpCellPartial {
+    composes: jumpCell;
+    border-style: dashed;
+    border-color: var(--color-primary);
 }
 
 .jumpCellFlagged {
@@ -1165,18 +1193,6 @@ button.cellCurrent:hover {
 @media (hover: none), (max-width: 768px) {
     .keyHint {
         display: none;
-    }
-}
-
-@media (max-width: 480px) {
-    .dialogStats {
-        grid-template-columns: 1fr;
-    }
-
-    .dialogStat {
-        flex-direction: row;
-        align-items: baseline;
-        justify-content: space-between;
     }
 }
 
