@@ -24,7 +24,12 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
  * <p>Module là package con trực tiếp của {@code vn.exampractice}. Mỗi module chỉ lộ ra
  * phần public ở gốc package (Api, dto); mọi thứ trong {@code internal} là riêng tư.
  *
- * <p>Hướng phụ thuộc cho phép: identity ◀ examdesign ◀ examination ◀ proctoring.
+ * <p>Hướng phụ thuộc cho phép (ADR-0004, ADR-0037); examdesign và classroom không biết nhau:
+ * <pre>
+ *              ┌── examdesign ◀──┐
+ * identity ◀───┤                 ├── examination ◀── proctoring
+ *              └── classroom  ◀──┘
+ * </pre>
  */
 @AnalyzeClasses(packages = "vn.exampractice", importOptions = ImportOption.DoNotIncludeTests.class)
 class ModuleBoundaryTest {
@@ -35,6 +40,7 @@ class ModuleBoundaryTest {
     private static final Map<String, String> TABLE_PREFIX = Map.of(
             "identity", "identity_",
             "examdesign", "design_",
+            "classroom", "class_",
             "examination", "exam_",
             "proctoring", "proctor_"
     );
@@ -56,16 +62,35 @@ class ModuleBoundaryTest {
             noClasses().that().resideInAPackage("vn.exampractice.identity..")
                     .should().dependOnClassesThat().resideInAnyPackage(
                             "vn.exampractice.examdesign..",
+                            "vn.exampractice.classroom..",
                             "vn.exampractice.examination..",
                             "vn.exampractice.proctoring..")
                     .allowEmptyShould(true);
 
     @ArchTest
-    static final ArchRule examdesign_does_not_know_examination_or_proctoring =
+    static final ArchRule examdesign_does_not_know_classroom_examination_or_proctoring =
             noClasses().that().resideInAPackage("vn.exampractice.examdesign..")
                     .should().dependOnClassesThat().resideInAnyPackage(
+                            "vn.exampractice.classroom..",
                             "vn.exampractice.examination..",
                             "vn.exampractice.proctoring..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule classroom_does_not_know_exams =
+            noClasses().that().resideInAPackage("vn.exampractice.classroom..")
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "vn.exampractice.examdesign..",
+                            "vn.exampractice.examination..",
+                            "vn.exampractice.proctoring..")
+                    .because("lớp nối vào kỳ thi ở examination; classroom không biết đề hay kỳ thi (ADR-0037)")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule proctoring_does_not_know_classroom =
+            noClasses().that().resideInAPackage("vn.exampractice.proctoring..")
+                    .should().dependOnClassesThat().resideInAPackage("vn.exampractice.classroom..")
+                    .because("ai chưa vào thi thì proctoring hỏi ExaminationApi (ADR-0037)")
                     .allowEmptyShould(true);
 
     @ArchTest
@@ -80,6 +105,7 @@ class ModuleBoundaryTest {
                     .should().dependOnClassesThat().resideInAnyPackage(
                             "vn.exampractice.identity..",
                             "vn.exampractice.examdesign..",
+                            "vn.exampractice.classroom..",
                             "vn.exampractice.examination..",
                             "vn.exampractice.proctoring..")
                     .because("shared chỉ chứa thứ dùng chung, không được biết module nào tồn tại")

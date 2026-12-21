@@ -68,6 +68,17 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 | `TOPIC_NOT_EMPTY` | 409 | Xóa chuyên đề còn câu hỏi chưa lưu trữ |
 | `AUTO_PICK_NOT_ENOUGH` | 409 | Bốc câu theo ma trận mà có quy tắc không đủ câu; `detail` ghi số cần và số có của từng quy tắc thiếu, không bốc câu nào |
 
+### classroom
+
+| `code` | Status | Khi nào |
+|---|---|---|
+| `CLASSROOM_NOT_FOUND` | 404 | Lớp không tồn tại hoặc của giáo viên khác; với học sinh: không thuộc lớp, hoặc lớp đã lưu trữ ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)) |
+| `CLASSROOM_ARCHIVED` | 409 | Sửa lớp đã lưu trữ hoặc thành viên của lớp đó |
+| `CLASS_MEMBER_NOT_FOUND` | 404 | Xóa hoặc khôi phục học sinh chưa từng vào lớp |
+| `INVALID_CLASS_CODE` | 409 | Mã lớp sai, lớp đã lưu trữ hoặc đang khóa nhận thành viên; chỉ mã sai mới tính vào giới hạn nhập sai |
+| `CLASS_CODE_ATTEMPTS_EXCEEDED` | 429 | Nhập sai mã lớp 5 lần trong 15 phút; tạm chặn nhập mã lớp 15 phút |
+| `CLASS_MEMBER_REMOVED` | 403 | Học sinh đã bị xóa khỏi lớp nhập lại mã lớp; phải nhờ giáo viên khôi phục |
+
 ### examination
 
 | `code` | Status | Khi nào |
