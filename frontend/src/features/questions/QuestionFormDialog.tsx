@@ -84,7 +84,7 @@ const TYPE_OPTIONS = [
 ];
 
 const MATH_HELP = 'Công thức toán gõ bằng LaTeX giữa hai dấu $, ví dụ $x^2 + 1$. '
-    + 'Công thức đứng riêng một dòng dùng $$...$$.';
+    + 'Công thức đứng riêng một dòng dùng $$...$$. Muốn in đậm vài từ thì đặt giữa hai dấu **, ví dụ **không**.';
 
 const ANSWER_RULES = [
     'Không phân biệt hoa thường, khoảng trắng thừa, dấu câu ở cuối.',

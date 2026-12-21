@@ -38,7 +38,7 @@
 
 .text {
     composes: math-scroll from global;
-    flex: 1 1 240px;
+    flex: 1 1 180px;
     min-width: 0;
     overflow-wrap: anywhere;
 }

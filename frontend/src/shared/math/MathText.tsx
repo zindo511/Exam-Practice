@@ -30,15 +30,18 @@ export function MathSegments({ segments }: { segments: MathSegment[] }) {
 
     return (
         <>
-            {rendered.map((segment, index) => (segment.kind === 'text'
-                ? <span key={index}>{segment.value}</span>
-                : <span key={index} dangerouslySetInnerHTML={{ __html: segment.html }} />))}
+            {rendered.map((segment, index) => {
+                const Tag = segment.bold === true ? 'strong' : 'span';
+                return segment.kind === 'text'
+                    ? <Tag key={index}>{segment.value}</Tag>
+                    : <Tag key={index} dangerouslySetInnerHTML={{ __html: segment.html }} />;
+            })}
         </>
     );
 }
 
 /**
- * Hiện text có công thức LaTeX bằng KaTeX. Phần chữ do React hiện như thường; chỉ HTML do KaTeX sinh ra mới
+ * Hiện text có công thức LaTeX bằng KaTeX và chữ đậm `**...**`. Phần chữ do React hiện như thường; chỉ HTML do KaTeX sinh ra mới
  * được chèn thẳng (KaTeX tự escape, `trust: false` chặn lệnh nhúng link hay HTML). Công thức gõ sai thì hiện
  * chữ đỏ thay vì làm vỡ trang.
  */

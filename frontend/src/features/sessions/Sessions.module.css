@@ -771,7 +771,6 @@ h3.partHeading strong {
     min-width: 0;
     max-width: 68ch;
     font-size: var(--font-size-lg);
-    font-weight: 500;
     line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
