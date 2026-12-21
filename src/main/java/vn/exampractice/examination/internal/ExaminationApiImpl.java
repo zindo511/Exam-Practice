@@ -1,10 +1,13 @@
 package vn.exampractice.examination.internal;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +16,7 @@ import vn.exampractice.examination.dto.AttemptRef;
 import vn.exampractice.examination.dto.AttemptState;
 import vn.exampractice.examination.dto.AttemptSummary;
 import vn.exampractice.examination.dto.SessionAttempts;
+import vn.exampractice.examination.dto.SessionClassroom;
 import vn.exampractice.examination.dto.SessionState;
 import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.error.CommonErrorCode;
@@ -29,21 +33,25 @@ class ExaminationApiImpl implements ExaminationApi {
     private final ExamSessionRepository sessionRepository;
     private final SessionParticipantRepository participantRepository;
     private final AttemptRepository attemptRepository;
+    private final SessionClassrooms sessionClassrooms;
     private final ConflictRetry retry;
 
     ExaminationApiImpl(ExamSessionRepository sessionRepository,
                        SessionParticipantRepository participantRepository,
                        AttemptRepository attemptRepository,
+                       SessionClassrooms sessionClassrooms,
                        ConflictRetry retry) {
         this.sessionRepository = sessionRepository;
         this.participantRepository = participantRepository;
         this.attemptRepository = attemptRepository;
+        this.sessionClassrooms = sessionClassrooms;
         this.retry = retry;
     }
 
     /**
      * Ba truy vấn cố định, không phụ thuộc số học sinh: danh sách tham gia, bài làm, số câu đã trả lời
-     * (đếm trong database, không tải đáp án). Ghép theo ID trong bộ nhớ (ADR-0007).
+     * (đếm trong database, không tải đáp án). Kỳ thi giao cho lớp thì thêm danh sách học sinh của các lớp, và người
+     * chưa vào nằm sau người đã vào (ADR-0037). Ghép theo ID trong bộ nhớ (ADR-0007).
      */
     @Override
     @Transactional(readOnly = true)
@@ -58,19 +66,23 @@ class ExaminationApiImpl implements ExaminationApi {
             for (AttemptRepository.AnsweredCount count : attemptRepository.countAnswersBySession(sessionId)) {
                 answeredByAttempt.put(count.getAttemptId(), count.getAnswered());
             }
-            List<AttemptSummary> rows = participantRepository.findBySessionIdOrderByJoinedAtAscIdAsc(sessionId)
-                    .stream()
-                    .map(participant -> {
-                        Attempt attempt = attemptByStudent.get(participant.getStudentId());
-                        if (attempt == null) {
-                            return notStarted(session.getId(), participant.getStudentId());
-                        }
-                        return summary(attempt, answeredByAttempt.getOrDefault(attempt.getId(), 0L).intValue());
-                    })
-                    .toList();
+            List<AttemptSummary> rows = new ArrayList<>();
+            Set<Long> joined = new HashSet<>();
+            for (SessionParticipant participant
+                    : participantRepository.findBySessionIdOrderByJoinedAtAscIdAsc(sessionId)) {
+                Long studentId = participant.getStudentId();
+                joined.add(studentId);
+                Attempt attempt = attemptByStudent.get(studentId);
+                rows.add(attempt == null
+                        ? withoutAttempt(sessionId, studentId, AttemptState.NOT_STARTED)
+                        : summary(attempt, answeredByAttempt.getOrDefault(attempt.getId(), 0L).intValue()));
+            }
+            List<SessionClassroom> classrooms = sessionClassrooms.studentsByClass(session);
+            SessionClassrooms.notJoined(classrooms, joined).forEach(studentId ->
+                    rows.add(withoutAttempt(sessionId, studentId, AttemptState.NOT_JOINED)));
             return new SessionAttempts(session.getId(), session.getTitle(), toState(session.getStatus()),
                     session.getStartAt(), session.getEndAt(), session.isProctored(), session.getQuestions().size(),
-                    rows);
+                    rows, classrooms);
         });
     }
 
@@ -125,8 +137,8 @@ class ExaminationApiImpl implements ExaminationApi {
                 .orElseThrow(() -> new IllegalStateException("Session " + sessionId + " of an attempt is missing"));
     }
 
-    private static AttemptSummary notStarted(Long sessionId, Long studentId) {
-        return new AttemptSummary(sessionId, studentId, null, AttemptState.NOT_STARTED, 0, null, null, null);
+    private static AttemptSummary withoutAttempt(Long sessionId, Long studentId, AttemptState state) {
+        return new AttemptSummary(sessionId, studentId, null, state, 0, null, null, null);
     }
 
     private static AttemptSummary summary(Attempt attempt, int answeredCount) {

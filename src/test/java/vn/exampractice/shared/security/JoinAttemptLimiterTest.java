@@ -1,4 +1,4 @@
-package vn.exampractice.examination.internal;
+package vn.exampractice.shared.security;
 
 import java.time.Instant;
 import java.util.List;

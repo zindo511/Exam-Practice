@@ -2,13 +2,16 @@ import { http } from '../../shared/http';
 import type { PageResponse } from '../../shared/page';
 import type { SessionStatus } from '../sessions/api';
 
-/** Trạng thái bài làm nhìn từ màn giám sát; `NOT_STARTED` là đã vào phòng chờ mà chưa làm. */
-export type MonitorState = 'NOT_STARTED' | 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED' | 'LOCKED';
+/**
+ * Trạng thái bài làm nhìn từ màn giám sát; `NOT_JOINED` là được giao qua lớp mà chưa vào (ADR-0037), `NOT_STARTED`
+ * là đã vào phòng chờ mà chưa làm.
+ */
+export type MonitorState = 'NOT_JOINED' | 'NOT_STARTED' | 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED' | 'LOCKED';
 
 /** Trạng thái kết nối tính từ heartbeat (ADR-0031). */
 export type ConnectionStatus = 'ONLINE' | 'OFFLINE';
 
-/** Một học sinh đã tham gia; các field bài làm rỗng nếu chưa bắt đầu. */
+/** Một học sinh đã tham gia hoặc được giao mà chưa vào; các field bài làm rỗng nếu chưa bắt đầu. */
 export type MonitorRow = {
     studentId: number;
     username: string | null;
@@ -42,7 +45,11 @@ export type Monitor = {
     totalQuestions: number;
     serverTime: string;
     students: MonitorRow[];
+    /** Các lớp được giao, để lọc tại chỗ; rỗng nếu kỳ thi vào bằng mã. */
+    classrooms: MonitorClass[];
 };
+
+export type MonitorClass = { id: number; name: string; studentIds: number[] };
 
 export type ReceivedMonitor = Monitor & { receivedAt: number };
 

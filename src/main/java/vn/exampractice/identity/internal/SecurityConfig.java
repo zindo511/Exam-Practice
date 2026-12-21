@@ -70,7 +70,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/files/*").permitAll()
                         .requestMatchers("/api/admin/**").hasRole(Role.ADMIN.name())
                         .requestMatchers("/api/design/**").hasRole(Role.TEACHER.name())
-                        .requestMatchers("/api/exam/**", "/api/proctor/**")
+                        .requestMatchers("/api/classrooms/**", "/api/exam/**", "/api/proctor/**")
                         .hasAnyRole(Role.STUDENT.name(), Role.TEACHER.name())
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e

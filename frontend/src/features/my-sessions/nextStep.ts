@@ -25,7 +25,7 @@ export function nextStep(session: MySession, now: Date = new Date()): NextStep {
         case 'SCHEDULED':
             return { label: 'Vào phòng chờ', to: room, primary: false, note: null };
         case 'OPEN':
-            return { label: 'Vào phòng chờ', to: room, primary: true, note: 'Kỳ thi đang mở.' };
+            return { label: 'Vào phòng chờ', to: room, primary: true, note: null };
         case 'CLOSED':
             return { label: '', to: null, primary: false, note: 'Bạn không làm bài trong kỳ thi này.' };
         case 'CANCELLED':
@@ -58,6 +58,11 @@ export function retakeLabel(session: Pick<MySession, 'maxAttempts' | 'attemptCou
 /** Giá trị `?tab=` của tab "Lịch sử điểm" trong "Kỳ thi của tôi". */
 export const HISTORY_TAB = 'history';
 
+/** Tab "Lớp của tôi" trong "Kỳ thi của tôi". */
+export const CLASSES_TAB = 'classes';
+
+export const CLASSES_PATH = `/student?tab=${CLASSES_TAB}`;
+
 /**
  * Đường dẫn về "Kỳ thi của tôi", mở đúng tab chứa kỳ thi này. Khớp luật chia tab ở backend
  * (`MySessionScope`): đã làm xong bài, hoặc kỳ thi đã đóng hay bị hủy thì ở tab lịch sử.
@@ -80,11 +85,12 @@ export type BackState = { back: string };
 
 /**
  * Đường dẫn quay lại từ màn kết quả: trang lịch sử học sinh vừa rời, nếu đi từ bảng lịch sử; không thì trang đầu
- * của tab lịch sử. Chỉ nhận đường dẫn trong "Kỳ thi của tôi", phòng `state` lạ.
+ * của tab lịch sử. Chỉ nhận đường dẫn trong "Kỳ thi của tôi" hoặc trang một lớp, phòng `state` lạ.
  */
 export function backToHistory(state: unknown): string {
     if (typeof state === 'object' && state !== null && 'back' in state
-        && typeof state.back === 'string' && state.back.startsWith('/student?')) {
+        && typeof state.back === 'string'
+        && (state.back.startsWith('/student?') || state.back.startsWith('/student/classrooms/'))) {
         return state.back;
     }
     return `/student?tab=${HISTORY_TAB}`;

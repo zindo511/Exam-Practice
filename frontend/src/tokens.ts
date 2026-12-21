@@ -45,6 +45,16 @@ export const color = {
     successBg: '#edf6f0',
     successBgStrong: '#d7ebde',
     successBorder: '#b7dac4',
+
+    /** Ô đã tô trong logo. */
+    brandAccent: '#f2b84b',
+
+    /** Màu bìa của lớp học, chia theo ID lớp; chỉ để nhận ra lớp, không mang nghĩa trạng thái. */
+    cover0: '#0e5a64',
+    cover1: '#3b4a86',
+    cover2: '#4b6530',
+    cover3: '#74405f',
+    cover4: '#8f4a2c',
 } as const;
 
 /** Thang cỡ chữ (px). `display` dành cho số lớn như đồng hồ, điểm. */

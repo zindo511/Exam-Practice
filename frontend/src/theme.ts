@@ -8,6 +8,8 @@ export const theme: ThemeConfig = {
         colorLink: color.primary,
         colorLinkHover: color.primaryHover,
         colorInfo: color.primary,
+        colorInfoBg: color.primarySoft,
+        colorInfoBorder: color.primaryBorder,
         colorSuccess: color.success,
         colorSuccessBg: color.successBg,
         colorSuccessBorder: color.successBorder,

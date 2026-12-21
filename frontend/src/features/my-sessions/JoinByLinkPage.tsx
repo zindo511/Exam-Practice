@@ -5,7 +5,8 @@ import { FullPageSpin } from '../../shared/CenteredPage';
 import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { joinSession } from './api';
-import { joinErrorText } from './labels';
+import { joinErrorText, needsClass } from './labels';
+import { CLASSES_PATH } from './nextStep';
 
 /**
  * Link tham gia `/join/:code` giáo viên gửi: tham gia bằng mã trong link rồi vào thẳng phòng chờ, học sinh không
@@ -38,14 +39,15 @@ export function JoinByLinkPage() {
     }, [code, mutate]);
 
     if (join.error !== null) {
+        const toClasses = needsClass(join.error);
         return (
             <StatusView
                 centered={false}
                 status="warning"
                 title="Không vào được kỳ thi"
                 subTitle={joinErrorText(join.error)}
-                actionLabel="Về Kỳ thi của tôi"
-                to="/student"
+                actionLabel={toClasses ? 'Nhập mã lớp' : 'Về Kỳ thi của tôi'}
+                to={toClasses ? CLASSES_PATH : '/student'}
             />
         );
     }

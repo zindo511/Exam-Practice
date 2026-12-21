@@ -1,6 +1,7 @@
 package vn.exampractice.examination.internal;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,7 +14,8 @@ import org.springframework.data.repository.query.Param;
 
 /**
  * Truy vấn và lưu {@link ExamSession}. Truy vấn cho giáo viên luôn lọc theo {@code teacherId}; truy
- * vấn cho học sinh đi qua danh sách tham gia ({@link SessionParticipant}).
+ * vấn cho học sinh đi qua danh sách tham gia ({@link SessionParticipant}) và các lớp được giao
+ * ({@link SessionClass}, {@link SessionRosterEntry}).
  */
 interface ExamSessionRepository extends JpaRepository<ExamSession, Long> {
 
@@ -36,6 +38,17 @@ interface ExamSessionRepository extends JpaRepository<ExamSession, Long> {
     Page<ExamSession> search(@Param("teacherId") Long teacherId, @Param("status") SessionStatus status,
                              @Param("pattern") String pattern, Pageable pageable);
 
+    /** Như {@link #search}, chỉ lấy kỳ thi giao cho lớp {@code classroomId} (ADR-0037). */
+    @Query("""
+            select s from ExamSession s
+            where s.teacherId = :teacherId
+              and s.id in (select c.sessionId from SessionClass c where c.classroomId = :classroomId)
+              and (:status is null or s.status = :status)
+              and (lower(s.title) like :pattern or lower(s.accessCode) like :pattern)""")
+    Page<ExamSession> searchInClassroom(@Param("teacherId") Long teacherId, @Param("classroomId") Long classroomId,
+                                        @Param("status") SessionStatus status, @Param("pattern") String pattern,
+                                        Pageable pageable);
+
     /**
      * Kỳ thi của mọi giáo viên, cho admin (ADR-0030). {@code teacherId}, {@code status} rỗng thì không lọc;
      * {@code pattern} như {@link #search}, không tìm thì truyền {@code "%"}.
@@ -55,43 +68,71 @@ interface ExamSessionRepository extends JpaRepository<ExamSession, Long> {
     Optional<ExamSession> findByAccessCode(String accessCode);
 
     /**
-     * Các kỳ thi một học sinh đã tham gia, lấy bằng một truy vấn (danh sách tăng dần theo thời gian
-     * nên có phân trang, README 6.8).
+     * Các kỳ thi một học sinh thấy (ADR-0037), lấy bằng một truy vấn (danh sách tăng dần theo thời gian nên có
+     * phân trang, README 6.8): đã tham gia; hoặc được giao và có trong danh sách chụp lúc đóng; hoặc chưa kết thúc
+     * mà đang thuộc lớp được giao.
+     *
+     * @param classroomIds các lớp học sinh đang thuộc về
+     * @param classroomId  chỉ lấy kỳ thi giao cho lớp này; rỗng thì không lọc
      */
     @Query("""
             select s from ExamSession s
-            where s.id in (select p.sessionId from SessionParticipant p where p.studentId = :studentId)""")
-    Page<ExamSession> findJoinedBy(@Param("studentId") Long studentId, Pageable pageable);
+            where (s.id in (select p.sessionId from SessionParticipant p where p.studentId = :studentId)
+                   or s.id in (select r.sessionId from SessionRosterEntry r where r.studentId = :studentId)
+                   or (s.status in (vn.exampractice.examination.internal.SessionStatus.SCHEDULED,
+                                    vn.exampractice.examination.internal.SessionStatus.OPEN)
+                       and s.id in (select c.sessionId from SessionClass c where c.classroomId in :classroomIds)))
+              and (:classroomId is null
+                   or s.id in (select c.sessionId from SessionClass c where c.classroomId = :classroomId))""")
+    Page<ExamSession> findVisibleTo(@Param("studentId") Long studentId,
+        @Param("classroomIds") Collection<Long> classroomIds, @Param("classroomId") Long classroomId,
+        Pageable pageable);
 
     /**
-     * Tab "Sắp tới" ({@link MySessionScope#UPCOMING}): kỳ thi đã tham gia, chưa mở hoặc đang mở, mà học
-     * sinh chưa có lần làm mới nhất đã kết thúc (ADR-0026). Bù đúng với {@link #findPastJoinedBy}.
+     * Tab "Sắp tới" ({@link MySessionScope#UPCOMING}): kỳ thi học sinh thấy, chưa mở hoặc đang mở, mà học
+     * sinh chưa có lần làm mới nhất đã kết thúc (ADR-0026). Bù đúng với {@link #findPastFor}.
      */
     @Query("""
             select s from ExamSession s
-            where s.id in (select p.sessionId from SessionParticipant p where p.studentId = :studentId)
+            where (s.id in (select p.sessionId from SessionParticipant p where p.studentId = :studentId)
+                   or s.id in (select r.sessionId from SessionRosterEntry r where r.studentId = :studentId)
+                   or (s.status in (vn.exampractice.examination.internal.SessionStatus.SCHEDULED,
+                                    vn.exampractice.examination.internal.SessionStatus.OPEN)
+                       and s.id in (select c.sessionId from SessionClass c where c.classroomId in :classroomIds)))
+              and (:classroomId is null
+                   or s.id in (select c.sessionId from SessionClass c where c.classroomId = :classroomId))
               and s.status in (vn.exampractice.examination.internal.SessionStatus.SCHEDULED,
                                vn.exampractice.examination.internal.SessionStatus.OPEN)
               and not exists (
                   select 1 from Attempt a
                   where a.sessionId = s.id and a.studentId = :studentId and a.latest = true
                     and a.status <> vn.exampractice.examination.internal.AttemptStatus.IN_PROGRESS)""")
-    Page<ExamSession> findUpcomingJoinedBy(@Param("studentId") Long studentId, Pageable pageable);
+    Page<ExamSession> findUpcomingFor(@Param("studentId") Long studentId,
+        @Param("classroomIds") Collection<Long> classroomIds, @Param("classroomId") Long classroomId,
+        Pageable pageable);
 
     /**
-     * Tab "Lịch sử" ({@link MySessionScope#PAST}): kỳ thi đã tham gia mà lần làm mới nhất của học sinh đã
+     * Tab "Lịch sử" ({@link MySessionScope#PAST}): kỳ thi học sinh thấy mà lần làm mới nhất đã
      * kết thúc, hoặc kỳ thi đã đóng hay bị hủy. Còn lượt làm lại thì học sinh làm lại từ tab này (ADR-0026).
      */
     @Query("""
             select s from ExamSession s
-            where s.id in (select p.sessionId from SessionParticipant p where p.studentId = :studentId)
+            where (s.id in (select p.sessionId from SessionParticipant p where p.studentId = :studentId)
+                   or s.id in (select r.sessionId from SessionRosterEntry r where r.studentId = :studentId)
+                   or (s.status in (vn.exampractice.examination.internal.SessionStatus.SCHEDULED,
+                                    vn.exampractice.examination.internal.SessionStatus.OPEN)
+                       and s.id in (select c.sessionId from SessionClass c where c.classroomId in :classroomIds)))
+              and (:classroomId is null
+                   or s.id in (select c.sessionId from SessionClass c where c.classroomId = :classroomId))
               and (s.status in (vn.exampractice.examination.internal.SessionStatus.CLOSED,
                                 vn.exampractice.examination.internal.SessionStatus.CANCELLED)
                    or exists (
                        select 1 from Attempt a
                        where a.sessionId = s.id and a.studentId = :studentId and a.latest = true
                          and a.status <> vn.exampractice.examination.internal.AttemptStatus.IN_PROGRESS))""")
-    Page<ExamSession> findPastJoinedBy(@Param("studentId") Long studentId, Pageable pageable);
+    Page<ExamSession> findPastFor(@Param("studentId") Long studentId,
+        @Param("classroomIds") Collection<Long> classroomIds, @Param("classroomId") Long classroomId,
+        Pageable pageable);
 
     /**
      * Kỳ thi job cần mở: đã tới giờ mở, chưa tới giờ đóng. Chỉ trả ID; mỗi kỳ thi được xử lý trong

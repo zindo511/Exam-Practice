@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import vn.exampractice.TestcontainersConfiguration;
+import vn.exampractice.shared.security.JoinAttemptLimiter;
 import vn.exampractice.support.TestAuth;
 
 import static org.assertj.core.api.Assertions.assertThat;

@@ -68,6 +68,19 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 | `TOPIC_NOT_EMPTY` | 409 | Xóa chuyên đề còn câu hỏi chưa lưu trữ |
 | `AUTO_PICK_NOT_ENOUGH` | 409 | Bốc câu theo ma trận mà có quy tắc không đủ câu; `detail` ghi số cần và số có của từng quy tắc thiếu, không bốc câu nào |
 
+### classroom
+
+| `code` | Status | Khi nào |
+|---|---|---|
+| `CLASSROOM_NOT_FOUND` | 404 | Lớp không tồn tại hoặc của giáo viên khác; với học sinh: không thuộc lớp, hoặc lớp đã lưu trữ ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)) |
+| `CLASSROOM_ARCHIVED` | 409 | Sửa lớp đang lưu trữ hoặc thành viên của lớp đó; khôi phục lớp thì sửa được |
+| `CLASSROOM_NAME_TAKEN` | 409 | Tạo, đổi tên hoặc khôi phục lớp mà giáo viên đang có lớp khác cùng tên (không phân biệt hoa thường, khoảng trắng thừa); lớp đã lưu trữ không tính |
+| `CLASS_MEMBER_NOT_FOUND` | 404 | Duyệt, từ chối hoặc xóa học sinh chưa từng nhập mã lớp, hoặc vừa tự hủy yêu cầu |
+| `INVALID_CLASS_CODE` | 409 | Mã lớp sai, lớp đã lưu trữ hoặc đang khóa nhận thành viên; chỉ mã sai mới tính vào giới hạn nhập sai |
+| `CLASS_CODE_ATTEMPTS_EXCEEDED` | 429 | Nhập sai mã lớp 5 lần trong 15 phút; tạm chặn nhập mã lớp 15 phút |
+| `CLASS_MEMBER_REMOVED` | 403 | Học sinh bị từ chối hoặc đã bị xóa khỏi lớp nhập lại mã lớp; phải nhờ giáo viên cho vào lại |
+| `CLASS_REQUEST_NOT_PENDING` | 409 | Học sinh hủy yêu cầu vào lớp đã được duyệt, bị từ chối, hoặc không có |
+
 ### examination
 
 | `code` | Status | Khi nào |
@@ -75,6 +88,9 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 | `SESSION_NOT_FOUND` | 404 | Kỳ thi không tồn tại hoặc thuộc giáo viên khác |
 | `ATTEMPT_NOT_FOUND` | 404 | Bài làm không tồn tại hoặc không thuộc về người gọi |
 | `INVALID_ACCESS_CODE` | 409 | Mã kỳ thi sai, kỳ thi đã kết thúc, hoặc đã khóa tham gia; chỉ mã sai mới tính vào giới hạn nhập sai |
+| `NOT_CLASS_MEMBER` | 403 | Nhập đúng mã của kỳ thi giao cho lớp nhưng không thuộc lớp nào được giao; không tính là lần sai, không nêu tên lớp hay kỳ thi ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)) |
+| `SESSION_JOIN_CLOSED` | 409 | Học sinh trong lớp vào kỳ thi được giao (`POST /api/exam/my-sessions/{id}/join`) khi đã khóa tham gia hoặc kỳ thi đã kết thúc |
+| `CLASSROOM_NOT_AVAILABLE` | 409 | Giao kỳ thi cho lớp không tồn tại, của giáo viên khác hoặc đã lưu trữ |
 | `ACCESS_CODE_ATTEMPTS_EXCEEDED` | 429 | Nhập sai mã quá 5 lần trong 15 phút; tạm chặn nhập mã 15 phút |
 | `SESSION_NOT_OPEN` | 409 | Kỳ thi chưa mở hoặc đã đóng |
 | `INVALID_SESSION_STATE` | 409 | Thao tác không hợp lệ với trạng thái hiện tại của kỳ thi (ví dụ hủy kỳ thi đã mở) |

@@ -46,7 +46,7 @@ class MonitorService {
      * Bảng giám sát cả lớp. Kỳ thi không tồn tại hoặc của giáo viên khác báo {@code SESSION_NOT_FOUND}.
      *
      * <ol>
-     *   <li>Hỏi examination: học sinh nào đã tham gia, trạng thái và tiến độ từng bài.</li>
+     *   <li>Hỏi examination: học sinh nào đã tham gia, ai được giao mà chưa vào, trạng thái và tiến độ từng bài.</li>
      *   <li>Hỏi identity: tên của các học sinh, một lần gọi.</li>
      *   <li>Đếm vi phạm của từng bài từ nhật ký, một truy vấn.</li>
      *   <li>Nếu kỳ thi bật giám sát, đọc heartbeat gần nhất từ {@code proctor_presence}, một truy vấn.</li>

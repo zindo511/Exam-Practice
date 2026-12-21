@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import {
     formatDateTime,
     formatMaxAttempts,
+    formatRelativeRange,
     formatScore,
     formatShuffle,
     formatTimeRange,
@@ -59,4 +60,15 @@ test('tóm tắt chế độ đảo đề', () => {
     expect(formatShuffle(true, false)).toBe('Đảo câu hỏi');
     expect(formatShuffle(false, true)).toBe('Đảo đáp án (TN)');
     expect(formatShuffle(true, true)).toBe('Đảo câu hỏi và đáp án (TN)');
+});
+
+test('khoảng giờ cho học sinh nói hôm nay, ngày mai, ngày khác thì kèm thứ', () => {
+    const now = new Date(2026, 11, 31, 21, 0);
+    const range = (day: number) => formatRelativeRange(
+        new Date(2026, 11, day, 22, 0).toISOString(), new Date(2026, 11, day, 23, 0).toISOString(), now,
+    );
+
+    expect(range(31)).toBe('Hôm nay, 22:00 – 23:00');
+    expect(range(32)).toBe('Ngày mai, 22:00 – 23:00');
+    expect(range(28)).toBe('Thứ Hai, 28/12/2026, 22:00 – 23:00');
 });

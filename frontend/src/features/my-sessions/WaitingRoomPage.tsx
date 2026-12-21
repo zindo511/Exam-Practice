@@ -59,7 +59,7 @@ export function WaitingRoomPage() {
                 centered={false}
                 status="404"
                 title="Không tìm thấy kỳ thi"
-                subTitle="Bạn chưa tham gia kỳ thi này. Nhập mã giáo viên đưa để tham gia."
+                subTitle="Bạn chưa tham gia kỳ thi này. Nhập mã giáo viên đưa, hoặc vào từ danh sách nếu kỳ thi được giao cho lớp bạn."
                 actionLabel="Về Kỳ thi của tôi"
                 to="/student"
             />

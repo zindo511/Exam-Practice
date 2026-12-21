@@ -7,7 +7,7 @@ import vn.exampractice.examination.dto.AttemptSummary;
 import vn.exampractice.identity.dto.UserSummary;
 
 /**
- * Một dòng trên bảng giám sát: một học sinh đã tham gia kỳ thi.
+ * Một dòng trên bảng giám sát: một học sinh đã tham gia kỳ thi, hoặc được giao qua lớp mà chưa vào.
  *
  * @param username         rỗng nếu không tìm thấy tài khoản
  * @param fullName         rỗng nếu không tìm thấy tài khoản

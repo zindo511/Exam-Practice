@@ -20,6 +20,7 @@ function session(overrides: Partial<MySession>): MySession {
         submittedAt: null,
         correctCount: null,
         score: null,
+        joined: true,
         ...overrides,
     };
 }
@@ -30,7 +31,7 @@ test('chưa mở thì vào phòng chờ, nút viền', () => {
 
 test('đang mở mà chưa làm thì vẫn là vào phòng chờ để đọc luật thi, nút nổi bật', () => {
     expect(nextStep(session({ status: 'OPEN' })))
-        .toMatchObject({ label: 'Vào phòng chờ', to: '/student/sessions/7', primary: true, note: 'Kỳ thi đang mở.' });
+        .toMatchObject({ label: 'Vào phòng chờ', to: '/student/sessions/7', primary: true, note: null });
 });
 
 test('đang làm thì tiếp tục bài làm', () => {
@@ -71,6 +72,7 @@ test('số trang trên URL đếm từ 1; sai hoặc thiếu thì về trang đ�
 
 test('quay lại từ bài làm về đúng trang lịch sử đã rời', () => {
     expect(backToHistory({ back: '/student?tab=history&page=3' })).toBe('/student?tab=history&page=3');
+    expect(backToHistory({ back: '/student/classrooms/4?tab=history' })).toBe('/student/classrooms/4?tab=history');
 });
 
 test('không đi từ bảng lịch sử thì về trang đầu của tab lịch sử', () => {

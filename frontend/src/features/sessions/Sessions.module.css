@@ -32,6 +32,11 @@
     max-width: 100%;
 }
 
+.classFilter {
+    width: 200px;
+    max-width: 100%;
+}
+
 @media (max-width: 768px) {
     .filter :global(.ant-segmented-group) {
         flex-wrap: wrap;
@@ -80,7 +85,7 @@
     display: inline-flex;
     flex-direction: column;
     gap: 6px;
-    width: 72px;
+    min-width: 96px;
     font-variant-numeric: tabular-nums;
 }
 
@@ -133,6 +138,71 @@
     letter-spacing: 0.08em;
     color: var(--color-text);
     font-variant-numeric: slashed-zero;
+}
+
+/* Thẻ chứa trạng thái trống khi danh sách là lưới, không phải bảng. */
+.emptyCard {
+    composes: card from '../../shared/surface.module.css';
+    padding: 0;
+}
+
+/* Số học sinh chờ duyệt, cùng dòng với sĩ số trên thẻ lớp. */
+.pendingText {
+    font-weight: 600;
+    color: var(--color-warning-text);
+}
+
+/* Số việc cần làm cạnh tên tab. */
+.tabCount {
+    display: inline-block;
+    margin-left: var(--space-1);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-warning-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-warning-bg);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--color-warning-text);
+}
+
+.joinSwitch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 38px;
+    margin-left: var(--space-2);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+/* Học sinh trong bảng: ô chữ cái đầu, tên, tên đăng nhập. */
+.person {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.personAvatar {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    color: var(--color-text-secondary);
+}
+
+.personText {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.personName {
+    font-weight: 600;
 }
 
 .copyIcon {
@@ -204,6 +274,11 @@
     font-variant-numeric: slashed-zero;
 }
 
+.bigCodeLocked {
+    composes: bigCode;
+    color: var(--color-text-muted);
+}
+
 .facts {
     margin: 0;
     display: grid;
@@ -238,6 +313,11 @@
     max-width: 420px;
 }
 
+.classrooms {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 /* Hai ô ghép thành một khối, cùng bề rộng tối đa với các ô chọn khác trong phần cài đặt. */
 .attemptsCompact {
     max-width: 420px;
@@ -267,6 +347,16 @@
 
 .stats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Kỳ thi giao cho lớp có thêm ô "Chưa vào". */
+.statsGroupsByClass {
+    composes: statsGroups;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+}
+
+.statsGroupsByClass .stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .statsScore {
@@ -319,6 +409,13 @@
     font-weight: 600;
     line-height: var(--line-height-tight);
     white-space: nowrap;
+}
+
+.attemptTag_NOT_JOINED {
+    composes: attemptTag;
+    border-style: dashed;
+    border-color: var(--color-border);
+    color: var(--color-text-secondary);
 }
 
 .attemptTag_NONE {
@@ -934,7 +1031,8 @@ h3.partHeading strong {
 }
 
 @media (max-width: 992px) {
-    .statsGroups {
+    .statsGroups,
+    .statsGroupsByClass {
         grid-template-columns: minmax(0, 1fr);
     }
 }
@@ -944,7 +1042,12 @@ h3.partHeading strong {
         font-size: var(--font-size-3xl);
     }
 
-    .stats {
+    .joinSwitch {
+        margin-left: 0;
+    }
+
+    .stats,
+    .statsGroupsByClass .stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 

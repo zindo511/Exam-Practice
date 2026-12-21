@@ -28,7 +28,7 @@ public interface ExaminationApi {
 
     /**
      * Thông tin kỳ thi và trạng thái bài làm của mọi học sinh đã tham gia, kể cả người chưa bắt đầu
-     * ({@code NOT_STARTED}). Màn hình giám sát gọi khoảng 5 giây một lần (ADR-0011).
+     * ({@code NOT_STARTED}), và người được giao qua lớp mà chưa vào ({@code NOT_JOINED}, ADR-0037). Màn hình giám sát gọi khoảng 5 giây một lần (ADR-0011).
      *
      * @return rỗng nếu kỳ thi không tồn tại hoặc không phải của {@code teacherId}
      */

@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, App, Button, Drawer, Flex, InputNumber, Modal, Skeleton, Table } from 'antd';
+import { Alert, App, Button, Drawer, Flex, InputNumber, Modal, Select, Skeleton } from 'antd';
 import { FilterOutlined, TeamOutlined } from '@ant-design/icons';
-import type { ColumnsType } from 'antd/es/table';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router';
-import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
 import { QueryError } from '../../shared/QueryError';
@@ -14,31 +12,28 @@ import { formatClock, formatTimeOfDay, remainingMs } from '../attempt/clock';
 import { SessionHeader } from '../sessions/SessionHeader';
 import { extendTime, getEvents, getMonitor, lockAttempt, type MonitorRow, type ReceivedMonitor } from './api';
 import styles from './Monitor.module.css';
-import { eventText, FILTER_LABEL, formatOfflineDuration, matches, newViolators, STATE_LABEL, type Filter } from './monitorFilters';
+import { eventText, filtersFor, formatOfflineDuration, inClass, matches, newViolators, stateLabel, type Filter } from './monitorFilters';
 
 /** Polling 5 giây theo ADR-0020; kỳ thi đã đóng thì chỉ xem lại, không cần tải. */
 const POLL_MS = 5_000;
+/** Dưới mốc này không đủ chỗ đặt khung học sinh bên cạnh, nên mở ở ngăn trượt. */
 const NARROW_MEDIA = '(max-width: 992px)';
 
 function useNarrowViewport(): boolean {
-    const [narrow, setNarrow] = useState(() =>
-        typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-            ? window.matchMedia(NARROW_MEDIA).matches
-            : false);
+    const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW_MEDIA).matches);
 
     useEffect(() => {
-        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-            return undefined;
-        }
         const mql = window.matchMedia(NARROW_MEDIA);
-        const onChange = (event: MediaQueryListEvent) => setNarrow(event.matches);
-        setNarrow(mql.matches);
+        const onChange = () => setNarrow(mql.matches);
         mql.addEventListener('change', onChange);
         return () => mql.removeEventListener('change', onChange);
     }, []);
 
     return narrow;
 }
+
+/** Các chặng của học sinh, xếp như trên thanh tình hình: từ xong tới chưa vào. */
+const STAGES: Filter[] = ['ENDED', 'IN_PROGRESS', 'NOT_STARTED', 'NOT_JOINED'];
 
 export function MonitorPage() {
     const id = Number(useParams().sessionId);
@@ -79,11 +74,37 @@ function studentName(row: MonitorRow): string {
     return row.fullName ?? row.username ?? 'Học sinh không rõ tên';
 }
 
+/** Đồng hồ còn lại của bài đang làm; bài chưa bắt đầu hoặc đã xong thì không có. */
+function timeLeft(row: MonitorRow, monitor: ReceivedMonitor, now: number): string | null {
+    return row.status === 'IN_PROGRESS' && row.deadline !== null
+        ? formatClock(remainingMs(row.deadline, monitor.serverTime, monitor.receivedAt, now))
+        : null;
+}
+
+/** Giờ mở hoặc giờ đóng kèm đếm ngược. */
+function scheduleText(monitor: ReceivedMonitor, now: number): string {
+    if (monitor.status === 'CLOSED') {
+        return 'Kỳ thi đã kết thúc, đang xem lại';
+    }
+    if (monitor.status === 'CANCELLED') {
+        return 'Kỳ thi đã hủy';
+    }
+    const scheduled = monitor.status === 'SCHEDULED';
+    const at = scheduled ? monitor.startAt : monitor.endAt;
+    const left = remainingMs(at, monitor.serverTime, monitor.receivedAt, now);
+    // Quá giờ đóng mà kỳ thi còn mở: đang chờ bài được cộng giờ (ADR-0018).
+    if (left <= 0) {
+        return scheduled ? 'Đang mở kỳ thi' : 'Đã quá giờ đóng, đang chờ các bài còn lại';
+    }
+    return `${scheduled ? 'Mở' : 'Đóng'} sau ${formatClock(left)}`;
+}
+
 function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
     useDocumentTitle(`${monitor.title} – Giám sát`);
     const isNarrow = useNarrowViewport();
     const [filter, setFilter] = useState<Filter>('ALL');
-    const [selectedId, setSelectedId] = useState<number | null>(monitor.students[0]?.studentId ?? null);
+    const [classroomId, setClassroomId] = useState<number | null>(null);
+    const [selectedId, setSelectedId] = useState<number | null>(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [now, setNow] = useState(() => Date.now());
 
@@ -93,31 +114,33 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
         return () => clearInterval(timer);
     }, []);
 
-    const students = monitor.students;
-    const activeFilter: Filter = !monitor.proctored && filter === 'OFFLINE' ? 'ALL' : filter;
+    const closed = monitor.status === 'CLOSED';
+    const byClass = monitor.classrooms.length > 0;
+    const everyone = monitor.students;
+    // Lớp vừa bị bỏ khỏi kỳ thi thì thôi lọc. Cảnh báo bên dưới luôn tính cả kỳ thi, không theo lớp đang lọc.
+    const classroom = monitor.classrooms.find((c) => c.id === classroomId);
+    const students = inClass(everyone, classroom);
+    const filters = filtersFor(monitor.proctored, byClass, closed);
+    const activeFilter: Filter = filters.some((f) => f.key === filter) ? filter : 'ALL';
     const shown = students.filter((row) => matches(activeFilter, row));
     const offlineRows = monitor.proctored
-        ? students.filter((row) => row.connectionStatus === 'OFFLINE')
+        ? everyone.filter((row) => row.connectionStatus === 'OFFLINE')
         : [];
-    const filterKeys = (Object.keys(FILTER_LABEL) as Filter[])
-        .filter((key) => monitor.proctored || key !== 'OFFLINE');
 
     // Học sinh vừa có vi phạm mới (so với lần tải trước, 5 giây một lần): làm nổi tới khi giáo viên bấm xem.
     const lastCounts = useRef<Map<number, number> | null>(null);
     const [fresh, setFresh] = useState<Set<number>>(() => new Set());
     useEffect(() => {
-        const ids = newViolators(lastCounts.current, students);
-        lastCounts.current = new Map(students.map((row) => [row.studentId, row.violationCount]));
+        const ids = newViolators(lastCounts.current, everyone);
+        lastCounts.current = new Map(everyone.map((row) => [row.studentId, row.violationCount]));
         if (ids.length > 0) {
             setFresh((old) => new Set([...old, ...ids]));
         }
-    }, [students]);
+    }, [everyone]);
 
     function select(studentId: number): void {
         setSelectedId(studentId);
-        if (isNarrow) {
-            setDrawerOpen(true);
-        }
+        setDrawerOpen(isNarrow);
         setFresh((old) => {
             if (!old.has(studentId)) {
                 return old;
@@ -128,115 +151,33 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
         });
     }
 
-    const freshRows = students.filter((row) => fresh.has(row.studentId));
-    const selected = students.find((row) => row.studentId === selectedId) ?? students[0];
-    const total = monitor.totalQuestions;
-    const inProgressCount = students.filter((row) => row.status === 'IN_PROGRESS').length;
-    const submittedCount = students.filter((row) => row.status === 'SUBMITTED' || row.status === 'EXPIRED').length;
-    const flaggedCount = students.filter((row) => row.violationCount > 0 || row.status === 'LOCKED').length;
-    const offlineCount = offlineRows.length;
+    const freshRows = everyone.filter((row) => fresh.has(row.studentId));
+    // Khung bên cạnh luôn có một học sinh: chưa bấm ai thì là người đầu danh sách đang hiện.
+    const selected = everyone.find((row) => row.studentId === selectedId) ?? shown[0];
+    const countOf = (key: Filter) => students.filter((row) => matches(key, row)).length;
+    const stages = STAGES.flatMap((key) => filters.filter((f) => f.key === key));
+    // Tắt giám sát thì chỉ còn nhóm "Có vi phạm" khi có vi phạm ghi từ trước.
+    const concerns = filters.filter(({ key }) => key === 'OFFLINE'
+        || (key === 'VIOLATION' && (monitor.proctored || activeFilter === key || countOf(key) > 0)));
 
-    function timeLeft(row: MonitorRow): string {
-        if (row.status !== 'IN_PROGRESS' || row.deadline === null) {
-            return row.status === 'NOT_STARTED' ? 'Chưa bắt đầu' : 'Đã kết thúc';
-        }
-        return formatClock(remainingMs(row.deadline, monitor.serverTime, monitor.receivedAt, now));
-    }
-
-    const columns: ColumnsType<MonitorRow> = [
-        {
-            title: 'Học sinh',
-            key: 'student',
-            render: (_, row) => {
-                const here = row.studentId === selected?.studentId;
-                return (
-                    <button
-                        type="button"
-                        aria-pressed={here}
-                        className={styles.nameButton}
-                        onClick={() => select(row.studentId)}
-                    >
-                        {studentName(row)}
-                    </button>
-                );
-            },
-        },
-        {
-            title: 'Trạng thái',
-            key: 'status',
-            width: 170,
-            ...labelCell('Trạng thái'),
-            render: (_, row) => {
-                const offlineFor = row.connectionStatus === 'OFFLINE'
-                    ? formatOfflineDuration(row.lastSeenAt, monitor.serverTime, monitor.receivedAt, now)
-                    : null;
-                return (
-                    <div className={styles.statusCell}>
-                        <span className={styles[`tag_${row.status}`]}>{STATE_LABEL[row.status]}</span>
-                        {row.connectionStatus === 'ONLINE' && (
-                            <span className={styles.connOnline}>
-                                <span aria-hidden="true" className={styles.dotOnline} />
-                                Trực tuyến
-                            </span>
-                        )}
-                        {row.connectionStatus === 'OFFLINE' && (
-                            <span className={styles.connOffline}>
-                                <span aria-hidden="true" className={styles.dotOffline} />
-                                {offlineFor !== null ? `Mất kết nối · ${offlineFor}` : 'Chưa có tín hiệu'}
-                            </span>
-                        )}
-                    </div>
-                );
-            },
-        },
-        {
-            title: 'Đã làm',
-            key: 'progress',
-            width: 160,
-            ...labelCell('Đã làm'),
-            render: (_, row) => {
-                const percent = total === 0 ? 0 : Math.round((row.answeredCount / total) * 100);
-                return (
-                    <div className={styles.progressCell}>
-                        <div className={styles.progress}>
-                            <div aria-hidden="true" className={styles.bar}>
-                                <div className={styles.barFill} style={{ width: `${percent}%` }} />
-                            </div>
-                            <span className={styles.tabular}>{row.answeredCount}/{total}</span>
-                        </div>
-                        {row.status === 'IN_PROGRESS' && row.currentQuestion !== null && (
-                            <div className={styles.currentQuestion}>Đang xem câu {row.currentQuestion}</div>
-                        )}
-                    </div>
-                );
-            },
-        },
-        {
-            title: 'Còn lại',
-            key: 'timeLeft',
-            width: 120,
-            ...labelCell('Còn lại'),
-            render: (_, row) => (
-                <span className={row.status === 'IN_PROGRESS' ? styles.tabular : styles.muted}>
-                    {timeLeft(row)}
+    const filterButton = ({ key, label }: { key: Filter; label: string }) => {
+        const count = countOf(key);
+        return (
+            <button
+                key={key}
+                type="button"
+                aria-pressed={activeFilter === key}
+                className={styles.filter}
+                onClick={() => setFilter(key)}
+            >
+                <span className={count > 0 ? styles[`count_${key}`] ?? styles.count : styles.countZero}>{count}</span>
+                <span className={styles.filterLabel}>
+                    {STAGES.includes(key) && <span aria-hidden="true" className={styles[`key_${key}`]} />}
+                    {label}
                 </span>
-            ),
-        },
-        {
-            title: 'Vi phạm',
-            key: 'violations',
-            width: 130,
-            ...labelCell('Vi phạm'),
-            render: (_, row) => (
-                <span className={styles.violationCell}>
-                    <span className={row.violationCount >= 3 ? styles.vioHigh : row.violationCount > 0 ? styles.vio : styles.vioNone}>
-                        {row.violationCount}
-                    </span>
-                    {fresh.has(row.studentId) && <span className={styles.freshBadge}>Mới</span>}
-                </span>
-            ),
-        },
-    ];
+            </button>
+        );
+    };
 
     return (
         <Flex vertical gap={24}>
@@ -252,115 +193,127 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                 <Alert
                     type="info"
                     showIcon
-                    title="Kỳ thi đang tắt giám sát: không ghi rời tab, thoát toàn màn hình và không theo dõi trạng thái kết nối. Vi phạm đã ghi trước đó vẫn hiện bên dưới. Bật lại ở tab Tổng quan."
+                    title="Kỳ thi đang tắt giám sát"
+                    description="Bạn vẫn xem được tiến độ làm bài, nhưng rời tab, thoát toàn màn hình và mất kết nối không được ghi lại. Bật lại ở tab Tổng quan."
                 />
             )}
 
-            {monitor.status === 'SCHEDULED' && (
-                <Alert type="info" showIcon title="Kỳ thi chưa mở. Học sinh đã nhập mã hiện ở đây với trạng thái Chưa bắt đầu." />
-            )}
-
-            <div className={styles.summaryStrip} aria-label="Tóm tắt giám sát">
-                <div className={styles.summaryCard}>
-                    <span className={styles.summaryLabel}>Đang làm</span>
-                    <span className={styles.summaryValue}>{inProgressCount}</span>
+            <section aria-label="Tình hình phòng thi" className={styles.overview}>
+                <div className={styles.overviewHead}>
+                    <strong className={styles.schedule}>{scheduleText(monitor, now)}</strong>
+                    {(monitor.status === 'SCHEDULED' || monitor.status === 'OPEN') && (
+                        <span className={styles.muted}>Tự cập nhật mỗi 5 giây</span>
+                    )}
+                    {monitor.classrooms.length > 1 && (
+                        <Select<number | 'ALL'>
+                            className={styles.classFilter}
+                            aria-label="Lọc theo lớp"
+                            options={[
+                                { value: 'ALL', label: 'Tất cả lớp' },
+                                ...monitor.classrooms.map((c) => ({ value: c.id, label: c.name })),
+                            ]}
+                            value={classroom?.id ?? 'ALL'}
+                            onChange={(value) => setClassroomId(value === 'ALL' ? null : value)}
+                        />
+                    )}
                 </div>
-                <div className={styles.summaryCard}>
-                    <span className={styles.summaryLabel}>Đã nộp</span>
-                    <span className={styles.summaryValue}>{submittedCount}</span>
-                </div>
-                <div className={styles.summaryCard}>
-                    <span className={styles.summaryLabel}>Có cảnh báo</span>
-                    <span className={flaggedCount > 0 ? styles.summaryValueWarn : styles.summaryValue}>
-                        {flaggedCount}
-                    </span>
-                </div>
-                {monitor.proctored && (
-                    <div className={styles.summaryCard}>
-                        <span className={styles.summaryLabel}>Mất kết nối</span>
-                        <span className={offlineCount > 0 ? styles.summaryValueDanger : styles.summaryValue}>
-                            {offlineCount}
-                        </span>
-                    </div>
-                )}
-            </div>
-
-            <div className={styles.toolbar}>
-                <div role="group" aria-label="Lọc học sinh" className={styles.filters}>
-                    {filterKeys.map((key) => (
-                        <button
-                            key={key}
-                            type="button"
-                            aria-pressed={activeFilter === key}
-                            className={activeFilter === key ? styles.filterOn : styles.filter}
-                            onClick={() => setFilter(key)}
-                        >
-                            {FILTER_LABEL[key]} ({students.filter((row) => matches(key, row)).length})
-                        </button>
+                <div aria-hidden="true" className={styles.stageBar}>
+                    {stages.map(({ key }) => countOf(key) > 0 && (
+                        <span key={key} className={styles[`stage_${key}`]} style={{ flexGrow: countOf(key) }} />
                     ))}
                 </div>
-                <div className={styles.muted}>
-                    {monitor.status === 'CLOSED' ? 'Kỳ thi đã kết thúc, đang xem lại' : 'Tự cập nhật mỗi 5 giây'}
+                <div role="group" aria-label="Lọc học sinh" className={styles.filters}>
+                    {filters.filter((f) => f.key === 'ALL').map(filterButton)}
+                    {stages.map(filterButton)}
+                    {concerns.length > 0 && <div className={styles.concerns}>{concerns.map(filterButton)}</div>}
                 </div>
-            </div>
+            </section>
 
             {offlineRows.length > 0 && (
                 <Alert
+                    className={styles.alert}
                     type="warning"
                     showIcon
-                    title={`${offlineRows.length} học sinh đang mất kết nối: ${offlineRows.map(studentName).join(', ')}.`}
-                    description="Trình duyệt không gửi tín hiệu quá 45 giây (có thể do rớt mạng hoặc đã đóng tab). Mất kết nối không bị tính là vi phạm — hãy kiểm tra và cộng giờ nếu cần."
+                    title={(
+                        <span className={styles.alertLine}>
+                            {offlineRows.length} học sinh đang mất kết nối:
+                            <StudentLinks rows={offlineRows} onSelect={select} />
+                        </span>
+                    )}
                     action={activeFilter !== 'OFFLINE' ? (
-                        <Button onClick={() => setFilter('OFFLINE')}>Xem danh sách</Button>
+                        <Button
+                            size="small"
+                            onClick={() => {
+                                setClassroomId(null);
+                                setFilter('OFFLINE');
+                            }}
+                        >
+                            Chỉ xem nhóm này
+                        </Button>
                     ) : undefined}
                 />
             )}
 
             {freshRows.length > 0 && (
                 <Alert
+                    className={styles.alert}
                     type="warning"
                     showIcon
-                    title={`${freshRows.length} học sinh vừa có vi phạm mới: ${freshRows.map(studentName).join(', ')}.`}
-                    description="Bấm tên học sinh để xem nhật ký. Dòng được đánh dấu cho tới khi bạn bấm xem."
-                    action={<Button onClick={() => setFresh(new Set())}>Đã xem hết</Button>}
+                    title={(
+                        <span className={styles.alertLine}>
+                            {freshRows.length} học sinh vừa có vi phạm mới:
+                            <StudentLinks rows={freshRows} onSelect={select} />
+                        </span>
+                    )}
+                    action={<Button size="small" onClick={() => setFresh(new Set())}>Đã xem hết</Button>}
                 />
             )}
 
             <div className={styles.columns}>
-                <div className={styles.tablePanel}>
-                    <Table<MonitorRow>
-                        className={`${styles.table} ${cardTableClass}`}
-                        rowKey="studentId"
-                        columns={columns}
-                        dataSource={shown}
-                        pagination={false}
-                        scroll={{ x: 640 }}
-                        rowClassName={(row) => [
-                            row.studentId === selected?.studentId ? styles.rowSelected : '',
-                            fresh.has(row.studentId)
-                                ? styles.rowFresh
-                                : row.connectionStatus === 'OFFLINE' ? styles.rowOffline : '',
-                        ].filter(Boolean).join(' ')}
-                        locale={{
-                            emptyText: students.length === 0 ? (
-                                <EmptyState
-                                    icon={<TeamOutlined />}
-                                    title="Chưa có học sinh nào nhập mã"
-                                    description="Gửi mã tham gia ở tab Tổng quan cho học sinh. Ai nhập mã sẽ hiện ở đây, tự cập nhật mỗi 5 giây."
+                {shown.length === 0 ? (
+                    <div className={styles.emptyRoom}>
+                        {students.length === 0 && byClass ? (
+                            <EmptyState
+                                icon={<TeamOutlined />}
+                                title="Lớp được giao chưa có học sinh nào"
+                                description="Học sinh vào lớp bằng mã lớp sẽ hiện ở đây, tự cập nhật mỗi 5 giây."
+                            />
+                        ) : students.length === 0 ? (
+                            <EmptyState
+                                icon={<TeamOutlined />}
+                                title="Chưa có học sinh nào nhập mã"
+                                description="Gửi mã tham gia ở tab Tổng quan cho học sinh. Ai nhập mã sẽ hiện ở đây, tự cập nhật mỗi 5 giây."
+                            />
+                        ) : (
+                            <EmptyState
+                                compact
+                                icon={<FilterOutlined />}
+                                title="Không có học sinh nào trong nhóm này."
+                            />
+                        )}
+                    </div>
+                ) : (
+                    <ul aria-label="Học sinh" className={styles.room}>
+                        {shown.map((row) => (
+                            <li key={row.studentId}>
+                                <Seat
+                                    monitor={monitor}
+                                    row={row}
+                                    now={now}
+                                    fresh={fresh.has(row.studentId)}
+                                    selected={row.studentId === selected?.studentId && (!isNarrow || drawerOpen)}
+                                    onSelect={() => select(row.studentId)}
                                 />
-                            ) : (
-                                <EmptyState
-                                    compact
-                                    icon={<FilterOutlined />}
-                                    title="Không có học sinh nào trong nhóm này."
-                                />
-                            ),
-                        }}
-                    />
-                </div>
+                            </li>
+                        ))}
+                    </ul>
+                )}
 
                 {!isNarrow && selected !== undefined && (
-                    <StudentPanel key={selected.studentId} monitor={monitor} row={selected} now={now} />
+                    <aside aria-label="Học sinh đang xem" className={styles.sidePanel}>
+                        <h2 className={styles.panelTitle}>{studentName(selected)}</h2>
+                        <StudentPanel key={selected.studentId} monitor={monitor} row={selected} now={now} />
+                    </aside>
                 )}
             </div>
 
@@ -372,10 +325,87 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                 title={selected !== undefined ? studentName(selected) : 'Nhật ký học sinh'}
             >
                 {selected !== undefined && (
-                    <StudentPanel key={selected.studentId} monitor={monitor} row={selected} now={now} inDrawer />
+                    <StudentPanel key={selected.studentId} monitor={monitor} row={selected} now={now} />
                 )}
             </Drawer>
         </Flex>
+    );
+}
+
+/** Tên học sinh trong thông báo; bấm vào là khung bên cạnh hiện học sinh đó. */
+function StudentLinks({ rows, onSelect }: { rows: MonitorRow[]; onSelect: (studentId: number) => void }) {
+    return (
+        <>
+            {rows.map((row) => (
+                <button key={row.studentId} type="button" className={styles.studentLink} onClick={() => onSelect(row.studentId)}>
+                    {studentName(row)}
+                </button>
+            ))}
+        </>
+    );
+}
+
+type SeatProps = {
+    monitor: ReceivedMonitor;
+    row: MonitorRow;
+    now: number;
+    /** Vừa có vi phạm mới mà giáo viên chưa bấm xem. */
+    fresh: boolean;
+    selected: boolean;
+    onSelect: () => void;
+};
+
+/** Một "chỗ ngồi" trong phòng thi: ai, đang ở đâu, còn bao lâu, có gì cần để ý. */
+function Seat({ monitor, row, now, fresh, selected, onSelect }: SeatProps) {
+    const total = monitor.totalQuestions;
+    const offline = row.connectionStatus === 'OFFLINE';
+    const offlineFor = offline
+        ? formatOfflineDuration(row.lastSeenAt, monitor.serverTime, monitor.receivedAt, now)
+        : null;
+    const started = row.attemptId !== null;
+    const className = [
+        styles.seat,
+        row.status === 'NOT_JOINED' ? styles.seatEmpty : '',
+        fresh ? styles.seatFresh : offline ? styles.seatOffline : '',
+    ].filter(Boolean).join(' ');
+
+    return (
+        <button type="button" aria-pressed={selected} className={className} onClick={onSelect}>
+            <span className={styles.seatHead}>
+                <span className={styles.seatName}>{studentName(row)}</span>
+                {row.violationCount > 0 && (
+                    <span className={row.violationCount >= 3 ? styles.vioHigh : styles.vio}>
+                        {row.violationCount} vi phạm{fresh && ' mới'}
+                    </span>
+                )}
+            </span>
+            <span className={styles.seatLine}>
+                <span className={styles[`state_${row.status}`]}>{stateLabel(row.status, monitor.status === 'CLOSED')}</span>
+                {offline ? (
+                    <span className={styles.offlineText}>
+                        {offlineFor !== null ? `Mất kết nối ${offlineFor}` : 'Chưa có tín hiệu'}
+                    </span>
+                ) : row.status === 'IN_PROGRESS' && row.currentQuestion !== null && (
+                    <span className={styles.muted}>Đang xem câu {row.currentQuestion}</span>
+                )}
+            </span>
+            {started && (
+                <span className={styles.seatFoot}>
+                    <span aria-hidden="true" className={styles.bar}>
+                        <span
+                            className={row.status === 'IN_PROGRESS' ? styles.barFill : styles.barFillEnded}
+                            style={{ width: `${total === 0 ? 0 : Math.round((row.answeredCount / total) * 100)}%` }}
+                        />
+                    </span>
+                    <span className={styles.seatLine}>
+                        <span className={styles.muted}>{row.answeredCount}/{total} câu</span>
+                        {row.status === 'IN_PROGRESS' && (
+                            <strong title="Thời gian còn lại">{timeLeft(row, monitor, now)}</strong>
+                        )}
+                    </span>
+                </span>
+            )}
+        </button>
     );
 }
 
@@ -384,12 +414,10 @@ function StudentPanel({
     monitor,
     row,
     now,
-    inDrawer = false,
 }: {
     monitor: ReceivedMonitor;
     row: MonitorRow;
     now: number;
-    inDrawer?: boolean;
 }) {
     const { message, modal } = App.useApp();
     const queryClient = useQueryClient();
@@ -442,10 +470,9 @@ function StudentPanel({
         : null;
 
     return (
-        <aside aria-label="Nhật ký học sinh" className={inDrawer ? styles.drawerPanel : styles.panel}>
+        <div className={styles.panel}>
             <div>
-                {!inDrawer && <h2 className={styles.panelTitle}>{name}</h2>}
-                <div className={styles.muted}>{STATE_LABEL[row.status]}, {row.violationCount} lần vi phạm</div>
+                <span className={styles[`state_${row.status}`]}>{stateLabel(row.status, monitor.status === 'CLOSED')}</span>
                 {row.connectionStatus === 'ONLINE' && (
                     <div className={styles.presenceLine}>
                         <span className={styles.connOnline}>
@@ -453,9 +480,9 @@ function StudentPanel({
                             Trực tuyến
                         </span>
                         {row.lastSeenAt !== null && (
-                            <span className={styles.tabular}>· tín hiệu lúc {formatTimeOfDay(new Date(row.lastSeenAt))}</span>
+                            <span className={styles.tabular}>Tín hiệu lúc {formatTimeOfDay(new Date(row.lastSeenAt))}</span>
                         )}
-                        {row.currentQuestion !== null && <span>· đang xem câu {row.currentQuestion}</span>}
+                        {row.currentQuestion !== null && <span>Đang xem câu {row.currentQuestion}</span>}
                     </div>
                 )}
                 {row.connectionStatus === 'OFFLINE' && (
@@ -465,14 +492,37 @@ function StudentPanel({
                             {offlineFor !== null ? `Mất kết nối (${offlineFor})` : 'Mất kết nối'}
                         </span>
                         {row.lastSeenAt !== null ? (
-                            <span className={styles.tabular}>· lần cuối {formatTimeOfDay(new Date(row.lastSeenAt))}</span>
+                            <span className={styles.tabular}>Tín hiệu cuối lúc {formatTimeOfDay(new Date(row.lastSeenAt))}</span>
                         ) : (
-                            <span>· chưa nhận được tín hiệu nào</span>
+                            <span>Chưa nhận được tín hiệu nào</span>
                         )}
-                        {row.currentQuestion !== null && <span>· câu gần nhất: {row.currentQuestion}</span>}
+                        {row.currentQuestion !== null && <span>Câu gần nhất: {row.currentQuestion}</span>}
+                        <span>
+                            Không có tín hiệu quá 45 giây, có thể do rớt mạng hoặc đã đóng tab. Không tính là vi phạm;
+                            hãy kiểm tra và cộng giờ nếu cần.
+                        </span>
                     </div>
                 )}
             </div>
+
+            {attemptId !== null && (
+                <dl className={styles.facts}>
+                    <div>
+                        <dt>Đã làm</dt>
+                        <dd>{row.answeredCount}/{monitor.totalQuestions}</dd>
+                    </div>
+                    {row.status === 'IN_PROGRESS' && (
+                        <div>
+                            <dt>Còn lại</dt>
+                            <dd>{timeLeft(row, monitor, now)}</dd>
+                        </div>
+                    )}
+                    <div>
+                        <dt>Vi phạm</dt>
+                        <dd className={row.violationCount > 0 ? styles.factWarn : undefined}>{row.violationCount}</dd>
+                    </div>
+                </dl>
+            )}
 
             {row.status === 'IN_PROGRESS' && attemptId !== null && (
                 <div className={styles.actions}>
@@ -490,7 +540,12 @@ function StudentPanel({
             )}
 
             <h3 className={styles.logTitle}>Nhật ký</h3>
-            {attemptId === null && <div className={styles.muted}>Học sinh chưa bắt đầu làm bài.</div>}
+            {attemptId === null && (
+                <div className={styles.muted}>
+                    {row.status !== 'NOT_JOINED' ? 'Học sinh chưa bắt đầu làm bài.'
+                        : monitor.status === 'CLOSED' ? 'Học sinh vắng thi.' : 'Học sinh chưa vào phòng chờ.'}
+                </div>
+            )}
             {attemptId !== null && events.isPending && <Skeleton active paragraph={{ rows: 3 }} title={false} />}
             {events.isError && <QueryError error={events.error} />}
             {attemptId !== null && events.data !== undefined && log.length === 0 && (
@@ -536,6 +591,6 @@ function StudentPanel({
                     Bài này có thể kết thúc sau giờ đóng kỳ thi. Kỳ thi sẽ chờ bài này xong mới đóng.
                 </p>
             </Modal>
-        </aside>
+        </div>
     );
 }

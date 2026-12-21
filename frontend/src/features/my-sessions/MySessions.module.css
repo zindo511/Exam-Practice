@@ -4,6 +4,12 @@
     gap: var(--space-6);
 }
 
+.classHead {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
 .sectionTitle {
     composes: sectionTitle from '../../shared/surface.module.css';
     font-family: var(--font-serif);
@@ -56,40 +62,43 @@
     background: var(--color-surface-subtle);
     box-sizing: border-box;
     min-width: 0;
-    padding: var(--space-6);
+    padding: var(--space-6) var(--space-6) var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: var(--space-5) var(--space-8);
+    gap: var(--space-2) var(--space-8);
 }
 
-.joinHead {
-    flex: 1 1 280px;
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    min-width: 0;
+/* Link trong dòng lỗi không bị ngắt giữa chừng. */
+.joinHint a {
+    white-space: nowrap;
 }
 
+/* Cao bằng ô nhập để tiêu đề thẳng hàng với ô, không theo cả phần gợi ý bên dưới. */
 .joinTitle {
     margin: 0;
+    flex: 1 1 200px;
+    display: flex;
+    align-items: center;
+    min-height: 48px;
     font-size: var(--font-size-lg);
     font-weight: 600;
     letter-spacing: -0.005em;
     color: var(--color-text);
 }
 
-.joinSubtitle {
-    margin: var(--space-1) 0 0;
+.joinHint {
+    min-height: 44px;
+    line-height: 22px;
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 
 .joinForm {
-    flex: 0 1 420px;
+    flex: 0 1 460px;
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -104,6 +113,7 @@
 
 .codeInput {
     flex: 1 1 auto;
+    height: 48px;
     font-family: var(--font-mono);
     font-size: var(--font-size-xl);
     font-weight: 700;
@@ -121,6 +131,7 @@
 
 .joinButton {
     flex: none;
+    height: 48px;
     min-width: 112px;
 }
 
@@ -160,7 +171,7 @@
 }
 
 .cardBody {
-    flex: 1 1 280px;
+    flex: 1 1 220px;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -639,16 +650,35 @@
 
 /* Điện thoại: ô điểm và tên vẫn cùng hàng, nút xuống dòng dưới; form nhập mã xếp dọc. */
 @media (max-width: 480px) {
+    /* Ô ngày (60px) và tên cùng hàng, nút xuống dòng dưới rộng hết thẻ. */
+    .card > div + .cardBody {
+        flex-basis: calc(100% - 60px - var(--space-5));
+    }
+
+    .card > a,
+    .card > button {
+        flex: 1 1 100%;
+    }
+
     .joinPanel {
-        padding: var(--space-5);
+        padding: var(--space-5) var(--space-5) var(--space-3);
     }
 
     .roomPanel {
         padding: var(--space-6) var(--space-4);
     }
 
+    .joinTitle {
+        flex-basis: 100%;
+        min-height: 0;
+    }
+
     .joinControls {
         flex-direction: column;
+    }
+
+    .codeInput {
+        flex: none;
     }
 
     .joinButton {

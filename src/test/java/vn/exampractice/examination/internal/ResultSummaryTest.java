@@ -25,7 +25,7 @@ class ResultSummaryTest {
         Attempt halfRight = submitted(2L, 0, 0);
         Attempt allRight = submitted(3L, 0, 1);
 
-        ResultSummary summary = ResultSummary.of(4, List.of(inProgress, halfRight, allRight));
+        ResultSummary summary = ResultSummary.of(4, 0, List.of(inProgress, halfRight, allRight));
 
         assertThat(summary.participantCount()).isEqualTo(4);
         assertThat(summary.notStartedCount()).isEqualTo(1);
@@ -40,7 +40,7 @@ class ResultSummaryTest {
     void scores_are_empty_when_no_attempt_has_finished() {
         Attempt inProgress = Attempt.start(7L, 1L, 1, 30, SESSION_END, START);
 
-        ResultSummary summary = ResultSummary.of(3, List.of(inProgress));
+        ResultSummary summary = ResultSummary.of(3, 0, List.of(inProgress));
 
         assertThat(summary.notStartedCount()).isEqualTo(2);
         assertThat(summary.inProgressCount()).isEqualTo(1);
@@ -52,15 +52,26 @@ class ResultSummaryTest {
 
     @Test
     void session_without_participants_is_all_zero() {
-        ResultSummary summary = ResultSummary.of(0, List.of());
+        ResultSummary summary = ResultSummary.of(0, 0, List.of());
 
-        assertThat(summary).isEqualTo(new ResultSummary(0, 0, 0, 0, null, null, null));
+        assertThat(summary).isEqualTo(new ResultSummary(0, 0, 0, 0, 0, null, null, null));
+    }
+
+    /** Người vắng không kéo điểm trung bình xuống và không tính là "chưa làm" (ADR-0037). */
+    @Test
+    void students_who_never_joined_are_counted_apart_and_do_not_change_the_scores() {
+        ResultSummary summary = ResultSummary.of(2, 3, List.of(submitted(1L, 0, 1)));
+
+        assertThat(summary.participantCount()).isEqualTo(2);
+        assertThat(summary.notJoinedCount()).isEqualTo(3);
+        assertThat(summary.notStartedCount()).isEqualTo(1);
+        assertThat(summary.averageScore()).isEqualByComparingTo(new BigDecimal("10.00"));
     }
 
     @Test
     void average_is_rounded_to_two_decimals() {
         // 5 + 5 + 10 = 20, chia 3 = 6.666… → 6.67
-        ResultSummary summary = ResultSummary.of(3,
+        ResultSummary summary = ResultSummary.of(3, 0,
                 List.of(submitted(1L, 0, 0), submitted(2L, 0, 0), submitted(3L, 0, 1)));
 
         assertThat(summary.averageScore()).isEqualByComparingTo(new BigDecimal("6.67"));
@@ -75,7 +86,7 @@ class ResultSummaryTest {
         // Học sinh 2: một lần được 5.
         Attempt other = submitted(2L, 0, 0);
 
-        ResultSummary summary = ResultSummary.of(3, List.of(first, second, third, other));
+        ResultSummary summary = ResultSummary.of(3, 0, List.of(first, second, third, other));
 
         assertThat(summary.notStartedCount()).isEqualTo(1);
         assertThat(summary.inProgressCount()).isEqualTo(1);

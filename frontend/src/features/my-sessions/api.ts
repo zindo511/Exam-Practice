@@ -3,7 +3,7 @@ import type { PageResponse } from '../../shared/page';
 import type { AttemptStatus, ResultVisibility, SessionStatus } from '../sessions/api';
 
 /**
- * Kỳ thi học sinh đã tham gia. Không có mã tham gia và ID đề, vì đó là thông tin của giáo viên.
+ * Kỳ thi học sinh đã tham gia hoặc được giao qua lớp. Không có mã tham gia và ID đề, vì đó là thông tin của giáo viên.
  * `durationMinutes` rỗng tới khi mở; `correctCount` và `score` chỉ có khi bài đã kết thúc và kỳ thi không ẩn điểm.
  */
 export type MySession = {
@@ -28,6 +28,8 @@ export type MySession = {
     submittedAt: string | null;
     correctCount: number | null;
     score: number | null;
+    /** `false` là được giao qua lớp mà chưa vào (ADR-0037); kỳ thi đã đóng thì là vắng thi. */
+    joined: boolean;
 };
 
 /** Một lần làm trong kỳ thi; `correctCount` và `score` rỗng khi chưa kết thúc hoặc kỳ thi ẩn điểm. */
@@ -49,10 +51,15 @@ export const PAGE_SIZE = 20;
 
 /**
  * Nhập mã để vào phòng chờ; nhập lại mã của kỳ thi đã tham gia vẫn trả về kỳ thi đó. Mã sai, kỳ thi đã
- * khóa hoặc đã kết thúc báo `INVALID_ACCESS_CODE`; sai quá 5 lần trong 15 phút báo `ACCESS_CODE_ATTEMPTS_EXCEEDED`.
+ * khóa hoặc đã kết thúc báo `INVALID_ACCESS_CODE`; kỳ thi giao cho lớp mà mình không thuộc báo `NOT_CLASS_MEMBER`; sai quá 5 lần trong 15 phút báo `ACCESS_CODE_ATTEMPTS_EXCEEDED`.
  */
 export function joinSession(accessCode: string): Promise<MySession> {
     return http.post('/api/exam/sessions/join', { accessCode });
+}
+
+/** Vào phòng chờ của kỳ thi được giao qua lớp, không cần mã. Đã khóa tham gia báo `SESSION_JOIN_CLOSED`. */
+export function joinAssignedSession(id: number): Promise<MySession> {
+    return http.post(`/api/exam/my-sessions/${id}/join`);
 }
 
 /**
@@ -61,9 +68,19 @@ export function joinSession(accessCode: string): Promise<MySession> {
  */
 export type MySessionScope = 'UPCOMING' | 'PAST';
 
-/** `UPCOMING` giờ bắt đầu sớm nhất trước; `PAST` muộn nhất trước. */
-export function listMySessions(scope: MySessionScope, page: number): Promise<PageResponse<MySession>> {
-    return http.get(`/api/exam/my-sessions?scope=${scope}&page=${page}&size=${PAGE_SIZE}`);
+/** Key của một trang danh sách; làm mới mọi danh sách bằng tiền tố `['my-sessions']`. */
+export function mySessionsKey(scope: MySessionScope, page: number, classroomId?: number): unknown[] {
+    return ['my-sessions', scope, page, classroomId ?? null];
+}
+
+/** `UPCOMING` giờ bắt đầu sớm nhất trước; `PAST` muộn nhất trước. Có `classroomId` thì chỉ kỳ thi giao cho lớp đó. */
+export function listMySessions(
+    scope: MySessionScope,
+    page: number,
+    classroomId?: number,
+): Promise<PageResponse<MySession>> {
+    const filter = classroomId === undefined ? '' : `&classroomId=${classroomId}`;
+    return http.get(`/api/exam/my-sessions?scope=${scope}&page=${page}&size=${PAGE_SIZE}${filter}`);
 }
 
 export function getMySession(id: number): Promise<MySession> {

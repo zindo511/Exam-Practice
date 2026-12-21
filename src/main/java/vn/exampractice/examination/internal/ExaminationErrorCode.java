@@ -23,6 +23,16 @@ enum ExaminationErrorCode implements ErrorCode {
      */
     INVALID_ACCESS_CODE(HttpStatus.CONFLICT, "Mã kỳ thi không đúng hoặc kỳ thi không nhận tham gia"),
 
+    /** Lớp không tồn tại, của giáo viên khác hoặc đã lưu trữ, khi giao kỳ thi cho lớp (ADR-0037). */
+    CLASSROOM_NOT_AVAILABLE(HttpStatus.CONFLICT, "Lớp học không dùng được"),
+
+    /** Nhập đúng mã của kỳ thi giao cho lớp nhưng không thuộc lớp nào được giao; không nêu tên lớp hay kỳ thi. */
+    NOT_CLASS_MEMBER(HttpStatus.FORBIDDEN,
+            "Bạn chưa tham gia lớp học của kỳ thi này. Hãy dùng mã lớp để vào lớp trước, hoặc chờ giáo viên duyệt."),
+
+    /** Học sinh trong lớp bấm vào kỳ thi được giao nhưng giáo viên đã khóa tham gia hoặc kỳ thi đã kết thúc. */
+    SESSION_JOIN_CLOSED(HttpStatus.CONFLICT, "Kỳ thi không nhận thêm người tham gia"),
+
     /** Nhập sai mã quá 5 lần trong 15 phút; tạm chặn nhập mã 15 phút (ADR-0010). */
     ACCESS_CODE_ATTEMPTS_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "Nhập sai mã quá nhiều lần, vui lòng thử lại sau"),
 

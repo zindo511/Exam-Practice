@@ -7,6 +7,7 @@ import {
     InfoCircleOutlined,
     SafetyOutlined,
     SwapOutlined,
+    TeamOutlined,
     TrophyOutlined,
     WarningOutlined,
 } from '@ant-design/icons';
@@ -14,10 +15,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
+import { ClassroomSelect } from '../classrooms/ClassroomSelect';
 import { listExams, type Exam } from '../exams/api';
 import { FolderTreeSelect } from '../exams/FolderTreeSelect';
 import { folderOptions, FOLDERS_KEY, listFolders, pathLabel } from '../exams/folders';
-import { createSession, type ResultVisibility, type Session } from './api';
+import { createSession, type AccessMode, type ResultVisibility, type Session } from './api';
 import { ChoiceCards, type Choice } from './ChoiceCards';
 import { fromLocalInput, suggestedStart, toLocalInput } from './format';
 import { MaxAttemptsInput } from './MaxAttemptsInput';
@@ -25,6 +27,8 @@ import { timingNote } from './sessionTiming';
 import styles from './CreateSessionDialog.module.css';
 
 type Props = {
+    /** Mở từ trang của một lớp thì chọn sẵn "Giao cho lớp" với lớp đó. */
+    classroomId?: number;
     onClose: () => void;
     onCreated: (session: Session) => void;
 };
@@ -40,6 +44,11 @@ const VISIBILITY_CHOICES: Choice<ResultVisibility>[] = [
         title: 'Điểm và đáp án',
         description: 'Thấy điểm khi nộp, xem đáp án sau khi kỳ thi kết thúc.',
     },
+];
+
+const ACCESS_CHOICES: Choice<AccessMode>[] = [
+    { value: 'CODE', title: 'Ai có mã', description: 'Gửi mã hoặc link; học sinh nào có mã cũng vào được.' },
+    { value: 'CLASS', title: 'Giao cho lớp', description: 'Chỉ học sinh trong lớp; vào thẳng, không cần mã.' },
 ];
 
 const PROCTORED_CHOICES: Choice<boolean>[] = [
@@ -58,9 +67,11 @@ type Values = {
     shuffleOptions: boolean;
     resultVisibility: ResultVisibility;
     proctored: boolean;
+    accessMode: AccessMode;
+    classroomIds?: number[];
 };
 
-function initialValues(): Partial<Values> {
+function initialValues(classroomId: number | undefined): Partial<Values> {
     const start = suggestedStart(new Date());
     return {
         startAt: toLocalInput(start),
@@ -71,6 +82,8 @@ function initialValues(): Partial<Values> {
         shuffleOptions: false,
         resultVisibility: 'SCORE',
         proctored: true,
+        accessMode: classroomId === undefined ? 'CODE' : 'CLASS',
+        classroomIds: classroomId === undefined ? [] : [classroomId],
     };
 }
 
@@ -97,10 +110,10 @@ function Section({ icon, title, hint, children }: SectionProps) {
 }
 
 /**
- * Tạo kỳ thi theo bốn phần: đề, thời gian, chấm điểm, sau khi thi và giám sát. Tên kỳ thi lấy theo tên đề; mã
+ * Tạo kỳ thi theo từng phần: đề, ai được thi, thời gian, chấm điểm, đảo đề, sau khi thi và giám sát. Tên kỳ thi lấy theo tên đề; mã
  * tham gia do hệ thống sinh.
  */
-export function CreateSessionDialog({ onClose, onCreated }: Props) {
+export function CreateSessionDialog({ classroomId, onClose, onCreated }: Props) {
     const navigate = useNavigate();
     const [form] = Form.useForm<Values>();
     const [keyword, setKeyword] = useState('');
@@ -110,6 +123,7 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
     const folderId = Form.useWatch('folderId', form);
     const startAt = Form.useWatch('startAt', form);
     const endAt = Form.useWatch('endAt', form);
+    const accessMode = Form.useWatch('accessMode', form);
 
     const folders = useQuery({ queryKey: FOLDERS_KEY, queryFn: listFolders });
     const folderList = folders.data ?? [];
@@ -140,6 +154,9 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
             shuffleOptions: values.shuffleOptions,
             resultVisibility: values.resultVisibility,
             proctored: values.proctored,
+            accessMode: values.accessMode,
+            // Chọn lớp rồi đổi lại "Ai có mã" thì ô lớp đã ẩn, không gửi các lớp đó.
+            classroomIds: values.accessMode === 'CLASS' ? values.classroomIds ?? [] : [],
         }),
         onSuccess: onCreated,
     });
@@ -169,7 +186,7 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
                 form={form}
                 layout="vertical"
                 requiredMark={false}
-                initialValues={initialValues()}
+                initialValues={initialValues(classroomId)}
                 onFinish={(values) => create.mutate(values)}
                 className={styles.body}
             >
@@ -261,6 +278,22 @@ export function CreateSessionDialog({ onClose, onCreated }: Props) {
                                 </span>
                             </span>
                         </div>
+                    )}
+                </Section>
+
+                <Section icon={<TeamOutlined />} title="Ai được thi" hint="Không đổi được sau khi tạo">
+                    <Form.Item name="accessMode" label="Cách vào kỳ thi">
+                        <ChoiceCards options={ACCESS_CHOICES} />
+                    </Form.Item>
+                    {accessMode === 'CLASS' && (
+                        <Form.Item
+                            name="classroomIds"
+                            label="Lớp được giao"
+                            extra="Thêm hoặc bỏ lớp được cho tới khi kỳ thi đóng."
+                            rules={[{ required: true, type: 'array', min: 1, message: 'Chọn ít nhất một lớp' }]}
+                        >
+                            <ClassroomSelect />
+                        </Form.Item>
                     )}
                 </Section>
 

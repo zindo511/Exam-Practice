@@ -22,9 +22,12 @@ stateDiagram-v2
 | `open` | `SCHEDULED` → `OPEN` | Giáo viên bấm "Bắt đầu", hoặc job khi tới `start_at` | `now < end_at`; đề vẫn dùng được: tồn tại, chưa lưu trữ, có ít nhất 1 câu (hỏi `ExamDesignApi`) | Chụp snapshot câu hỏi và thời lượng ([ADR-0003](adr/0003-snapshot-de-khi-mo-ky-thi.md)); ghi `opened_at` |
 | `close` | `OPEN` → `CLOSED` | Job khi quá `end_at` + 5 giây ân hạn và không còn bài được cộng giờ đang làm ([ADR-0018](adr/0018-cong-gio-vuot-gio-dong-ky-thi.md)), hoặc giáo viên kết thúc sớm | — | `join_open = false`; mọi bài `IN_PROGRESS` chuyển `EXPIRED`; job ghi `closed_at = max(end_at, hạn chót muộn nhất)` |
 | `cancel` | `SCHEDULED` → `CANCELLED` | Giáo viên bất cứ lúc nào trước khi mở; hoặc job khi tới `start_at` mà đề không còn dùng được, hay khi quá `end_at` mà kỳ thi chưa từng mở | — | Mã tham gia hết hiệu lực; không có bài làm nào |
+| `changeClassrooms` | không đổi | Giáo viên | `SCHEDULED` hoặc `OPEN`, kỳ thi `CLASS` | Thay danh sách lớp được giao; người đã vào vẫn giữ chỗ ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)) |
 | `lockJoin` / `unlockJoin` | không đổi | Giáo viên | `SCHEDULED` hoặc `OPEN` | Đổi `join_open` |
 | `changeResultVisibility` | không đổi | Giáo viên | Mọi trạng thái | Đổi những gì học sinh được xem sau khi bài kết thúc (`HIDDEN`, `SCORE`, `SCORE_AND_ANSWERS`); đáp án chỉ hiện khi kỳ thi đã `CLOSED` |
 | `changeShuffle` | không đổi | Giáo viên | Mọi trạng thái | Bật/tắt đảo thứ tự câu hỏi và đảo thứ tự lựa chọn câu trắc nghiệm; mỗi bài làm lưu seed riêng lúc bắt đầu nên chỉ áp dụng cho các lượt bắt đầu sau đó |
+
+Kỳ thi `CLASS` chỉ nhận học sinh đang thuộc lớp được giao; lúc `close`, danh sách học sinh của các lớp được chụp trong cùng transaction ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)).
 
 Mã tham gia sinh một lần khi tạo và không đổi; mã bị lộ thì giáo viên khóa tham gia ([ADR-0010](adr/0010-tham-gia-bang-ma-ky-thi.md)).
 
@@ -40,7 +43,7 @@ Job chờ hết 5 giây ân hạn sau `end_at` mới đóng, vì học sinh còn
 
 | | `SCHEDULED` | `OPEN` | `CLOSED` | `CANCELLED` |
 |---|---|---|---|---|
-| Học sinh nhập mã tham gia | ✓ nếu `join_open` | ✓ nếu `join_open` | ✗ | ✗ |
+| Học sinh nhập mã, hoặc vào kỳ thi được giao qua lớp | ✓ nếu `join_open` | ✓ nếu `join_open` | ✗ | ✗ |
 | Học sinh bắt đầu làm bài | ✗ | ✓ | ✗ | ✗ |
 | Khóa/mở tham gia | ✓ | ✓ | ✗ | ✗ |
 | Giám sát | — | ✓ | xem lại | — |
@@ -117,10 +120,30 @@ Trạng thái lưu ở cột `status` ([ADR-0030](adr/0030-vai-tro-quan-tri-admi
 - Admin không khóa, không từ chối chính mình (`CANNOT_MODIFY_SELF`).
 - Thao tác sai trạng thái (duyệt tài khoản không chờ duyệt, khóa tài khoản đang chờ, mở khóa tài khoản không bị khóa) trả `INVALID_ACCOUNT_STATE`.
 
-## 5. Những thứ không phải state machine
+## 5. Thành viên lớp (`ClassMember`, module `classroom`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING : học sinh nhập mã lớp
+    PENDING --> ACTIVE : approve()
+    PENDING --> REMOVED : remove() (từ chối)
+    PENDING --> [*] : học sinh hủy yêu cầu (xóa dòng)
+    ACTIVE --> REMOVED : remove() (xóa khỏi lớp)
+    REMOVED --> ACTIVE : approve() (cho vào lại)
+```
+
+Trạng thái lưu ở cột `status` ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)).
+
+- Học sinh chỉ tự hủy được yêu cầu đang chờ, và xin lại bằng mã được; đã vào lớp thì không tự rời.
+- Chỉ giáo viên của lớp được duyệt, từ chối, xóa; lớp đang lưu trữ thì phải khôi phục trước (`CLASSROOM_ARCHIVED`).
+- Chỉ `ACTIVE` là thành viên: thấy và vào được kỳ thi giao cho lớp, tính vào sĩ số và danh sách vắng.
+- `REMOVED` nhập lại mã lớp thì nhận `CLASS_MEMBER_REMOVED`, không quay về `PENDING`.
+
+## 6. Những thứ không phải state machine
 
 | Khái niệm | Vì sao không có trạng thái riêng |
 |---|---|
 | Tham gia kỳ thi (`SessionParticipant`) | Có dòng là đã tham gia; không có vòng đời nào khác |
-| "Chưa vào thi" trên màn hình giám sát | Tính lúc đọc: đã tham gia nhưng chưa có bài làm |
+| "Chưa làm" / "Chưa bắt đầu" (`NOT_STARTED`) | Tính lúc đọc: đã tham gia nhưng chưa có bài làm |
+| "Chưa vào" / "Vắng" (`NOT_JOINED`) | Tính lúc đọc: được giao qua lớp nhưng chưa tham gia; kỳ thi đã đóng thì gọi là vắng ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)) |
 | Số vi phạm | Đếm từ nhật ký lúc đọc, không phải trạng thái; giáo viên tự quyết định ([ADR-0012](adr/0012-mat-ket-noi-khong-tu-dong-xu-ly.md)) |
