@@ -107,6 +107,17 @@ class StudentClassroomService {
                 .orElseThrow(() -> new BusinessException(ClassroomErrorCode.CLASSROOM_NOT_FOUND));
     }
 
+    /**
+     * Học sinh tự hủy yêu cầu đang chờ: xóa hẳn dòng để sau này xin lại bằng mã được. Giáo viên vừa duyệt hoặc từ chối
+     * thì báo {@code CLASS_REQUEST_NOT_PENDING}.
+     */
+    @Transactional
+    void cancelRequest(Long studentId, Long classroomId) {
+        if (memberRepository.deleteByStatus(classroomId, studentId, MemberStatus.PENDING) == 0) {
+            throw new BusinessException(ClassroomErrorCode.CLASS_REQUEST_NOT_PENDING);
+        }
+    }
+
     private MyClassroomResponse toResponse(Classroom classroom, MemberStatus status) {
         Long teacherId = classroom.getTeacherId();
         return MyClassroomResponse.from(classroom, identityApi.findUsers(List.of(teacherId)).get(teacherId),

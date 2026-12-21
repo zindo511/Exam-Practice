@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { App, Skeleton } from 'antd';
+import { App, Button, Flex, Skeleton } from 'antd';
 import { ArrowRightOutlined, TeamOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
@@ -7,7 +7,7 @@ import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
 import { JoinCodeForm } from '../my-sessions/JoinCodeForm';
 import styles from '../my-sessions/MySessions.module.css';
-import { joinClassroom, listMyClassrooms, MY_CLASSROOMS_KEY } from './api';
+import { cancelJoinRequest, joinClassroom, listMyClassrooms, MY_CLASSROOMS_KEY, type MyClassroom } from './api';
 
 /** Lúc còn lớp chờ duyệt thì tự tải lại, để học sinh thấy ngay khi được duyệt. */
 const PENDING_POLL_MS = 15_000;
@@ -55,6 +55,7 @@ export function JoinClassForm() {
 
 /** Tab "Lớp của tôi": mở từng lớp để xem kỳ thi được giao. */
 export function MyClassroomList() {
+    const { message, modal } = App.useApp();
     const classrooms = useQuery({
         queryKey: MY_CLASSROOMS_KEY,
         queryFn: listMyClassrooms,
@@ -72,6 +73,26 @@ export function MyClassroomList() {
         }
         lastPending.current = pendingCount;
     }, [pendingCount, queryClient]);
+
+    const cancel = useMutation({
+        mutationFn: (classroom: MyClassroom) => cancelJoinRequest(classroom.id),
+        // `void`: message trả về promise chờ thông báo tắt, để nguyên thì hộp thoại và danh sách đứng chờ theo.
+        onSuccess: (_, classroom) => void message.success(`Đã hủy yêu cầu vào lớp ${classroom.name}`),
+        onError: (error) => void message.error(error.message),
+        // Lỗi thường là giáo viên vừa duyệt: tải lại để hiện đúng trạng thái.
+        onSettled: () => queryClient.invalidateQueries({ queryKey: MY_CLASSROOMS_KEY }),
+    });
+
+    function confirmCancel(classroom: MyClassroom): void {
+        modal.confirm({
+            title: `Hủy yêu cầu vào lớp ${classroom.name}?`,
+            content: 'Muốn vào lớp sau này thì nhập lại mã lớp.',
+            okText: 'Hủy yêu cầu',
+            okButtonProps: { danger: true },
+            cancelText: 'Tiếp tục chờ',
+            onOk: () => cancel.mutateAsync(classroom).catch(() => undefined),
+        });
+    }
 
     return (
         <section aria-label="Lớp của tôi" className={styles.page}>
@@ -98,10 +119,20 @@ export function MyClassroomList() {
                                 )}
                             </div>
                             {classroom.pending ? (
-                                <span className={styles.statusWarning}>
-                                    <span aria-hidden="true" className={styles.statusDot} />
-                                    Chờ giáo viên duyệt
-                                </span>
+                                <Flex wrap align="center" gap={8}>
+                                    <span className={styles.statusWarning}>
+                                        <span aria-hidden="true" className={styles.statusDot} />
+                                        Chờ giáo viên duyệt
+                                    </span>
+                                    <Button
+                                        type="text"
+                                        danger
+                                        aria-label={`Hủy yêu cầu vào lớp ${classroom.name}`}
+                                        onClick={() => confirmCancel(classroom)}
+                                    >
+                                        Hủy yêu cầu
+                                    </Button>
+                                </Flex>
                             ) : (
                                 <Link
                                     to={`/student/classrooms/${classroom.id}`}

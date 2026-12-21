@@ -12,8 +12,8 @@ enum ClassroomErrorCode implements ErrorCode {
     /** Sửa lớp đã lưu trữ. */
     CLASSROOM_ARCHIVED(HttpStatus.CONFLICT, "Lớp học đã được lưu trữ"),
 
-    /** Học sinh chưa từng vào lớp này. */
-    CLASS_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy học sinh trong lớp"),
+    /** Học sinh chưa từng xin vào lớp này, hoặc vừa tự hủy yêu cầu. */
+    CLASS_MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy học sinh, có thể em vừa hủy yêu cầu vào lớp. Hãy xem lại danh sách."),
 
     /** Mã sai, lớp đã lưu trữ hoặc đang khóa nhận thành viên; chỉ mã sai mới tính vào giới hạn nhập sai. */
     INVALID_CLASS_CODE(HttpStatus.CONFLICT, "Mã lớp không đúng hoặc lớp không nhận thành viên"),
@@ -22,7 +22,10 @@ enum ClassroomErrorCode implements ErrorCode {
     CLASS_CODE_ATTEMPTS_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "Nhập sai mã lớp quá nhiều lần, vui lòng thử lại sau"),
 
     /** Học sinh bị từ chối hoặc đã bị xóa khỏi lớp thì không tự vào lại bằng mã được. */
-    CLASS_MEMBER_REMOVED(HttpStatus.FORBIDDEN, "Bạn không được duyệt hoặc đã bị xóa khỏi lớp này. Hãy liên hệ giáo viên.");
+    CLASS_MEMBER_REMOVED(HttpStatus.FORBIDDEN, "Bạn không được duyệt hoặc đã bị xóa khỏi lớp này. Hãy liên hệ giáo viên."),
+
+    /** Hủy yêu cầu vào lớp đã được duyệt, bị từ chối, hoặc không có. */
+    CLASS_REQUEST_NOT_PENDING(HttpStatus.CONFLICT, "Yêu cầu vào lớp này không còn chờ duyệt");
 
     private final HttpStatus status;
     private final String defaultMessage;

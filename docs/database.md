@@ -338,7 +338,7 @@ erDiagram
     class_classroom ||--o{ class_member : "có"
 ```
 
-- `class_member` là bảng trung gian của quan hệ nhiều-nhiều giữa lớp và học sinh ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)). Nhập đúng mã lớp thì thêm dòng `PENDING`, giáo viên duyệt thì thành `ACTIVE`; chỉ `ACTIVE` là thành viên. Từ chối hoặc xóa khỏi lớp là đổi `status` sang `REMOVED`, giữ dòng để học sinh không tự vào lại bằng mã.
+- `class_member` là bảng trung gian của quan hệ nhiều-nhiều giữa lớp và học sinh ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)). Nhập đúng mã lớp thì thêm dòng `PENDING`, giáo viên duyệt thì thành `ACTIVE`; chỉ `ACTIVE` là thành viên. Học sinh hủy yêu cầu đang chờ thì xóa dòng. Từ chối hoặc xóa khỏi lớp là đổi `status` sang `REMOVED`, giữ dòng để học sinh không tự vào lại bằng mã.
 - `class_join_failure` đếm số lần nhập sai mã lớp, riêng với `exam_join_failure`, cùng một luật chặn (`JoinAttemptLimiter` ở `shared`).
 
 ## 8. Tham chiếu giữa các module

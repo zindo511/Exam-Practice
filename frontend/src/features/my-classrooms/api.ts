@@ -24,6 +24,11 @@ export function listMyClassrooms(): Promise<MyClassroom[]> {
     return http.get('/api/classrooms/mine');
 }
 
+/** Hủy yêu cầu đang chờ duyệt, xin lại bằng mã được. Vừa được duyệt hoặc bị từ chối thì báo `CLASS_REQUEST_NOT_PENDING`. */
+export function cancelJoinRequest(id: number): Promise<void> {
+    return http.delete(`/api/classrooms/mine/${id}/request`);
+}
+
 export function getMyClassroom(id: number): Promise<MyClassroom> {
     return http.get(`/api/classrooms/mine/${id}`);
 }

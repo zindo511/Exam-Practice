@@ -130,6 +130,17 @@ class StudentClassroomServiceTest {
     }
 
     @Test
+    void only_a_waiting_request_can_be_cancelled() {
+        when(memberRepository.deleteByStatus(CLASSROOM, STUDENT, MemberStatus.PENDING)).thenReturn(1, 0);
+
+        service.cancelRequest(STUDENT, CLASSROOM);
+
+        assertThatThrownBy(() -> service.cancelRequest(STUDENT, CLASSROOM)).isInstanceOfSatisfying(
+                BusinessException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ClassroomErrorCode.CLASS_REQUEST_NOT_PENDING));
+    }
+
+    @Test
     void list_marks_classrooms_waiting_for_approval() {
         when(memberRepository.findByStudentIdAndStatusIn(STUDENT, List.of(MemberStatus.ACTIVE, MemberStatus.PENDING)))
                 .thenReturn(List.of(ClassMember.request(CLASSROOM, STUDENT, Instant.now())));

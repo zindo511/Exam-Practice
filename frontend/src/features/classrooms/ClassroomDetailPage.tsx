@@ -96,7 +96,7 @@ function ClassroomDetail({ classroom }: { classroom: Classroom }) {
             message.success('Đã lưu trữ lớp');
             navigate('/teacher/classrooms');
         },
-        onError: (error) => message.error(error.message),
+        onError: (error) => void message.error(error.message),
     });
 
     function confirmChangeCode(): void {

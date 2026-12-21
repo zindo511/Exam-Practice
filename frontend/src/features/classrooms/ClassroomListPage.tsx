@@ -38,7 +38,7 @@ export function ClassroomListPage() {
             queryClient.setQueryData(['classroom', updated.id], updated);
             message.success(`Đã khôi phục lớp ${updated.name}`);
         },
-        onError: (error) => message.error(error.message),
+        onError: (error) => void message.error(error.message),
         onSettled: () => void queryClient.invalidateQueries({ queryKey: CLASSROOMS_KEY }),
     });
 

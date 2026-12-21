@@ -55,7 +55,7 @@ export function ClassroomMembers({ classroom }: { classroom: Classroom }) {
                 ? changed.length === 1 ? `Đã cho ${displayName(changed[0]!)} vào lớp` : `Đã cho ${changed.length} học sinh vào lớp`
                 : changed[0]!.status === 'PENDING' ? 'Đã từ chối' : 'Đã xóa khỏi lớp');
         },
-        onError: (error) => message.error(error.message),
+        onError: (error) => void message.error(error.message),
         onSettled: () => {
             void queryClient.invalidateQueries({ queryKey: ['class-members', classroom.id] });
             void queryClient.invalidateQueries({ queryKey: ['classroom', classroom.id] });

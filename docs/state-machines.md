@@ -127,12 +127,14 @@ stateDiagram-v2
     [*] --> PENDING : học sinh nhập mã lớp
     PENDING --> ACTIVE : approve()
     PENDING --> REMOVED : remove() (từ chối)
+    PENDING --> [*] : học sinh hủy yêu cầu (xóa dòng)
     ACTIVE --> REMOVED : remove() (xóa khỏi lớp)
     REMOVED --> ACTIVE : approve() (cho vào lại)
 ```
 
 Trạng thái lưu ở cột `status` ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)).
 
+- Học sinh chỉ tự hủy được yêu cầu đang chờ, và xin lại bằng mã được; đã vào lớp thì không tự rời.
 - Chỉ giáo viên của lớp được duyệt, từ chối, xóa; lớp đang lưu trữ thì phải khôi phục trước (`CLASSROOM_ARCHIVED`).
 - Chỉ `ACTIVE` là thành viên: thấy và vào được kỳ thi giao cho lớp, tính vào sĩ số và danh sách vắng.
 - `REMOVED` nhập lại mã lớp thì nhận `CLASS_MEMBER_REMOVED`, không quay về `PENDING`.
