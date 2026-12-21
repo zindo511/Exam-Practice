@@ -173,13 +173,67 @@
     background: var(--color-surface-muted);
 }
 
+/* Phòng thi bên trái, học sinh đang xem đứng cố định bên phải. */
+.columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+    gap: var(--space-5);
+}
+
+.sidePanel {
+    composes: card from '../../shared/surface.module.css';
+    box-sizing: border-box;
+    position: sticky;
+    top: var(--space-6);
+    /* Giữ chiều cao để khung không co giãn khi đổi học sinh và nhật ký đang tải. */
+    min-height: 360px;
+    max-height: calc(100vh - var(--space-12));
+    overflow-y: auto;
+}
+
+.panelTitle {
+    composes: sectionTitle from '../../shared/surface.module.css';
+    overflow-wrap: anywhere;
+}
+
+.sidePanel .panelTitle {
+    margin-bottom: var(--space-2);
+}
+
+.alert {
+    align-items: center;
+}
+
+.alertLine {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+}
+
+.studentLink {
+    padding: 2px var(--space-2);
+    border: 1px solid var(--color-warning-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.studentLink:hover {
+    border-color: var(--color-warning-accent);
+}
+
 /* Phòng thi: mỗi học sinh một ô, cả lớp nằm gọn trong một màn hình. */
 .room {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: var(--space-3);
     font-variant-numeric: tabular-nums;
 }
@@ -477,6 +531,23 @@ h3.logTitle {
 
 .label {
     composes: label from '../../shared/surface.module.css';
+}
+
+/* Laptop nhỏ: thu hẹp cả hai để vẫn đủ hai cột ô. */
+@media (max-width: 1200px) {
+    .columns {
+        grid-template-columns: minmax(0, 1fr) 300px;
+    }
+
+    .room {
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    }
+}
+
+@media (max-width: 992px) {
+    .columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 @media (max-width: 768px) {

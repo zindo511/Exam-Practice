@@ -16,6 +16,21 @@ import { eventText, filtersFor, formatOfflineDuration, inClass, matches, newViol
 
 /** Polling 5 giây theo ADR-0020; kỳ thi đã đóng thì chỉ xem lại, không cần tải. */
 const POLL_MS = 5_000;
+/** Dưới mốc này không đủ chỗ đặt khung học sinh bên cạnh, nên mở ở ngăn trượt. */
+const NARROW_MEDIA = '(max-width: 992px)';
+
+function useNarrowViewport(): boolean {
+    const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW_MEDIA).matches);
+
+    useEffect(() => {
+        const mql = window.matchMedia(NARROW_MEDIA);
+        const onChange = () => setNarrow(mql.matches);
+        mql.addEventListener('change', onChange);
+        return () => mql.removeEventListener('change', onChange);
+    }, []);
+
+    return narrow;
+}
 
 /** Các chặng của học sinh, xếp như trên thanh tình hình: từ xong tới chưa vào. */
 const STAGES: Filter[] = ['ENDED', 'IN_PROGRESS', 'NOT_STARTED', 'NOT_JOINED'];
@@ -86,6 +101,7 @@ function scheduleText(monitor: ReceivedMonitor, now: number): string {
 
 function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
     useDocumentTitle(`${monitor.title} – Giám sát`);
+    const isNarrow = useNarrowViewport();
     const [filter, setFilter] = useState<Filter>('ALL');
     const [classroomId, setClassroomId] = useState<number | null>(null);
     const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -124,7 +140,7 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
 
     function select(studentId: number): void {
         setSelectedId(studentId);
-        setDrawerOpen(true);
+        setDrawerOpen(isNarrow);
         setFresh((old) => {
             if (!old.has(studentId)) {
                 return old;
@@ -136,7 +152,8 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
     }
 
     const freshRows = everyone.filter((row) => fresh.has(row.studentId));
-    const selected = everyone.find((row) => row.studentId === selectedId);
+    // Khung bên cạnh luôn có một học sinh: chưa bấm ai thì là người đầu danh sách đang hiện.
+    const selected = everyone.find((row) => row.studentId === selectedId) ?? shown[0];
     const countOf = (key: Filter) => students.filter((row) => matches(key, row)).length;
     const stages = STAGES.flatMap((key) => filters.filter((f) => f.key === key));
     // Tắt giám sát thì chỉ còn nhóm "Có vi phạm" khi có vi phạm ghi từ trước.
@@ -217,16 +234,21 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                     className={styles.alert}
                     type="warning"
                     showIcon
-                    title={`${offlineRows.length} học sinh đang mất kết nối: ${offlineRows.map(studentName).join(', ')}.`}
-                    description="Không có tín hiệu quá 45 giây, có thể do rớt mạng hoặc đã đóng tab. Không tính là vi phạm; hãy kiểm tra và cộng giờ nếu cần."
+                    title={(
+                        <span className={styles.alertLine}>
+                            {offlineRows.length} học sinh đang mất kết nối:
+                            <StudentLinks rows={offlineRows} onSelect={select} />
+                        </span>
+                    )}
                     action={activeFilter !== 'OFFLINE' ? (
                         <Button
+                            size="small"
                             onClick={() => {
                                 setClassroomId(null);
                                 setFilter('OFFLINE');
                             }}
                         >
-                            Xem danh sách
+                            Chỉ xem nhóm này
                         </Button>
                     ) : undefined}
                 />
@@ -237,56 +259,67 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                     className={styles.alert}
                     type="warning"
                     showIcon
-                    title={`${freshRows.length} học sinh vừa có vi phạm mới: ${freshRows.map(studentName).join(', ')}.`}
-                    description="Bấm vào ô của học sinh để xem nhật ký. Ô được đánh dấu cho tới khi bạn bấm xem."
-                    action={<Button onClick={() => setFresh(new Set())}>Đã xem hết</Button>}
+                    title={(
+                        <span className={styles.alertLine}>
+                            {freshRows.length} học sinh vừa có vi phạm mới:
+                            <StudentLinks rows={freshRows} onSelect={select} />
+                        </span>
+                    )}
+                    action={<Button size="small" onClick={() => setFresh(new Set())}>Đã xem hết</Button>}
                 />
             )}
 
-            {shown.length === 0 ? (
-                <div className={styles.emptyRoom}>
-                    {students.length === 0 && byClass ? (
-                        <EmptyState
-                            icon={<TeamOutlined />}
-                            title="Lớp được giao chưa có học sinh nào"
-                            description="Học sinh vào lớp bằng mã lớp sẽ hiện ở đây, tự cập nhật mỗi 5 giây."
-                        />
-                    ) : students.length === 0 ? (
-                        <EmptyState
-                            icon={<TeamOutlined />}
-                            title="Chưa có học sinh nào nhập mã"
-                            description="Gửi mã tham gia ở tab Tổng quan cho học sinh. Ai nhập mã sẽ hiện ở đây, tự cập nhật mỗi 5 giây."
-                        />
-                    ) : (
-                        <EmptyState
-                            compact
-                            icon={<FilterOutlined />}
-                            title="Không có học sinh nào trong nhóm này."
-                        />
-                    )}
-                </div>
-            ) : (
-                <ul aria-label="Học sinh" className={styles.room}>
-                    {shown.map((row) => (
-                        <li key={row.studentId}>
-                            <Seat
-                                monitor={monitor}
-                                row={row}
-                                now={now}
-                                fresh={fresh.has(row.studentId)}
-                                selected={drawerOpen && row.studentId === selectedId}
-                                onSelect={() => select(row.studentId)}
+            <div className={styles.columns}>
+                {shown.length === 0 ? (
+                    <div className={styles.emptyRoom}>
+                        {students.length === 0 && byClass ? (
+                            <EmptyState
+                                icon={<TeamOutlined />}
+                                title="Lớp được giao chưa có học sinh nào"
+                                description="Học sinh vào lớp bằng mã lớp sẽ hiện ở đây, tự cập nhật mỗi 5 giây."
                             />
-                        </li>
-                    ))}
-                </ul>
-            )}
+                        ) : students.length === 0 ? (
+                            <EmptyState
+                                icon={<TeamOutlined />}
+                                title="Chưa có học sinh nào nhập mã"
+                                description="Gửi mã tham gia ở tab Tổng quan cho học sinh. Ai nhập mã sẽ hiện ở đây, tự cập nhật mỗi 5 giây."
+                            />
+                        ) : (
+                            <EmptyState
+                                compact
+                                icon={<FilterOutlined />}
+                                title="Không có học sinh nào trong nhóm này."
+                            />
+                        )}
+                    </div>
+                ) : (
+                    <ul aria-label="Học sinh" className={styles.room}>
+                        {shown.map((row) => (
+                            <li key={row.studentId}>
+                                <Seat
+                                    monitor={monitor}
+                                    row={row}
+                                    now={now}
+                                    fresh={fresh.has(row.studentId)}
+                                    selected={row.studentId === selected?.studentId && (!isNarrow || drawerOpen)}
+                                    onSelect={() => select(row.studentId)}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                )}
 
-            {/* Không phủ mờ: mở nhật ký một bạn vẫn thấy phòng thi và bấm sang bạn khác được. */}
+                {!isNarrow && selected !== undefined && (
+                    <aside aria-label="Học sinh đang xem" className={styles.sidePanel}>
+                        <h2 className={styles.panelTitle}>{studentName(selected)}</h2>
+                        <StudentPanel key={selected.studentId} monitor={monitor} row={selected} now={now} />
+                    </aside>
+                )}
+            </div>
+
             <Drawer
-                open={drawerOpen && selected !== undefined}
+                open={isNarrow && drawerOpen && selected !== undefined}
                 onClose={() => setDrawerOpen(false)}
-                mask={false}
                 placement="right"
                 size={400}
                 title={selected !== undefined ? studentName(selected) : 'Nhật ký học sinh'}
@@ -296,6 +329,19 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                 )}
             </Drawer>
         </Flex>
+    );
+}
+
+/** Tên học sinh trong thông báo; bấm vào là khung bên cạnh hiện học sinh đó. */
+function StudentLinks({ rows, onSelect }: { rows: MonitorRow[]; onSelect: (studentId: number) => void }) {
+    return (
+        <>
+            {rows.map((row) => (
+                <button key={row.studentId} type="button" className={styles.studentLink} onClick={() => onSelect(row.studentId)}>
+                    {studentName(row)}
+                </button>
+            ))}
+        </>
     );
 }
 
@@ -451,6 +497,10 @@ function StudentPanel({
                             <span>Chưa nhận được tín hiệu nào</span>
                         )}
                         {row.currentQuestion !== null && <span>Câu gần nhất: {row.currentQuestion}</span>}
+                        <span>
+                            Không có tín hiệu quá 45 giây, có thể do rớt mạng hoặc đã đóng tab. Không tính là vi phạm;
+                            hãy kiểm tra và cộng giờ nếu cần.
+                        </span>
                     </div>
                 )}
             </div>
