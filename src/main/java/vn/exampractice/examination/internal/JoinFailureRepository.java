@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import vn.exampractice.shared.security.JoinAttemptLimiter;
 
 /** Các lần nhập sai mã kỳ thi. */
 interface JoinFailureRepository extends JpaRepository<JoinFailure, Long> {

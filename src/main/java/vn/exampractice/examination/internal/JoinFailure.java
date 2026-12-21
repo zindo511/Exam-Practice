@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import vn.exampractice.shared.security.JoinAttemptLimiter;
 
 /**
  * Một lần học sinh nhập sai mã kỳ thi (bảng {@code exam_join_failure}), dùng để tạm chặn khi sai quá

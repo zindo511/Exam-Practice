@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import vn.exampractice.shared.error.BusinessException;
+import vn.exampractice.shared.security.JoinAttemptLimiter;
 import vn.exampractice.shared.web.PageResponse;
 
 /**

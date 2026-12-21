@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.ObjectMapper;
 import vn.exampractice.TestcontainersConfiguration;
+import vn.exampractice.shared.security.JoinAttemptLimiter;
 import vn.exampractice.support.TestAuth;
 
 import static org.assertj.core.api.Assertions.assertThat;
