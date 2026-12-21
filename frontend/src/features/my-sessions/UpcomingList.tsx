@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { App, Button, Pagination, Skeleton } from 'antd';
-import { ArrowRightOutlined, CalendarOutlined, ClockCircleOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, CalendarOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
-import { formatTimeRange, SESSION_STATUS_LABEL } from '../sessions/format';
+import { formatRelativeRange, SESSION_STATUS_LABEL } from '../sessions/format';
 import { joinAssignedSession, listMySessions, mySessionsKey, PAGE_SIZE, type MySession } from './api';
 import { ATTEMPT_LABEL } from './labels';
 import styles from './MySessions.module.css';
@@ -42,7 +42,9 @@ export function UpcomingList({ classroomId }: { classroomId?: number }) {
             {data !== undefined && data.content.length > 0 && (
                 <>
                     <ul className={styles.list}>
-                        {data.content.map((session) => <SessionCard key={session.id} session={session} />)}
+                        {byUrgency(data.content).map((session) => (
+                            <SessionCard key={session.id} session={session} inClassroom={classroomId !== undefined} />
+                        ))}
                     </ul>
                     <Pagination
                         className={styles.pagination}
@@ -59,8 +61,15 @@ export function UpcomingList({ classroomId }: { classroomId?: number }) {
     );
 }
 
+/** Bài đang làm dở lên đầu, rồi kỳ thi đang mở, rồi kỳ thi sắp tới; cùng loại thì giữ thứ tự của máy chủ. */
+function byUrgency(sessions: MySession[]): MySession[] {
+    const rank = (s: MySession) => (s.attemptStatus === 'IN_PROGRESS' ? 0 : s.status === 'OPEN' ? 1 : 2);
+    return [...sessions].sort((a, b) => rank(a) - rank(b));
+}
+
 /** Thẻ của tab "Sắp tới"; bài đã làm xong nằm ở tab lịch sử nên thẻ không hiện điểm. */
-function SessionCard({ session }: { session: MySession }) {
+function SessionCard({ session, inClassroom }: { session: MySession; inClassroom: boolean }) {
+    const start = new Date(session.startAt);
     const step = nextStep(session);
     const inProgress = session.attemptStatus === 'IN_PROGRESS';
     const open = session.status === 'OPEN';
@@ -72,6 +81,10 @@ function SessionCard({ session }: { session: MySession }) {
 
     return (
         <li className={cardClass}>
+            <div aria-hidden="true" className={styles.dateLeaf}>
+                <div className={styles.dateMonth}>Tháng {start.getMonth() + 1}</div>
+                <div className={styles.dateDay}>{start.getDate()}</div>
+            </div>
             <div className={styles.cardBody}>
                 <div className={styles.cardHeadLine}>
                     <div className={styles.cardTitle}>{session.title}</div>
@@ -80,11 +93,8 @@ function SessionCard({ session }: { session: MySession }) {
                         {label}
                     </span>
                 </div>
-                <div className={styles.cardMeta}>
-                    <ClockCircleOutlined aria-hidden="true" />
-                    <span>{formatTimeRange(session.startAt, session.endAt).join(' · ')}</span>
-                </div>
-                {!session.joined && <div className={styles.muted}>Giáo viên giao cho lớp của bạn, không cần nhập mã.</div>}
+                <div className={styles.cardMeta}>{formatRelativeRange(session.startAt, session.endAt)}</div>
+                {!session.joined && !inClassroom && <div className={styles.muted}>Giáo viên giao cho lớp của bạn, không cần nhập mã.</div>}
                 {step.note !== null && <div className={styles.muted}>{step.note}</div>}
             </div>
             {step.to !== null && !session.joined && <JoinAssignedButton session={session} primary={step.primary} label={step.label} />}

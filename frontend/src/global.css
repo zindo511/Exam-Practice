@@ -49,6 +49,16 @@
     --color-success-bg-strong: #d7ebde;
     --color-success-border: #b7dac4;
 
+    /* Ô đã tô trong logo */
+    --color-brand-accent: #f2b84b;
+
+    /* Màu bìa của lớp học, chia theo ID lớp */
+    --color-cover0: #0e5a64;
+    --color-cover1: #3b4a86;
+    --color-cover2: #4b6530;
+    --color-cover3: #74405f;
+    --color-cover4: #8f4a2c;
+
     /* Cỡ chữ */
     --font-size-xs: 12px;
     --font-size-sm: 14px;

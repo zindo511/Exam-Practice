@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { App, Button, Flex, Skeleton } from 'antd';
-import { ArrowRightOutlined, TeamOutlined } from '@ant-design/icons';
+import { App, Button, Skeleton } from 'antd';
+import { TeamOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
+import { ClassCard, ClassGrid } from '../../shared/ClassCover';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
 import { JoinCodeForm } from '../my-sessions/JoinCodeForm';
@@ -41,7 +42,7 @@ export function JoinClassForm() {
             key={sent}
             id="class-code"
             title="Vào lớp học"
-            subtitle="Nhập mã lớp 8 ký tự, giáo viên duyệt là vào lớp."
+            subtitle="Mã lớp có 8 ký tự. Giáo viên duyệt là bạn vào lớp."
             label="Mã lớp"
             placeholder="Ví dụ: K7M2PQ9X"
             submitLabel="Vào lớp"
@@ -109,17 +110,18 @@ export function MyClassroomList() {
                 </div>
             )}
             {data !== undefined && data.length > 0 && (
-                <ul className={styles.list}>
+                <ClassGrid>
                     {data.map((classroom) => (
-                        <li key={classroom.id} className={styles.card}>
-                            <div className={styles.cardBody}>
-                                <div className={styles.cardTitle}>{classroom.name}</div>
-                                {classroom.teacherName !== null && (
-                                    <div className={styles.muted}>Giáo viên: {classroom.teacherName}</div>
-                                )}
-                            </div>
+                        <ClassCard
+                            key={classroom.id}
+                            id={classroom.id}
+                            name={classroom.name}
+                            detail={classroom.teacherName ?? undefined}
+                            to={classroom.pending ? undefined : `/student/classrooms/${classroom.id}`}
+                            muted={classroom.pending}
+                        >
                             {classroom.pending ? (
-                                <Flex wrap align="center" gap={8}>
+                                <>
                                     <span className={styles.statusWarning}>
                                         <span aria-hidden="true" className={styles.statusDot} />
                                         Chờ giáo viên duyệt
@@ -132,20 +134,11 @@ export function MyClassroomList() {
                                     >
                                         Hủy yêu cầu
                                     </Button>
-                                </Flex>
-                            ) : (
-                                <Link
-                                    to={`/student/classrooms/${classroom.id}`}
-                                    className={styles.secondaryLink}
-                                    aria-label={`Xem kỳ thi của lớp ${classroom.name}`}
-                                >
-                                    <span>Xem kỳ thi</span>
-                                    <ArrowRightOutlined aria-hidden="true" className={styles.linkArrow} />
-                                </Link>
-                            )}
-                        </li>
+                                </>
+                            ) : <span className={styles.muted}>Xem kỳ thi và điểm</span>}
+                        </ClassCard>
                     ))}
-                </ul>
+                </ClassGrid>
             )}
         </section>
     );

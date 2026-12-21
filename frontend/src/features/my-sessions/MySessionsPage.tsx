@@ -73,7 +73,7 @@ function JoinSessionForm() {
         <JoinCodeForm
             id="access-code"
             title="Tham gia kỳ thi"
-            subtitle="Nhập mã 6 ký tự giáo viên cung cấp trước giờ thi."
+            subtitle="Mã có 6 ký tự, giáo viên gửi trước giờ thi."
             label="Mã tham gia"
             placeholder="Ví dụ: AB12CD"
             submitLabel="Tham gia"

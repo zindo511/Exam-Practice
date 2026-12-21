@@ -20,6 +20,15 @@ type Props = {
     children?: ReactNode;
 };
 
+/** Link quay lại trang cha, đặt trên tiêu đề. */
+export function BackLink({ to, label }: { to: string; label: string }) {
+    return (
+        <Link to={to} className={styles.back}>
+            <ArrowLeftOutlined aria-hidden="true" /> {label}
+        </Link>
+    );
+}
+
 /**
  * Đầu trang dùng chung: tiêu đề h1, nhãn, nút thao tác, link quay lại. Mọi trang có tiêu đề đều dùng component
  * này để khoảng cách và cỡ chữ đầu trang giống nhau. Hàng tiêu đề cao ít nhất bằng một nút lớn, nên có nút hay
@@ -29,9 +38,7 @@ export function PageHeader({ title, subtitle, back, breadcrumb, tags, extra, chi
     return (
         <header className={styles.header}>
             {breadcrumb ?? (back !== undefined && (
-                <Link to={back.to} className={styles.back}>
-                    <ArrowLeftOutlined aria-hidden="true" /> {back.label}
-                </Link>
+                <BackLink {...back} />
             ))}
             <div className={styles.row}>
                 <div className={styles.titleGroup}>

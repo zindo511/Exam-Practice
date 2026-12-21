@@ -1,0 +1,158 @@
+/*
+ * Bìa vở của một lớp: nền màu riêng của lớp, gáy đậm bên trái, nhãn vở trắng ghi tên. Màu lấy từ `--cover`.
+ */
+.cover0 { --cover: var(--color-cover0); }
+.cover1 { --cover: var(--color-cover1); }
+.cover2 { --cover: var(--color-cover2); }
+.cover3 { --cover: var(--color-cover3); }
+.cover4 { --cover: var(--color-cover4); }
+
+.cover {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-8);
+    background: linear-gradient(to right, color-mix(in srgb, var(--cover) 72%, black) 14px, var(--cover) 14px);
+}
+
+/* Nhãn vở: viền kép màu bìa, dòng kẻ dưới tên. */
+.label {
+    box-sizing: border-box;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    outline: 1px solid var(--cover);
+    outline-offset: -4px;
+}
+
+.name {
+    margin: 0;
+    padding-bottom: var(--space-1);
+    border-bottom: 1px solid var(--color-border-strong);
+    font-family: var(--font-serif);
+    font-size: var(--font-size-xl);
+    font-weight: 700;
+    line-height: var(--line-height-tight);
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+.detail {
+    padding-top: var(--space-1);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+/* Đầu trang lớp: bìa trải hết bề ngang, nhãn chỉ rộng vừa tên. */
+.banner {
+    composes: cover;
+    padding: var(--space-6) var(--space-6) var(--space-6) var(--space-10);
+    border-radius: var(--radius-card);
+}
+
+.banner .label {
+    flex: 0 1 auto;
+    min-width: min(320px, 100%);
+    padding: var(--space-4) var(--space-6);
+}
+
+.banner .name {
+    font-size: var(--font-size-3xl);
+}
+
+.grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: var(--space-5);
+}
+
+.card {
+    box-sizing: border-box;
+    position: relative;
+    min-width: 0;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.card:has(.link):hover {
+    border-color: var(--color-border-strong);
+    box-shadow: var(--shadow-hover);
+}
+
+/* Bìa cùng hàng cao bằng nhau dù tên lớp dài ngắn khác nhau. */
+.card .cover {
+    flex: 1 1 auto;
+}
+
+.muted .cover {
+    filter: saturate(0.35);
+}
+
+/* Link ở tên lớp phủ cả thẻ; nút trong phần chân nằm trên lớp phủ nên vẫn bấm riêng được. */
+.link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-card);
+}
+
+.link:hover {
+    color: var(--color-primary);
+}
+
+.link:focus-visible {
+    outline: none;
+}
+
+.link:focus-visible::after {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+}
+
+.footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    min-height: 38px;
+    padding: var(--space-3) var(--space-4);
+}
+
+.footer button {
+    position: relative;
+    z-index: 1;
+}
+
+@media (max-width: 480px) {
+    .banner {
+        padding: var(--space-4) var(--space-4) var(--space-4) var(--space-8);
+    }
+
+    .banner .label {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .banner .name {
+        font-size: var(--font-size-2xl);
+    }
+}

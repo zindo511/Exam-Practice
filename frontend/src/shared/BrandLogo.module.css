@@ -10,7 +10,7 @@
     color: var(--color-primary);
 }
 
-/* Ô vuông màu chính, phẳng; bên trong là hình phiếu trả lời trắc nghiệm. */
+/* Ô vuông màu chính, phẳng; bên trong là chữ E của logo. */
 .mark {
     flex: 0 0 auto;
     display: inline-grid;
@@ -24,18 +24,22 @@
     display: block;
 }
 
+.bubble {
+    fill: var(--color-brand-accent);
+}
+
 .sm {
     font-size: var(--font-size-md);
 }
 
 .sm .mark {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
 }
 
 .sm .svg {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
 }
 
 .md {
@@ -43,11 +47,11 @@
 }
 
 .md .mark {
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
 }
 
 .md .svg {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
 }

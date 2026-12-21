@@ -31,7 +31,7 @@ test('chưa mở thì vào phòng chờ, nút viền', () => {
 
 test('đang mở mà chưa làm thì vẫn là vào phòng chờ để đọc luật thi, nút nổi bật', () => {
     expect(nextStep(session({ status: 'OPEN' })))
-        .toMatchObject({ label: 'Vào phòng chờ', to: '/student/sessions/7', primary: true, note: 'Kỳ thi đang mở.' });
+        .toMatchObject({ label: 'Vào phòng chờ', to: '/student/sessions/7', primary: true, note: null });
 });
 
 test('đang làm thì tiếp tục bài làm', () => {

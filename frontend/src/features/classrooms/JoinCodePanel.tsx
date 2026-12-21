@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { App, Button, Flex } from 'antd';
+import { App, Button, Flex, Switch } from 'antd';
 import { CheckOutlined, CopyOutlined, LinkOutlined } from '@ant-design/icons';
 import type { Classroom } from './api';
 import styles from '../sessions/Sessions.module.css';
@@ -8,11 +8,10 @@ type Props = {
     classroom: Classroom;
     pending: boolean;
     onToggleJoin: () => void;
-    onChangeCode: () => void;
 };
 
-/** Mã lớp chữ to để đọc hoặc chiếu cho cả lớp, kèm nút chép mã, chép link, khóa và đổi mã. */
-export function JoinCodePanel({ classroom, pending, onToggleJoin, onChangeCode }: Props) {
+/** Mã lớp chữ to để đọc hoặc chiếu cho cả lớp, kèm nút chép mã, chép link và công tắc nhận học sinh. */
+export function JoinCodePanel({ classroom, pending, onToggleJoin }: Props) {
     const { message } = App.useApp();
     const [copied, setCopied] = useState<'code' | 'link' | null>(null);
     useEffect(() => {
@@ -41,7 +40,7 @@ export function JoinCodePanel({ classroom, pending, onToggleJoin, onChangeCode }
         <section className={styles.codePanel} aria-labelledby="class-code-label">
             <div className={styles.codeMain}>
                 <div id="class-code-label" className={styles.label}>Mã lớp</div>
-                <span className={styles.bigCode}>{classroom.joinCode}</span>
+                <span className={classroom.joinOpen ? styles.bigCode : styles.bigCodeLocked}>{classroom.joinCode}</span>
                 <span className={classroom.joinOpen ? styles.muted : styles.warning}>
                     {classroom.joinOpen
                         ? 'Học sinh nhập mã này một lần, bạn duyệt rồi mới vào lớp.'
@@ -50,7 +49,6 @@ export function JoinCodePanel({ classroom, pending, onToggleJoin, onChangeCode }
             </div>
             <Flex wrap align="center" gap={8}>
                 <Button
-                    type="primary"
                     icon={copied === 'code' ? <CheckOutlined /> : <CopyOutlined />}
                     aria-label="Sao chép mã lớp"
                     className={copied === 'code' ? styles.copied : undefined}
@@ -67,10 +65,10 @@ export function JoinCodePanel({ classroom, pending, onToggleJoin, onChangeCode }
                 >
                     {copied === 'link' ? 'Đã chép' : 'Chép link'}
                 </Button>
-                <Button disabled={pending} onClick={onToggleJoin}>
-                    {classroom.joinOpen ? 'Khóa vào lớp' : 'Mở lại vào lớp'}
-                </Button>
-                <Button disabled={pending} onClick={onChangeCode}>Đổi mã</Button>
+                <label className={styles.joinSwitch}>
+                    <Switch checked={classroom.joinOpen} loading={pending} onChange={onToggleJoin} />
+                    Nhận học sinh mới
+                </label>
             </Flex>
         </section>
     );

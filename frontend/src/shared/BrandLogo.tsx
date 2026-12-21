@@ -4,16 +4,20 @@ type Props = {
     size?: 'sm' | 'md';
 };
 
-/** Biểu trưng dùng chung cho đầu trang, thanh bên và màn đăng nhập. */
+/**
+ * Logo: chữ E ghép từ các dòng của phiếu trả lời trắc nghiệm, nét giữa kết thúc bằng ô đã tô. Đổi hình thì đổi cả
+ * `public/favicon.svg` và `public/apple-touch-icon.png`. Dùng chung cho đầu trang, thanh bên và màn đăng nhập.
+ */
 export function BrandLogo({ size = 'md' }: Props) {
     return (
         <span className={`${styles.brand} ${styles[size]}`}>
             <span aria-hidden="true" className={styles.mark}>
                 <svg viewBox="0 0 24 24" fill="none" className={styles.svg}>
-                    <circle cx="7" cy="8" r="2.6" fill="currentColor" />
-                    <path d="M12 8H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                    <circle cx="7" cy="16" r="2.2" stroke="currentColor" strokeWidth="1.6" />
-                    <path d="M12 16H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                    <g stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+                        <path d="M18 5.2H8.6A2.6 2.6 0 0 0 6 7.8v8.4a2.6 2.6 0 0 0 2.6 2.6H18" />
+                        <path d="M6 12h5" />
+                    </g>
+                    <circle cx="15.2" cy="12" r="3" className={styles.bubble} />
                 </svg>
             </span>
             <span>Exam Practice</span>

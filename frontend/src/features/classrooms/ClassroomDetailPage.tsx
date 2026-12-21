@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { App, Button, Flex, Skeleton, Tabs, Tag } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
+import { App, Button, Dropdown, Flex, Skeleton, Tabs, Tag } from 'antd';
+import { EllipsisOutlined, PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError } from '../../shared/http';
@@ -22,6 +22,7 @@ import { ClassroomMembers } from './ClassroomMembers';
 import { ClassroomNameDialog } from './ClassroomNameDialog';
 import { ClassroomSessions } from './ClassroomSessions';
 import { JoinCodePanel } from './JoinCodePanel';
+import styles from '../sessions/Sessions.module.css';
 
 const SESSIONS_TAB = 'sessions';
 
@@ -143,11 +144,24 @@ function ClassroomDetail({ classroom }: { classroom: Classroom }) {
                     </Button>
                 ) : (
                     <>
-                        <Button danger onClick={confirmArchive}>Lưu trữ</Button>
-                        <Button onClick={() => setRenaming(true)}>Đổi tên</Button>
                         <Button type="primary" icon={<PlusOutlined />} onClick={() => setAssigning(true)}>
                             Giao kỳ thi
                         </Button>
+                        {/* Việc hiếm dùng nằm trong menu, để nút chính và mã lớp nổi bật. */}
+                        <Dropdown
+                            trigger={['click']}
+                            placement="bottomRight"
+                            menu={{
+                                items: [
+                                    { key: 'rename', label: 'Đổi tên lớp', onClick: () => setRenaming(true) },
+                                    { key: 'code', label: 'Đổi mã lớp', onClick: confirmChangeCode },
+                                    { type: 'divider' },
+                                    { key: 'archive', label: 'Lưu trữ lớp', danger: true, onClick: confirmArchive },
+                                ],
+                            }}
+                        >
+                            <Button icon={<EllipsisOutlined />} aria-label="Thao tác khác với lớp" />
+                        </Dropdown>
                     </>
                 )}
             />
@@ -160,7 +174,6 @@ function ClassroomDetail({ classroom }: { classroom: Classroom }) {
                         run: () => setClassroomJoinOpen(classroom.id, !classroom.joinOpen),
                         successMessage: classroom.joinOpen ? 'Đã khóa vào lớp' : 'Đã mở lại vào lớp',
                     })}
-                    onChangeCode={confirmChangeCode}
                 />
             )}
 
@@ -171,7 +184,7 @@ function ClassroomDetail({ classroom }: { classroom: Classroom }) {
                     {
                         key: 'members',
                         label: classroom.pendingCount > 0 && !classroom.archived
-                            ? `Học sinh (${classroom.pendingCount} chờ duyệt)`
+                            ? <>Học sinh <span className={styles.tabCount}>{classroom.pendingCount} chờ duyệt</span></>
                             : 'Học sinh',
                         children: <ClassroomMembers classroom={classroom} />,
                     },

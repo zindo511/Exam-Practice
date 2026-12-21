@@ -140,6 +140,71 @@
     font-variant-numeric: slashed-zero;
 }
 
+/* Thẻ chứa trạng thái trống khi danh sách là lưới, không phải bảng. */
+.emptyCard {
+    composes: card from '../../shared/surface.module.css';
+    padding: 0;
+}
+
+/* Số học sinh chờ duyệt, cùng dòng với sĩ số trên thẻ lớp. */
+.pendingText {
+    font-weight: 600;
+    color: var(--color-warning-text);
+}
+
+/* Số việc cần làm cạnh tên tab. */
+.tabCount {
+    display: inline-block;
+    margin-left: var(--space-1);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-warning-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-warning-bg);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--color-warning-text);
+}
+
+.joinSwitch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 38px;
+    margin-left: var(--space-2);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+/* Học sinh trong bảng: ô chữ cái đầu, tên, tên đăng nhập. */
+.person {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.personAvatar {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    color: var(--color-text-secondary);
+}
+
+.personText {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.personName {
+    font-weight: 600;
+}
+
 .copyIcon {
     color: var(--color-text-secondary);
 }
@@ -207,6 +272,11 @@
     letter-spacing: 0.14em;
     color: var(--color-primary);
     font-variant-numeric: slashed-zero;
+}
+
+.bigCodeLocked {
+    composes: bigCode;
+    color: var(--color-text-muted);
 }
 
 .facts {
@@ -970,6 +1040,10 @@ h3.partHeading strong {
 @media (max-width: 480px) {
     .bigCode {
         font-size: var(--font-size-3xl);
+    }
+
+    .joinSwitch {
+        margin-left: 0;
     }
 
     .stats,

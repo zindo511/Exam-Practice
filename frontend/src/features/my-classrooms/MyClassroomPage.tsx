@@ -2,7 +2,8 @@ import { Skeleton, Tabs } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useSearchParams } from 'react-router';
 import { ApiError } from '../../shared/http';
-import { PageHeader } from '../../shared/PageHeader';
+import { ClassBanner } from '../../shared/ClassCover';
+import { BackLink } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
@@ -48,11 +49,10 @@ export function MyClassroomPage() {
     const { name, teacherName } = classroom.data;
     return (
         <div className={styles.page}>
-            <PageHeader
-                title={name}
-                subtitle={teacherName === null ? undefined : `Giáo viên: ${teacherName}`}
-                back={{ to: CLASSES_PATH, label: 'Lớp của tôi' }}
-            />
+            <div className={styles.classHead}>
+                <BackLink to={CLASSES_PATH} label="Lớp của tôi" />
+                <ClassBanner id={id} name={name} detail={teacherName === null ? undefined : `Giáo viên: ${teacherName}`} />
+            </div>
             <Tabs
                 activeKey={tab}
                 onChange={(key) => setSearchParams(key === HISTORY_TAB ? { tab: HISTORY_TAB } : {}, { replace: true })}

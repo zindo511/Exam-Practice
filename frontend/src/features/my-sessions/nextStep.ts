@@ -25,7 +25,7 @@ export function nextStep(session: MySession, now: Date = new Date()): NextStep {
         case 'SCHEDULED':
             return { label: 'Vào phòng chờ', to: room, primary: false, note: null };
         case 'OPEN':
-            return { label: 'Vào phòng chờ', to: room, primary: true, note: 'Kỳ thi đang mở.' };
+            return { label: 'Vào phòng chờ', to: room, primary: true, note: null };
         case 'CLOSED':
             return { label: '', to: null, primary: false, note: 'Bạn không làm bài trong kỳ thi này.' };
         case 'CANCELLED':

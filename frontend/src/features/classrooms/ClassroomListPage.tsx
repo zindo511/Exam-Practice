@@ -1,15 +1,13 @@
 import { useState } from 'react';
-import { App, Button, Flex, Segmented, Skeleton, Table, Tooltip } from 'antd';
+import { App, Button, Flex, Segmented, Skeleton, Tooltip } from 'antd';
 import { CheckOutlined, CopyOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons';
-import type { ColumnsType } from 'antd/es/table';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router';
-import { cardTableClass, labelCell } from '../../shared/cardTable';
+import { useNavigate } from 'react-router';
+import { ClassCard, ClassGrid } from '../../shared/ClassCover';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
-import { formatDateTime } from '../sessions/format';
 import { CLASSROOMS_KEY, listClassrooms, unarchiveClassroom, type Classroom } from './api';
 import { ClassroomNameDialog } from './ClassroomNameDialog';
 import styles from '../sessions/Sessions.module.css';
@@ -53,81 +51,6 @@ export function ClassroomListPage() {
         }
     }
 
-    const restoreColumn: ColumnsType<Classroom>[number] = {
-        key: 'actions',
-        width: 140,
-        align: 'right',
-        render: (_, classroom) => (
-            <Button
-                disabled={unarchive.isPending}
-                aria-label={`Khôi phục lớp ${classroom.name}`}
-                onClick={() => unarchive.mutate(classroom)}
-            >
-                Khôi phục
-            </Button>
-        ),
-    };
-    const codeColumn: ColumnsType<Classroom>[number] = {
-        title: 'Mã lớp',
-        key: 'joinCode',
-        width: 190,
-        ...labelCell('Mã lớp'),
-        render: (_, classroom) => {
-            const isCopied = copiedId === classroom.id;
-            return (
-                <>
-                    <div className={styles.codeRow}>
-                        <span className={styles.codePill}>{classroom.joinCode}</span>
-                        <Tooltip title={isCopied ? 'Đã sao chép' : 'Sao chép mã'}>
-                            <Button
-                                type="text"
-                                size="small"
-                                icon={isCopied ? <CheckOutlined /> : <CopyOutlined />}
-                                className={isCopied ? styles.copiedIcon : styles.copyIcon}
-                                aria-label={`Sao chép mã lớp ${classroom.name}`}
-                                onClick={() => void copyCode(classroom)}
-                            />
-                        </Tooltip>
-                    </div>
-                    {!classroom.joinOpen && <div className={styles.muted}>Đã khóa vào lớp</div>}
-                </>
-            );
-        },
-    };
-    const columns: ColumnsType<Classroom> = [
-        {
-            title: 'Lớp',
-            key: 'name',
-            render: (_, classroom) => (
-                <Link to={`/teacher/classrooms/${classroom.id}`} className={styles.title}>{classroom.name}</Link>
-            ),
-        },
-        {
-            title: 'Học sinh',
-            key: 'memberCount',
-            width: 150,
-            ...labelCell('Học sinh'),
-            render: (_, classroom) => (
-                <Flex vertical gap={2} align="flex-start">
-                    <span className={styles.tabular}>{classroom.memberCount}</span>
-                    {!archived && classroom.pendingCount > 0 && (
-                        <span className={styles.warning}>{classroom.pendingCount} chờ duyệt</span>
-                    )}
-                </Flex>
-            ),
-        },
-        // Lớp đã lưu trữ không nhận học sinh nữa, nên không hiện mã.
-        ...(archived ? [] : [codeColumn]),
-        {
-            title: 'Ngày tạo',
-            key: 'createdAt',
-            width: 190,
-            ...labelCell('Ngày tạo'),
-            render: (_, classroom) => <span className={styles.muted}>{formatDateTime(classroom.createdAt)}</span>,
-        },
-        ...(archived ? [restoreColumn] : []),
-    ];
-
     const createButton = (
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Tạo lớp</Button>
     );
@@ -150,27 +73,70 @@ export function ClassroomListPage() {
 
             {classrooms.isError && <QueryError error={classrooms.error} onRetry={() => void classrooms.refetch()} />}
             {classrooms.isPending && <Skeleton active paragraph={{ rows: 5 }} />}
-            {data !== undefined && (
-                <Table<Classroom>
-                    className={`${styles.table} ${cardTableClass}`}
-                    rowKey="id"
-                    columns={columns}
-                    dataSource={data}
-                    pagination={false}
-                    scroll={{ x: 640 }}
-                    locale={{
-                        emptyText: archived
-                            ? <EmptyState compact icon={<TeamOutlined />} title="Chưa có lớp nào được lưu trữ." />
-                            : (
-                                <EmptyState
-                                    icon={<TeamOutlined />}
-                                    title="Chưa có lớp nào"
-                                    description="Tạo lớp rồi gửi mã lớp cho học sinh, sau đó duyệt các em vào lớp. Giao kỳ thi cho lớp thì học sinh vào thẳng, không cần mã tham gia."
-                                    actions={createButton}
-                                />
-                            ),
-                    }}
-                />
+            {data !== undefined && data.length === 0 && (
+                <div className={styles.emptyCard}>
+                    {archived
+                        ? <EmptyState compact icon={<TeamOutlined />} title="Chưa có lớp nào được lưu trữ." />
+                        : (
+                            <EmptyState
+                                icon={<TeamOutlined />}
+                                title="Chưa có lớp nào"
+                                description="Tạo lớp rồi gửi mã lớp cho học sinh, sau đó duyệt các em vào lớp. Giao kỳ thi cho lớp thì học sinh vào thẳng, không cần mã tham gia."
+                                actions={createButton}
+                            />
+                        )}
+                </div>
+            )}
+            {data !== undefined && data.length > 0 && (
+                <ClassGrid>
+                    {data.map((classroom) => (
+                        <ClassCard
+                            key={classroom.id}
+                            id={classroom.id}
+                            name={classroom.name}
+                            detail={(
+                                <Flex wrap gap="0 12px">
+                                    <span>{classroom.memberCount} học sinh</span>
+                                    {!archived && classroom.pendingCount > 0 && (
+                                        <span className={styles.pendingText}>{classroom.pendingCount} chờ duyệt</span>
+                                    )}
+                                </Flex>
+                            )}
+                            to={`/teacher/classrooms/${classroom.id}`}
+                            muted={archived}
+                        >
+                            {archived ? (
+                                <>
+                                    <span className={styles.muted}>Đã lưu trữ</span>
+                                    <Button
+                                        disabled={unarchive.isPending}
+                                        aria-label={`Khôi phục lớp ${classroom.name}`}
+                                        onClick={() => unarchive.mutate(classroom)}
+                                    >
+                                        Khôi phục
+                                    </Button>
+                                </>
+                            ) : (
+                                <>
+                                    <span className={styles.muted}>{classroom.joinOpen ? 'Mã lớp' : 'Đã khóa vào lớp'}</span>
+                                    <span className={styles.codeRow}>
+                                        <span className={styles.codePill}>{classroom.joinCode}</span>
+                                        <Tooltip title={copiedId === classroom.id ? 'Đã sao chép' : 'Sao chép mã'}>
+                                            <Button
+                                                type="text"
+                                                size="small"
+                                                icon={copiedId === classroom.id ? <CheckOutlined /> : <CopyOutlined />}
+                                                className={copiedId === classroom.id ? styles.copiedIcon : styles.copyIcon}
+                                                aria-label={`Sao chép mã lớp ${classroom.name}`}
+                                                onClick={() => void copyCode(classroom)}
+                                            />
+                                        </Tooltip>
+                                    </span>
+                                </>
+                            )}
+                        </ClassCard>
+                    ))}
+                </ClassGrid>
             )}
 
             {creating && (

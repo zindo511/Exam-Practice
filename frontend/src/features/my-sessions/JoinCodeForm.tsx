@@ -19,7 +19,7 @@ type Props = {
     onSubmit: (code: string) => void;
 };
 
-/** Khung nhập mã, dùng cho mã tham gia kỳ thi và mã lớp. Mã được đổi sang chữ hoa khi gõ. */
+/** Khung nhập mã, cao cố định dù có lỗi hay không, dùng cho mã tham gia kỳ thi và mã lớp. Mã được đổi sang chữ hoa khi gõ. */
 export function JoinCodeForm({
     id, title, subtitle, label, placeholder, submitLabel, pending, error, onReset, onSubmit,
 }: Props) {
@@ -29,16 +29,11 @@ export function JoinCodeForm({
 
     const trimmed = code.trim();
     const shownError = touched && trimmed === '' ? `Nhập ${label.toLowerCase()}` : error;
-    const errorId = `${id}-error`;
+    const hintId = `${id}-hint`;
 
     return (
         <section className={styles.joinPanel} aria-labelledby={`${id}-title`}>
-            <div className={styles.joinHead}>
-                <div>
-                    <h2 id={`${id}-title`} className={styles.joinTitle}>{title}</h2>
-                    <p className={styles.joinSubtitle}>{subtitle}</p>
-                </div>
-            </div>
+            <h2 id={`${id}-title`} className={styles.joinTitle}>{title}</h2>
             <form
                 className={styles.joinForm}
                 noValidate
@@ -62,16 +57,19 @@ export function JoinCodeForm({
                         placeholder={placeholder}
                         value={code}
                         status={shownError === null ? undefined : 'error'}
-                        aria-describedby={shownError === null ? undefined : errorId}
+                        aria-describedby={hintId}
                         onChange={(e) => setCode(e.target.value.toUpperCase())}
                     />
                     <Button type="primary" size="large" htmlType="submit" loading={pending} className={styles.joinButton}>
                         {submitLabel}
                     </Button>
                 </div>
-                {shownError !== null && (
-                    <div id={errorId} role="alert" className={styles.fieldError}>{shownError}</div>
-                )}
+                {/* Gợi ý và lỗi thay nhau ở cùng một chỗ, chừa sẵn hai dòng: báo lỗi thì phần dưới trang không bị đẩy xuống. */}
+                <div id={hintId} className={styles.joinHint}>
+                    {shownError === null
+                        ? subtitle
+                        : <div role="alert" className={styles.fieldError}>{shownError}</div>}
+                </div>
             </form>
         </section>
     );

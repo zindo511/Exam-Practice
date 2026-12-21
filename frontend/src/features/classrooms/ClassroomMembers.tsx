@@ -3,6 +3,7 @@ import { App, Button, Flex, Segmented, Skeleton, Table } from 'antd';
 import { UserOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { initials } from '../../shared/initials';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
@@ -130,10 +131,13 @@ export function ClassroomMembers({ classroom }: { classroom: Classroom }) {
             title: 'Học sinh',
             key: 'name',
             render: (_, member) => (
-                <>
-                    <div>{displayName(member)}</div>
-                    {member.username !== null && <div className={styles.muted}>{member.username}</div>}
-                </>
+                <div className={styles.person}>
+                    <span aria-hidden="true" className={styles.personAvatar}>{initials(displayName(member))}</span>
+                    <div className={styles.personText}>
+                        <div className={styles.personName}>{displayName(member)}</div>
+                        {member.username !== null && <div className={styles.muted}>{member.username}</div>}
+                    </div>
+                </div>
             ),
         },
         {

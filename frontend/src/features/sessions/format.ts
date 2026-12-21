@@ -81,6 +81,25 @@ export function formatTimeRange(startIso: string, endIso: string): [string, stri
     return [formatDateTime(startIso), `đến ${formatDateTime(endIso)}`];
 }
 
+const WEEKDAY = new Intl.DateTimeFormat('vi-VN', { weekday: 'long' });
+
+/**
+ * Khoảng giờ trên một dòng cho học sinh: "Hôm nay, 22:00 – 23:00", "Ngày mai, …", hoặc "Thứ Hai, 28/12/2026, …".
+ * Khác ngày thì ghi đủ hai mốc.
+ */
+export function formatRelativeRange(startIso: string, endIso: string, now: Date = new Date()): string {
+    const start = new Date(startIso);
+    const [first, second] = formatTimeRange(startIso, endIso);
+    if (DATE.format(start) !== DATE.format(new Date(endIso))) {
+        return `${first} ${second}`;
+    }
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    if (first === DATE.format(now)) {
+        return `Hôm nay, ${second}`;
+    }
+    return first === DATE.format(tomorrow) ? `Ngày mai, ${second}` : `${WEEKDAY.format(start)}, ${first}, ${second}`;
+}
+
 /** Điểm theo kiểu Việt Nam, bỏ số 0 thừa: 8.5 → "8,5". */
 export function formatScore(score: number): string {
     return score.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
