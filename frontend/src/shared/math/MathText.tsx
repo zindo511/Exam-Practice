@@ -11,6 +11,9 @@ import { splitMath, type MathSegment } from './splitMath';
  */
 const FRACTION_MACROS = { '\\frac': '\\dfrac' };
 
+/** Công thức trong dòng có mã LaTeX không dài hơn mức này thì không bị ngắt giữa chừng (`T =` / `3x + 2y`). */
+const UNBROKEN_FORMULA = 24;
+
 /**
  * Hiển thị danh sách đoạn chữ + công thức LaTeX đã tách sẵn bằng KaTeX.
  */
@@ -34,7 +37,13 @@ export function MathSegments({ segments }: { segments: MathSegment[] }) {
                 const Tag = segment.bold === true ? 'strong' : 'span';
                 return segment.kind === 'text'
                     ? <Tag key={index}>{segment.value}</Tag>
-                    : <Tag key={index} dangerouslySetInnerHTML={{ __html: segment.html }} />;
+                    : (
+                        <Tag
+                            key={index}
+                            className={!segment.display && segment.value.length <= UNBROKEN_FORMULA ? 'math-unbroken' : undefined}
+                            dangerouslySetInnerHTML={{ __html: segment.html }}
+                        />
+                    );
             })}
         </>
     );

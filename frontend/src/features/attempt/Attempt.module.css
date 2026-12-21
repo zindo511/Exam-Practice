@@ -462,11 +462,10 @@ h2.questionNumber {
     color: var(--color-primary);
 }
 
-/* Đề bài chữ thường (không đậm cả đoạn) và giới hạn độ dài dòng để đề dài, đề có công thức dễ đọc. */
+/* Đề bài chữ thường, không giới hạn bề rộng: đề dài đã được chia đôi (questionLayout.ts), đề ngắn thì khỏi xuống dòng khi còn chỗ. */
 .questionContent {
     composes: math-scroll from global;
     margin: 0;
-    max-width: 68ch;
     font-size: var(--font-size-lg);
     line-height: 1.6;
     color: var(--color-text);
