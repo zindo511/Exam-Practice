@@ -91,7 +91,7 @@ class ClassroomController {
         classroomService.archive(user.id(), id);
     }
 
-    /** Đưa lớp lưu trữ về đang dùng; vẫn khóa nhận thành viên tới khi giáo viên mở lại. */
+    /** Đưa lớp lưu trữ về đang dùng và nhận thành viên lại. */
     @PostMapping("/{id}/unarchive")
     ClassroomResponse unarchive(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
         return classroomService.unarchive(user.id(), id);

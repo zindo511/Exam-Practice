@@ -136,7 +136,7 @@ function ClassroomDetail({ classroom }: { classroom: Classroom }) {
                         loading={action.isPending}
                         onClick={() => action.mutate({
                             run: () => unarchiveClassroom(classroom.id),
-                            successMessage: 'Đã khôi phục lớp. Bấm "Mở lại vào lớp" nếu muốn nhận thêm học sinh.',
+                            successMessage: 'Đã khôi phục lớp',
                         })}
                     >
                         Khôi phục lớp

@@ -100,11 +100,14 @@ class Classroom {
     }
 
     /**
-     * Đưa lớp lưu trữ về đang dùng; đang dùng rồi thì không đổi gì. Vẫn khóa nhận thành viên như lúc lưu trữ, giáo viên
-     * tự mở lại khi cần, để mã cũ không tự có hiệu lực.
+     * Đưa lớp lưu trữ về đang dùng và nhận thành viên lại ngay: ai nhập mã cũ vẫn phải chờ giáo viên duyệt. Đang dùng
+     * rồi thì không đổi gì.
      */
     void unarchive() {
-        this.archivedAt = null;
+        if (isArchived()) {
+            this.archivedAt = null;
+            this.joinOpen = true;
+        }
     }
 
     void requireNotArchived() {

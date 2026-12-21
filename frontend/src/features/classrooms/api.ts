@@ -69,7 +69,7 @@ export function archiveClassroom(id: number): Promise<void> {
     return http.delete(`/api/classrooms/${id}`);
 }
 
-/** Đưa lớp về đang dùng; việc vào lớp vẫn khóa tới khi mở lại. */
+/** Đưa lớp về đang dùng và nhận học sinh lại ngay. */
 export function unarchiveClassroom(id: number): Promise<Classroom> {
     return http.post(`/api/classrooms/${id}/unarchive`);
 }

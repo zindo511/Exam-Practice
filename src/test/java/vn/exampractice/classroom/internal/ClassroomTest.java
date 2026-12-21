@@ -36,18 +36,26 @@ class ClassroomTest {
         assertArchived(() -> classroom.archive(NOW));
     }
 
-    /** Khôi phục rồi sửa được, nhưng mã cũ chưa dùng được tới khi giáo viên mở lại. */
     @Test
-    void unarchived_classroom_can_change_again_but_stays_locked() {
+    void unarchived_classroom_accepts_members_again() {
         Classroom classroom = Classroom.create(1L, "10A1", "ABCD2345", NOW);
         classroom.archive(NOW);
 
         classroom.unarchive();
 
         assertThat(classroom.isArchived()).isFalse();
-        assertThat(classroom.isJoinOpen()).isFalse();
-        classroom.unlockJoin();
         assertThat(classroom.isJoinOpen()).isTrue();
+    }
+
+    /** Khôi phục nhầm lớp đang dùng thì không tự mở khóa lớp giáo viên đã khóa. */
+    @Test
+    void unarchiving_an_active_classroom_changes_nothing() {
+        Classroom classroom = Classroom.create(1L, "10A1", "ABCD2345", NOW);
+        classroom.lockJoin();
+
+        classroom.unarchive();
+
+        assertThat(classroom.isJoinOpen()).isFalse();
     }
 
     @Test
