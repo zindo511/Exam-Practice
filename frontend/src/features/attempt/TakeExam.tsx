@@ -29,6 +29,7 @@ import {
     type AnswerValue,
     type ReceivedAttempt,
 } from './api';
+import { questionLayout } from './questionLayout';
 import styles from './Attempt.module.css';
 import { answerState, chooseStatement, isAnswered, isTrueFalseValue } from './answerState';
 import { formatClock, formatTimeOfDay, remainingMs } from './clock';
@@ -645,7 +646,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
             <div className={styles.legend}>
                 <div><span aria-hidden="true" className={styles.swatchAnswered} />Đã trả lời</div>
                 {hasTrueFalse && (
-                    <div><span aria-hidden="true" className={styles.swatchPartial} />Làm dở (còn ý chưa chọn)</div>
+                    <div><span aria-hidden="true" className={styles.swatchPartial} />Còn ý chưa chọn</div>
                 )}
                 <div><span aria-hidden="true" className={styles.swatch} />Chưa trả lời</div>
                 <div><span aria-hidden="true" className={styles.swatchCurrent} />Câu đang xem</div>
@@ -796,118 +797,124 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                     <span>{flagged ? 'Đã đánh dấu xem lại' : 'Đánh dấu xem lại'}</span>
                                 </button>
                             </div>
-                            <p id="question" className={styles.questionContent}><MathText text={question.content} /></p>
-                            <QuestionImage url={question.imageUrl} alt={`Hình của câu ${current + 1}`} />
                         </div>
-                        {question.type === 'SHORT_ANSWER' ? (
-                            <div className={styles.shortAnswerBox}>
-                                <label htmlFor={`short-answer-${question.questionId}`} className={styles.shortAnswerLabel}>
-                                    Câu trả lời của bạn
-                                </label>
-                                <Input
-                                    id={`short-answer-${question.questionId}`}
-                                    key={question.questionId}
-                                    size="large"
-                                    aria-labelledby="question"
-                                    placeholder="Nhập đáp án ngắn gọn"
-                                    maxLength={MAX_TEXT_ANSWER}
-                                    autoComplete="off"
-                                    spellCheck={false}
-                                    aria-describedby="text-answer-meta"
-                                    disabled={timeUp}
-                                    value={textValue}
-                                    onChange={(event) => typeAnswer(question.questionId, current + 1, event.target.value)}
-                                    onBlur={() => flushText(current)}
-                                    onPressEnter={() => flushText(current)}
-                                />
-                                <div id="text-answer-meta" className={styles.textMeta}>
-                                    <span className={
-                                        textState === 'failed'
-                                            ? styles.textMetaError
-                                            : textState === 'saved'
-                                                ? styles.textMetaSaved
-                                                : undefined
-                                    }
-                                    >
-                                        {textState === 'saved' && <CheckOutlined aria-hidden="true" />} {textStateLabel}
-                                    </span>
-                                    <span className={styles.textCount}>{textValue.length}/{MAX_TEXT_ANSWER} ký tự</span>
-                                </div>
+                        <div className={styles[`layout_${questionLayout(question)}`]}>
+                            <div className={styles.questionPrompt}>
+                                <p id="question" className={styles.questionContent}><MathText text={question.content} /></p>
+                                <QuestionImage url={question.imageUrl} alt={`Hình của câu ${current + 1}`} />
                             </div>
-                        ) : question.type === 'TRUE_FALSE' ? (
-                            <div aria-labelledby="question" aria-describedby="true-false-hint" role="group" className={styles.options}>
-                                <p id="true-false-hint" className={styles.multipleHint}>
-                                    Chọn Đúng hoặc Sai cho từng ý. Ý bỏ trống tính là sai; bấm lại lựa chọn để bỏ chọn.
-                                </p>
-                                <TrueFalseInput
-                                    statements={question.options}
-                                    imageUrls={question.optionImageUrls}
-                                    value={(() => {
-                                        const value = answers[question.questionId];
-                                        return isTrueFalseValue(value) ? value.trueFalse : null;
-                                    })()}
-                                    disabled={timeUp}
-                                    onChoose={(index, flag) => chooseTrueFalse(question.questionId, current + 1, index, flag)}
-                                />
-                            </div>
-                        ) : question.type === 'MULTIPLE_CHOICE' ? (
-                            <div role="group" aria-labelledby="question" aria-describedby="multiple-hint" className={styles.options}>
-                                <p id="multiple-hint" className={styles.multipleHint}>
-                                    Chọn tất cả đáp án đúng. Phải chọn đúng hết mới được điểm.
-                                </p>
-                                {question.options.map((option, index) => {
-                                    const value = answers[question.questionId];
-                                    const checked = Array.isArray(value) && value.includes(index);
-                                    return (
-                                        <label key={index} className={checked ? styles.optionChecked : styles.option}>
-                                            <input
-                                                type="checkbox"
-                                                className={styles.optionInput}
-                                                checked={checked}
-                                                disabled={timeUp}
-                                                onChange={() => toggle(question.questionId, current + 1, index)}
-                                            />
-                                            <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
-                                            <span className={styles.optionText}>
-                                                <MathText text={option} />
-                                                <OptionImage
-                                                    url={question.optionImageUrls?.[index] ?? null}
-                                                    alt={`Hình của lựa chọn ${LETTERS[index]}`}
-                                                />
-                                            </span>
-                                            {checked && <CheckOutlined aria-hidden="true" className={styles.optionCheck} />}
+                            <div className={styles.questionAnswer}>
+                                {question.type === 'SHORT_ANSWER' ? (
+                                    <div className={styles.shortAnswerBox}>
+                                        <label htmlFor={`short-answer-${question.questionId}`} className={styles.shortAnswerLabel}>
+                                            Câu trả lời của bạn
                                         </label>
-                                    );
-                                })}
-                            </div>
-                        ) : (
-                            <div role="radiogroup" aria-labelledby="question" className={styles.options}>
-                                {question.options.map((option, index) => {
-                                    const checked = answers[question.questionId] === index;
-                                    return (
-                                        <label key={index} className={checked ? styles.optionChecked : styles.option}>
-                                            <input
-                                                type="radio"
-                                                className={styles.optionInput}
-                                                name={`answer-${question.questionId}`}
-                                                checked={checked}
-                                                disabled={timeUp}
-                                                onChange={() => pick(question.questionId, current + 1, index)}
-                                            />
-                                            <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
-                                            <span className={styles.optionText}>
-                                                <MathText text={option} />
-                                                <OptionImage
-                                                    url={question.optionImageUrls?.[index] ?? null}
-                                                    alt={`Hình của lựa chọn ${LETTERS[index]}`}
-                                                />
+                                        <Input
+                                            id={`short-answer-${question.questionId}`}
+                                            key={question.questionId}
+                                            size="large"
+                                            aria-labelledby="question"
+                                            placeholder="Nhập đáp án ngắn gọn"
+                                            maxLength={MAX_TEXT_ANSWER}
+                                            autoComplete="off"
+                                            spellCheck={false}
+                                            aria-describedby="text-answer-meta"
+                                            disabled={timeUp}
+                                            value={textValue}
+                                            onChange={(event) => typeAnswer(question.questionId, current + 1, event.target.value)}
+                                            onBlur={() => flushText(current)}
+                                            onPressEnter={() => flushText(current)}
+                                        />
+                                        <div id="text-answer-meta" className={styles.textMeta}>
+                                            <span className={
+                                                textState === 'failed'
+                                                    ? styles.textMetaError
+                                                    : textState === 'saved'
+                                                        ? styles.textMetaSaved
+                                                        : undefined
+                                            }
+                                            >
+                                                {textState === 'saved' && <CheckOutlined aria-hidden="true" />} {textStateLabel}
                                             </span>
-                                            {checked && <CheckOutlined aria-hidden="true" className={styles.optionCheck} />}
-                                        </label>
-                                    );
-                                })}
+                                            <span className={styles.textCount}>{textValue.length}/{MAX_TEXT_ANSWER} ký tự</span>
+                                        </div>
+                                    </div>
+                                ) : question.type === 'TRUE_FALSE' ? (
+                                    <div aria-labelledby="question" aria-describedby="true-false-hint" role="group" className={styles.options}>
+                                        <p id="true-false-hint" className={styles.multipleHint}>
+                                            Chọn Đúng hoặc Sai cho từng ý. Ý bỏ trống tính là sai; bấm lại lựa chọn để bỏ chọn.
+                                        </p>
+                                        <TrueFalseInput
+                                            statements={question.options}
+                                            imageUrls={question.optionImageUrls}
+                                            value={(() => {
+                                                const value = answers[question.questionId];
+                                                return isTrueFalseValue(value) ? value.trueFalse : null;
+                                            })()}
+                                            disabled={timeUp}
+                                            onChoose={(index, flag) => chooseTrueFalse(question.questionId, current + 1, index, flag)}
+                                        />
+                                    </div>
+                                ) : question.type === 'MULTIPLE_CHOICE' ? (
+                                    <div role="group" aria-labelledby="question" aria-describedby="multiple-hint" className={styles.options}>
+                                        <p id="multiple-hint" className={styles.multipleHint}>
+                                            Chọn tất cả đáp án đúng. Phải chọn đúng hết mới được điểm.
+                                        </p>
+                                        {question.options.map((option, index) => {
+                                            const value = answers[question.questionId];
+                                            const checked = Array.isArray(value) && value.includes(index);
+                                            return (
+                                                <label key={index} className={checked ? styles.optionChecked : styles.option}>
+                                                    <input
+                                                        type="checkbox"
+                                                        className={styles.optionInput}
+                                                        checked={checked}
+                                                        disabled={timeUp}
+                                                        onChange={() => toggle(question.questionId, current + 1, index)}
+                                                    />
+                                                    <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
+                                                    <span className={styles.optionText}>
+                                                        <MathText text={option} />
+                                                        <OptionImage
+                                                            url={question.optionImageUrls?.[index] ?? null}
+                                                            alt={`Hình của lựa chọn ${LETTERS[index]}`}
+                                                        />
+                                                    </span>
+                                                    {checked && <CheckOutlined aria-hidden="true" className={styles.optionCheck} />}
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    <div role="radiogroup" aria-labelledby="question" className={styles.options}>
+                                        {question.options.map((option, index) => {
+                                            const checked = answers[question.questionId] === index;
+                                            return (
+                                                <label key={index} className={checked ? styles.optionChecked : styles.option}>
+                                                    <input
+                                                        type="radio"
+                                                        className={styles.optionInput}
+                                                        name={`answer-${question.questionId}`}
+                                                        checked={checked}
+                                                        disabled={timeUp}
+                                                        onChange={() => pick(question.questionId, current + 1, index)}
+                                                    />
+                                                    <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
+                                                    <span className={styles.optionText}>
+                                                        <MathText text={option} />
+                                                        <OptionImage
+                                                            url={question.optionImageUrls?.[index] ?? null}
+                                                            alt={`Hình của lựa chọn ${LETTERS[index]}`}
+                                                        />
+                                                    </span>
+                                                    {checked && <CheckOutlined aria-hidden="true" className={styles.optionCheck} />}
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                )}
                             </div>
-                        )}
+                        </div>
                     </div>
                     <div className={styles.navButtons}>
                         <Button icon={<LeftOutlined />} disabled={current === 0} onClick={() => setCurrent(current - 1)}>
