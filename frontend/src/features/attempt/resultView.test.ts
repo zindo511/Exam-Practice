@@ -24,6 +24,7 @@ function question(overrides: Partial<AttemptQuestion>): AttemptQuestion {
         correct: false,
         voided: false,
         difficulty: null,
+        optionImageUrls: null,
         ...overrides,
     };
 }

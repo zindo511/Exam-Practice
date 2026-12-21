@@ -13,6 +13,7 @@ import {
     QuestionCircleOutlined,
     SwapOutlined,
 } from '@ant-design/icons';
+import { flushSync } from 'react-dom';
 import { useMutation } from '@tanstack/react-query';
 import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
@@ -35,6 +36,7 @@ import {
     type UploadedImage,
 } from './api';
 import styles from './QuestionFormDialog.module.css';
+import { OptionImageSlot } from './OptionImageSlot';
 import { QuestionOptions } from './QuestionOptions';
 import { useSubjects } from './subjects';
 import { TopicSelect } from './TopicSelect';
@@ -150,6 +152,22 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
     );
     const upload = useImageUpload(setImage);
 
+    // Hình của từng lựa chọn và từng ý (ADR-0036), chạy song song với các ô chữ: thêm, bỏ lựa chọn thì đổi theo.
+    const [optionImages, setOptionImages] = useState<(UploadedImage | null)[]>(() =>
+        question !== null && question.type !== 'TRUE_FALSE' && question.options.length > 0
+            ? imagesOf(question)
+            : [null, null, null, null]);
+    const [statementImages, setStatementImages] = useState<(UploadedImage | null)[]>(() =>
+        question?.type === 'TRUE_FALSE' ? imagesOf(question) : Array<UploadedImage | null>(TRUE_FALSE_STATEMENTS).fill(null));
+
+    /** Đổi hình một lựa chọn rồi kiểm tra lại ô chữ: có hình thì được để trống chữ. */
+    function setOptionImage(field: 'options' | 'statements', index: number, value: UploadedImage | null): void {
+        const setter = field === 'options' ? setOptionImages : setStatementImages;
+        // Luật của ô chữ đọc hình lúc render, nên phải render xong hình mới rồi mới kiểm tra lại.
+        flushSync(() => setter((current) => current.map((item, i) => (i === index ? value : item))));
+        form.validateFields([[field, index]]).catch(() => undefined);
+    }
+
     /**
      * Dán ảnh (Ctrl+V) ở bất cứ đâu trong form, ví dụ ảnh chụp màn hình hay hình copy từ Overleaf. Clipboard có
      * chữ thì để trình duyệt dán chữ như thường: copy từ Word thường kèm cả ảnh của đoạn chữ, không nên lấy ảnh đó.
@@ -198,6 +216,8 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
     function submit(fields: Fields): void {
         const content = fields.content.trim();
         const imageKey = image?.key ?? null;
+        const optionImageKeys = keysOf(optionImages);
+        const statementImageKeys = keysOf(statementImages);
         const trimmedExplanation = fields.explanation.trim();
         const explanationValue = trimmedExplanation === '' ? null : trimmedExplanation;
         // Ant Design chỉ trả giá trị của các ô đang hiện, nên phần của loại câu khác có thể không có.
@@ -221,6 +241,7 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
                 options: fields.statements.map((statement) => statement.trim()),
                 correctFlags: fields.flags.map((flag) => flag === true),
                 imageKey,
+                optionImageKeys: statementImageKeys,
                 explanation: explanationValue,
             });
         } else if (fields.type === 'MULTIPLE_CHOICE') {
@@ -231,6 +252,7 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
                 options,
                 correctOptions: [...fields.correctOptions].sort((a, b) => a - b),
                 imageKey,
+                optionImageKeys,
                 explanation: explanationValue,
             });
         } else {
@@ -241,6 +263,7 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
                 options,
                 correctOption: fields.correctOption ?? 0,
                 imageKey,
+                optionImageKeys,
                 explanation: explanationValue,
             });
         }
@@ -251,6 +274,7 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
         const correct = form.getFieldValue('correctOption') as number | undefined;
         const corrects = (form.getFieldValue('correctOptions') as number[] | undefined) ?? [];
         remove(index);
+        setOptionImages((current) => current.filter((_, i) => i !== index));
         if (correct === index) {
             form.setFieldValue('correctOption', undefined);
         } else if (correct !== undefined && correct > index) {
@@ -262,8 +286,11 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
     }
 
     /** Thêm một ô rồi đưa con trỏ vào ô đó. */
-    function onAdd(add: (value: string) => void): void {
+    function onAdd(add: (value: string) => void, withImage = false): void {
         add('');
+        if (withImage) {
+            setOptionImages((current) => [...current, null]);
+        }
         setTimeout(() => {
             const inputs = optionsRef.current?.querySelectorAll<HTMLInputElement>('input[type="text"]');
             inputs?.[inputs.length - 1]?.focus();
@@ -440,12 +467,17 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
                                             name={['statements', index]}
                                             className={styles.choiceInput}
                                             rules={[
-                                                { required: true, whitespace: true, message: `Nhập ý ${label}` },
+                                                textOrImage(statementImages[index] ?? null, `Nhập ý ${label} hoặc thêm hình`),
                                                 { max: 500, message: 'Tối đa 500 ký tự' },
                                             ]}
                                         >
                                             <Input variant="borderless" placeholder={`Ý ${label}`} aria-label={`Ý ${label}`} />
                                         </Form.Item>
+                                        <OptionImageSlot
+                                            label={`ý ${label}`}
+                                            image={statementImages[index] ?? null}
+                                            onChange={(value) => setOptionImage('statements', index, value)}
+                                        />
                                         <Form.Item
                                             name={['flags', index]}
                                             className={styles.flag}
@@ -578,16 +610,23 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
                                                             name={field.name}
                                                             className={styles.choiceInput}
                                                             rules={[
-                                                                { required: true, whitespace: true, message: 'Nhập lựa chọn hoặc bỏ đi' },
+                                                                textOrImage(optionImages[index] ?? null, 'Nhập lựa chọn, thêm hình hoặc bỏ đi'),
                                                                 { max: 500, message: 'Tối đa 500 ký tự' },
                                                             ]}
                                                         >
                                                             <Input
                                                                 variant="borderless"
-                                                                placeholder={`Lựa chọn ${LETTERS[index]}`}
+                                                                placeholder={optionImages[index] != null
+                                                                    ? `Lựa chọn ${LETTERS[index]} (có thể để trống, đã có hình)`
+                                                                    : `Lựa chọn ${LETTERS[index]}`}
                                                                 aria-label={`Lựa chọn ${LETTERS[index]}`}
                                                             />
                                                         </Form.Item>
+                                                        <OptionImageSlot
+                                                            label={`lựa chọn ${LETTERS[index]}`}
+                                                            image={optionImages[index] ?? null}
+                                                            onChange={(value) => setOptionImage('options', index, value)}
+                                                        />
                                                         {correct && <span className={styles.correctTag}>Đáp án đúng</span>}
                                                         <Button
                                                             type="text"
@@ -603,7 +642,7 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
                                                 );
                                             })}
                                             {fields.length < MAX_OPTIONS && (
-                                                <Button type="dashed" block icon={<PlusOutlined />} onClick={() => onAdd(add)}>
+                                                <Button type="dashed" block icon={<PlusOutlined />} onClick={() => onAdd(add, true)}>
                                                     Thêm lựa chọn
                                                 </Button>
                                             )}
@@ -637,12 +676,12 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
                             <div className={styles.previewContent}><MathText text={content} /></div>
                             <QuestionOptions
                                 question={trueFalse
-                                    ? { options: statements, correctOption: null, correctFlags: flags, acceptedAnswers: null }
+                                    ? { options: statements, correctOption: null, correctFlags: flags, acceptedAnswers: null, optionImageUrls: urlsOf(statementImages) }
                                     : shortAnswer
                                     ? { options: [], correctOption: null, acceptedAnswers }
                                     : multiple
-                                        ? { options, correctOption: null, correctOptions, acceptedAnswers: null }
-                                        : { options, correctOption, acceptedAnswers: null }}
+                                        ? { options, correctOption: null, correctOptions, acceptedAnswers: null, optionImageUrls: urlsOf(optionImages) }
+                                        : { options, correctOption, acceptedAnswers: null, optionImageUrls: urlsOf(optionImages) }}
                             />
                             {trimmedExplanation !== '' && (
                                 <div className={styles.previewExplanation}>
@@ -657,4 +696,33 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
             </div>
         </Modal>
     );
+}
+
+/** Hình đã có của từng lựa chọn khi mở câu để sửa. */
+function imagesOf(question: Question): (UploadedImage | null)[] {
+    return question.options.map((_, index) => {
+        const key = question.optionImageKeys?.[index] ?? null;
+        const url = question.optionImageUrls?.[index] ?? null;
+        return key !== null && url !== null ? { key, url } : null;
+    });
+}
+
+/** Key gửi lên; không lựa chọn nào có hình thì gửi `null` (ADR-0036). */
+function keysOf(images: (UploadedImage | null)[]): (string | null)[] | null {
+    return images.some((image) => image !== null) ? images.map((image) => image?.key ?? null) : null;
+}
+
+function urlsOf(images: (UploadedImage | null)[]): (string | null)[] | null {
+    return images.some((image) => image !== null) ? images.map((image) => image?.url ?? null) : null;
+}
+
+/** Lựa chọn phải có chữ, trừ khi đã có hình (ADR-0036). */
+function textOrImage(image: UploadedImage | null, message: string) {
+    return {
+        validator: async (_: unknown, value: string | undefined) => {
+            if (image === null && (value ?? '').trim() === '') {
+                throw new Error(message);
+            }
+        },
+    };
 }

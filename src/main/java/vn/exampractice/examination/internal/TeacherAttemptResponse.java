@@ -62,6 +62,8 @@ record TeacherAttemptResponse(
      * @param topicName       tên chuyên đề lúc mở kỳ thi (ADR-0035), để gom điểm theo chuyên đề; rỗng nếu câu chưa
      *                        phân loại
      * @param difficulty      mức độ lúc mở kỳ thi; rỗng nếu câu chưa phân loại
+     * @param optionImageUrls đường dẫn hình của từng lựa chọn (ADR-0036), theo thứ tự gốc như {@code options}; rỗng
+     *                        nếu không lựa chọn nào có hình
      */
     record Item(
             Long questionId,
@@ -84,7 +86,8 @@ record TeacherAttemptResponse(
             BigDecimal earnedPoints,
             BigDecimal maxPoints,
             String topicName,
-            Difficulty difficulty) {
+            Difficulty difficulty,
+            List<String> optionImageUrls) {
     }
 
     /** @param user {@code null} nếu không tìm thấy tài khoản */
@@ -102,7 +105,7 @@ record TeacherAttemptResponse(
                     answer == null ? null : answer.getSelectedOptions(), question.getCorrectOptions(),
                     answer == null ? null : answer.getTrueFalse(), question.getCorrectFlags(),
                     grading.earnedPoints(question.getId(), answer), grading.maxPoints(question.getId()),
-                    question.getTopicName(), question.getDifficulty()));
+                    question.getTopicName(), question.getDifficulty(), FileKey.urlsOf(question.getOptionImageKeys())));
         }
 
         return new TeacherAttemptResponse(attempt.getId(), attempt.getSessionId(), attempt.getStudentId(),

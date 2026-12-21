@@ -20,6 +20,8 @@ import vn.exampractice.shared.storage.FileKey;
  * @param explanation lời giải / giải thích đáp án; rỗng nếu chưa có
  * @param topicId     chuyên đề (ADR-0035); rỗng là chưa phân loại. Tên môn, chuyên đề giao diện lấy từ cây phân loại
  * @param difficulty  mức độ; rỗng là chưa phân loại
+ * @param optionImageKeys key ảnh của từng lựa chọn (ADR-0036), gửi lại khi sửa câu để giữ hình; rỗng nếu không có
+ * @param optionImageUrls đường dẫn hiện hình của từng lựa chọn, cùng thứ tự; rỗng nếu không có
  */
 record QuestionResponse(
         Long id,
@@ -36,14 +38,17 @@ record QuestionResponse(
         Long topicId,
         Difficulty difficulty,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        List<String> optionImageKeys,
+        List<String> optionImageUrls) {
 
     static QuestionResponse from(Question question) {
         return new QuestionResponse(question.getId(), question.getType(), question.getContent(),
                 question.getOptions(), question.getCorrectOption(), question.getCorrectOptions(),
                 question.getCorrectFlags(), question.getAcceptedAnswers(),
                 question.getImageKey(), imageUrl(question.getImageKey()), question.getExplanation(),
-                question.getTopicId(), question.getDifficulty(), question.getCreatedAt(), question.getUpdatedAt());
+                question.getTopicId(), question.getDifficulty(), question.getCreatedAt(), question.getUpdatedAt(),
+                question.getOptionImageKeys(), FileKey.urlsOf(question.getOptionImageKeys()));
     }
 
     /** Đường dẫn hiện ảnh, không cần đăng nhập (ADR-0023); rỗng nếu câu không có ảnh. */

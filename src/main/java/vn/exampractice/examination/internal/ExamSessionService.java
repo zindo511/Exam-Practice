@@ -330,7 +330,8 @@ class ExamSessionService {
                         QuestionType.valueOf(q.type().name()), q.content(), q.options(), q.correctOption(),
                         q.acceptedAnswers(), q.imageKey(), q.explanation(), q.correctOptions(), q.correctFlags(),
                         q.weight(), q.topicId(), q.topicName(), q.subjectName(),
-                        q.difficulty() == null ? null : Difficulty.valueOf(q.difficulty().name())))
+                        q.difficulty() == null ? null : Difficulty.valueOf(q.difficulty().name()),
+                        q.optionImageKeys()))
                 .toList();
     }
 }

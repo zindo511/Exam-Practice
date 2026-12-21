@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Segmented } from 'antd';
 import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
-import { QuestionImage } from '../../shared/QuestionImage';
+import { OptionImage, QuestionImage } from '../../shared/QuestionImage';
 import { TrueFalseInput } from '../attempt/TrueFalseInput';
 import { DIFFICULTY_LABELS } from '../questions/api';
 import { partPoints, shownParts, splitParts } from '../questions/examParts';
@@ -223,7 +223,12 @@ function AnswerRow({ item, verdict, inProgress, focused }: {
             <div className={styles.answerContent}><MathText text={item.content} /></div>
             <QuestionImage url={item.imageUrl} alt={`Hình của câu ${item.position}`} thumbnail />
             {item.type === 'TRUE_FALSE' ? (
-                <TrueFalseInput statements={item.options} value={item.trueFalse} correctFlags={item.correctFlags} />
+                <TrueFalseInput
+                    statements={item.options}
+                    value={item.trueFalse}
+                    correctFlags={item.correctFlags}
+                    imageUrls={item.optionImageUrls}
+                />
             ) : item.type === 'SHORT_ANSWER' ? (
                 <ul className={styles.choices}>
                     <li className={unanswered ? styles.choice : item.correct ? styles.choiceCorrect : styles.choiceWrong}>
@@ -255,7 +260,10 @@ function AnswerRow({ item, verdict, inProgress, focused }: {
                         return (
                             <li key={index} className={correct ? styles.choiceCorrect : chosen ? styles.choiceWrong : styles.choice}>
                                 <span aria-hidden="true" className={styles.choiceLetter}>{LETTERS[index]}</span>
-                                <span className={styles.choiceText}><MathText text={option} /></span>
+                                <span className={styles.choiceText}>
+                                    <MathText text={option} />
+                                    <OptionImage url={item.optionImageUrls?.[index] ?? null} alt={`Hình của lựa chọn ${LETTERS[index]}`} />
+                                </span>
                                 {note !== null && <span className={styles.choiceNote}>{note}</span>}
                             </li>
                         );

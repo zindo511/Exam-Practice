@@ -916,6 +916,24 @@ h3.partHeading strong {
     font-weight: 600;
 }
 
+/* Lựa chọn có hình (ADR-0036): xếp 2 cột để so các hình, ghi chú xuống dưới để không ép nhỏ hình. */
+.choices:has(> li img) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(180px, 50% - var(--space-2))), 1fr));
+}
+
+.choices > li:has(img) {
+    flex-wrap: wrap;
+}
+
+.choices > li:has(img) .choiceText {
+    flex: 1 1 0;
+}
+
+.choices > li:has(img) .choiceNote {
+    flex-basis: 100%;
+}
+
 @media (max-width: 992px) {
     .statsGroups {
         grid-template-columns: minmax(0, 1fr);

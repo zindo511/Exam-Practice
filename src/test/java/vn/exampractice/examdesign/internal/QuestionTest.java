@@ -191,6 +191,37 @@ class QuestionTest {
     }
 
     @Test
+    void option_with_image_may_have_no_text() {
+        List<String> images = java.util.Arrays.asList("a.png", null, " ");
+
+        Question question = Question.create(TEACHER, "Đồ thị nào?", List.of(" ", "Huế", "Đà Nẵng"), images, 0, NOW);
+
+        assertThat(question.getOptions()).containsExactly("", "Huế", "Đà Nẵng");
+        assertThat(question.getOptionImageKeys()).containsExactly("a.png", null, null);
+    }
+
+    @Test
+    void option_images_must_match_options_and_blank_option_needs_image() {
+        assertThatThrownBy(() -> Question.create(TEACHER, "Câu", OPTIONS, List.of("a.png"), 0, NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Question.create(TEACHER, "Câu", List.of("", "B"),
+                java.util.Arrays.asList(null, "b.png"), 0, NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void no_option_image_is_stored_as_null_and_short_answer_drops_images() {
+        Question question = Question.create(TEACHER, "Câu", OPTIONS, java.util.Arrays.asList(null, null, null), 0, NOW);
+        assertThat(question.getOptionImageKeys()).isNull();
+
+        question.update("Câu", OPTIONS, java.util.Arrays.asList(null, "b.png", null), 0, LATER);
+        assertThat(question.getOptionImageKeys()).containsExactly(null, "b.png", null);
+
+        question.updateShortAnswer("Câu", List.of("4"), LATER);
+        assertThat(question.getOptionImageKeys()).isNull();
+    }
+
+    @Test
     void update_replaces_content_and_keeps_created_at() {
         Question question = Question.create(TEACHER, "Câu cũ", OPTIONS, 0, NOW);
 

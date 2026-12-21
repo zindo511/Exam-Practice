@@ -25,6 +25,7 @@ function item(overrides: Partial<AttemptItem>): AttemptItem {
         voided: false,
         topicName: null,
         difficulty: null,
+        optionImageUrls: null,
         ...overrides,
     };
 }

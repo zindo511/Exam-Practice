@@ -176,10 +176,10 @@ class SessionResultServiceTest {
         assertThat(response.questions()).containsExactly(
                 new TeacherAttemptResponse.Item(1L, 1, QuestionType.SINGLE_CHOICE, "Câu 1", "/api/files/" + IMAGE,
                         List.of("A", "B"), 0, null, 0, null, null, true, false, null, null, null, null,
-                        new BigDecimal("5.00"), new BigDecimal("5.00"), null, null),
+                        new BigDecimal("5.00"), new BigDecimal("5.00"), null, null, null),
                 new TeacherAttemptResponse.Item(2L, 2, QuestionType.SINGLE_CHOICE, "Câu 2", null, List.of("A", "B"),
                         null, null, 1, null, null, false, false, null, null, null, null,
-                        new BigDecimal("0.00"), new BigDecimal("5.00"), null, null));
+                        new BigDecimal("0.00"), new BigDecimal("5.00"), null, null, null));
     }
 
     @Test

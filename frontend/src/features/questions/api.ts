@@ -41,6 +41,10 @@ export type Question = {
     imageKey: string | null;
     /** Đường dẫn hiện ảnh, không cần đăng nhập; `null` nếu không có ảnh. */
     imageUrl: string | null;
+    /** Key ảnh của từng lựa chọn hay từng ý (ADR-0036), gửi lại khi sửa câu; `null` nếu không lựa chọn nào có hình. */
+    optionImageKeys: (string | null)[] | null;
+    /** Đường dẫn hình của từng lựa chọn, cùng thứ tự với `options`; `null` nếu không có hình nào. */
+    optionImageUrls: (string | null)[] | null;
     /** Lời giải / giải thích đáp án (hỗ trợ LaTeX); `null` nếu chưa có. */
     explanation: string | null;
     /** Chuyên đề (ADR-0035); `null` là chưa phân loại. Tên lấy từ cây môn › chuyên đề. */
@@ -69,6 +73,8 @@ export type QuestionInput = Classification & (
         options: string[];
         correctOption: number;
         imageKey?: string | null;
+        /** Hình của từng lựa chọn (ADR-0036), dài bằng `options`; `null` là không có hình nào. */
+        optionImageKeys?: (string | null)[] | null;
         explanation?: string | null;
     }
     | {
@@ -77,6 +83,7 @@ export type QuestionInput = Classification & (
         options: string[];
         correctOptions: number[];
         imageKey?: string | null;
+        optionImageKeys?: (string | null)[] | null;
         explanation?: string | null;
     }
     | {
@@ -85,6 +92,7 @@ export type QuestionInput = Classification & (
         options: string[];
         correctFlags: boolean[];
         imageKey?: string | null;
+        optionImageKeys?: (string | null)[] | null;
         explanation?: string | null;
     }
     | {

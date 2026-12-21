@@ -405,6 +405,16 @@ h2.questionNumber {
     gap: var(--space-3);
 }
 
+/* Lựa chọn có hình (ADR-0036): xếp 2 cột để so các hình mà không phải cuộn; màn hẹp thì về 1 cột. */
+.options:has(> label img) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(240px, 50% - var(--space-3))), 1fr));
+}
+
+.options:has(> label img) > p {
+    grid-column: 1 / -1;
+}
+
 /* Câu nhiều đáp án (ADR-0033): nhắc học sinh chọn mọi đáp án đúng. */
 .multipleHint {
     margin: 0;

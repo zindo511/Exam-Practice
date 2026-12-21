@@ -110,6 +110,34 @@ class AttemptOrderTest {
     }
 
     @Test
+    void option_images_follow_their_options_when_shuffled() {
+        SessionQuestion question = new SessionQuestion(new ExamSession.SnapshotQuestion(1, 10L,
+                QuestionType.SINGLE_CHOICE, "Câu", List.of("A", "B", "C", "D"), 0, null, null, null, null, null, 1,
+                null, null, null, null, java.util.Arrays.asList("a.png", null, "c.png", null)));
+        AttemptOrder order = new AttemptOrder(null, 424242L);
+
+        List<String> options = order.orderOptions(question);
+        List<String> images = order.orderOptionImageUrls(question);
+
+        assertThat(options).isNotEqualTo(List.of("A", "B", "C", "D"));
+        for (int i = 0; i < options.size(); i++) {
+            String expected = switch (options.get(i)) {
+                case "A" -> "/api/files/a.png";
+                case "C" -> "/api/files/c.png";
+                default -> null;
+            };
+            assertThat(images.get(i)).isEqualTo(expected);
+        }
+    }
+
+    @Test
+    void question_without_option_images_has_no_image_urls() {
+        SessionQuestion question = sampleQuestions(1).getFirst();
+
+        assertThat(new AttemptOrder(null, 99L).orderOptionImageUrls(question)).isNull();
+    }
+
+    @Test
     void out_of_range_option_indices_are_rejected() {
         SessionQuestion question = sampleQuestions(1).getFirst();
         AttemptOrder order = new AttemptOrder(null, 99L);

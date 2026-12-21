@@ -34,6 +34,8 @@ import vn.exampractice.examdesign.dto.QuestionType;
  * @param correctFlags    ý nào đúng ({@code true}) hay sai ({@code false}) của câu đúng sai, theo thứ tự ý
  * @param topicId         chuyên đề của câu (ADR-0035); bỏ trống là chưa phân loại. Sửa câu gửi lại giá trị cũ để giữ
  * @param difficulty      mức độ Biết, Hiểu, Vận dụng; bỏ trống là chưa phân loại
+ * @param optionImageKeys key ảnh của từng lựa chọn hay từng ý (ADR-0036), dài bằng {@code options}, phần tử rỗng là
+ *                        lựa chọn không có hình; bỏ trống là không có hình nào. Lựa chọn có hình thì được để trống chữ
  */
 record QuestionRequest(
         @NotBlank(message = "Không được để trống")
@@ -41,8 +43,7 @@ record QuestionRequest(
         String content,
 
         @Size(min = Question.MIN_OPTIONS, max = Question.MAX_OPTIONS, message = "Phải có từ 2 đến 6 lựa chọn")
-        List<@NotBlank(message = "Lựa chọn không được để trống")
-             @Size(max = 500, message = "Mỗi lựa chọn tối đa 500 ký tự") String> options,
+        List<@Size(max = 500, message = "Mỗi lựa chọn tối đa 500 ký tự") String> options,
 
         @Min(value = 0, message = "Phải lớn hơn hoặc bằng 0")
         Integer correctOption,
@@ -67,7 +68,10 @@ record QuestionRequest(
 
         Long topicId,
 
-        Difficulty difficulty) {
+        Difficulty difficulty,
+
+        @Size(max = Question.MAX_OPTIONS, message = "Tối đa 6 hình")
+        List<@Size(max = 64, message = "Tối đa 64 ký tự") String> optionImageKeys) {
 
     /** Câu một đáp án hoặc trả lời ngắn, không gửi {@code correctOptions}. */
     QuestionRequest(String content, List<String> options, Integer correctOption, String imageKey, QuestionType type,
@@ -87,6 +91,43 @@ record QuestionRequest(
                     List<Boolean> correctFlags) {
         this(content, options, correctOption, imageKey, type, acceptedAnswers, explanation, correctOptions,
                 correctFlags, null, null);
+    }
+
+    /** Không có hình ở lựa chọn (ADR-0036). */
+    QuestionRequest(String content, List<String> options, Integer correctOption, String imageKey, QuestionType type,
+                    List<String> acceptedAnswers, String explanation, List<Integer> correctOptions,
+                    List<Boolean> correctFlags, Long topicId, Difficulty difficulty) {
+        this(content, options, correctOption, imageKey, type, acceptedAnswers, explanation, correctOptions,
+                correctFlags, topicId, difficulty, null);
+    }
+
+    /** Hình của lựa chọn: không có hình nào là {@code null}; câu trả lời ngắn không có lựa chọn nên bỏ qua. */
+    List<String> effectiveOptionImageKeys() {
+        return isShortAnswer() ? null : optionImageKeys;
+    }
+
+    /** Mảng hình của lựa chọn, nếu có, phải dài bằng mảng lựa chọn. */
+    @AssertTrue(message = "Số hình phải bằng số lựa chọn")
+    boolean isOptionImageCountMatching() {
+        return isShortAnswer() || optionImageKeys == null || options == null
+                || optionImageKeys.size() == options.size();
+    }
+
+    /** Lựa chọn không có hình thì phải có chữ (ADR-0036). */
+    @AssertTrue(message = "Lựa chọn không được để trống (trừ khi có hình)")
+    boolean isOptionTextPresent() {
+        if (isShortAnswer() || options == null) {
+            return true;
+        }
+        for (int i = 0; i < options.size(); i++) {
+            boolean blank = options.get(i) == null || options.get(i).isBlank();
+            boolean hasImage = optionImageKeys != null && i < optionImageKeys.size()
+                    && optionImageKeys.get(i) != null && !optionImageKeys.get(i).isBlank();
+            if (blank && !hasImage) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Loại câu thật sự: bỏ trống {@code type} là trắc nghiệm, để client cũ vẫn dùng được. */

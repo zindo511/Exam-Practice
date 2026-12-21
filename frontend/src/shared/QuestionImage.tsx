@@ -29,3 +29,21 @@ export function QuestionImage({ url, alt = 'Hình của câu hỏi', thumbnail =
     }
     return <img src={url} alt={alt} loading="lazy" className={styles.image} />;
 }
+
+/**
+ * Hình của một lựa chọn hay một ý (ADR-0036), hiện dưới chữ của lựa chọn. Nhỏ hơn hình của câu để bốn lựa chọn cùng
+ * nằm gọn trên màn hình; `thumbnail` cho danh sách của giáo viên (bấm xem lớn). Không có hình thì không hiện gì.
+ */
+export function OptionImage({ url, alt, thumbnail = false }: { url: string | null; alt: string; thumbnail?: boolean }) {
+    if (url === null) {
+        return null;
+    }
+    if (thumbnail) {
+        return (
+            <span className={styles.optionThumbnail}>
+                <Image src={url} alt={alt} title="Bấm để xem hình lớn" />
+            </span>
+        );
+    }
+    return <img src={url} alt={alt} loading="lazy" className={styles.optionImage} />;
+}

@@ -56,13 +56,24 @@ class ExamSession {
     /**
      * Một câu trong snapshot đề, đã chuyển từ DTO của examdesign sang kiểu của examination. Phân loại
      * ({@code topicId}, {@code topicName}, {@code subjectName}, {@code difficulty}, ADR-0035) rỗng nếu câu chưa phân
-     * loại.
+     * loại. {@code optionImageKeys} (ADR-0036) dài bằng {@code options}, rỗng nếu không lựa chọn nào có hình.
      */
     record SnapshotQuestion(int position, Long sourceQuestionId, QuestionType type, String content,
                             List<String> options, Integer correctOption, List<String> acceptedAnswers,
                             String imageKey, String explanation, List<Integer> correctOptions,
                             List<Boolean> correctFlags, int weight, Long topicId, String topicName,
-                            String subjectName, Difficulty difficulty) {
+                            String subjectName, Difficulty difficulty, List<String> optionImageKeys) {
+
+        /** Câu không có hình ở lựa chọn. */
+        SnapshotQuestion(int position, Long sourceQuestionId, QuestionType type, String content,
+                         List<String> options, Integer correctOption, List<String> acceptedAnswers,
+                         String imageKey, String explanation, List<Integer> correctOptions,
+                         List<Boolean> correctFlags, int weight, Long topicId, String topicName,
+                         String subjectName, Difficulty difficulty) {
+            this(position, sourceQuestionId, type, content, options, correctOption, acceptedAnswers, imageKey,
+                    explanation, correctOptions, correctFlags, weight, topicId, topicName, subjectName, difficulty,
+                    null);
+        }
 
         /** Câu chưa phân loại. */
         SnapshotQuestion(int position, Long sourceQuestionId, QuestionType type, String content,

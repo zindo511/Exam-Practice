@@ -2,17 +2,26 @@ import type { Question, QuestionInput } from '../questions/api';
 import type { AnswerKeyInput, SessionQuestion } from './api';
 
 /**
- * Câu gốc trong ngân hàng còn giống bản trong kỳ thi không: cùng loại, nội dung và lựa chọn. Chỉ khi giống mới
+ * Câu gốc trong ngân hàng còn giống bản trong kỳ thi không: cùng loại, nội dung, lựa chọn và hình của lựa chọn. Chỉ khi giống mới
  * sửa luôn câu gốc, để không gán đáp án vào lựa chọn đã bị sửa hay đổi chỗ (ADR-0027).
  */
 export function sameAsBank(question: SessionQuestion, bank: Question): boolean {
     return bank.type === question.type
         && bank.content === question.content
         && bank.options.length === question.options.length
-        && bank.options.every((option, index) => option === question.options[index]);
+        && bank.options.every((option, index) => option === question.options[index])
+        && sameImages(bank.optionImageUrls, question.optionImageUrls);
 }
 
-/** Câu gốc với đáp án mới, các phần khác (nội dung, lựa chọn, hình, lời giải, phân loại) giữ nguyên. */
+/** Hình của từng lựa chọn giống nhau (ADR-0036); không có hình nào thì là `null` ở cả hai. */
+function sameImages(a: (string | null)[] | null, b: (string | null)[] | null): boolean {
+    if (a === null || b === null) {
+        return a === b;
+    }
+    return a.length === b.length && a.every((url, index) => url === b[index]);
+}
+
+/** Câu gốc với đáp án mới, các phần khác (nội dung, lựa chọn, hình của câu và lựa chọn, lời giải, phân loại) giữ nguyên. */
 export function bankInput(bank: Question, key: AnswerKeyInput): QuestionInput {
     return { ...keyFields(bank, key), topicId: bank.topicId, difficulty: bank.difficulty };
 }
@@ -34,6 +43,7 @@ function keyFields(bank: Question, key: AnswerKeyInput): QuestionInput {
             options: bank.options,
             correctFlags: key.correctFlags,
             imageKey: bank.imageKey,
+            optionImageKeys: bank.optionImageKeys,
             explanation: bank.explanation,
         };
     }
@@ -44,6 +54,7 @@ function keyFields(bank: Question, key: AnswerKeyInput): QuestionInput {
             options: bank.options,
             correctOptions: key.correctOptions,
             imageKey: bank.imageKey,
+            optionImageKeys: bank.optionImageKeys,
             explanation: bank.explanation,
         };
     }
@@ -53,6 +64,7 @@ function keyFields(bank: Question, key: AnswerKeyInput): QuestionInput {
         options: bank.options,
         correctOption: key.correctOption,
         imageKey: bank.imageKey,
+        optionImageKeys: bank.optionImageKeys,
         explanation: bank.explanation,
     };
 }
@@ -79,6 +91,7 @@ function explanationFields(bank: Question, explanation: string | null): Question
             options: bank.options,
             correctOptions: bank.correctOptions ?? [],
             imageKey: bank.imageKey,
+            optionImageKeys: bank.optionImageKeys,
             explanation,
         };
     }
@@ -89,6 +102,7 @@ function explanationFields(bank: Question, explanation: string | null): Question
             options: bank.options,
             correctFlags: bank.correctFlags ?? [],
             imageKey: bank.imageKey,
+            optionImageKeys: bank.optionImageKeys,
             explanation,
         };
     }
@@ -98,6 +112,7 @@ function explanationFields(bank: Question, explanation: string | null): Question
         options: bank.options,
         correctOption: bank.correctOption ?? 0,
         imageKey: bank.imageKey,
+        optionImageKeys: bank.optionImageKeys,
         explanation,
     };
 }

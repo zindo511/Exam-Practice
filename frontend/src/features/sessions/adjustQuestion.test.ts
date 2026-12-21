@@ -10,6 +10,7 @@ const sessionQuestion: SessionQuestion = {
     type: 'SINGLE_CHOICE',
     content: '2 + 2 = ?',
     imageUrl: null,
+    optionImageUrls: [null, '/api/files/b.png', null],
     options: ['3', '4', '5'],
     correctOption: 0,
     correctOptions: null,
@@ -33,6 +34,8 @@ const bank: Question = {
     acceptedAnswers: null,
     imageKey: 'abc.svg',
     imageUrl: '/api/files/abc.svg',
+    optionImageKeys: [null, 'b.png', null],
+    optionImageUrls: [null, '/api/files/b.png', null],
     explanation: 'Vì 2 + 2 = 4',
     topicId: 12,
     difficulty: 'UNDERSTAND',
@@ -50,13 +53,19 @@ test('câu gốc đã sửa nội dung hoặc đổi chỗ lựa chọn thì kh�
     expect(sameAsBank(sessionQuestion, { ...bank, options: ['3', '4'] })).toBe(false);
 });
 
-test('chỉ đổi đáp án của câu gốc, giữ nội dung, lựa chọn, hình, lời giải và phân loại', () => {
+test('câu gốc đã đổi hình của lựa chọn thì không sửa luôn (ADR-0036)', () => {
+    expect(sameAsBank(sessionQuestion, { ...bank, optionImageUrls: null })).toBe(false);
+    expect(sameAsBank(sessionQuestion, { ...bank, optionImageUrls: ['/api/files/b.png', null, null] })).toBe(false);
+});
+
+test('chỉ đổi đáp án của câu gốc, giữ nội dung, lựa chọn, hình của câu và lựa chọn, lời giải và phân loại', () => {
     expect(bankInput(bank, { correctOption: 1 })).toEqual({
         type: 'SINGLE_CHOICE',
         content: '2 + 2 = ?',
         options: ['3', '4', '5'],
         correctOption: 1,
         imageKey: 'abc.svg',
+        optionImageKeys: [null, 'b.png', null],
         explanation: 'Vì 2 + 2 = 4',
         topicId: 12,
         difficulty: 'UNDERSTAND',
@@ -79,6 +88,7 @@ test('chỉ đổi lời giải của câu gốc, giữ nguyên đáp án và n�
         options: ['3', '4', '5'],
         correctOption: 0,
         imageKey: 'abc.svg',
+        optionImageKeys: [null, 'b.png', null],
         explanation: 'Lời giải mới',
         topicId: 12,
         difficulty: 'UNDERSTAND',
@@ -101,6 +111,8 @@ test('câu đúng sai: sửa đáp án và lời giải giữ nguyên loại câ
         options: ['a', 'b', 'c', 'd'],
         correctOption: null,
         correctFlags: [true, false, true, true],
+        optionImageKeys: ['a.png', null, null, null],
+        optionImageUrls: ['/api/files/a.png', null, null, null],
     };
 
     expect(bankInput(trueFalseBank, { correctFlags: [false, false, true, true] })).toEqual({
@@ -109,6 +121,7 @@ test('câu đúng sai: sửa đáp án và lời giải giữ nguyên loại câ
         options: ['a', 'b', 'c', 'd'],
         correctFlags: [false, false, true, true],
         imageKey: 'abc.svg',
+        optionImageKeys: ['a.png', null, null, null],
         explanation: 'Vì 2 + 2 = 4',
         topicId: 12,
         difficulty: 'UNDERSTAND',

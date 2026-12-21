@@ -1,5 +1,8 @@
 package vn.exampractice.shared.storage;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -23,6 +26,21 @@ public record FileKey(String value, FileType type) {
     /** Đường dẫn hiện file (FileController), không cần đăng nhập; rỗng nếu {@code value} rỗng. */
     public static String urlOf(String value) {
         return value == null ? null : "/api/files/" + value;
+    }
+
+    /**
+     * Đường dẫn của từng key, giữ thứ tự; key rỗng thành phần tử {@code null}. Danh sách rỗng hoặc không có thì trả
+     * {@code null} (dùng cho hình của từng lựa chọn, ADR-0036).
+     */
+    public static List<String> urlsOf(List<String> values) {
+        if (values == null || values.isEmpty()) {
+            return null;
+        }
+        List<String> urls = new ArrayList<>(values.size());
+        for (String value : values) {
+            urls.add(urlOf(value));
+        }
+        return Collections.unmodifiableList(urls);
     }
 
     /** Đọc key gửi lên; rỗng nếu sai dạng hoặc đuôi không được hỗ trợ. */

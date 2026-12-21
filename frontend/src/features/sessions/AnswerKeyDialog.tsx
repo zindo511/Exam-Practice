@@ -3,6 +3,7 @@ import { Alert, Button, Checkbox, Input, Modal } from 'antd';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
+import { OptionImage } from '../../shared/QuestionImage';
 import { isCorrectOption } from '../questions/optionKeys';
 import { getQuestion, MAX_ACCEPTED_ANSWERS, MAX_ANSWER_LENGTH, updateQuestion } from '../questions/api';
 import { TrueFalseInput } from '../attempt/TrueFalseInput';
@@ -99,6 +100,7 @@ export function AnswerKeyDialog({ sessionId, question, onClose, onDone }: Props)
                         {/* Ý nào cũng phải có Đúng hoặc Sai, nên bấm lại nút đang chọn không bỏ chọn. */}
                         <TrueFalseInput
                             statements={question.options}
+                            imageUrls={question.optionImageUrls}
                             value={correctFlags}
                             onChoose={(index, flag) => setCorrectFlags((old) => old.map((f, i) => (i === index ? flag : f)))}
                         />
@@ -159,7 +161,14 @@ export function AnswerKeyDialog({ sessionId, question, onClose, onDone }: Props)
                                             className={styles.optionInput}
                                         />
                                         <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
-                                        <span className={styles.optionText}><MathText text={option} /></span>
+                                        <span className={styles.optionText}>
+                                            <MathText text={option} />
+                                            <OptionImage
+                                                url={question.optionImageUrls?.[index] ?? null}
+                                                alt={`Hình của lựa chọn ${LETTERS[index]}`}
+                                                thumbnail
+                                            />
+                                        </span>
                                         {isCurrent && <span className={styles.currentBadge}>Đáp án hiện tại</span>}
                                     </label>
                                 );

@@ -23,6 +23,8 @@ export type BankQuestion = {
     correctFlags?: boolean[] | null;
     acceptedAnswers: string[] | null;
     explanation: string | null;
+    /** Hình của từng lựa chọn (ADR-0036); không có hoặc `null` là không có hình nào. */
+    optionImageUrls?: (string | null)[] | null;
 };
 
 /** Một câu trong đề đang soạn: câu ngân hàng kèm trọng số trong đề này. */

@@ -2,6 +2,7 @@ package vn.exampractice.examdesign.internal;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.TreeSet;
@@ -72,6 +73,14 @@ class Question {
     @Column(name = "options_json", nullable = false, columnDefinition = "TEXT")
     private List<String> options;
 
+    /**
+     * Key ảnh của từng lựa chọn (ADR-0036), dài bằng {@link #options}, phần tử {@code null} là lựa chọn không có hình;
+     * cả mảng rỗng là câu không có hình lựa chọn nào. Lựa chọn có hình thì được để trống chữ.
+     */
+    @Convert(converter = OptionImageKeysConverter.class)
+    @Column(name = "option_image_keys_json", columnDefinition = "TEXT")
+    private List<String> optionImageKeys;
+
     /** Vị trí đáp án đúng trong {@link #options}, bắt đầu từ 0; rỗng với câu trả lời ngắn. */
     @Column(name = "correct_option")
     private Short correctOption;
@@ -132,24 +141,46 @@ class Question {
      * @param now thời điểm tạo, truyền vào để test kiểm soát được thời gian
      */
     static Question create(Long teacherId, String content, List<String> options, int correctOption, Instant now) {
+        return create(teacherId, content, options, null, correctOption, now);
+    }
+
+    /**
+     * Tạo câu trắc nghiệm có hình ở lựa chọn (ADR-0036).
+     *
+     * @param optionImageKeys key ảnh từng lựa chọn, dài bằng {@code options}; {@code null} là không có hình nào
+     */
+    static Question create(Long teacherId, String content, List<String> options, List<String> optionImageKeys,
+                           int correctOption, Instant now) {
         Question question = newQuestion(teacherId, now);
-        question.applyChoice(content, options, correctOption, now);
+        question.applyChoice(content, options, optionImageKeys, correctOption, now);
         return question;
     }
 
     /** Tạo câu trắc nghiệm nhiều đáp án mới của một giáo viên (ADR-0033). */
     static Question createMultipleChoice(Long teacherId, String content, List<String> options,
                                          List<Integer> correctOptions, Instant now) {
+        return createMultipleChoice(teacherId, content, options, null, correctOptions, now);
+    }
+
+    /** Tạo câu trắc nghiệm nhiều đáp án có hình ở lựa chọn (ADR-0036). */
+    static Question createMultipleChoice(Long teacherId, String content, List<String> options,
+                                         List<String> optionImageKeys, List<Integer> correctOptions, Instant now) {
         Question question = newQuestion(teacherId, now);
-        question.applyMultipleChoice(content, options, correctOptions, now);
+        question.applyMultipleChoice(content, options, optionImageKeys, correctOptions, now);
         return question;
     }
 
     /** Tạo câu trắc nghiệm đúng sai mới của một giáo viên (ADR-0034). */
     static Question createTrueFalse(Long teacherId, String content, List<String> statements,
                                     List<Boolean> correctFlags, Instant now) {
+        return createTrueFalse(teacherId, content, statements, null, correctFlags, now);
+    }
+
+    /** Tạo câu trắc nghiệm đúng sai có hình ở ý (ADR-0036). */
+    static Question createTrueFalse(Long teacherId, String content, List<String> statements,
+                                    List<String> statementImageKeys, List<Boolean> correctFlags, Instant now) {
         Question question = newQuestion(teacherId, now);
-        question.applyTrueFalse(content, statements, correctFlags, now);
+        question.applyTrueFalse(content, statements, statementImageKeys, correctFlags, now);
         return question;
     }
 
@@ -168,20 +199,37 @@ class Question {
 
     /** Sửa toàn bộ nội dung, câu thành câu trắc nghiệm (đổi được loại câu khi sửa). */
     void update(String content, List<String> options, int correctOption, Instant now) {
+        update(content, options, null, correctOption, now);
+    }
+
+    /** Như {@link #update(String, List, int, Instant)}, kèm hình của từng lựa chọn (ADR-0036). */
+    void update(String content, List<String> options, List<String> optionImageKeys, int correctOption, Instant now) {
         requireActive();
-        applyChoice(content, options, correctOption, Objects.requireNonNull(now, "now"));
+        applyChoice(content, options, optionImageKeys, correctOption, Objects.requireNonNull(now, "now"));
     }
 
     /** Sửa toàn bộ nội dung, câu thành câu trắc nghiệm nhiều đáp án. */
     void updateMultipleChoice(String content, List<String> options, List<Integer> correctOptions, Instant now) {
+        updateMultipleChoice(content, options, null, correctOptions, now);
+    }
+
+    /** Như {@link #updateMultipleChoice(String, List, List, Instant)}, kèm hình của từng lựa chọn. */
+    void updateMultipleChoice(String content, List<String> options, List<String> optionImageKeys,
+                              List<Integer> correctOptions, Instant now) {
         requireActive();
-        applyMultipleChoice(content, options, correctOptions, Objects.requireNonNull(now, "now"));
+        applyMultipleChoice(content, options, optionImageKeys, correctOptions, Objects.requireNonNull(now, "now"));
     }
 
     /** Sửa toàn bộ nội dung, câu thành câu trắc nghiệm đúng sai. */
     void updateTrueFalse(String content, List<String> statements, List<Boolean> correctFlags, Instant now) {
+        updateTrueFalse(content, statements, null, correctFlags, now);
+    }
+
+    /** Như {@link #updateTrueFalse(String, List, List, Instant)}, kèm hình của từng ý. */
+    void updateTrueFalse(String content, List<String> statements, List<String> statementImageKeys,
+                         List<Boolean> correctFlags, Instant now) {
         requireActive();
-        applyTrueFalse(content, statements, correctFlags, Objects.requireNonNull(now, "now"));
+        applyTrueFalse(content, statements, statementImageKeys, correctFlags, Objects.requireNonNull(now, "now"));
     }
 
     /** Sửa toàn bộ nội dung, câu thành câu trả lời ngắn. */
@@ -248,15 +296,18 @@ class Question {
         return this.teacherId.equals(teacherId);
     }
 
-    private void applyChoice(String content, List<String> options, int correctOption, Instant now) {
+    private void applyChoice(String content, List<String> options, List<String> optionImageKeys, int correctOption,
+                             Instant now) {
         String trimmedContent = requireText(content, "content").trim();
-        List<String> trimmedOptions = trimOptions(options);
+        List<String> imageKeys = normalizeImageKeys(optionImageKeys, options);
+        List<String> trimmedOptions = trimOptions(options, imageKeys);
         if (correctOption < 0 || correctOption >= trimmedOptions.size()) {
             throw new IllegalArgumentException("correctOption must be between 0 and " + (trimmedOptions.size() - 1));
         }
         this.type = QuestionType.SINGLE_CHOICE;
         this.content = trimmedContent;
         this.options = trimmedOptions;
+        this.optionImageKeys = imageKeys;
         this.correctOption = (short) correctOption;
         this.correctOptions = null;
         this.correctFlags = null;
@@ -264,12 +315,15 @@ class Question {
         this.updatedAt = now;
     }
 
-    private void applyMultipleChoice(String content, List<String> options, List<Integer> correctOptions, Instant now) {
+    private void applyMultipleChoice(String content, List<String> options, List<String> optionImageKeys,
+                                     List<Integer> correctOptions, Instant now) {
         String trimmedContent = requireText(content, "content").trim();
-        List<String> trimmedOptions = trimOptions(options);
+        List<String> imageKeys = normalizeImageKeys(optionImageKeys, options);
+        List<String> trimmedOptions = trimOptions(options, imageKeys);
         this.type = QuestionType.MULTIPLE_CHOICE;
         this.content = trimmedContent;
         this.options = trimmedOptions;
+        this.optionImageKeys = imageKeys;
         this.correctOption = null;
         this.correctOptions = sortedIndexes(correctOptions, trimmedOptions.size());
         this.correctFlags = null;
@@ -277,14 +331,16 @@ class Question {
         this.updatedAt = now;
     }
 
-    private void applyTrueFalse(String content, List<String> statements, List<Boolean> correctFlags, Instant now) {
+    private void applyTrueFalse(String content, List<String> statements, List<String> statementImageKeys,
+                                List<Boolean> correctFlags, Instant now) {
         String trimmedContent = requireText(content, "content").trim();
         Objects.requireNonNull(statements, "statements");
         if (statements.size() != TRUE_FALSE_STATEMENTS) {
             throw new IllegalArgumentException("a true/false question has exactly " + TRUE_FALSE_STATEMENTS
                     + " statements");
         }
-        List<String> trimmedStatements = trimOptions(statements);
+        List<String> imageKeys = normalizeImageKeys(statementImageKeys, statements);
+        List<String> trimmedStatements = trimOptions(statements, imageKeys);
         Objects.requireNonNull(correctFlags, "correctFlags");
         if (correctFlags.size() != TRUE_FALSE_STATEMENTS || correctFlags.stream().anyMatch(Objects::isNull)) {
             throw new IllegalArgumentException("correctFlags must have " + TRUE_FALSE_STATEMENTS + " true/false values");
@@ -292,6 +348,7 @@ class Question {
         this.type = QuestionType.TRUE_FALSE;
         this.content = trimmedContent;
         this.options = trimmedStatements;
+        this.optionImageKeys = imageKeys;
         this.correctOption = null;
         this.correctOptions = null;
         this.correctFlags = List.copyOf(correctFlags);
@@ -324,6 +381,7 @@ class Question {
         this.type = QuestionType.SHORT_ANSWER;
         this.content = trimmedContent;
         this.options = List.of();
+        this.optionImageKeys = null;
         this.correctOption = null;
         this.correctOptions = null;
         this.correctFlags = null;
@@ -357,15 +415,44 @@ class Question {
         return List.copyOf(distinct);
     }
 
-    private static List<String> trimOptions(List<String> options) {
+    /**
+     * Bỏ khoảng trắng hai đầu từng lựa chọn. Lựa chọn có hình thì được để trống chữ (ADR-0036), lựa chọn không hình
+     * thì phải có chữ.
+     *
+     * @param imageKeys key ảnh đã chuẩn hóa bằng {@link #normalizeImageKeys}, có thể {@code null}
+     */
+    private static List<String> trimOptions(List<String> options, List<String> imageKeys) {
         Objects.requireNonNull(options, "options");
         if (options.size() < MIN_OPTIONS || options.size() > MAX_OPTIONS) {
             throw new IllegalArgumentException(
                     "options must have between " + MIN_OPTIONS + " and " + MAX_OPTIONS + " items");
         }
-        return options.stream()
-                .map(option -> requireText(option, "option").trim())
-                .toList();
+        List<String> trimmed = new ArrayList<>(options.size());
+        for (int i = 0; i < options.size(); i++) {
+            String option = options.get(i) == null ? "" : options.get(i).trim();
+            boolean hasImage = imageKeys != null && imageKeys.get(i) != null;
+            if (option.isEmpty() && !hasImage) {
+                throw new IllegalArgumentException("option must not be blank");
+            }
+            trimmed.add(option);
+        }
+        return List.copyOf(trimmed);
+    }
+
+    /**
+     * Mảng key ảnh của lựa chọn phải dài bằng mảng lựa chọn; key rỗng coi như không có hình. Không có hình nào thì
+     * trả {@code null} để cột lưu {@code NULL}, không lưu mảng toàn {@code null}.
+     */
+    static List<String> normalizeImageKeys(List<String> imageKeys, List<String> options) {
+        if (imageKeys == null || imageKeys.stream().allMatch(key -> key == null || key.isBlank())) {
+            return null;
+        }
+        if (options == null || imageKeys.size() != options.size()) {
+            throw new IllegalArgumentException("optionImageKeys must have one entry per option");
+        }
+        return Collections.unmodifiableList(imageKeys.stream()
+                .map(key -> key == null || key.isBlank() ? null : key)
+                .collect(ArrayList::new, ArrayList::add, ArrayList::addAll));
     }
 
     private void requireActive() {
@@ -424,6 +511,11 @@ class Question {
 
     String getImageKey() {
         return imageKey;
+    }
+
+    /** Key ảnh của từng lựa chọn, dài bằng các lựa chọn; {@code null} nếu không lựa chọn nào có hình (ADR-0036). */
+    List<String> getOptionImageKeys() {
+        return optionImageKeys;
     }
 
     String getExplanation() {

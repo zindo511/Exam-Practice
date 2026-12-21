@@ -436,6 +436,25 @@ h3.partHeading strong {
     gap: var(--space-2);
 }
 
+/* Lựa chọn có hình (ADR-0036): xếp 2 cột để so các hình mà không phải cuộn; màn hẹp thì về 1 cột. */
+.options:has(> li img) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(240px, 50% - var(--space-3))), 1fr));
+}
+
+/* Ghi chú đứng cạnh thì ép nhỏ hình, nên xuống dưới hình. */
+.options > li:has(img) {
+    flex-wrap: wrap;
+}
+
+.options > li:has(img) .optionText {
+    flex: 1 1 0;
+}
+
+.options > li:has(img) .optionNote {
+    flex-basis: 100%;
+}
+
 .option {
     padding: var(--space-3) var(--space-4);
     border: 1px solid var(--color-divider);

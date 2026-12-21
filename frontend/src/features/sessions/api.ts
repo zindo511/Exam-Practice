@@ -151,6 +151,8 @@ export type AttemptItem = {
     /** Tên chuyên đề và mức độ lúc mở kỳ thi (ADR-0035); `null` nếu câu chưa phân loại. */
     topicName: string | null;
     difficulty: Difficulty | null;
+    /** Hình của từng lựa chọn (ADR-0036), theo thứ tự gốc như `options`; `null` nếu không có hình nào. */
+    optionImageUrls: (string | null)[] | null;
 };
 
 export type TeacherAttempt = {
@@ -181,6 +183,8 @@ export type SessionQuestion = {
     type: QuestionType;
     content: string;
     imageUrl: string | null;
+    /** Hình của từng lựa chọn (ADR-0036), cùng thứ tự với `options`; `null` nếu không có hình nào. */
+    optionImageUrls: (string | null)[] | null;
     options: string[];
     correctOption: number | null;
     correctOptions: number[] | null;

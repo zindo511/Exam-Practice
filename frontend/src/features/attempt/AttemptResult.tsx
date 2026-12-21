@@ -14,7 +14,7 @@ import { Link, useLocation } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
-import { QuestionImage } from '../../shared/QuestionImage';
+import { OptionImage, QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { getMySession, listMyAttempts, type MyAttempt } from '../my-sessions/api';
 import { ATTEMPT_LABEL } from '../my-sessions/labels';
@@ -319,7 +319,12 @@ function QuestionReview({ question, focused }: { question: AttemptQuestion; focu
             {question.type === 'SHORT_ANSWER' ? (
                 <ShortAnswerReview question={question} />
             ) : question.type === 'TRUE_FALSE' ? (
-                <TrueFalseInput statements={question.options} value={question.trueFalse} correctFlags={question.correctFlags} />
+                <TrueFalseInput
+                    statements={question.options}
+                    value={question.trueFalse}
+                    correctFlags={question.correctFlags}
+                    imageUrls={question.optionImageUrls}
+                />
             ) : (
                 <ChoiceReview question={question} />
             )}
@@ -338,7 +343,10 @@ function ChoiceReview({ question }: { question: AttemptQuestion }) {
                 return (
                     <li key={index} className={className}>
                         <span aria-hidden="true" className={styles.letter}>{LETTERS[index]}</span>
-                        <span className={styles.optionText}><MathText text={option} /></span>
+                        <span className={styles.optionText}>
+                            <MathText text={option} />
+                            <OptionImage url={question.optionImageUrls?.[index] ?? null} alt={`Hình của lựa chọn ${LETTERS[index]}`} />
+                        </span>
                         {(chosen || correct) && (
                             <span className={styles.optionNote}>
                                 {chosen && correct ? 'Bạn chọn, đúng' : chosen ? 'Bạn chọn' : 'Đáp án đúng'}

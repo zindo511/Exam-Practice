@@ -1,5 +1,6 @@
 import { CheckCircleOutlined } from '@ant-design/icons';
 import { MathText } from '../../shared/math/MathText';
+import { OptionImage } from '../../shared/QuestionImage';
 import { STATEMENT_LABELS } from './api';
 import { isCorrectOption } from './optionKeys';
 import styles from './QuestionOptions.module.css';
@@ -16,6 +17,8 @@ export type AnswerPart = {
     correctFlags?: (boolean | null)[] | null;
     /** Có giá trị là câu trả lời ngắn (ADR-0025). */
     acceptedAnswers: string[] | null;
+    /** Hình của từng lựa chọn hay từng ý (ADR-0036); `null` là không có hình nào. */
+    optionImageUrls?: (string | null)[] | null;
 };
 
 /**
@@ -27,7 +30,13 @@ export function QuestionOptions({ question }: { question: AnswerPart }) {
         return <AcceptedAnswers answers={question.acceptedAnswers} />;
     }
     if (question.correctFlags != null) {
-        return <TrueFalseStatements statements={question.options} flags={question.correctFlags} />;
+        return (
+            <TrueFalseStatements
+                statements={question.options}
+                flags={question.correctFlags}
+                imageUrls={question.optionImageUrls ?? null}
+            />
+        );
     }
     return (
         <div className={styles.options}>
@@ -37,6 +46,7 @@ export function QuestionOptions({ question }: { question: AnswerPart }) {
                     <span key={index} className={correct ? styles.correct : styles.option}>
                         <span className={styles.optionBody}>
                             {LETTERS[index]}. <MathText text={option} />
+                            <OptionImage url={question.optionImageUrls?.[index] ?? null} alt={`Hình của lựa chọn ${LETTERS[index]}`} thumbnail />
                         </span>
                         {correct && (
                             <>
@@ -69,7 +79,11 @@ export function AcceptedAnswers({ answers }: { answers: string[] }) {
  * Bốn ý a), b), c), d) của câu đúng sai, mỗi ý kèm nhãn Đúng hoặc Sai (ADR-0034). Ý chưa chọn (`null`, khi đang
  * soạn) không có nhãn.
  */
-export function TrueFalseStatements({ statements, flags }: { statements: string[]; flags: (boolean | null)[] }) {
+export function TrueFalseStatements({ statements, flags, imageUrls = null }: {
+    statements: string[];
+    flags: (boolean | null)[];
+    imageUrls?: (string | null)[] | null;
+}) {
     return (
         <div className={styles.statements}>
             {statements.map((statement, index) => {
@@ -78,6 +92,7 @@ export function TrueFalseStatements({ statements, flags }: { statements: string[
                     <span key={index} className={styles.statement}>
                         <span className={styles.optionBody}>
                             {STATEMENT_LABELS[index]}) <MathText text={statement} />
+                            <OptionImage url={imageUrls?.[index] ?? null} alt={`Hình của ý ${STATEMENT_LABELS[index]}`} thumbnail />
                         </span>
                         {flag !== null && (
                             <span className={flag ? styles.flagTrue : styles.flagFalse}>{flag ? 'Đúng' : 'Sai'}</span>

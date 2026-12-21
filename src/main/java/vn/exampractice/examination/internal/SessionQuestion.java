@@ -1,6 +1,8 @@
 package vn.exampractice.examination.internal;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.TreeSet;
@@ -79,6 +81,14 @@ class SessionQuestion {
     /** Trọng số điểm của câu, chép từ đề lúc mở kỳ thi, không đổi (ADR-0034). */
     @Column(nullable = false, updatable = false)
     private int weight;
+
+    /**
+     * Key ảnh của từng lựa chọn chép từ câu gốc (ADR-0036), theo thứ tự gốc của {@link #options}; rỗng nếu không lựa
+     * chọn nào có hình.
+     */
+    @Convert(converter = SessionOptionImageKeysConverter.class)
+    @Column(name = "option_image_keys_json", updatable = false, columnDefinition = "TEXT")
+    private List<String> optionImageKeys;
 
     /** Key ảnh chép từ câu gốc (ADR-0023); rỗng nếu không có ảnh. */
     @Column(name = "image_key", updatable = false, length = 64)
@@ -184,6 +194,7 @@ class SessionQuestion {
         this.sourceQuestionId = Objects.requireNonNull(snapshot.sourceQuestionId(), "sourceQuestionId");
         this.content = Objects.requireNonNull(snapshot.content(), "content");
         this.imageKey = snapshot.imageKey();
+        this.optionImageKeys = optionImageKeysOf(snapshot);
         this.explanation = normalizeExplanation(snapshot.explanation());
         this.topicId = snapshot.topicId();
         this.topicName = snapshot.topicName();
@@ -331,6 +342,23 @@ class SessionQuestion {
 
     List<String> getOptions() {
         return options;
+    }
+
+    /** Key ảnh của từng lựa chọn theo thứ tự gốc; {@code null} nếu không lựa chọn nào có hình (ADR-0036). */
+    List<String> getOptionImageKeys() {
+        return optionImageKeys;
+    }
+
+    /** Mảng key ảnh phải dài bằng các lựa chọn; câu không có lựa chọn hoặc không có hình nào thì {@code null}. */
+    private List<String> optionImageKeysOf(ExamSession.SnapshotQuestion snapshot) {
+        List<String> keys = snapshot.optionImageKeys();
+        if (keys == null || options == null || options.isEmpty() || keys.stream().allMatch(Objects::isNull)) {
+            return null;
+        }
+        if (keys.size() != options.size()) {
+            throw new IllegalArgumentException("optionImageKeys must have one entry per option");
+        }
+        return Collections.unmodifiableList(new ArrayList<>(keys));
     }
 
     String getImageKey() {

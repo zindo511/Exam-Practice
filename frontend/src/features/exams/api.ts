@@ -35,6 +35,8 @@ export type ExamQuestionItem = {
     acceptedAnswers: string[] | null;
     /** Lời giải / giải thích đáp án; `null` nếu chưa có. */
     explanation: string | null;
+    /** Hình của từng lựa chọn (ADR-0036); `null` nếu không có hình nào. */
+    optionImageUrls: (string | null)[] | null;
 };
 
 export type ExamDetail = Exam & { questions: ExamQuestionItem[] };

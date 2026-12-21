@@ -18,7 +18,7 @@ import { BrandLogo } from '../../shared/BrandLogo';
 import { ApiError } from '../../shared/http';
 import { initials } from '../../shared/initials';
 import { MathText } from '../../shared/math/MathText';
-import { QuestionImage } from '../../shared/QuestionImage';
+import { OptionImage, QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import {
     FINISHED_CODES,
@@ -841,6 +841,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                 </p>
                                 <TrueFalseInput
                                     statements={question.options}
+                                    imageUrls={question.optionImageUrls}
                                     value={(() => {
                                         const value = answers[question.questionId];
                                         return isTrueFalseValue(value) ? value.trueFalse : null;
@@ -867,7 +868,13 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                                 onChange={() => toggle(question.questionId, current + 1, index)}
                                             />
                                             <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
-                                            <span className={styles.optionText}><MathText text={option} /></span>
+                                            <span className={styles.optionText}>
+                                                <MathText text={option} />
+                                                <OptionImage
+                                                    url={question.optionImageUrls?.[index] ?? null}
+                                                    alt={`Hình của lựa chọn ${LETTERS[index]}`}
+                                                />
+                                            </span>
                                             {checked && <CheckOutlined aria-hidden="true" className={styles.optionCheck} />}
                                         </label>
                                     );
@@ -888,7 +895,13 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                                 onChange={() => pick(question.questionId, current + 1, index)}
                                             />
                                             <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
-                                            <span className={styles.optionText}><MathText text={option} /></span>
+                                            <span className={styles.optionText}>
+                                                <MathText text={option} />
+                                                <OptionImage
+                                                    url={question.optionImageUrls?.[index] ?? null}
+                                                    alt={`Hình của lựa chọn ${LETTERS[index]}`}
+                                                />
+                                            </span>
                                             {checked && <CheckOutlined aria-hidden="true" className={styles.optionCheck} />}
                                         </label>
                                     );

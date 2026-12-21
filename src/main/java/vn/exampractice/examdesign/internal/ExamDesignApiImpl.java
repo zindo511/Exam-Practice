@@ -92,7 +92,8 @@ class ExamDesignApiImpl implements ExamDesignApi {
                             question.getAcceptedAnswers(), question.getImageKey(), question.getExplanation(),
                             question.getCorrectOptions(), question.getCorrectFlags(), entry.getWeight(),
                             topic == null ? null : topic.getId(), topic == null ? null : topic.getName(),
-                            topic == null ? null : subjectNames.get(topic.getSubjectId()), question.getDifficulty());
+                            topic == null ? null : subjectNames.get(topic.getSubjectId()), question.getDifficulty(),
+                            question.getOptionImageKeys());
                 })
                 .toList();
         return new ExamSnapshot(exam.getId(), exam.getTitle(), exam.getDurationMinutes(), questions);

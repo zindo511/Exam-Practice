@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 
+import vn.exampractice.shared.storage.FileKey;
+
 /**
  * Thứ tự câu hỏi và lựa chọn hiển thị cho một bài làm, suy ra tất định từ hai seed lưu trên {@link Attempt}.
  *
@@ -73,16 +75,30 @@ final class AttemptOrder {
      */
     List<String> orderOptions(SessionQuestion question) {
         Objects.requireNonNull(question, "question");
-        List<String> canonical = question.getOptions();
+        return orderLikeOptions(question, question.getOptions());
+    }
+
+    /**
+     * Đường dẫn hình của từng lựa chọn (ADR-0036), cùng thứ tự với {@link #orderOptions}: hình luôn đi theo lựa chọn
+     * của nó khi đảo đáp án. Rỗng nếu không lựa chọn nào có hình; phần tử rỗng là lựa chọn không có hình.
+     */
+    List<String> orderOptionImageUrls(SessionQuestion question) {
+        Objects.requireNonNull(question, "question");
+        List<String> keys = question.getOptionImageKeys();
+        return keys == null ? null : FileKey.urlsOf(orderLikeOptions(question, keys));
+    }
+
+    /** Sắp {@code canonical} (dài bằng các lựa chọn, phần tử được rỗng) theo thứ tự hiển thị của lựa chọn. */
+    private <T> List<T> orderLikeOptions(SessionQuestion question, List<T> canonical) {
         if (optionOrderSeed == null || !question.shufflesOptions() || canonical.size() <= 1) {
             return canonical;
         }
         int[] order = optionOrder(question);
-        List<String> shuffled = new ArrayList<>(order.length);
+        List<T> shuffled = new ArrayList<>(order.length);
         for (int canonicalIndex : order) {
             shuffled.add(canonical.get(canonicalIndex));
         }
-        return List.copyOf(shuffled);
+        return Collections.unmodifiableList(shuffled);
     }
 
     /**

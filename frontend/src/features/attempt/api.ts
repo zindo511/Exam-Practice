@@ -37,6 +37,8 @@ export type AttemptQuestion = {
     voided: boolean;
     /** Mức độ của câu lúc mở kỳ thi (ADR-0035); `null` nếu câu chưa phân loại. */
     difficulty: Difficulty | null;
+    /** Hình của từng lựa chọn hay từng ý (ADR-0036), cùng thứ tự với `options`; `null` nếu không có hình nào. */
+    optionImageUrls: (string | null)[] | null;
 };
 
 /**
