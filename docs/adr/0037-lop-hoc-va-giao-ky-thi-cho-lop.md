@@ -34,10 +34,12 @@ identity ◀───┤                 ├── examination ◀── proctor
 ### Lớp và thành viên
 
 - `class_classroom`: giáo viên sở hữu, tên, mã lớp, có nhận thành viên mới không, `archived_at`. Mỗi lớp một giáo viên.
-- `class_member`: lớp, học sinh, trạng thái `ACTIVE` hoặc `REMOVED`, `UNIQUE (classroom_id, student_id)`.
-- Học sinh tự vào lớp bằng **mã lớp** 8 ký tự, khác độ dài mã kỳ thi để không nhập nhầm. Giáo viên khóa nhận thành viên và đổi mã lớp được. Khác mã kỳ thi, mã lớp sống cả năm học và đổi mã không ảnh hưởng người đã vào, nên cho đổi.
+- `class_member`: lớp, học sinh, trạng thái `PENDING`, `ACTIVE` hoặc `REMOVED`, `UNIQUE (classroom_id, student_id)`.
+- Học sinh xin vào lớp bằng **mã lớp** 8 ký tự, khác độ dài mã kỳ thi để không nhập nhầm. Giáo viên khóa nhận thành viên và đổi mã lớp được. Khác mã kỳ thi, mã lớp sống cả năm học và đổi mã không ảnh hưởng người đã vào, nên cho đổi.
 - Giới hạn nhập sai theo luật của ADR-0010: sai 5 lần trong 15 phút thì chặn 15 phút, đếm riêng với mã kỳ thi (bảng `class_join_failure`). Phần tính thời gian chặn chuyển sang `shared` để dùng chung.
-- Học sinh bị xóa khỏi lớp chuyển `REMOVED`, **không tự vào lại bằng mã được**; giáo viên khôi phục được. Nhập đúng mã lớp thì nhận `CLASS_MEMBER_REMOVED` (403), báo liên hệ giáo viên, để không bị dẫn vòng giữa mã kỳ thi và mã lớp.
+- Nhập đúng mã lớp thì vào trạng thái `PENDING`, **giáo viên duyệt mới thành thành viên**. Mã lớp sống cả năm và dễ bị chuyển tay, mà vào lớp là vào được mọi kỳ thi giao cho lớp, nên biết mã không đủ để vào. Mọi lớp đều phải duyệt, không có tùy chọn tắt. Người chờ duyệt không thấy, không vào được kỳ thi của lớp và không tính vào sĩ số hay danh sách vắng.
+- Duyệt gửi danh sách ID học sinh (`POST /api/classrooms/{id}/members/approve`) chứ không phải "duyệt hết", để người vừa xin vào sau khi giáo viên tải trang không được duyệt theo.
+- Học sinh bị từ chối hoặc bị xóa khỏi lớp chuyển `REMOVED`, **không tự vào lại bằng mã được**; giáo viên cho vào lại được. Nhập đúng mã lớp thì nhận `CLASS_MEMBER_REMOVED` (403), báo liên hệ giáo viên, để không bị dẫn vòng giữa mã kỳ thi và mã lớp.
 - Xóa lớp là lưu trữ: không nhận thành viên và không giao kỳ thi mới; kỳ thi đã giao vẫn chạy bình thường với danh sách hiện có.
 
 ### Cách vào kỳ thi
@@ -52,7 +54,7 @@ identity ◀───┤                 ├── examination ◀── proctor
 - `exam_session_class` (`session_id`, `classroom_id`, tên lớp lúc giao): một kỳ thi giao được cho **nhiều lớp**, ít nhất một. Thêm, bớt lớp được khi kỳ thi `SCHEDULED` hoặc `OPEN`. Các lớp dùng chung giờ thi; lớp thi khác giờ thì tạo kỳ thi riêng.
 - Kỳ thi được giao hiện trong "Kỳ thi của tôi" ngay cả khi học sinh chưa vào. Học sinh bấm vào thì vào phòng chờ, không cần mã (`POST /api/exam/my-sessions/{id}/join`).
 - Kỳ thi `CLASS` vẫn có mã, làm **lối tắt** cho học sinh trong lớp (giáo viên chiếu mã hoặc gửi link), không phải quyền vào thi.
-- Người ngoài lớp nhập đúng mã của kỳ thi `CLASS` đang nhận tham gia thì nhận `NOT_CLASS_MEMBER` (403): "Bạn chưa tham gia lớp học của kỳ thi này. Hãy dùng mã lớp để vào lớp trước." Không tính là một lần sai. Response không có tên kỳ thi, tên lớp hay giáo viên. Giao diện kèm nút "Nhập mã lớp"; vào lớp xong thì quay lại kỳ thi, không phải gõ lại mã.
+- Người ngoài lớp nhập đúng mã của kỳ thi `CLASS` đang nhận tham gia thì nhận `NOT_CLASS_MEMBER` (403): "Bạn chưa tham gia lớp học của kỳ thi này. Hãy dùng mã lớp để vào lớp trước, hoặc chờ giáo viên duyệt." Không tính là một lần sai. Response không có tên kỳ thi, tên lớp hay giáo viên. Giao diện kèm nút "Nhập mã lớp"; vào lớp xong thì quay lại kỳ thi, không phải gõ lại mã.
 - Thứ tự kiểm tra khi nhập mã: đã tham gia thì cho vào; kỳ thi đã khóa tham gia hoặc kết thúc thì `INVALID_ACCESS_CODE` như ADR-0010; sau đó mới kiểm tra lớp. Gọi thẳng bằng ID kỳ thi mà không có quyền thì vẫn `SESSION_NOT_FOUND`.
 - Khóa tham gia áp dụng cho cả hai cách; học sinh trong lớp bấm vào kỳ thi đang khóa thì nhận `SESSION_JOIN_CLOSED`.
 

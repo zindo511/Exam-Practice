@@ -21,8 +21,8 @@ enum ClassroomErrorCode implements ErrorCode {
     /** Nhập sai mã quá 5 lần trong 15 phút; tạm chặn nhập mã lớp 15 phút. */
     CLASS_CODE_ATTEMPTS_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "Nhập sai mã lớp quá nhiều lần, vui lòng thử lại sau"),
 
-    /** Học sinh đã bị xóa khỏi lớp thì không tự vào lại bằng mã được. */
-    CLASS_MEMBER_REMOVED(HttpStatus.FORBIDDEN, "Bạn đã bị xóa khỏi lớp này. Hãy liên hệ giáo viên để vào lại.");
+    /** Học sinh bị từ chối hoặc đã bị xóa khỏi lớp thì không tự vào lại bằng mã được. */
+    CLASS_MEMBER_REMOVED(HttpStatus.FORBIDDEN, "Bạn không được duyệt hoặc đã bị xóa khỏi lớp này. Hãy liên hệ giáo viên.");
 
     private final HttpStatus status;
     private final String defaultMessage;

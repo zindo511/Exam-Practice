@@ -12,10 +12,13 @@ export type Classroom = {
     archived: boolean;
     /** Số học sinh đang trong lớp. */
     memberCount: number;
+    /** Số học sinh đã nhập mã lớp, chờ duyệt. */
+    pendingCount: number;
     createdAt: string;
 };
 
-export type MemberStatus = 'ACTIVE' | 'REMOVED';
+/** `PENDING` là chờ duyệt; `REMOVED` là bị từ chối hoặc đã xóa khỏi lớp. */
+export type MemberStatus = 'PENDING' | 'ACTIVE' | 'REMOVED';
 
 export type ClassMember = {
     studentId: number;
@@ -23,6 +26,7 @@ export type ClassMember = {
     username: string | null;
     fullName: string | null;
     status: MemberStatus;
+    /** Lúc xin vào khi đang chờ duyệt; lúc được duyệt khi đã trong lớp. */
     joinedAt: string;
 };
 
@@ -70,11 +74,12 @@ export function listMembers(id: number, status: MemberStatus, page: number): Pro
     return http.get(`/api/classrooms/${id}/members?status=${status}&page=${page}&size=${MEMBERS_PAGE_SIZE}`);
 }
 
-/** Học sinh bị xóa không tự vào lại bằng mã được, chỉ giáo viên khôi phục. */
+/** Từ chối người chờ duyệt, hoặc xóa khỏi lớp. Học sinh không tự vào lại bằng mã được, chỉ giáo viên cho vào lại. */
 export function removeMember(id: number, studentId: number): Promise<void> {
     return http.delete(`/api/classrooms/${id}/members/${studentId}`);
 }
 
-export function restoreMember(id: number, studentId: number): Promise<void> {
-    return http.post(`/api/classrooms/${id}/members/${studentId}/restore`);
+/** Cho các học sinh vào lớp: duyệt người đang chờ, hoặc nhận lại người đã xóa. */
+export function approveMembers(id: number, studentIds: number[]): Promise<void> {
+    return http.post(`/api/classrooms/${id}/members/approve`, { studentIds });
 }

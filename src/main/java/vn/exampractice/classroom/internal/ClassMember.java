@@ -35,7 +35,8 @@ class ClassMember {
     @Column(nullable = false, length = 20)
     private MemberStatus status;
 
-    @Column(name = "joined_at", nullable = false, updatable = false)
+    /** Lúc xin vào khi đang chờ duyệt; lúc được duyệt khi đã là thành viên. */
+    @Column(name = "joined_at", nullable = false)
     private Instant joinedAt;
 
     /** Chỉ dành cho JPA. */
@@ -46,26 +47,30 @@ class ClassMember {
         this.classroomId = classroomId;
         this.studentId = studentId;
         this.joinedAt = joinedAt;
-        this.status = MemberStatus.ACTIVE;
+        this.status = MemberStatus.PENDING;
     }
 
-    static ClassMember join(Long classroomId, Long studentId, Instant now) {
+    /** Học sinh nhập đúng mã lớp: chờ giáo viên duyệt. */
+    static ClassMember request(Long classroomId, Long studentId, Instant now) {
         return new ClassMember(Objects.requireNonNull(classroomId, "classroomId"),
                 Objects.requireNonNull(studentId, "studentId"), Objects.requireNonNull(now, "now"));
     }
 
-    /** Xóa khỏi lớp; đã xóa rồi thì không đổi gì. */
+    /** Từ chối yêu cầu, hoặc xóa khỏi lớp; đã xóa rồi thì không đổi gì. */
     void remove() {
         this.status = MemberStatus.REMOVED;
     }
 
-    /** Giáo viên cho vào lại lớp; đang là thành viên thì không đổi gì. */
-    void restore() {
+    /** Giáo viên cho vào lớp: duyệt người đang chờ, hoặc nhận lại người đã xóa; đang trong lớp thì không đổi gì. */
+    void approve(Instant now) {
+        if (status == MemberStatus.PENDING) {
+            this.joinedAt = Objects.requireNonNull(now, "now");
+        }
         this.status = MemberStatus.ACTIVE;
     }
 
-    boolean isActive() {
-        return status == MemberStatus.ACTIVE;
+    boolean isRemoved() {
+        return status == MemberStatus.REMOVED;
     }
 
     Long getId() {

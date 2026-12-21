@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /** Giáo viên quản lý lớp và thành viên (ADR-0037). */
@@ -77,15 +79,49 @@ class ClassroomServiceTest {
     }
 
     @Test
-    void remove_and_restore_keep_the_same_member() {
-        ClassMember member = ClassMember.join(CLASSROOM, STUDENT, Instant.now());
+    void removed_member_can_be_approved_again() {
+        ClassMember member = ClassMember.request(CLASSROOM, STUDENT, Instant.now());
         when(memberRepository.findByClassroomIdAndStudentId(CLASSROOM, STUDENT)).thenReturn(Optional.of(member));
+        when(memberRepository.findByClassroomIdAndStudentIdIn(CLASSROOM, Set.of(STUDENT))).thenReturn(List.of(member));
 
         service.removeMember(TEACHER, CLASSROOM, STUDENT);
         assertThat(member.getStatus()).isEqualTo(MemberStatus.REMOVED);
 
-        service.restoreMember(TEACHER, CLASSROOM, STUDENT);
+        service.approveMembers(TEACHER, CLASSROOM, List.of(STUDENT));
         assertThat(member.getStatus()).isEqualTo(MemberStatus.ACTIVE);
+    }
+
+    /** Lúc vào lớp là lúc được duyệt; người đã trong lớp mà duyệt lại thì không đổi. */
+    @Test
+    void approving_sets_the_joined_time_once() {
+        Instant requested = Instant.parse("2026-12-21T08:00:00Z");
+        ClassMember member = ClassMember.request(CLASSROOM, STUDENT, requested);
+        when(memberRepository.findByClassroomIdAndStudentIdIn(CLASSROOM, Set.of(STUDENT))).thenReturn(List.of(member));
+
+        service.approveMembers(TEACHER, CLASSROOM, List.of(STUDENT, STUDENT));
+        Instant approved = member.getJoinedAt();
+        assertThat(approved).isAfter(requested);
+
+        service.approveMembers(TEACHER, CLASSROOM, List.of(STUDENT));
+        assertThat(member.getJoinedAt()).isEqualTo(approved);
+    }
+
+    @Test
+    void nobody_is_approved_when_one_student_never_asked_to_join() {
+        ClassMember member = ClassMember.request(CLASSROOM, STUDENT, Instant.now());
+        when(memberRepository.findByClassroomIdAndStudentIdIn(CLASSROOM, Set.of(STUDENT, 404L)))
+                .thenReturn(List.of(member));
+
+        assertFails(() -> service.approveMembers(TEACHER, CLASSROOM, List.of(STUDENT, 404L)),
+                ClassroomErrorCode.CLASS_MEMBER_NOT_FOUND);
+        assertThat(member.getStatus()).isEqualTo(MemberStatus.PENDING);
+    }
+
+    @Test
+    void only_the_owner_can_approve() {
+        assertFails(() -> service.approveMembers(8L, CLASSROOM, List.of(STUDENT)),
+                ClassroomErrorCode.CLASSROOM_NOT_FOUND);
+        verifyNoInteractions(memberRepository);
     }
 
     @Test
@@ -98,7 +134,7 @@ class ClassroomServiceTest {
 
     @Test
     void members_page_ignores_client_sort_and_adds_names() {
-        ClassMember member = ClassMember.join(CLASSROOM, STUDENT, Instant.now());
+        ClassMember member = ClassMember.request(CLASSROOM, STUDENT, Instant.now());
         PageRequest unsorted = PageRequest.of(0, 20);
         when(memberRepository.findByClassroomIdAndStatusOrderByJoinedAtAscIdAsc(CLASSROOM, MemberStatus.ACTIVE, unsorted))
                 .thenReturn(new PageImpl<>(List.of(member), unsorted, 1));

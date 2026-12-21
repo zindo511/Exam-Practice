@@ -28,7 +28,7 @@ enum ExaminationErrorCode implements ErrorCode {
 
     /** Nhập đúng mã của kỳ thi giao cho lớp nhưng không thuộc lớp nào được giao; không nêu tên lớp hay kỳ thi. */
     NOT_CLASS_MEMBER(HttpStatus.FORBIDDEN,
-            "Bạn chưa tham gia lớp học của kỳ thi này. Hãy dùng mã lớp để vào lớp trước."),
+            "Bạn chưa tham gia lớp học của kỳ thi này. Hãy dùng mã lớp để vào lớp trước, hoặc chờ giáo viên duyệt."),
 
     /** Học sinh trong lớp bấm vào kỳ thi được giao nhưng giáo viên đã khóa tham gia hoặc kỳ thi đã kết thúc. */
     SESSION_JOIN_CLOSED(HttpStatus.CONFLICT, "Kỳ thi không nhận thêm người tham gia"),

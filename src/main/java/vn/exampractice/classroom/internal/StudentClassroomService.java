@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,14 +36,14 @@ class StudentClassroomService {
     }
 
     /**
-     * Vào lớp bằng mã.
+     * Xin vào lớp bằng mã; giáo viên duyệt rồi mới là thành viên.
      *
      * <ol>
      *   <li>Đang bị tạm chặn vì sai quá nhiều: {@code CLASS_CODE_ATTEMPTS_EXCEEDED}, không kiểm tra mã.</li>
      *   <li>Mã không khớp lớp nào: ghi một lần sai, báo {@code INVALID_CLASS_CODE}.</li>
      *   <li>Lớp đã lưu trữ: {@code INVALID_CLASS_CODE}, không tính là lần sai.</li>
-     *   <li>Đang là thành viên: trả lại lớp, kể cả khi lớp đang khóa nhận thành viên.</li>
-     *   <li>Đã bị xóa khỏi lớp: {@code CLASS_MEMBER_REMOVED}.</li>
+     *   <li>Đang là thành viên hoặc đang chờ duyệt: trả lại lớp, kể cả khi lớp đang khóa nhận thành viên.</li>
+     *   <li>Bị từ chối hoặc đã bị xóa khỏi lớp: {@code CLASS_MEMBER_REMOVED}.</li>
      *   <li>Lớp đang khóa nhận thành viên: {@code INVALID_CLASS_CODE}, không tính là lần sai.</li>
      * </ol>
      */
@@ -63,33 +64,38 @@ class StudentClassroomService {
         Optional<ClassMember> member =
                 memberRepository.findByClassroomIdAndStudentId(classroom.getId(), studentId);
         if (member.isPresent()) {
-            if (!member.get().isActive()) {
+            if (member.get().isRemoved()) {
                 throw new BusinessException(ClassroomErrorCode.CLASS_MEMBER_REMOVED);
             }
-            return toResponse(classroom);
+            return toResponse(classroom, member.get().getStatus());
         }
         if (!classroom.isJoinOpen()) {
             throw new BusinessException(ClassroomErrorCode.INVALID_CLASS_CODE);
         }
-        memberRepository.save(ClassMember.join(classroom.getId(), studentId, now));
-        return toResponse(classroom);
+        memberRepository.save(ClassMember.request(classroom.getId(), studentId, now));
+        return toResponse(classroom, MemberStatus.PENDING);
     }
 
-    /** Các lớp chưa lưu trữ học sinh đang tham gia, theo tên. */
+    /** Các lớp chưa lưu trữ học sinh đang tham gia hoặc đang chờ duyệt, theo tên. */
     @Transactional(readOnly = true)
     List<MyClassroomResponse> list(Long studentId) {
-        List<Classroom> classrooms = classroomRepository.findJoinedBy(studentId);
+        Map<Long, MemberStatus> statuses = memberRepository
+                .findByStudentIdAndStatusIn(studentId, List.of(MemberStatus.ACTIVE, MemberStatus.PENDING)).stream()
+                .collect(Collectors.toMap(ClassMember::getClassroomId, ClassMember::getStatus));
+        List<Classroom> classrooms = statuses.isEmpty() ? List.of()
+                : classroomRepository.findByIdInAndArchivedAtIsNullOrderByNameAscIdAsc(statuses.keySet());
         if (classrooms.isEmpty()) {
             return List.of();
         }
         Map<Long, UserSummary> teachers =
                 identityApi.findUsers(classrooms.stream().map(Classroom::getTeacherId).distinct().toList());
         return classrooms.stream()
-                .map(classroom -> MyClassroomResponse.from(classroom, teachers.get(classroom.getTeacherId())))
+                .map(classroom -> MyClassroomResponse.from(classroom, teachers.get(classroom.getTeacherId()),
+                        statuses.get(classroom.getId()) == MemberStatus.PENDING))
                 .toList();
     }
 
-    /** Lớp học sinh không thuộc về, hoặc đã lưu trữ, thì coi như không có. */
+    /** Lớp học sinh không thuộc về, đang chờ duyệt, hoặc đã lưu trữ, thì coi như không có. */
     @Transactional(readOnly = true)
     MyClassroomResponse get(Long studentId, Long classroomId) {
         if (!memberRepository.existsByClassroomIdAndStudentIdAndStatus(classroomId, studentId, MemberStatus.ACTIVE)) {
@@ -97,13 +103,14 @@ class StudentClassroomService {
         }
         return classroomRepository.findById(classroomId)
                 .filter(classroom -> !classroom.isArchived())
-                .map(this::toResponse)
+                .map(classroom -> toResponse(classroom, MemberStatus.ACTIVE))
                 .orElseThrow(() -> new BusinessException(ClassroomErrorCode.CLASSROOM_NOT_FOUND));
     }
 
-    private MyClassroomResponse toResponse(Classroom classroom) {
+    private MyClassroomResponse toResponse(Classroom classroom, MemberStatus status) {
         Long teacherId = classroom.getTeacherId();
-        return MyClassroomResponse.from(classroom, identityApi.findUsers(List.of(teacherId)).get(teacherId));
+        return MyClassroomResponse.from(classroom, identityApi.findUsers(List.of(teacherId)).get(teacherId),
+                status == MemberStatus.PENDING);
     }
 
     private void requireNotBlocked(Long studentId, Instant now) {

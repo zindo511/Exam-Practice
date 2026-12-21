@@ -91,7 +91,7 @@ class ClassroomController {
         classroomService.archive(user.id(), id);
     }
 
-    /** Thành viên lớp; {@code status=REMOVED} để xem người đã bị xóa khỏi lớp. */
+    /** Thành viên lớp; {@code status=PENDING} để xem người chờ duyệt, {@code REMOVED} để xem người bị từ chối hoặc đã xóa. */
     @GetMapping("/{id}/members")
     PageResponse<ClassMemberResponse> members(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
                                               @RequestParam(defaultValue = "ACTIVE") MemberStatus status,
@@ -99,6 +99,7 @@ class ClassroomController {
         return classroomService.members(user.id(), id, status, pageable);
     }
 
+    /** Từ chối người đang chờ duyệt, hoặc xóa thành viên khỏi lớp. */
     @DeleteMapping("/{id}/members/{studentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void removeMember(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
@@ -106,11 +107,11 @@ class ClassroomController {
         classroomService.removeMember(user.id(), id, studentId);
     }
 
-    /** Cho học sinh đã bị xóa vào lại lớp. */
-    @PostMapping("/{id}/members/{studentId}/restore")
+    /** Cho một hoặc nhiều học sinh vào lớp: duyệt người đang chờ, hoặc nhận lại người đã xóa. */
+    @PostMapping("/{id}/members/approve")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void restoreMember(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
-                       @PathVariable Long studentId) {
-        classroomService.restoreMember(user.id(), id, studentId);
+    void approveMembers(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
+                        @Valid @RequestBody ApproveMembersRequest request) {
+        classroomService.approveMembers(user.id(), id, request.studentIds());
     }
 }

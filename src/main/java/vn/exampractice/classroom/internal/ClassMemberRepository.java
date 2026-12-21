@@ -15,6 +15,11 @@ interface ClassMemberRepository extends JpaRepository<ClassMember, Long> {
 
     Optional<ClassMember> findByClassroomIdAndStudentId(Long classroomId, Long studentId);
 
+    List<ClassMember> findByClassroomIdAndStudentIdIn(Long classroomId, Collection<Long> studentIds);
+
+    /** Các lớp học sinh đang tham gia hoặc đang chờ duyệt. */
+    List<ClassMember> findByStudentIdAndStatusIn(Long studentId, Collection<MemberStatus> statuses);
+
     boolean existsByClassroomIdAndStudentIdAndStatus(Long classroomId, Long studentId, MemberStatus status);
 
     Page<ClassMember> findByClassroomIdAndStatusOrderByJoinedAtAscIdAsc(Long classroomId, MemberStatus status,

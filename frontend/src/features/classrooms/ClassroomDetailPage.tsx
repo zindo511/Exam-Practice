@@ -24,12 +24,16 @@ import { JoinCodePanel } from './JoinCodePanel';
 
 const SESSIONS_TAB = 'sessions';
 
+/** Để số học sinh chờ duyệt tự tăng khi các em nhập mã. */
+const POLL_MS = 10_000;
+
 export function ClassroomDetailPage() {
     const id = Number(useParams().classroomId);
     const classroom = useQuery({
         queryKey: ['classroom', id],
         queryFn: () => getClassroom(id),
         enabled: Number.isInteger(id),
+        refetchInterval: (query) => (query.state.data?.archived === false ? POLL_MS : false),
     });
 
     const notFound = !Number.isInteger(id)
@@ -97,7 +101,7 @@ function ClassroomDetail({ classroom }: { classroom: Classroom }) {
     function confirmChangeCode(): void {
         modal.confirm({
             title: 'Đổi mã lớp?',
-            content: 'Mã và link cũ hết dùng được. Học sinh đã trong lớp không bị ảnh hưởng.',
+            content: 'Mã và link cũ hết dùng được. Học sinh đã trong lớp hoặc đang chờ duyệt không bị ảnh hưởng.',
             okText: 'Đổi mã',
             cancelText: 'Hủy',
             onOk: () => action
@@ -152,7 +156,13 @@ function ClassroomDetail({ classroom }: { classroom: Classroom }) {
                 activeKey={tab}
                 onChange={(key) => setSearchParams(key === SESSIONS_TAB ? { tab: key } : {}, { replace: true })}
                 items={[
-                    { key: 'members', label: 'Học sinh', children: <ClassroomMembers classroom={classroom} /> },
+                    {
+                        key: 'members',
+                        label: classroom.pendingCount > 0 && !classroom.archived
+                            ? `Học sinh (${classroom.pendingCount} chờ duyệt)`
+                            : 'Học sinh',
+                        children: <ClassroomMembers classroom={classroom} />,
+                    },
                     {
                         key: SESSIONS_TAB,
                         label: 'Kỳ thi',

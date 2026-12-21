@@ -7,7 +7,7 @@ import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { CLASSES_PATH } from '../my-sessions/nextStep';
 import { joinClassroom, MY_CLASSROOMS_KEY } from './api';
 
-/** Link vào lớp `/join-class/:code` giáo viên gửi: vào lớp bằng mã trong link rồi mở trang lớp. */
+/** Link vào lớp `/join-class/:code` giáo viên gửi: xin vào lớp bằng mã trong link; đã trong lớp thì mở trang lớp. */
 export function JoinClassByLinkPage() {
     useDocumentTitle('Vào lớp học');
     const { code = '' } = useParams();
@@ -17,8 +17,11 @@ export function JoinClassByLinkPage() {
     const join = useMutation({
         mutationFn: joinClassroom,
         onSuccess: (classroom) => {
-            queryClient.setQueryData(['my-classroom', classroom.id], classroom);
             void queryClient.invalidateQueries({ queryKey: MY_CLASSROOMS_KEY });
+            if (classroom.pending) {
+                return;
+            }
+            queryClient.setQueryData(['my-classroom', classroom.id], classroom);
             void queryClient.invalidateQueries({ queryKey: ['my-sessions'] });
             navigate(`/student/classrooms/${classroom.id}`, { replace: true });
         },
@@ -41,6 +44,17 @@ export function JoinClassByLinkPage() {
                 status="warning"
                 title="Không vào được lớp"
                 subTitle={join.error.message}
+                actionLabel="Về Lớp của tôi"
+                to={CLASSES_PATH}
+            />
+        );
+    }
+    if (join.data?.pending) {
+        return (
+            <StatusView
+                centered={false}
+                title={`Đã gửi yêu cầu vào lớp ${join.data.name}`}
+                subTitle="Giáo viên duyệt xong thì lớp và các kỳ thi của lớp hiện ở tab Lớp của tôi."
                 actionLabel="Về Lớp của tôi"
                 to={CLASSES_PATH}
             />

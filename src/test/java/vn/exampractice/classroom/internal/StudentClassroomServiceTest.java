@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -67,15 +68,15 @@ class StudentClassroomServiceTest {
     }
 
     @Test
-    void right_code_adds_member_ignoring_case_and_spaces() {
+    void right_code_asks_to_join_ignoring_case_and_spaces() {
         MyClassroomResponse joined = service.join(STUDENT, " abcd2345 ");
 
-        assertThat(joined).isEqualTo(new MyClassroomResponse(CLASSROOM, "10A1", "Trần Bình"));
+        assertThat(joined).isEqualTo(new MyClassroomResponse(CLASSROOM, "10A1", "Trần Bình", true));
         ArgumentCaptor<ClassMember> saved = ArgumentCaptor.forClass(ClassMember.class);
         verify(memberRepository).save(saved.capture());
         assertThat(saved.getValue().getClassroomId()).isEqualTo(CLASSROOM);
         assertThat(saved.getValue().getStudentId()).isEqualTo(STUDENT);
-        assertThat(saved.getValue().isActive()).isTrue();
+        assertThat(saved.getValue().getStatus()).isEqualTo(MemberStatus.PENDING);
     }
 
     @Test
@@ -101,19 +102,41 @@ class StudentClassroomServiceTest {
         classroom.lockJoin();
         givenMember();
 
-        assertThat(service.join(STUDENT, CODE).id()).isEqualTo(CLASSROOM);
+        MyClassroomResponse joined = service.join(STUDENT, CODE);
+
+        assertThat(joined.id()).isEqualTo(CLASSROOM);
+        assertThat(joined.pending()).isFalse();
         verify(memberRepository, never()).save(any());
     }
 
     @Test
-    void removed_member_cannot_come_back_by_code_until_restored() {
+    void removed_member_cannot_come_back_by_code_until_approved() {
         ClassMember member = givenMember();
         member.remove();
         assertFails(CODE, ClassroomErrorCode.CLASS_MEMBER_REMOVED);
         verifyNoInteractions(failureRecorder);
 
-        member.restore();
+        member.approve(Instant.now());
         assertThat(service.join(STUDENT, CODE).id()).isEqualTo(CLASSROOM);
+    }
+
+    @Test
+    void asking_again_while_waiting_does_not_add_another_request() {
+        when(memberRepository.findByClassroomIdAndStudentId(CLASSROOM, STUDENT))
+                .thenReturn(Optional.of(ClassMember.request(CLASSROOM, STUDENT, Instant.now())));
+
+        assertThat(service.join(STUDENT, CODE).pending()).isTrue();
+        verify(memberRepository, never()).save(any());
+    }
+
+    @Test
+    void list_marks_classrooms_waiting_for_approval() {
+        when(memberRepository.findByStudentIdAndStatusIn(STUDENT, List.of(MemberStatus.ACTIVE, MemberStatus.PENDING)))
+                .thenReturn(List.of(ClassMember.request(CLASSROOM, STUDENT, Instant.now())));
+        when(classroomRepository.findByIdInAndArchivedAtIsNullOrderByNameAscIdAsc(Set.of(CLASSROOM)))
+                .thenReturn(List.of(classroom));
+
+        assertThat(service.list(STUDENT)).containsExactly(new MyClassroomResponse(CLASSROOM, "10A1", "Trần Bình", true));
     }
 
     @Test
@@ -142,7 +165,8 @@ class StudentClassroomServiceTest {
     }
 
     private ClassMember givenMember() {
-        ClassMember member = ClassMember.join(CLASSROOM, STUDENT, Instant.now());
+        ClassMember member = ClassMember.request(CLASSROOM, STUDENT, Instant.now());
+        member.approve(Instant.now());
         when(memberRepository.findByClassroomIdAndStudentId(CLASSROOM, STUDENT)).thenReturn(Optional.of(member));
         return member;
     }

@@ -53,9 +53,16 @@ export function ClassroomListPage() {
         {
             title: 'Học sinh',
             key: 'memberCount',
-            width: 130,
+            width: 150,
             ...labelCell('Học sinh'),
-            render: (_, classroom) => <span className={styles.tabular}>{classroom.memberCount}</span>,
+            render: (_, classroom) => (
+                <Flex vertical gap={2} align="flex-start">
+                    <span className={styles.tabular}>{classroom.memberCount}</span>
+                    {!archived && classroom.pendingCount > 0 && (
+                        <span className={styles.warning}>{classroom.pendingCount} chờ duyệt</span>
+                    )}
+                </Flex>
+            ),
         },
         // Lớp đã lưu trữ không nhận học sinh nữa, nên không hiện mã.
         ...(archived ? [] : [codeColumn]),
@@ -105,7 +112,7 @@ export function ClassroomListPage() {
                                 <EmptyState
                                     icon={<TeamOutlined />}
                                     title="Chưa có lớp nào"
-                                    description="Tạo lớp rồi gửi mã lớp cho học sinh. Giao kỳ thi cho lớp thì học sinh vào thẳng, không cần mã tham gia."
+                                    description="Tạo lớp rồi gửi mã lớp cho học sinh, sau đó duyệt các em vào lớp. Giao kỳ thi cho lớp thì học sinh vào thẳng, không cần mã tham gia."
                                     actions={createButton}
                                 />
                             ),

@@ -120,7 +120,24 @@ Trạng thái lưu ở cột `status` ([ADR-0030](adr/0030-vai-tro-quan-tri-admi
 - Admin không khóa, không từ chối chính mình (`CANNOT_MODIFY_SELF`).
 - Thao tác sai trạng thái (duyệt tài khoản không chờ duyệt, khóa tài khoản đang chờ, mở khóa tài khoản không bị khóa) trả `INVALID_ACCOUNT_STATE`.
 
-## 5. Những thứ không phải state machine
+## 5. Thành viên lớp (`ClassMember`, module `classroom`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING : học sinh nhập mã lớp
+    PENDING --> ACTIVE : approve()
+    PENDING --> REMOVED : remove() (từ chối)
+    ACTIVE --> REMOVED : remove() (xóa khỏi lớp)
+    REMOVED --> ACTIVE : approve() (cho vào lại)
+```
+
+Trạng thái lưu ở cột `status` ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)).
+
+- Chỉ giáo viên của lớp được duyệt, từ chối, xóa; lớp đã lưu trữ thì không đổi được nữa (`CLASSROOM_ARCHIVED`).
+- Chỉ `ACTIVE` là thành viên: thấy và vào được kỳ thi giao cho lớp, tính vào sĩ số và danh sách vắng.
+- `REMOVED` nhập lại mã lớp thì nhận `CLASS_MEMBER_REMOVED`, không quay về `PENDING`.
+
+## 6. Những thứ không phải state machine
 
 | Khái niệm | Vì sao không có trạng thái riêng |
 |---|---|

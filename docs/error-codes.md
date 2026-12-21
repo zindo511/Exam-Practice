@@ -74,10 +74,10 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 |---|---|---|
 | `CLASSROOM_NOT_FOUND` | 404 | Lớp không tồn tại hoặc của giáo viên khác; với học sinh: không thuộc lớp, hoặc lớp đã lưu trữ ([ADR-0037](adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)) |
 | `CLASSROOM_ARCHIVED` | 409 | Sửa lớp đã lưu trữ hoặc thành viên của lớp đó |
-| `CLASS_MEMBER_NOT_FOUND` | 404 | Xóa hoặc khôi phục học sinh chưa từng vào lớp |
+| `CLASS_MEMBER_NOT_FOUND` | 404 | Duyệt, từ chối hoặc xóa học sinh chưa từng nhập mã lớp |
 | `INVALID_CLASS_CODE` | 409 | Mã lớp sai, lớp đã lưu trữ hoặc đang khóa nhận thành viên; chỉ mã sai mới tính vào giới hạn nhập sai |
 | `CLASS_CODE_ATTEMPTS_EXCEEDED` | 429 | Nhập sai mã lớp 5 lần trong 15 phút; tạm chặn nhập mã lớp 15 phút |
-| `CLASS_MEMBER_REMOVED` | 403 | Học sinh đã bị xóa khỏi lớp nhập lại mã lớp; phải nhờ giáo viên khôi phục |
+| `CLASS_MEMBER_REMOVED` | 403 | Học sinh bị từ chối hoặc đã bị xóa khỏi lớp nhập lại mã lớp; phải nhờ giáo viên cho vào lại |
 
 ### examination
 

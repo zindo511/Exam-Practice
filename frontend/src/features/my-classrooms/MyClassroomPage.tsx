@@ -32,7 +32,7 @@ export function MyClassroomPage() {
                 centered={false}
                 status="404"
                 title="Không tìm thấy lớp học"
-                subTitle="Bạn không ở trong lớp này, hoặc lớp đã được lưu trữ."
+                subTitle="Bạn không ở trong lớp này, đang chờ giáo viên duyệt, hoặc lớp đã được lưu trữ."
                 actionLabel="Về Lớp của tôi"
                 to={CLASSES_PATH}
             />

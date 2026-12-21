@@ -44,8 +44,8 @@ export function JoinCodePanel({ classroom, pending, onToggleJoin, onChangeCode }
                 <span className={styles.bigCode}>{classroom.joinCode}</span>
                 <span className={classroom.joinOpen ? styles.muted : styles.warning}>
                     {classroom.joinOpen
-                        ? 'Học sinh nhập mã này một lần để vào lớp.'
-                        : 'Đã khóa: học sinh mới không vào lớp được.'}
+                        ? 'Học sinh nhập mã này một lần, bạn duyệt rồi mới vào lớp.'
+                        : 'Đã khóa: học sinh mới không xin vào lớp được.'}
                 </span>
             </div>
             <Flex wrap align="center" gap={8}>

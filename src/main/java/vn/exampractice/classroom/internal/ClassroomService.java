@@ -1,8 +1,10 @@
 package vn.exampractice.classroom.internal;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -38,7 +40,7 @@ class ClassroomService {
         this.identityApi = identityApi;
     }
 
-    /** Các lớp của giáo viên, mới nhất trước, kèm sĩ số lấy bằng một truy vấn. */
+    /** Các lớp của giáo viên, mới nhất trước, kèm sĩ số và số người chờ duyệt, mỗi số một truy vấn. */
     @Transactional(readOnly = true)
     List<ClassroomResponse> list(Long teacherId, boolean archived) {
         List<Classroom> classrooms = archived
@@ -47,12 +49,12 @@ class ClassroomService {
         if (classrooms.isEmpty()) {
             return List.of();
         }
-        Map<Long, Long> counts = memberRepository
-                .countByClassroomIds(classrooms.stream().map(Classroom::getId).toList(), MemberStatus.ACTIVE).stream()
-                .collect(Collectors.toMap(ClassMemberRepository.MemberCount::getClassroomId,
-                        ClassMemberRepository.MemberCount::getTotal));
+        List<Long> ids = classrooms.stream().map(Classroom::getId).toList();
+        Map<Long, Long> members = countMembers(ids, MemberStatus.ACTIVE);
+        Map<Long, Long> pending = countMembers(ids, MemberStatus.PENDING);
         return classrooms.stream()
-                .map(classroom -> ClassroomResponse.from(classroom, counts.getOrDefault(classroom.getId(), 0L)))
+                .map(classroom -> ClassroomResponse.from(classroom, members.getOrDefault(classroom.getId(), 0L),
+                        pending.getOrDefault(classroom.getId(), 0L)))
                 .toList();
     }
 
@@ -65,7 +67,7 @@ class ClassroomService {
     ClassroomResponse create(Long teacherId, ClassroomRequest request) {
         Classroom classroom = classroomRepository.save(
                 Classroom.create(teacherId, request.name(), uniqueCode(), Instant.now()));
-        return ClassroomResponse.from(classroom, 0);
+        return ClassroomResponse.from(classroom, 0, 0);
     }
 
     @Transactional
@@ -110,15 +112,26 @@ class ClassroomService {
                 ClassMemberResponse.from(member, users.get(member.getStudentId()))));
     }
 
-    /** Xóa học sinh khỏi lớp; học sinh không tự vào lại bằng mã được. */
+    /** Từ chối người chờ duyệt, hoặc xóa học sinh khỏi lớp; học sinh không tự vào lại bằng mã được. */
     @Transactional
     void removeMember(Long teacherId, Long classroomId, Long studentId) {
-        findMember(teacherId, classroomId, studentId).remove();
+        findOwned(teacherId, classroomId).requireNotArchived();
+        memberRepository.findByClassroomIdAndStudentId(classroomId, studentId)
+                .orElseThrow(() -> new BusinessException(ClassroomErrorCode.CLASS_MEMBER_NOT_FOUND))
+                .remove();
     }
 
+    /** Cho các học sinh vào lớp; có ai chưa từng nhập mã lớp thì báo lỗi và không duyệt ai. */
     @Transactional
-    void restoreMember(Long teacherId, Long classroomId, Long studentId) {
-        findMember(teacherId, classroomId, studentId).restore();
+    void approveMembers(Long teacherId, Long classroomId, Collection<Long> studentIds) {
+        findOwned(teacherId, classroomId).requireNotArchived();
+        Set<Long> wanted = Set.copyOf(studentIds);
+        List<ClassMember> members = memberRepository.findByClassroomIdAndStudentIdIn(classroomId, wanted);
+        if (members.size() < wanted.size()) {
+            throw new BusinessException(ClassroomErrorCode.CLASS_MEMBER_NOT_FOUND);
+        }
+        Instant now = Instant.now();
+        members.forEach(member -> member.approve(now));
     }
 
     private ClassroomResponse change(Long teacherId, Long classroomId, Consumer<Classroom> action) {
@@ -129,18 +142,19 @@ class ClassroomService {
 
     private ClassroomResponse toResponse(Classroom classroom) {
         return ClassroomResponse.from(classroom,
-                memberRepository.countByClassroomIdAndStatus(classroom.getId(), MemberStatus.ACTIVE));
+                memberRepository.countByClassroomIdAndStatus(classroom.getId(), MemberStatus.ACTIVE),
+                memberRepository.countByClassroomIdAndStatus(classroom.getId(), MemberStatus.PENDING));
+    }
+
+    private Map<Long, Long> countMembers(List<Long> classroomIds, MemberStatus status) {
+        return memberRepository.countByClassroomIds(classroomIds, status).stream()
+                .collect(Collectors.toMap(ClassMemberRepository.MemberCount::getClassroomId,
+                        ClassMemberRepository.MemberCount::getTotal));
     }
 
     private Classroom findOwned(Long teacherId, Long classroomId) {
         return classroomRepository.findByIdAndTeacherId(classroomId, teacherId)
                 .orElseThrow(() -> new BusinessException(ClassroomErrorCode.CLASSROOM_NOT_FOUND));
-    }
-
-    private ClassMember findMember(Long teacherId, Long classroomId, Long studentId) {
-        findOwned(teacherId, classroomId).requireNotArchived();
-        return memberRepository.findByClassroomIdAndStudentId(classroomId, studentId)
-                .orElseThrow(() -> new BusinessException(ClassroomErrorCode.CLASS_MEMBER_NOT_FOUND));
     }
 
     private String uniqueCode() {

@@ -5,8 +5,6 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 
 /** Lớp học. */
 interface ClassroomRepository extends JpaRepository<Classroom, Long> {
@@ -23,13 +21,5 @@ interface ClassroomRepository extends JpaRepository<Classroom, Long> {
 
     List<Classroom> findByIdInAndTeacherIdAndArchivedAtIsNull(Collection<Long> ids, Long teacherId);
 
-    /** Các lớp chưa lưu trữ mà học sinh đang là thành viên, theo tên. */
-    @Query("""
-            select c from Classroom c
-            where c.archivedAt is null
-              and c.id in (select m.classroomId from ClassMember m
-                           where m.studentId = :studentId
-                             and m.status = vn.exampractice.classroom.internal.MemberStatus.ACTIVE)
-            order by c.name asc, c.id asc""")
-    List<Classroom> findJoinedBy(@Param("studentId") Long studentId);
+    List<Classroom> findByIdInAndArchivedAtIsNullOrderByNameAscIdAsc(Collection<Long> ids);
 }

@@ -25,13 +25,17 @@ class StudentClassroomController {
         this.studentClassroomService = studentClassroomService;
     }
 
-    /** Vào lớp bằng mã lớp; đã trong lớp thì trả lại lớp đó. Sai 5 lần trong 15 phút thì bị tạm chặn (429). */
+    /**
+     * Xin vào lớp bằng mã lớp, chờ giáo viên duyệt ({@code pending = true}); đã trong lớp hoặc đang chờ thì trả lại
+     * lớp đó. Sai 5 lần trong 15 phút thì bị tạm chặn (429).
+     */
     @PostMapping("/join")
     MyClassroomResponse join(@AuthenticationPrincipal AuthenticatedUser user,
                              @Valid @RequestBody JoinClassroomRequest request) {
         return studentClassroomService.join(user.id(), request.joinCode());
     }
 
+    /** Các lớp đang tham gia, kể cả lớp đang chờ duyệt. */
     @GetMapping("/mine")
     List<MyClassroomResponse> list(@AuthenticationPrincipal AuthenticatedUser user) {
         return studentClassroomService.list(user.id());
