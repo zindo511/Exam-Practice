@@ -44,6 +44,8 @@ import { TRUE_FALSE_STATEMENTS, type Difficulty, type QuestionType } from './api
  *   "Hiểu", "Vận dụng", hoặc "Nhận biết", "Thông hiểu", viết tắt "NB", "TH", "VD"; không phân biệt hoa thường. Câu
  *   không ghi thì lấy mức độ chung của cả lô.
  *
+ * Lựa chọn chỉ có hình thì để trống sau chữ cái ("A."), rồi gắn hình ở phần xem trước (ADR-0036).
+ *
  * Giới hạn giống backend: 2–6 lựa chọn, nội dung tối đa 2000 ký tự, mỗi lựa chọn tối đa 500 ký tự; 1–10 đáp án
  * chấp nhận được, mỗi đáp án tối đa 200 ký tự.
  */
@@ -58,7 +60,7 @@ export const MAX_EXPLANATION_LENGTH = 4000;
 
 const LETTERS = 'ABCDEF';
 
-/** Một câu đọc được; `errors` rỗng thì gửi lên được. */
+/** Một câu đọc được; `errors` rỗng và không còn {@link blankOptionErrors} thì gửi lên được. */
 export type ParsedQuestion = {
     /** Dòng đầu của câu trong đoạn text, bắt đầu từ 1, để báo lỗi đúng chỗ. */
     line: number;
@@ -143,6 +145,22 @@ export function parseQuestions(text: string): ParsedQuestion[] {
     return blocks.map((block) => parseBlock(block.start, block.lines));
 }
 
+/**
+ * Lỗi của các lựa chọn, các ý để trống chữ mà chưa có hình (ADR-0036). Tách khỏi `errors` vì hình gắn ở phần xem trước,
+ * không nằm trong đoạn text.
+ */
+export function blankOptionErrors(question: ParsedQuestion, hasImage: (index: number) => boolean): string[] {
+    return question.options.flatMap((option, index) => {
+        if (option !== '' || hasImage(index)) {
+            return [];
+        }
+        const label = question.type === 'TRUE_FALSE'
+            ? `Ý ${'abcdef'[index] ?? index + 1}`
+            : `Lựa chọn ${LETTERS[index] ?? index + 1}`;
+        return [`${label} đang trống: ghi chữ hoặc thêm hình.`];
+    });
+}
+
 /** Đáp án ghi sau "Đáp án:" của một dòng; `null` nếu dòng không phải dòng đáp án. */
 function answerOf(line: string, offset: number): string | null {
     const letter = ANSWER_LETTER_LINE.exec(line);
@@ -208,7 +226,7 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
         }
         if (options.length > 0) {
             // Lựa chọn dài bị xuống dòng: nối vào lựa chọn trước.
-            options[options.length - 1] = `${options[options.length - 1]} ${line}`;
+            options[options.length - 1] = `${options[options.length - 1]} ${line}`.trim();
             return;
         }
         contentLines.push(offset === 0 ? line.replace(NUMBER_PREFIX, '') : line);
@@ -297,9 +315,7 @@ function choiceAnswer(options: string[], answerText: string | null, errors: stri
         errors.push(`Tối đa ${MAX_OPTIONS} lựa chọn.`);
     }
     options.forEach((option, index) => {
-        if (option === '') {
-            errors.push(`Lựa chọn ${LETTERS[index] ?? index + 1} đang trống.`);
-        } else if (option.length > MAX_OPTION_LENGTH) {
+        if (option.length > MAX_OPTION_LENGTH) {
             errors.push(`Lựa chọn ${LETTERS[index] ?? index + 1} dài quá ${MAX_OPTION_LENGTH} ký tự.`);
         }
     });
@@ -339,11 +355,8 @@ function checkTrueFalse(statements: string[], flags: boolean[], answerText: stri
         errors.push(`Câu đúng sai cần đúng ${TRUE_FALSE_STATEMENTS} ý a), b), c), d).`);
     }
     statements.forEach((statement, index) => {
-        const label = 'abcdef'[index] ?? String(index + 1);
-        if (statement === '') {
-            errors.push(`Ý ${label} đang trống.`);
-        } else if (statement.length > MAX_OPTION_LENGTH) {
-            errors.push(`Ý ${label} dài quá ${MAX_OPTION_LENGTH} ký tự.`);
+        if (statement.length > MAX_OPTION_LENGTH) {
+            errors.push(`Ý ${'abcdef'[index] ?? index + 1} dài quá ${MAX_OPTION_LENGTH} ký tự.`);
         }
     });
     if (flags.length !== TRUE_FALSE_STATEMENTS) {

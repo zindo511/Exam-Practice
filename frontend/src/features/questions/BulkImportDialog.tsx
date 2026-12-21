@@ -4,10 +4,10 @@ import { Alert, Button, Checkbox, Input, Modal, Select } from 'antd';
 import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
 import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
-import { QuestionImage } from '../../shared/QuestionImage';
+import { OptionImage, QuestionImage } from '../../shared/QuestionImage';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import {
-    createQuestions, DIFFICULTIES, DIFFICULTY_LABELS, findDuplicates, IMAGE_ACCEPT, type Difficulty, type Question,
+    createQuestions, DIFFICULTIES, DIFFICULTY_LABELS, findDuplicates, IMAGE_ACCEPT, STATEMENT_LABELS, type Difficulty, type Question,
     type QuestionInput, type UploadedImage,
 } from './api';
 import { useSubjects } from './subjects';
@@ -15,7 +15,7 @@ import { TopicSelect } from './TopicSelect';
 import styles from './BulkImportDialog.module.css';
 import { toMarks } from './duplicates';
 import { isCorrectOption } from './optionKeys';
-import { parseQuestions, type ParsedQuestion } from './parseQuestions';
+import { blankOptionErrors, MAX_OPTIONS, parseQuestions, type ParsedQuestion } from './parseQuestions';
 import { AcceptedAnswers, TrueFalseStatements } from './QuestionOptions';
 import { firstImage, IMAGE_UPLOAD_KEY, useImageUpload } from './useImageUpload';
 
@@ -56,28 +56,41 @@ c) $f(-x) = f(x)$ với mọi $x$
 d) $f(x) \\ge 0$ với mọi $x$
 Đáp án: Đ S Đ Đ`;
 
+/** Hình của một câu đang nhập: hình chung của câu và hình của từng lựa chọn, từng ý (ADR-0036). */
+type Images = { question: UploadedImage | null; options: (UploadedImage | null)[] };
+
+const NO_IMAGES: Images = { question: null, options: [] };
+
 /** Câu đã đọc được, không còn lỗi, thành dữ liệu gửi lên. */
-function toInput(q: ParsedQuestion, image: UploadedImage | undefined): QuestionInput {
-    const imageKey = image?.key ?? null;
+function toInput(q: ParsedQuestion, images: Images): QuestionInput {
+    const common = { content: q.content, imageKey: images.question?.key ?? null, explanation: q.explanation };
     if (q.type === 'SHORT_ANSWER') {
-        return { type: 'SHORT_ANSWER', content: q.content, acceptedAnswers: q.acceptedAnswers, imageKey, explanation: q.explanation };
+        return { ...common, type: 'SHORT_ANSWER', acceptedAnswers: q.acceptedAnswers };
     }
+    // Lấy theo số lựa chọn hiện có: bớt lựa chọn sau khi gắn hình thì hình thừa không được gửi.
+    const keys = q.options.map((_, index) => images.options[index]?.key ?? null);
+    const choices = { ...common, options: q.options, optionImageKeys: keys.some((key) => key !== null) ? keys : null };
     if (q.type === 'TRUE_FALSE') {
-        return { type: 'TRUE_FALSE', content: q.content, options: q.options, correctFlags: q.correctFlags!, imageKey, explanation: q.explanation };
+        return { ...choices, type: 'TRUE_FALSE', correctFlags: q.correctFlags! };
     }
     if (q.type === 'MULTIPLE_CHOICE') {
-        return { type: 'MULTIPLE_CHOICE', content: q.content, options: q.options, correctOptions: q.correctOptions!, imageKey, explanation: q.explanation };
+        return { ...choices, type: 'MULTIPLE_CHOICE', correctOptions: q.correctOptions! };
     }
-    return { type: 'SINGLE_CHOICE', content: q.content, options: q.options, correctOption: q.correctOption!, imageKey, explanation: q.explanation };
+    return { ...choices, type: 'SINGLE_CHOICE', correctOption: q.correctOption! };
 }
 
 /**
- * Ô hình của một câu trong danh sách xem trước. Dán ảnh (Ctrl+V) cần biết dán vào câu nào, nên bấm vào ô của câu
- * đó trước rồi mới dán; cũng kéo thả hoặc chọn file được.
+ * Ô hình của một câu, hay của một lựa chọn, trong danh sách xem trước. Dán ảnh (Ctrl+V) cần biết dán vào đâu, nên bấm
+ * vào ô đó trước rồi mới dán; cũng kéo thả hoặc chọn file được.
  */
-function ImageCell({ number, image, onChange }: {
-    number: number;
-    image: UploadedImage | undefined;
+function ImageCell({ label, image, compact = false, iconOnly = false, onChange }: {
+    /** "câu 3", "lựa chọn A của câu 3": dùng trong nhãn cho trình đọc màn hình. */
+    label: string;
+    image: UploadedImage | null;
+    /** Ô nhỏ nằm trong dòng lựa chọn. */
+    compact?: boolean;
+    /** Chưa có hình thì chỉ hiện biểu tượng, để lựa chọn đã có chữ không dài thêm. */
+    iconOnly?: boolean;
     onChange: (image: UploadedImage | null) => void;
 }) {
     const fileRef = useRef<HTMLInputElement>(null);
@@ -94,11 +107,11 @@ function ImageCell({ number, image, onChange }: {
     }
 
     return (
-        <div className={styles.image}>
+        <div className={compact ? styles.imageCompact : styles.image}>
             <div
                 className={[
                     styles.imageDrop,
-                    image === undefined ? styles.imageDropEmpty : '',
+                    image === null ? styles.imageDropEmpty : '',
                     dragging ? styles.imageDropActive : '',
                 ].join(' ')}
                 onPaste={(event: ClipboardEvent<HTMLDivElement>) => {
@@ -117,16 +130,19 @@ function ImageCell({ number, image, onChange }: {
                     take(event.dataTransfer.files);
                 }}
             >
-                {image === undefined ? (
+                {image === null ? (
                     <>
                         <button
                             type="button"
                             className={styles.imageTrigger}
-                            aria-label={`Thêm hình cho câu ${number}: nhấn để dán Ctrl+V hoặc chọn file`}
+                            title={`Thêm hình cho ${label}`}
+                            aria-label={`Thêm hình cho ${label}: nhấn để dán Ctrl+V hoặc chọn file`}
                             onClick={(event) => event.currentTarget.focus()}
                         >
                             <PictureOutlined aria-hidden="true" className={styles.imageIcon} />
-                            <span className={styles.imageAdd}>{upload.isPending ? 'Đang tải ảnh lên…' : 'Thêm hình'}</span>
+                            {(!iconOnly || upload.isPending) && (
+                                <span className={styles.imageAdd}>{upload.isPending ? 'Đang tải ảnh lên…' : compact ? 'Thêm hình' : 'Thêm hình cho câu'}</span>
+                            )}
                         </button>
                         {/* Chỉ hiện khi bấm vào nút hoặc đang kéo ảnh tới, để câu không có hình chỉ chiếm một dòng nhỏ. */}
                         <span className={styles.imageHintFocus}>
@@ -136,7 +152,7 @@ function ImageCell({ number, image, onChange }: {
                                     <button
                                         type="button"
                                         className={styles.pickLink}
-                                        aria-label={`Chọn file hình cho câu ${number}`}
+                                        aria-label={`Chọn file hình cho ${label}`}
                                         onClick={() => fileRef.current?.click()}
                                     >
                                         chọn file
@@ -147,15 +163,19 @@ function ImageCell({ number, image, onChange }: {
                     </>
                 ) : (
                     <>
-                        <QuestionImage url={image.url} alt={`Hình của câu ${number}`} thumbnail />
-                        <span className={styles.imageHint}>
-                            {upload.isPending ? 'Đang tải ảnh lên…' : 'Ctrl+V hoặc kéo thả để thay hình'}
-                        </span>
+                        {compact
+                            ? <OptionImage url={image.url} alt={`Hình của ${label}`} thumbnail />
+                            : <QuestionImage url={image.url} alt={`Hình của ${label}`} thumbnail />}
+                        {!compact && (
+                            <span className={styles.imageHint}>
+                                {upload.isPending ? 'Đang tải ảnh lên…' : 'Ctrl+V hoặc kéo thả để thay hình'}
+                            </span>
+                        )}
                         <span className={styles.imageActions}>
                             <Button
                                 size="small"
                                 loading={upload.isPending}
-                                aria-label={`Đổi hình cho câu ${number}`}
+                                aria-label={`Đổi hình cho ${label}`}
                                 onClick={() => fileRef.current?.click()}
                             >
                                 Đổi hình
@@ -165,7 +185,7 @@ function ImageCell({ number, image, onChange }: {
                                 type="text"
                                 danger
                                 disabled={upload.isPending}
-                                aria-label={`Bỏ hình của câu ${number}`}
+                                aria-label={`Bỏ hình của ${label}`}
                                 onClick={() => onChange(null)}
                             >
                                 Bỏ hình
@@ -215,25 +235,33 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
     // Tách lại sau khi ngừng gõ một chút, để danh sách xem trước không nhảy theo từng phím.
     const settled = useDebouncedValue(text, 250);
     const parsed = useMemo(() => parseQuestions(settled), [settled]);
-    const invalid = parsed.filter((q) => q.errors.length > 0);
     /**
      * Hình gắn theo nội dung câu chứ không theo vị trí: thêm hay bớt câu phía trên thì hình không nhảy sang câu
-     * khác. Sửa nội dung câu thì phải gắn lại hình.
+     * khác. Các câu cùng nội dung (ví dụ "Hình nào là đồ thị của hàm số?") phân biệt bằng lần xuất hiện. Sửa nội
+     * dung câu thì phải gắn lại hình.
      */
-    const [images, setImages] = useState<Map<string, UploadedImage>>(new Map());
+    const [images, setImages] = useState<Map<string, Images>>(new Map());
+    const imageKeys = useMemo(() => contentKeys(parsed), [parsed]);
+    const imagesAt = (index: number): Images => images.get(imageKeys[index]!) ?? NO_IMAGES;
+    const errorsOf = parsed.map((q, index) => [
+        ...q.errors,
+        ...blankOptionErrors(q, (option) => imagesAt(index).options[option] != null),
+    ]);
+    const invalidCount = errorsOf.filter((errors) => errors.length > 0).length;
     const uploading = useIsMutating({ mutationKey: IMAGE_UPLOAD_KEY }) > 0;
 
-    function setImage(content: string, image: UploadedImage | null): void {
-        setImages((old) => {
-            const next = new Map(old);
-            if (image === null) {
-                next.delete(content);
-            } else {
-                next.set(content, image);
-            }
-            return next;
-        });
+    function changeImages(index: number, change: (current: Images) => Images): void {
+        const key = imageKeys[index]!;
+        setImages((old) => new Map(old).set(key, change(old.get(key) ?? NO_IMAGES)));
     }
+
+    function setOptionImage(index: number, option: number, image: UploadedImage | null): void {
+        changeImages(index, (current) => ({
+            ...current,
+            options: Array.from({ length: MAX_OPTIONS }, (_, i) => (i === option ? image : current.options[i] ?? null)),
+        }));
+    }
+
     const forExam = examRemaining !== undefined;
     const max = forExam ? Math.min(examRemaining, MAX_IMPORT) : MAX_IMPORT;
     const tooMany = parsed.length > max;
@@ -275,7 +303,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
             const created = toCreate.length === 0 ? [] : await createQuestions(toCreate.map((index) => {
                 const q = parsed[index]!;
                 // Mức độ ghi riêng ở câu được ưu tiên hơn mức độ chung của cả lô.
-                return { ...toInput(q, images.get(q.content)), topicId, difficulty: q.difficulty ?? difficulty };
+                return { ...toInput(q, imagesAt(index)), topicId, difficulty: q.difficulty ?? difficulty };
             }));
             // Giữ thứ tự đoạn dán: câu tạo mới, hoặc câu có sẵn trong ngân hàng; câu lặp lại trong đoạn dán thì bỏ.
             const byIndex = new Map(toCreate.map((index, i) => [index, created[i]!]));
@@ -293,7 +321,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
 
     const checked = settled === text && !duplicates.isFetching;
     const hasWork = toCreate.length > 0 || (forExam && reused > 0);
-    const canSave = parsed.length > 0 && invalid.length === 0 && !tooMany && checked && hasWork && !uploading;
+    const canSave = parsed.length > 0 && invalidCount === 0 && !tooMany && checked && hasWork && !uploading;
     const saveText = forExam && reused > 0
         ? `Lưu ${toCreate.length} câu mới, thêm ${toCreate.length + reused} câu vào đề`
         : `Lưu ${toCreate.length} câu${saveSuffix === undefined ? '' : ` ${saveSuffix}`}`;
@@ -369,7 +397,11 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
                                 Câu <b>trả lời ngắn</b>: không ghi lựa chọn, ghi đáp án sau <code>Đáp án:</code>; nhiều đáp án
                                 cách nhau bằng <code>|</code>, ví dụ <code>Đáp án: Hà Nội | Ha Noi</code>.
                             </li>
-                            <li>Câu cần hình: ở phần xem trước, bấm <b>Thêm hình</b> của câu đó rồi dán (Ctrl+V), kéo thả ảnh vào, hoặc chọn file.</li>
+                            <li>Câu cần hình: ở phần xem trước, bấm <b>Thêm hình cho câu</b> rồi dán (Ctrl+V), kéo thả ảnh vào, hoặc chọn file.</li>
+                            <li>
+                                <b>Đáp án là hình</b>: ghi chữ cái rồi để trống, ví dụ <code>A.</code>, sau đó bấm <b>Thêm hình</b>
+                                {' '}cạnh đáp án đó ở phần xem trước. Đáp án có cả chữ và hình thì bấm biểu tượng hình sau chữ.
+                            </li>
                             <li>{limitText}</li>
                         </ul>
                     </details>
@@ -379,7 +411,7 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
                     <h3 id="bulk-preview-title" className={styles.previewTitle}>
                         {parsed.length === 0
                             ? 'Xem trước'
-                            : `Đọc được ${parsed.length} câu${invalid.length > 0 ? `, ${invalid.length} câu có lỗi` : ''}`}
+                            : `Đọc được ${parsed.length} câu${invalidCount > 0 ? `, ${invalidCount} câu có lỗi` : ''}`}
                     </h3>
                     {tooMany && (
                         <Alert role="alert" type="error" showIcon title={tooManyText} />
@@ -422,26 +454,39 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
                         <ol className={styles.preview}>
                             {parsed.map((q, index) => {
                                 const mark = marks[index];
+                                const errors = errorsOf[index]!;
+                                const canAddImage = q.content !== '' && toCreate.includes(index);
+                                const optionImage = (option: number) => canAddImage && option < MAX_OPTIONS && (
+                                    <ImageCell
+                                        compact
+                                        iconOnly={q.options[option] !== ''}
+                                        label={`${q.type === 'TRUE_FALSE'
+                                            ? `ý ${STATEMENT_LABELS[option] ?? option + 1}`
+                                            : `lựa chọn ${LETTERS[option]}`} của câu ${index + 1}`}
+                                        image={imagesAt(index).options[option] ?? null}
+                                        onChange={(image) => setOptionImage(index, option, image)}
+                                    />
+                                );
                                 return (
                                     <li
                                         key={`${q.line}-${index}`}
                                         id={`bulk-item-${index}`}
                                         className={[
-                                            q.errors.length > 0 ? styles.itemError : mark !== null ? styles.itemDuplicate : styles.item,
+                                            errors.length > 0 ? styles.itemError : mark !== null ? styles.itemDuplicate : styles.item,
                                             focused === index ? styles.itemFocused : '',
                                         ].join(' ')}
                                     >
                                         <div className={styles.itemHead}>
                                             <span className={styles.number}>{index + 1}</span>
                                             <span className={styles.content}>{q.content === '' ? '(không có nội dung)' : <MathText text={q.content} />}</span>
-                                            {q.errors.length === 0 && <LevelBadge own={q.difficulty} batch={difficulty} />}
+                                            {errors.length === 0 && <LevelBadge own={q.difficulty} batch={difficulty} />}
                                             <span className={styles.lineRef}>dòng {q.line}</span>
                                         </div>
                                         {q.type === 'SHORT_ANSWER' && q.acceptedAnswers.length > 0 && (
                                             <AcceptedAnswers answers={q.acceptedAnswers} />
                                         )}
                                         {q.type === 'TRUE_FALSE' && (
-                                            <TrueFalseStatements statements={q.options} flags={q.correctFlags ?? []} />
+                                            <TrueFalseStatements statements={q.options} flags={q.correctFlags ?? []} extra={optionImage} />
                                         )}
                                         {q.type !== 'TRUE_FALSE' && q.options.length > 0 && (
                                             <div className={styles.options}>
@@ -449,16 +494,17 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
                                                     <span key={i} className={isCorrectOption(q, i) ? styles.correct : styles.option}>
                                                         {LETTERS[i] ?? i + 1}. <MathText text={option} />
                                                         {isCorrectOption(q, i) && <span className={styles.srOnly}> (đáp án đúng)</span>}
+                                                        {optionImage(i)}
                                                     </span>
                                                 ))}
                                             </div>
                                         )}
                                         {q.explanation !== null && <ExplanationBox text={q.explanation} compact />}
-                                        {q.content !== '' && toCreate.includes(index) && (
+                                        {canAddImage && (
                                             <ImageCell
-                                                number={index + 1}
-                                                image={images.get(q.content)}
-                                                onChange={(image) => setImage(q.content, image)}
+                                                label={`câu ${index + 1}`}
+                                                image={imagesAt(index).question}
+                                                onChange={(image) => changeImages(index, (current) => ({ ...current, question: image }))}
                                             />
                                         )}
                                         {mark?.kind === 'bank' && (
@@ -473,9 +519,9 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
                                                 {skipDuplicates ? 'Sẽ bỏ qua.' : 'Vẫn tạo thêm một câu.'}
                                             </div>
                                         )}
-                                        {q.errors.length > 0 && (
+                                        {errors.length > 0 && (
                                             <ul className={styles.errors}>
-                                                {q.errors.map((error) => <li key={error}>{error}</li>)}
+                                                {errors.map((error) => <li key={error}>{error}</li>)}
                                             </ul>
                                         )}
                                     </li>
@@ -489,6 +535,16 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
             </div>
         </Modal>
     );
+}
+
+/** Khóa gắn hình của từng câu: nội dung kèm lần thứ mấy nội dung đó xuất hiện trong đoạn dán. */
+function contentKeys(parsed: ParsedQuestion[]): string[] {
+    const seen = new Map<string, number>();
+    return parsed.map(({ content }) => {
+        const nth = (seen.get(content) ?? 0) + 1;
+        seen.set(content, nth);
+        return `${nth}:${content}`;
+    });
 }
 
 /** Mức độ câu sẽ được lưu: ghi riêng ở câu, hoặc lấy mức độ chung của cả lô (chữ nhạt hơn). */

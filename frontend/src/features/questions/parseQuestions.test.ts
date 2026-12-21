@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseDifficulty, parseQuestions } from './parseQuestions';
+import { blankOptionErrors, parseDifficulty, parseQuestions } from './parseQuestions';
 
 test('tách nhiều câu cách nhau bằng dòng trống', () => {
     const result = parseQuestions([
@@ -302,4 +302,22 @@ test('báo lỗi mức độ ghi sai, ghi hai lần; trước dòng đáp án th
     expect(wrong!.errors).toEqual(['Mức độ "Khó" không hợp lệ: ghi Biết, Hiểu hoặc Vận dụng.']);
     expect(twice!.errors).toEqual(['Dòng 12: có nhiều hơn một dòng Mức độ.']);
     expect(beforeAnswer).toMatchObject({ content: 'Mức độ: Biết', difficulty: null, errors: [] });
+});
+
+test('lựa chọn trống chữ được chấp nhận khi có hình, thiếu hình thì báo lỗi (ADR-0036)', () => {
+    const [choice, trueFalse, wrapped] = parseQuestions([
+        'Hình nào là đồ thị?\nA.\nB. chữ\nC.\nĐáp án: C',
+        'Xét các ý\na) một\nb)\nc) ba\nd) bốn\nĐáp án: Đ S Đ Đ',
+        'Câu\nA.\nmột\nB. hai\nĐáp án: A',
+    ].join('\n\n'));
+    expect(choice).toMatchObject({ options: ['', 'chữ', ''], correctOption: 2, errors: [] });
+    expect(blankOptionErrors(choice!, () => false)).toEqual([
+        'Lựa chọn A đang trống: ghi chữ hoặc thêm hình.',
+        'Lựa chọn C đang trống: ghi chữ hoặc thêm hình.',
+    ]);
+    expect(blankOptionErrors(choice!, (index) => index === 0)).toEqual(['Lựa chọn C đang trống: ghi chữ hoặc thêm hình.']);
+    expect(blankOptionErrors(choice!, () => true)).toEqual([]);
+    expect(trueFalse!.errors).toEqual([]);
+    expect(blankOptionErrors(trueFalse!, () => false)).toEqual(['Ý b đang trống: ghi chữ hoặc thêm hình.']);
+    expect(wrapped!.options).toEqual(['một', 'hai']);
 });

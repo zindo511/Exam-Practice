@@ -20,7 +20,7 @@ ADR-0023 cho mỗi câu một hình, hiện dưới nội dung câu, và ghi "xe
   - Gửi lên: `optionImageKeys` trong yêu cầu tạo, sửa câu; bỏ trống hoặc `null` là không có hình nào.
   - Trả về cho giáo viên khi xem câu: `optionImageKeys` (để gửi lại khi sửa) và `optionImageUrls`.
   - Trả về ở màn làm bài, màn xem bài, danh sách câu của kỳ thi: `optionImageUrls`, cùng thứ tự với `options` đang hiện. Không có hình nào thì `null`.
-- **Nhập nhiều câu bằng cách dán text chưa kèm hình lựa chọn**; giáo viên thêm hình bằng cách sửa câu sau khi nhập.
+- **Nhập nhiều câu bằng cách dán text:** đáp án chỉ có hình thì ghi `A.` rồi để trống; hình gắn vào từng đáp án ở phần xem trước. Câu có đáp án trống chữ không được báo trùng, vì không so được hình.
 
 ## Phương án đã cân nhắc
 
@@ -34,4 +34,4 @@ ADR-0023 cho mỗi câu một hình, hiện dưới nội dung câu, và ghi "xe
 - (+) Không thêm bảng, không đổi cách chấm: chấm vẫn theo vị trí lựa chọn.
 - (−) Mảng key phải luôn dài bằng mảng lựa chọn; mọi chỗ đổi số lựa chọn phải đổi cả hai.
 - (−) File thừa vẫn tích lại như ADR-0023 (đổi hình lựa chọn là thêm một file).
-- (−) Nhập nhiều câu chưa kèm được hình lựa chọn.
+- (−) Nhập nhiều câu có đáp án là hình thì hệ thống không phát hiện được câu trùng.

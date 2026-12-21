@@ -67,7 +67,7 @@ class QuestionService {
      * Đánh dấu câu trùng trước khi nhập nhiều câu; không chặn việc tạo. Hai câu trùng khi cùng nội dung
      * <b>và</b> cùng các lựa chọn, không tính thứ tự lựa chọn (xem {@link #duplicateKey}). Đáp án đúng và ảnh
      * không được so. Câu trả lời ngắn không có lựa chọn nên chỉ so nội dung, và không bao giờ trùng câu trắc
-     * nghiệm (câu trắc nghiệm luôn có ít nhất 2 lựa chọn).
+     * nghiệm (câu trắc nghiệm luôn có ít nhất 2 lựa chọn). Câu có lựa chọn chỉ là hình thì không bao giờ báo trùng.
      *
      * <ul>
      *   <li>Trùng câu đang dùng trong ngân hàng của giáo viên: trả kèm câu có sẵn.</li>
@@ -88,7 +88,8 @@ class QuestionService {
         List<DuplicateResponse> duplicates = new ArrayList<>();
         for (int index = 0; index < items.size(); index++) {
             DuplicateCheckRequest.Item item = items.get(index);
-            if (item.content().isBlank()) {
+            // Lựa chọn trống chữ là lựa chọn chỉ có hình (ADR-0036): không so được hình nên không coi là trùng.
+            if (item.content().isBlank() || item.options().stream().anyMatch(String::isBlank)) {
                 continue;
             }
             String key = duplicateKey(item.content(), item.options());

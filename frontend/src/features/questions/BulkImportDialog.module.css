@@ -222,6 +222,31 @@ h3.previewTitle {
     padding-left: var(--space-6);
 }
 
+/* Ô hình của một lựa chọn, một ý (ADR-0036): nằm sau chữ; có hình thì xuống dưới chữ. */
+.imageCompact {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    max-width: 100%;
+    margin-left: var(--space-1);
+    vertical-align: middle;
+    font-weight: 400;
+}
+
+.imageCompact:has(img) {
+    display: flex;
+    margin: var(--space-1) 0 0;
+}
+
+/* Hình trên, nút dưới, để vài đáp án có hình nằm được cạnh nhau. */
+.imageCompact .imageDrop:has(img) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2) var(--space-2);
+}
+
 /* Vùng nhận ảnh dán (Ctrl+V) và kéo thả của từng câu; viền đậm khi điều khiển bên trong đang focus. */
 .imageDrop {
     display: flex;

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { CheckCircleOutlined } from '@ant-design/icons';
 import { MathText } from '../../shared/math/MathText';
 import { OptionImage } from '../../shared/QuestionImage';
@@ -79,10 +80,12 @@ export function AcceptedAnswers({ answers }: { answers: string[] }) {
  * Bốn ý a), b), c), d) của câu đúng sai, mỗi ý kèm nhãn Đúng hoặc Sai (ADR-0034). Ý chưa chọn (`null`, khi đang
  * soạn) không có nhãn.
  */
-export function TrueFalseStatements({ statements, flags, imageUrls = null }: {
+export function TrueFalseStatements({ statements, flags, imageUrls = null, extra }: {
     statements: string[];
     flags: (boolean | null)[];
     imageUrls?: (string | null)[] | null;
+    /** Phần thêm dưới chữ của từng ý, ví dụ ô gắn hình khi nhập nhiều câu. */
+    extra?: (index: number) => ReactNode;
 }) {
     return (
         <div className={styles.statements}>
@@ -93,6 +96,7 @@ export function TrueFalseStatements({ statements, flags, imageUrls = null }: {
                         <span className={styles.optionBody}>
                             {STATEMENT_LABELS[index]}) <MathText text={statement} />
                             <OptionImage url={imageUrls?.[index] ?? null} alt={`Hình của ý ${STATEMENT_LABELS[index]}`} thumbnail />
+                            {extra?.(index)}
                         </span>
                         {flag !== null && (
                             <span className={flag ? styles.flagTrue : styles.flagFalse}>{flag ? 'Đúng' : 'Sai'}</span>
