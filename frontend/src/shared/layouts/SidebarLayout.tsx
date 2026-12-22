@@ -7,6 +7,7 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { BrandLogo } from '../BrandLogo';
 import { initials } from '../initials';
 import styles from './layouts.module.css';
+import { SIDER_WIDTH } from './siderWidth';
 
 export type SidebarMenuItem = {
     path: string;
@@ -27,15 +28,17 @@ type Props = {
      * thanh bên bám sát menu thay vì nổi giữa khoảng trống.
      */
     fullWidthPaths?: string[];
-    /** Nút đặt cạnh logo, ví dụ chuông thông báo. */
-    headerExtra?: ReactNode;
+    /** Dòng đặt ngay trên thẻ tài khoản ở thanh bên màn rộng, ví dụ thông báo. */
+    siderExtra?: ReactNode;
+    /** Nút đặt cạnh ảnh đại diện ở thanh đầu trang màn hẹp. */
+    mobileExtra?: ReactNode;
 };
 
 /**
  * Khung trang có menu bên (giáo viên, quản trị): màn rộng có menu bên trái cố định khi cuộn và tài khoản ở đáy;
  * màn hẹp (≤ 768px) đổi sang thanh đầu trang gọn kèm ngăn kéo menu.
  */
-export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [], headerExtra }: Props) {
+export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [], siderExtra, mobileExtra }: Props) {
     const { user } = useAuth();
     const { pathname } = useLocation();
     const [menuOpen, setMenuOpen] = useState(false);
@@ -61,8 +64,9 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [], 
         ),
     }));
 
-    const userCard = (
+    const renderFooter = (extra?: ReactNode) => (
         <div className={styles.siderUser}>
+            {extra}
             <AccountMenu
                 roleLabel={roleLabel}
                 placement="topLeft"
@@ -83,12 +87,11 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [], 
 
     return (
         <Layout className={styles.page}>
-            <Layout.Sider theme="light" width={232} className={styles.sider}>
+            <Layout.Sider theme="light" width={SIDER_WIDTH} className={styles.sider}>
                 <div className={styles.siderTop}>
                     <Link to={homePath} className={styles.siderBrand}>
                         <BrandLogo size="sm" />
                     </Link>
-                    {headerExtra}
                 </div>
                 <Menu
                     mode="inline"
@@ -96,7 +99,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [], 
                     selectedKeys={current === undefined ? [] : [current.path]}
                     items={menuItems}
                 />
-                {userCard}
+                {renderFooter(siderExtra)}
             </Layout.Sider>
 
             <Layout className={styles.teacherMain}>
@@ -113,7 +116,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [], 
                         </Link>
                     </div>
                     <div className={styles.mobileBarRight}>
-                        {headerExtra}
+                        {mobileExtra}
                         <AccountMenu
                             roleLabel={roleLabel}
                             placement="bottomRight"
@@ -158,7 +161,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [], 
                         selectedKeys={current === undefined ? [] : [current.path]}
                         items={menuItems}
                     />
-                    {userCard}
+                    {renderFooter()}
                 </div>
             </Drawer>
             <AccountDialogs active={accountDialog} onClose={() => setAccountDialog(null)} />

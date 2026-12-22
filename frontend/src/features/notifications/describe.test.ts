@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AppNotification } from './api';
-import { describeNotification, formatAgo } from './describe';
+import { describeNotification, formatAgo, groupByDay } from './describe';
 
 const base: AppNotification = {
     id: 1, type: 'EXAM_ASSIGNED', sessionId: 7, classroomId: null, title: 'Kiểm tra',
@@ -23,6 +23,22 @@ describe('describeNotification', () => {
     });
 });
 
+describe('groupByDay', () => {
+    const now = new Date(2026, 11, 22, 8, 0);
+    const at = (id: number, ...date: [number, number, number, number]) =>
+        ({ ...base, id, createdAt: new Date(...date).toISOString() });
+
+    it('chia theo ngày lịch, không theo số giờ đã qua', () => {
+        const groups = groupByDay([at(1, 2026, 11, 22, 0), at(2, 2026, 11, 21, 23), at(3, 2026, 11, 20, 23)], now);
+        expect(groups.map((group) => [group.label, group.items.map((item) => item.id)]))
+            .toEqual([['Hôm nay', [1]], ['Hôm qua', [2]], ['Trước đó', [3]]]);
+    });
+
+    it('bỏ nhóm không có thông báo', () => {
+        expect(groupByDay([at(3, 2026, 10, 1, 9)], now).map((group) => group.label)).toEqual(['Trước đó']);
+    });
+});
+
 describe('formatAgo', () => {
     const now = new Date('2026-12-22T10:00:00Z');
 
@@ -32,6 +48,12 @@ describe('formatAgo', () => {
         ['2026-12-22T07:00:00Z', '3 giờ trước'],
     ])('%s', (iso, expected) => {
         expect(formatAgo(iso, now)).toBe(expected);
+    });
+
+    it('hôm qua thì ghi giờ, trước đó thì ghi ngày', () => {
+        const morning = new Date(2026, 11, 22, 8, 0);
+        expect(formatAgo(new Date(2026, 11, 21, 23, 5).toISOString(), morning)).toBe('23:05');
+        expect(formatAgo(new Date(2026, 11, 20, 23, 5).toISOString(), morning)).toBe('20/12/2026');
     });
 
     it('giờ máy chủ nhanh hơn máy người dùng thì vẫn là vừa xong', () => {

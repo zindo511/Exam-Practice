@@ -22,7 +22,8 @@ export function TeacherLayout() {
             homePath="/teacher/questions"
             roleLabel="Giáo viên"
             fullWidthPaths={FULL_WIDTH_PATHS}
-            headerExtra={<NotificationBell />}
+            siderExtra={<NotificationBell variant="row" />}
+            mobileExtra={<NotificationBell />}
         />
     );
 }

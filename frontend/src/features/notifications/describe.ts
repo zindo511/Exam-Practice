@@ -30,9 +30,38 @@ export function describeNotification(notification: AppNotification): Notificatio
     }
 }
 
-/** "Vừa xong", "5 phút trước", "3 giờ trước"; quá một ngày thì ghi ngày. */
+/** 0 giờ của ngày `now` ở máy người dùng, cộng thêm `offset` ngày. */
+function startOfDay(now: Date, offset = 0): Date {
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+}
+
+export type DayGroup = { label: string; items: AppNotification[] };
+
+/** Chia danh sách (mới nhất trước) thành Hôm nay, Hôm qua, Trước đó theo ngày ở máy người dùng; bỏ nhóm rỗng. */
+export function groupByDay(items: AppNotification[], now: Date = new Date()): DayGroup[] {
+    const today = startOfDay(now);
+    const yesterday = startOfDay(now, -1);
+    const groups: DayGroup[] = [
+        { label: 'Hôm nay', items: [] },
+        { label: 'Hôm qua', items: [] },
+        { label: 'Trước đó', items: [] },
+    ];
+    for (const item of items) {
+        const createdAt = new Date(item.createdAt);
+        groups[createdAt >= today ? 0 : createdAt >= yesterday ? 1 : 2]?.items.push(item);
+    }
+    return groups.filter((group) => group.items.length > 0);
+}
+
+/** Hôm nay: "Vừa xong", "5 phút trước", "3 giờ trước". Hôm qua: giờ, vì ngày đã có ở nhãn nhóm. Trước đó: ngày. */
 export function formatAgo(iso: string, now: Date = new Date()): string {
     const date = new Date(iso);
+    if (date < startOfDay(now, -1)) {
+        return date.toLocaleDateString('vi-VN');
+    }
+    if (date < startOfDay(now)) {
+        return date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    }
     const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
     if (minutes < 1) {
         return 'Vừa xong';
@@ -40,5 +69,5 @@ export function formatAgo(iso: string, now: Date = new Date()): string {
     if (minutes < 60) {
         return `${minutes} phút trước`;
     }
-    return minutes < 24 * 60 ? `${Math.floor(minutes / 60)} giờ trước` : date.toLocaleDateString('vi-VN');
+    return `${Math.floor(minutes / 60)} giờ trước`;
 }
