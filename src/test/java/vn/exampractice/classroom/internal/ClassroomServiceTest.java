@@ -12,10 +12,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
+import vn.exampractice.classroom.event.ClassMembersApprovedEvent;
 import vn.exampractice.identity.IdentityApi;
 import vn.exampractice.identity.dto.UserSummary;
 import vn.exampractice.shared.error.BusinessException;
@@ -24,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -46,6 +49,9 @@ class ClassroomServiceTest {
 
     @Mock
     private IdentityApi identityApi;
+
+    @Mock
+    private ApplicationEventPublisher events;
 
     @InjectMocks
     private ClassroomService service;
@@ -137,6 +143,8 @@ class ClassroomServiceTest {
 
         service.approveMembers(TEACHER, CLASSROOM, List.of(STUDENT));
         assertThat(member.getJoinedAt()).isEqualTo(approved);
+        // Duyệt lại người đã ở trong lớp thì không báo lần nữa.
+        verify(events).publishEvent(new ClassMembersApprovedEvent(CLASSROOM, "10A1", List.of(STUDENT)));
     }
 
     @Test

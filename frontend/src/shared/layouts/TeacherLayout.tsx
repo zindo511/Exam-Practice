@@ -1,4 +1,5 @@
 import { CalendarOutlined, FileTextOutlined, ProfileOutlined, TeamOutlined } from '@ant-design/icons';
+import { NotificationBell } from '../../features/notifications/NotificationBell';
 import { SidebarLayout, type SidebarMenuItem } from './SidebarLayout';
 
 const MENU: SidebarMenuItem[] = [
@@ -12,5 +13,13 @@ const MENU: SidebarMenuItem[] = [
 const FULL_WIDTH_PATHS = ['/teacher/exams', '/teacher/questions'];
 
 export function TeacherLayout() {
-    return <SidebarLayout menu={MENU} homePath="/teacher/questions" roleLabel="Giáo viên" fullWidthPaths={FULL_WIDTH_PATHS} />;
+    return (
+        <SidebarLayout
+            menu={MENU}
+            homePath="/teacher/questions"
+            roleLabel="Giáo viên"
+            fullWidthPaths={FULL_WIDTH_PATHS}
+            headerExtra={<NotificationBell />}
+        />
+    );
 }

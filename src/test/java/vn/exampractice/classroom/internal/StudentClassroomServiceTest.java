@@ -14,7 +14,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
+import vn.exampractice.classroom.event.ClassJoinRequestedEvent;
 import vn.exampractice.identity.IdentityApi;
 import vn.exampractice.identity.dto.UserSummary;
 import vn.exampractice.shared.error.BusinessException;
@@ -53,6 +55,9 @@ class StudentClassroomServiceTest {
     @Mock
     private IdentityApi identityApi;
 
+    @Mock
+    private ApplicationEventPublisher events;
+
     @InjectMocks
     private StudentClassroomService service;
 
@@ -72,6 +77,7 @@ class StudentClassroomServiceTest {
         MyClassroomResponse joined = service.join(STUDENT, " abcd2345 ");
 
         assertThat(joined).isEqualTo(new MyClassroomResponse(CLASSROOM, "10A1", "Trần Bình", true));
+        verify(events).publishEvent(new ClassJoinRequestedEvent(CLASSROOM, "10A1", TEACHER));
         ArgumentCaptor<ClassMember> saved = ArgumentCaptor.forClass(ClassMember.class);
         verify(memberRepository).save(saved.capture());
         assertThat(saved.getValue().getClassroomId()).isEqualTo(CLASSROOM);

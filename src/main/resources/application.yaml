@@ -40,6 +40,16 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  task:
+    execution:
+      # Thread cho @Async, hiện chỉ có bên nghe event ghi thông báo (ADR-0038). Mỗi thread dùng một kết nối database,
+      # nên để ít cho pool còn chỗ phục vụ request.
+      pool:
+        core-size: 2
+      # Tắt ứng dụng thì chờ xử lý nốt event đang xếp hàng.
+      shutdown:
+        await-termination: true
+        await-termination-period: 20s
   mail:
     # Cấu hình SMTP gửi email thật khi app.mail.enabled=true.
     host: ${MAIL_HOST:}
@@ -89,6 +99,9 @@ app:
     resend-cooldown: ${OTP_RESEND_COOLDOWN:60s}
     max-failed-attempts: ${OTP_MAX_FAILED_ATTEMPTS:5}
     max-requests-per-hour: ${OTP_MAX_REQUESTS_PER_HOUR:5}
+  notification:
+    # false thì không tạo thông báo; giao kỳ thi, nộp bài vẫn chạy bình thường (ADR-0038).
+    enabled: ${NOTIFICATION_ENABLED:true}
   examination:
     job:
       # Job mở kỳ thi, chốt bài hết giờ, đóng kỳ thi (ADR-0013). Test tắt job và tự gọi ExaminationJob.runOnce.

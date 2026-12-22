@@ -24,7 +24,8 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
  * <p>Module là package con trực tiếp của {@code vn.exampractice}. Mỗi module chỉ lộ ra
  * phần public ở gốc package (Api, dto); mọi thứ trong {@code internal} là riêng tư.
  *
- * <p>Hướng phụ thuộc cho phép (ADR-0004, ADR-0037); examdesign và classroom không biết nhau:
+ * <p>Hướng phụ thuộc cho phép (ADR-0004, ADR-0037); examdesign và classroom không biết nhau. Module notification đứng
+ * ngoài sơ đồ: nó dùng identity, classroom, examination, và không module nào biết nó (ADR-0038).
  * <pre>
  *              ┌── examdesign ◀──┐
  * identity ◀───┤                 ├── examination ◀── proctoring
@@ -42,7 +43,8 @@ class ModuleBoundaryTest {
             "examdesign", "design_",
             "classroom", "class_",
             "examination", "exam_",
-            "proctoring", "proctor_"
+            "proctoring", "proctor_",
+            "notification", "notify_"
     );
 
     @ArchTest
@@ -97,6 +99,21 @@ class ModuleBoundaryTest {
     static final ArchRule examination_does_not_know_proctoring =
             noClasses().that().resideInAPackage("vn.exampractice.examination..")
                     .should().dependOnClassesThat().resideInAPackage("vn.exampractice.proctoring..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule nobody_knows_notification =
+            noClasses().that().resideOutsideOfPackage("vn.exampractice.notification..")
+                    .should().dependOnClassesThat().resideInAPackage("vn.exampractice.notification..")
+                    .because("nghiệp vụ chỉ phát event, không biết ai nghe (ADR-0038)")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule notification_does_not_know_examdesign_or_proctoring =
+            noClasses().that().resideInAPackage("vn.exampractice.notification..")
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "vn.exampractice.examdesign..",
+                            "vn.exampractice.proctoring..")
                     .allowEmptyShould(true);
 
     @ArchTest

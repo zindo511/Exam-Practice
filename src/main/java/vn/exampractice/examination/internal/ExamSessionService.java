@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -24,6 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.exampractice.examdesign.ExamDesignApi;
 import vn.exampractice.examdesign.dto.ExamSnapshot;
 import vn.exampractice.examdesign.dto.ExamSummary;
+import vn.exampractice.examination.event.AttemptFinishedEvent;
+import vn.exampractice.examination.event.ExamResultsPublishedEvent;
+import vn.exampractice.examination.event.ExamSessionAssignedEvent;
+import vn.exampractice.examination.event.ExamSessionCancelledEvent;
 import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.web.PageResponse;
 
@@ -57,11 +62,12 @@ class ExamSessionService {
     private final ConflictRetry retry;
     private final WaitingRoomEvents waitingRoomEvents;
     private final SessionClassrooms sessionClassrooms;
+    private final ApplicationEventPublisher events;
 
     ExamSessionService(ExamSessionRepository repository, AttemptRepository attemptRepository,
                        SessionParticipantRepository participantRepository, ExamDesignApi examDesignApi,
                        AccessCodeGenerator codeGenerator, ConflictRetry retry, WaitingRoomEvents waitingRoomEvents,
-                       SessionClassrooms sessionClassrooms) {
+                       SessionClassrooms sessionClassrooms, ApplicationEventPublisher events) {
         this.repository = repository;
         this.attemptRepository = attemptRepository;
         this.participantRepository = participantRepository;
@@ -70,6 +76,7 @@ class ExamSessionService {
         this.retry = retry;
         this.waitingRoomEvents = waitingRoomEvents;
         this.sessionClassrooms = sessionClassrooms;
+        this.events = events;
     }
 
     /** Đề phải dùng được (của giáo viên này, chưa lưu trữ, có câu); tiêu đề kỳ thi sao chép từ đề. */
@@ -84,7 +91,7 @@ class ExamSessionService {
         session.changeShuffle(request.shuffleQuestionsOrDefault(), request.shuffleOptionsOrDefault());
         repository.save(session);
         if (session.getAccessMode() == AccessMode.CLASS) {
-            sessionClassrooms.assign(session, request.classroomIds());
+            assignClassrooms(session, request.classroomIds());
         }
         return SessionResponse.from(session, true, 0, 0,
                 sessionClassrooms.findBySession(List.of(session.getId())).getOrDefault(session.getId(), List.of()), null);
@@ -175,8 +182,7 @@ class ExamSessionService {
         }
         Optional<ExamSnapshot> snapshot = examDesignApi.getExamSnapshot(session.getExamId(), session.getTeacherId());
         if (snapshot.isEmpty()) {
-            session.cancel();
-            waitingRoomEvents.publishAfterCommit(sessionId, WaitingRoomEvents.Event.EXAM_CANCELLED);
+            cancelAndPublish(session);
             log.info("Hủy kỳ thi {} vì tới giờ mở mà đề {} không còn dùng được", sessionId, session.getExamId());
             return true;
         }
@@ -202,8 +208,7 @@ class ExamSessionService {
             return false;
         }
         if (session.getStatus() == SessionStatus.SCHEDULED) {
-            session.cancel();
-            waitingRoomEvents.publishAfterCommit(sessionId, WaitingRoomEvents.Event.EXAM_CANCELLED);
+            cancelAndPublish(session);
             log.info("Hủy kỳ thi {} vì đã quá giờ đóng mà chưa từng được mở", sessionId);
         } else {
             Instant cutoff = now.minus(Attempt.GRACE);
@@ -236,20 +241,28 @@ class ExamSessionService {
         Grading grading = session.grading();
         for (Attempt attempt : attemptRepository.findBySessionIdAndStatus(session.getId(), AttemptStatus.IN_PROGRESS)) {
             attempt.expire(grading, attempt.getDeadline().isBefore(closedAt) ? attempt.getDeadline() : closedAt);
+            events.publishEvent(new AttemptFinishedEvent(attempt.getId(), session.getId(), session.getTitle(),
+                    session.getTeacherId()));
         }
     }
 
     @Transactional
     SessionResponse cancel(Long teacherId, Long sessionId) {
-        SessionResponse response = change(teacherId, sessionId, ExamSession::cancel);
-        waitingRoomEvents.publishAfterCommit(sessionId, WaitingRoomEvents.Event.EXAM_CANCELLED);
-        return response;
+        return change(teacherId, sessionId, this::cancelAndPublish);
     }
 
     /** Đổi những gì học sinh được xem sau khi bài kết thúc; được đổi ở mọi trạng thái. */
     @Transactional
     SessionResponse changeResultVisibility(Long teacherId, Long sessionId, ResultVisibility visibility) {
-        return change(teacherId, sessionId, session -> session.changeResultVisibility(visibility));
+        return change(teacherId, sessionId, session -> {
+            boolean published = session.getResultVisibility() == ResultVisibility.HIDDEN
+                    && visibility != ResultVisibility.HIDDEN;
+            session.changeResultVisibility(visibility);
+            List<Long> studentIds = published ? attemptRepository.findFinishedStudentIds(sessionId) : List.of();
+            if (!studentIds.isEmpty()) {
+                events.publishEvent(new ExamResultsPublishedEvent(sessionId, session.getTitle(), studentIds));
+            }
+        });
     }
 
     /** Bật hoặc tắt giám sát; được đổi ở mọi trạng thái (ADR-0022). */
@@ -285,8 +298,28 @@ class ExamSessionService {
     SessionResponse changeClassrooms(Long teacherId, Long sessionId, List<Long> classroomIds) {
         ExamSession session = findOwned(teacherId, sessionId);
         session.ensureCanChangeClasses();
-        sessionClassrooms.assign(session, classroomIds);
+        assignClassrooms(session, classroomIds);
         return respond(teacherId, session);
+    }
+
+    private void assignClassrooms(ExamSession session, List<Long> classroomIds) {
+        Set<Long> added = sessionClassrooms.assign(session, classroomIds);
+        if (!added.isEmpty()) {
+            events.publishEvent(new ExamSessionAssignedEvent(session.getId(), session.getTitle(),
+                    List.copyOf(added), session.getStartAt(), session.getEndAt()));
+        }
+    }
+
+    /** Hủy kỳ thi, rồi báo cho phòng chờ và cho module khác sau khi commit. */
+    private void cancelAndPublish(ExamSession session) {
+        session.cancel();
+        Long sessionId = session.getId();
+        waitingRoomEvents.publishAfterCommit(sessionId, WaitingRoomEvents.Event.EXAM_CANCELLED);
+        List<Long> classroomIds = sessionClassrooms.findBySession(List.of(sessionId))
+                .getOrDefault(sessionId, List.of()).stream()
+                .map(SessionResponse.AssignedClass::id).toList();
+        events.publishEvent(new ExamSessionCancelledEvent(sessionId, session.getTitle(), classroomIds,
+                List.copyOf(participantRepository.findStudentIds(sessionId)), session.getStartAt(), session.getEndAt()));
     }
 
     /** Lấy kỳ thi của giáo viên, áp một thao tác; Hibernate tự ghi thay đổi khi commit. */

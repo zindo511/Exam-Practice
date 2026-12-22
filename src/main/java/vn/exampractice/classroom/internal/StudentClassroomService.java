@@ -8,8 +8,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.exampractice.classroom.event.ClassJoinRequestedEvent;
 import vn.exampractice.identity.IdentityApi;
 import vn.exampractice.identity.dto.UserSummary;
 import vn.exampractice.shared.error.BusinessException;
@@ -24,15 +26,17 @@ class StudentClassroomService {
     private final ClassJoinFailureRepository failureRepository;
     private final ClassJoinFailureRecorder failureRecorder;
     private final IdentityApi identityApi;
+    private final ApplicationEventPublisher events;
 
     StudentClassroomService(ClassroomRepository classroomRepository, ClassMemberRepository memberRepository,
                             ClassJoinFailureRepository failureRepository, ClassJoinFailureRecorder failureRecorder,
-                            IdentityApi identityApi) {
+                            IdentityApi identityApi, ApplicationEventPublisher events) {
         this.classroomRepository = classroomRepository;
         this.memberRepository = memberRepository;
         this.failureRepository = failureRepository;
         this.failureRecorder = failureRecorder;
         this.identityApi = identityApi;
+        this.events = events;
     }
 
     /**
@@ -73,6 +77,8 @@ class StudentClassroomService {
             throw new BusinessException(ClassroomErrorCode.INVALID_CLASS_CODE);
         }
         memberRepository.save(ClassMember.request(classroom.getId(), studentId, now));
+        events.publishEvent(new ClassJoinRequestedEvent(classroom.getId(), classroom.getName(),
+                classroom.getTeacherId()));
         return toResponse(classroom, MemberStatus.PENDING);
     }
 

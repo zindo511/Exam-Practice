@@ -4,6 +4,7 @@ import { DownOutlined } from '@ant-design/icons';
 import { Link, Outlet } from 'react-router';
 import { AccountMenu } from '../../features/auth/AccountMenu';
 import { useAuth } from '../../features/auth/AuthContext';
+import { NotificationBell } from '../../features/notifications/NotificationBell';
 import { BrandLogo } from '../BrandLogo';
 import { initials } from '../initials';
 import styles from './layouts.module.css';
@@ -24,17 +25,20 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
                     <Link to="/student" className={styles.headerBrand} aria-label="Kỳ thi của tôi">
                         <BrandLogo size="sm" />
                     </Link>
-                    <AccountMenu
-                        roleLabel="Học sinh"
-                        placement="bottomRight"
-                        openClassName={styles.triggerOpen}
-                    >
-                        <button type="button" className={styles.userTrigger} aria-label="Tài khoản">
-                            <span aria-hidden="true" className={styles.avatar}>{initials(user?.fullName)}</span>
-                            <span className={styles.userName}>{user?.fullName}</span>
-                            <DownOutlined aria-hidden="true" className={styles.userChevron} />
-                        </button>
-                    </AccountMenu>
+                    <div className={styles.headerRight}>
+                        <NotificationBell />
+                        <AccountMenu
+                            roleLabel="Học sinh"
+                            placement="bottomRight"
+                            openClassName={styles.triggerOpen}
+                        >
+                            <button type="button" className={styles.userTrigger} aria-label="Tài khoản">
+                                <span aria-hidden="true" className={styles.avatar}>{initials(user?.fullName)}</span>
+                                <span className={styles.userName}>{user?.fullName}</span>
+                                <DownOutlined aria-hidden="true" className={styles.userChevron} />
+                            </button>
+                        </AccountMenu>
+                    </div>
                 </div>
             </Layout.Header>
             <Layout.Content className={wide ? styles.studentContentWide : styles.studentContent}>

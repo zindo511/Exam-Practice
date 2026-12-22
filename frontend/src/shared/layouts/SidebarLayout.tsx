@@ -27,13 +27,15 @@ type Props = {
      * thanh bên bám sát menu thay vì nổi giữa khoảng trống.
      */
     fullWidthPaths?: string[];
+    /** Nút đặt cạnh logo, ví dụ chuông thông báo. */
+    headerExtra?: ReactNode;
 };
 
 /**
  * Khung trang có menu bên (giáo viên, quản trị): màn rộng có menu bên trái cố định khi cuộn và tài khoản ở đáy;
  * màn hẹp (≤ 768px) đổi sang thanh đầu trang gọn kèm ngăn kéo menu.
  */
-export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }: Props) {
+export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [], headerExtra }: Props) {
     const { user } = useAuth();
     const { pathname } = useLocation();
     const [menuOpen, setMenuOpen] = useState(false);
@@ -86,6 +88,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
                     <Link to={homePath} className={styles.siderBrand}>
                         <BrandLogo size="sm" />
                     </Link>
+                    {headerExtra}
                 </div>
                 <Menu
                     mode="inline"
@@ -110,6 +113,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [] }
                         </Link>
                     </div>
                     <div className={styles.mobileBarRight}>
+                        {headerExtra}
                         <AccountMenu
                             roleLabel={roleLabel}
                             placement="bottomRight"
