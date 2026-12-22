@@ -50,6 +50,11 @@ spring:
       shutdown:
         await-termination: true
         await-termination-period: 20s
+    scheduling:
+      # Mặc định mọi @Scheduled dùng chung một thread, nên SMTP chậm sẽ làm trễ job mở và đóng kỳ thi (ADR-0013).
+      # Đang có bốn việc: job kỳ thi, job email, ping phòng chờ, ping chuông thông báo.
+      pool:
+        size: 4
   mail:
     # Cấu hình SMTP gửi email thật khi app.mail.enabled=true.
     host: ${MAIL_HOST:}
@@ -102,6 +107,9 @@ app:
   notification:
     # false thì không tạo thông báo; giao kỳ thi, nộp bài vẫn chạy bình thường (ADR-0038).
     enabled: ${NOTIFICATION_ENABLED:true}
+    email:
+      # Số email thông báo tối đa mỗi ngày, để phần hạn mức SMTP còn lại cho mã OTP.
+      daily-limit: ${NOTIFICATION_EMAIL_DAILY_LIMIT:200}
   examination:
     job:
       # Job mở kỳ thi, chốt bài hết giờ, đóng kỳ thi (ADR-0013). Test tắt job và tự gọi ExaminationJob.runOnce.

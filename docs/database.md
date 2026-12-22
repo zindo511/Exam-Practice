@@ -26,7 +26,7 @@ Database duy nhất là PostgreSQL ([ADR-0014](adr/0014-chi-dung-postgresql-test
 | `classroom` | `class_classroom`, `class_member`, `class_join_failure` |
 | `examination` | `exam_session`, `exam_session_question`, `exam_participant`, `exam_attempt`, `exam_answer`, `exam_join_failure`, `exam_session_class`, `exam_session_roster` |
 | `proctoring` | `proctor_event`, `proctor_presence` |
-| `notification` | `notify_notification` |
+| `notification` | `notify_notification`, `notify_email`, `notify_preference` |
 
 ## 3. `identity`
 
@@ -358,10 +358,26 @@ erDiagram
         timestamptz created_at
         timestamptz read_at "rỗng khi chưa đọc"
     }
+    notify_email {
+        bigint id PK
+        bigint notification_id FK,UK
+        varchar status "PENDING, SENT, FAILED hoặc SKIPPED"
+        int attempts "số lần gửi lỗi"
+        timestamptz next_attempt_at
+        timestamptz expires_at "giờ đóng kỳ thi"
+        timestamptz sent_at "chỉ có khi SENT"
+    }
+    notify_preference {
+        bigint user_id PK "ID identity_user"
+        boolean email_enabled
+    }
+    notify_notification ||--o| notify_email : "gửi qua"
 ```
 
 - Mỗi thông báo nói về đúng một kỳ thi hoặc một lớp: có `session_id` hoặc `classroom_id`, không có cả hai ([ADR-0038](adr/0038-module-thong-bao-theo-su-kien.md)).
 - `ATTEMPT_FINISHED` và `CLASS_JOIN_REQUESTED` được gộp: mỗi giáo viên có tối đa một dòng chưa đọc cho mỗi kỳ thi, mỗi lớp.
+- `notify_email` là hàng đợi gửi, chỉ có cho `EXAM_ASSIGNED` và `EXAM_CANCELLED`, ghi cùng transaction với thông báo. Lỗi thì thử lại sau 1, 5, 30 phút rồi `FAILED`. `SKIPPED` là không gửi: quá `expires_at`, kỳ thi đã hủy, người nhận chưa liên kết hoặc đã tắt email. Địa chỉ không lưu ở đây mà hỏi `IdentityApi` lúc gửi.
+- `notify_preference` chưa có dòng nghĩa là nhận email.
 
 ## 9. Tham chiếu giữa các module
 
@@ -379,6 +395,7 @@ Các cột dưới đây chỉ lưu ID, không có foreign key. Module sở hữ
 | `exam_session_question.topic_id` | `design_topic.id` | Không kiểm tra; chép lúc mở kỳ thi để gom nhóm (ADR-0035) |
 | `proctor_event`, `proctor_presence` (`attempt_id`, `session_id`, `student_id`) | `exam_attempt`, `exam_session`, `identity_user` | Mỗi khi nhận sự kiện hoặc heartbeat, qua `ExaminationApi` |
 | `notify_notification` (`recipient_id`, `session_id`, `classroom_id`) | `identity_user`, `exam_session`, `class_classroom` | Không kiểm tra; lấy từ event và `ClassroomApi` |
+| `notify_preference.user_id` | `identity_user` | Không kiểm tra; là người đang đăng nhập |
 
 ## 10. Index
 
@@ -405,4 +422,5 @@ Các cột dưới đây chỉ lưu ID, không có foreign key. Module sở hữ
 | `exam_session_roster` | `UNIQUE (session_id, classroom_id, student_id)`, `(student_id)` | Sĩ số lúc đóng; kỳ thi đã đóng của một học sinh |
 | `proctor_event` | `(session_id, received_at)`, `(attempt_id, received_at)` | Đếm vi phạm của cả kỳ thi; nhật ký của một học sinh |
 | `proctor_presence` | `PK (attempt_id)`, `(session_id)` | Upsert heartbeat theo bài làm; đọc trạng thái kết nối cả kỳ thi |
+| `notify_email` | `UNIQUE (notification_id)`, `(next_attempt_at) WHERE status = 'PENDING'`, `(sent_at) WHERE status = 'SENT'` | Mỗi thông báo một email; email đến hạn; số đã gửi trong ngày |
 | `notify_notification` | `(recipient_id, created_at)`, `(recipient_id) WHERE read_at IS NULL`, `(session_id) WHERE type = 'EXAM_ASSIGNED'`, `UNIQUE (recipient_id, session_id)` và `UNIQUE (recipient_id, classroom_id)` cho loại được gộp, chưa đọc | Danh sách; số chưa đọc; ai đã được báo giao kỳ thi; chặn trùng khi gộp |

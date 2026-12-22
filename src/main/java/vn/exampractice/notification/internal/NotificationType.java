@@ -19,5 +19,10 @@ enum NotificationType {
     ATTEMPT_FINISHED,
 
     /** Giáo viên có học sinh chờ duyệt; gộp theo lớp. */
-    CLASS_JOIN_REQUESTED
+    CLASS_JOIN_REQUESTED;
+
+    /** Chỉ gửi email cho việc học sinh cần biết khi không mở ứng dụng, để giữ hạn mức SMTP cho mã OTP. */
+    boolean sentByEmail() {
+        return this == EXAM_ASSIGNED || this == EXAM_CANCELLED;
+    }
 }

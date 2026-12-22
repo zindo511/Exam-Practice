@@ -84,3 +84,19 @@
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
 }
+
+.emailRow,
+.emailHint {
+    margin: 0;
+    padding: var(--space-3) var(--space-3) 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.emailRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    cursor: pointer;
+}

@@ -5,6 +5,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { useNavigate } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
+import { useAuth } from '../auth/AuthContext';
 import {
     getUnreadCount,
     listNotifications,
@@ -14,6 +15,7 @@ import {
     type AppNotification,
 } from './api';
 import { describeNotification, formatAgo } from './describe';
+import { EmailPreference } from './EmailPreference';
 import styles from './NotificationBell.module.css';
 
 /**
@@ -47,6 +49,7 @@ export function NotificationBell() {
 
 function NotificationPanel({ unreadCount, onClose }: { unreadCount: number; onClose: () => void }) {
     const navigate = useNavigate();
+    const { user } = useAuth();
     const queryClient = useQueryClient();
     const list = useInfiniteQuery({
         queryKey: [...NOTIFICATIONS_KEY, 'list'],
@@ -116,6 +119,8 @@ function NotificationPanel({ unreadCount, onClose }: { unreadCount: number; onCl
                     Xem thêm
                 </Button>
             )}
+            {/* Chỉ học sinh có thông báo gửi qua email (ADR-0038). */}
+            {user?.role === 'STUDENT' && <EmailPreference linkedEmail={user.email} />}
         </section>
     );
 }

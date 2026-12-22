@@ -1,5 +1,6 @@
 package vn.exampractice.notification.internal;
 
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -7,6 +8,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,10 +24,13 @@ class NotificationController {
 
     private final NotificationService service;
     private final NotificationStreams streams;
+    private final NotificationPreferenceService preferenceService;
 
-    NotificationController(NotificationService service, NotificationStreams streams) {
+    NotificationController(NotificationService service, NotificationStreams streams,
+                           NotificationPreferenceService preferenceService) {
         this.service = service;
         this.streams = streams;
+        this.preferenceService = preferenceService;
     }
 
     @GetMapping
@@ -53,5 +59,17 @@ class NotificationController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void markAllRead(@AuthenticationPrincipal AuthenticatedUser user) {
         service.markAllRead(user.id());
+    }
+
+    @GetMapping("/preferences")
+    PreferenceResponse preferences(@AuthenticationPrincipal AuthenticatedUser user) {
+        return new PreferenceResponse(preferenceService.isEmailEnabled(user.id()));
+    }
+
+    @PutMapping("/preferences")
+    PreferenceResponse updatePreferences(@AuthenticationPrincipal AuthenticatedUser user,
+                                         @Valid @RequestBody PreferenceRequest request) {
+        preferenceService.setEmailEnabled(user.id(), request.emailEnabled());
+        return new PreferenceResponse(request.emailEnabled());
     }
 }

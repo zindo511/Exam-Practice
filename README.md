@@ -241,7 +241,9 @@ Học sinh và giáo viên có biểu tượng chuông với số thông báo ch
 | Giáo viên cho xem kết quả trước đó đang ẩn | |
 | Được duyệt vào lớp | |
 
-Chuông cập nhật ngay khi có thông báo mới, qua một kết nối SSE cho mỗi tab đang hiện; tab bị ẩn thì đóng kết nối và tải lại khi quay lại. Màn làm bài không có chuông. Gửi email đã thiết kế trong ADR-0038, **chưa làm**.
+Chuông cập nhật ngay khi có thông báo mới, qua một kết nối SSE cho mỗi tab đang hiện; tab bị ẩn thì đóng kết nối và tải lại khi quay lại. Màn làm bài không có chuông.
+
+Học sinh **đã liên kết email** còn nhận email khi được giao kỳ thi và khi kỳ thi bị hủy; tắt được trong khung chuông. Email gửi theo hàng đợi, lỗi thì thử lại sau 1, 5 và 30 phút, quá giờ đóng kỳ thi thì không gửi nữa. Mỗi ngày gửi tối đa `NOTIFICATION_EMAIL_DAILY_LIMIT` email (mặc định 200), để hạn mức SMTP còn đủ cho mã OTP.
 
 ### 3.7. Ngoài phạm vi MVP
 
@@ -277,6 +279,7 @@ flowchart RL
     NO["notification"] -.->|"nghe event"| EX
     NO -.->|"nghe event"| CL
     NO -->|"ClassroomApi<br/>học sinh của lớp"| CL
+    NO -->|"IdentityApi<br/>email để gửi thư"| ID
 ```
 
 - **Mũi tên là chiều phụ thuộc**, cũng là chiều gọi: `A → B` nghĩa là A gọi Api của B; nét đứt là A nghe event của B. Sơ đồ vẽ các lời gọi có trong code.
@@ -396,7 +399,7 @@ Chạy ứng dụng (Flyway tự tạo bảng khi khởi động):
 
 Ảnh câu hỏi lưu trong thư mục `STORAGE_DIR` (mặc định `./data/uploads`, không commit). Trên server, đặt thư mục này **ngoài thư mục code** để deploy không làm mất ảnh, và sao lưu cùng database.
 
-Gửi email (mã OTP liên kết email và quên mật khẩu, [ADR-0032](docs/adr/0032-lien-ket-email-va-quen-mat-khau-bang-otp.md)): mặc định `MAIL_ENABLED=false`, email **không được gửi** mà được ghi ra log server (dòng `[MAIL-LOG]`, có cả mã OTP), đủ để thử trên máy. Muốn gửi thật thì đặt `MAIL_ENABLED=true` và điền `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` theo nhà cung cấp SMTP (Brevo, Resend, Gmail App Password…). Gmail phải bật xác minh 2 bước và dùng mật khẩu ứng dụng, không dùng mật khẩu đăng nhập.
+Gửi email (mã OTP liên kết email và quên mật khẩu, [ADR-0032](docs/adr/0032-lien-ket-email-va-quen-mat-khau-bang-otp.md); thông báo kỳ thi, [ADR-0038](docs/adr/0038-module-thong-bao-theo-su-kien.md)): mặc định `MAIL_ENABLED=false`, email **không được gửi** mà được ghi ra log server (dòng `[MAIL-LOG]`, có cả mã OTP), đủ để thử trên máy. Muốn gửi thật thì đặt `MAIL_ENABLED=true` và điền `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` theo nhà cung cấp SMTP (Brevo, Resend, Gmail App Password…). Gmail phải bật xác minh 2 bước và dùng mật khẩu ứng dụng, không dùng mật khẩu đăng nhập.
 
 Chạy test (tự bật PostgreSQL trong Docker bằng Testcontainers, không đụng tới database trên máy):
 

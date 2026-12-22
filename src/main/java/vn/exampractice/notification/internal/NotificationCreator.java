@@ -26,10 +26,13 @@ import vn.exampractice.examination.event.ExamSessionCancelledEvent;
 class NotificationCreator {
 
     private final NotificationRepository repository;
+    private final NotificationEmailRepository emailRepository;
     private final ClassroomApi classroomApi;
 
-    NotificationCreator(NotificationRepository repository, ClassroomApi classroomApi) {
+    NotificationCreator(NotificationRepository repository, NotificationEmailRepository emailRepository,
+                        ClassroomApi classroomApi) {
         this.repository = repository;
+        this.emailRepository = emailRepository;
         this.classroomApi = classroomApi;
     }
 
@@ -42,9 +45,10 @@ class NotificationCreator {
                 event.startAt(), event.endAt());
     }
 
-    /** Báo cho học sinh của các lớp được giao và người đã tham gia, mỗi người một lần. */
+    /** Báo cho học sinh của các lớp được giao và người đã tham gia, mỗi người một lần. Email giao kỳ thi chưa kịp gửi thì bỏ. */
     @Transactional
     Collection<Long> examCancelled(ExamSessionCancelledEvent event) {
+        emailRepository.skipAssigned(event.sessionId());
         Set<Long> recipients = studentsOf(event.classroomIds());
         recipients.addAll(event.participantIds());
         return saveAboutSession(recipients, NotificationType.EXAM_CANCELLED, event.sessionId(), event.title(),
@@ -101,12 +105,18 @@ class NotificationCreator {
         return students;
     }
 
+    /** Ghi thông báo, và đưa email vào hàng đợi trong cùng transaction khi loại này có gửi email. */
     private Collection<Long> saveAboutSession(Collection<Long> recipients, NotificationType type, Long sessionId,
                                               String title, Instant startAt, Instant endAt) {
         Instant now = Instant.now();
-        repository.saveAll(recipients.stream()
+        List<Notification> saved = repository.saveAll(recipients.stream()
                 .map(recipientId -> Notification.aboutSession(recipientId, type, sessionId, title, startAt, endAt, now))
                 .toList());
+        if (type.sentByEmail()) {
+            emailRepository.saveAll(saved.stream()
+                    .map(notification -> NotificationEmail.queue(notification.getId(), endAt, now))
+                    .toList());
+        }
         return recipients;
     }
 }

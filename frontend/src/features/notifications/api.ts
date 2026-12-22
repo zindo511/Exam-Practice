@@ -45,3 +45,13 @@ export function markNotificationRead(id: number): Promise<void> {
 export function markAllNotificationsRead(): Promise<void> {
     return http.post('/api/notifications/read-all');
 }
+
+export type NotificationPreferences = { emailEnabled: boolean };
+
+export function getPreferences(): Promise<NotificationPreferences> {
+    return http.get('/api/notifications/preferences');
+}
+
+export function updatePreferences(preferences: NotificationPreferences): Promise<NotificationPreferences> {
+    return http.put('/api/notifications/preferences', preferences);
+}

@@ -21,6 +21,7 @@ import vn.exampractice.examination.event.ExamSessionCancelledEvent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -40,6 +41,9 @@ class NotificationCreatorTest {
     private NotificationRepository repository;
 
     @Mock
+    private NotificationEmailRepository emailRepository;
+
+    @Mock
     private ClassroomApi classroomApi;
 
     @InjectMocks
@@ -47,6 +51,9 @@ class NotificationCreatorTest {
 
     @Captor
     private ArgumentCaptor<List<Notification>> saved;
+
+    @Captor
+    private ArgumentCaptor<List<NotificationEmail>> queued;
 
     @Test
     void student_in_two_assigned_classes_is_told_once() {
@@ -91,6 +98,38 @@ class NotificationCreatorTest {
 
         assertThat(savedRows()).extracting(Notification::getRecipientId).containsExactly(8L);
         verifyNoInteractions(classroomApi);
+    }
+
+    @Test
+    void assigned_exam_queues_one_email_per_notification_until_the_exam_closes() {
+        when(classroomApi.findStudents(List.of(1L))).thenReturn(List.of(new ClassroomStudent(1L, 5L)));
+        Notification stored = mock(Notification.class);
+        when(stored.getId()).thenReturn(40L);
+        when(repository.saveAll(any())).thenReturn(List.of(stored));
+
+        creator.examAssigned(new ExamSessionAssignedEvent(SESSION, "Kiểm tra", List.of(1L), START, END));
+
+        verify(emailRepository).saveAll(queued.capture());
+        assertThat(queued.getValue()).singleElement().satisfies(email -> {
+            assertThat(email.getNotificationId()).isEqualTo(40L);
+            assertThat(email.getExpiresAt()).isEqualTo(END);
+            assertThat(email.getStatus()).isEqualTo(EmailStatus.PENDING);
+        });
+    }
+
+    @Test
+    void cancelling_drops_unsent_assignment_emails() {
+        creator.examCancelled(new ExamSessionCancelledEvent(SESSION, "Kiểm tra", List.of(), List.of(8L), START, END));
+
+        verify(emailRepository).skipAssigned(SESSION);
+    }
+
+    @Test
+    void other_notifications_do_not_queue_email() {
+        creator.attemptFinished(new AttemptFinishedEvent(30L, SESSION, "Kiểm tra", TEACHER));
+        creator.membersApproved(new ClassMembersApprovedEvent(CLASSROOM, "10A1", List.of(5L)));
+
+        verifyNoInteractions(emailRepository);
     }
 
     @Test
