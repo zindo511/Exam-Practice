@@ -24,7 +24,7 @@ import vn.exampractice.examination.event.ExamSessionCancelledEvent;
  */
 @Component
 @EnableAsync
-@Async
+@Async(NotificationThreadConfig.IN_APP)
 @ConditionalOnProperty(name = "app.notification.enabled", havingValue = "true", matchIfMissing = true)
 class NotificationListener {
 

@@ -41,20 +41,12 @@ spring:
       hibernate:
         format_sql: true
   task:
-    execution:
-      # Thread cho @Async, hiện chỉ có bên nghe event ghi thông báo (ADR-0038). Mỗi thread dùng một kết nối database,
-      # nên để ít cho pool còn chỗ phục vụ request.
-      pool:
-        core-size: 2
-      # Tắt ứng dụng thì chờ xử lý nốt event đang xếp hàng.
-      shutdown:
-        await-termination: true
-        await-termination-period: 20s
     scheduling:
-      # Mặc định mọi @Scheduled dùng chung một thread, nên SMTP chậm sẽ làm trễ job mở và đóng kỳ thi (ADR-0013).
-      # Đang có bốn việc: job kỳ thi, job email, ping phòng chờ, ping chuông thông báo.
+      # Mặc định mọi @Scheduled dùng chung một thread, nên ping chậm sẽ làm trễ job mở và đóng kỳ thi (ADR-0013).
+      # Đang có ba việc: job kỳ thi, ping phòng chờ, ping chuông thông báo. Email thông báo và ghi thông báo có
+      # thread riêng (NotificationThreadConfig, ADR-0038).
       pool:
-        size: 4
+        size: 3
   mail:
     # Cấu hình SMTP gửi email thật khi app.mail.enabled=true.
     host: ${MAIL_HOST:}

@@ -58,7 +58,7 @@ Là `record` bất biến, chỉ mang ID, tên và giờ, không mang entity hay
 - Bên phát gọi `ApplicationEventPublisher` **trong transaction** nghiệp vụ. Event phát ngoài transaction sẽ bị bỏ qua im lặng.
 - Bên nghe dùng `@TransactionalEventListener(phase = AFTER_COMMIT)` kèm `@Async`, ghi trong transaction riêng của `notification`. Rollback thì không có thông báo; lần thử lại khi nộp bài (ADR-0017) không tạo thông báo trùng.
 - **Phải bất đồng bộ.** Lúc `AFTER_COMMIT` chạy, request vẫn giữ kết nối database cũ. Bên nghe chạy đồng bộ sẽ xin thêm một kết nối nữa; cả lớp nộp bài cùng lúc thì các request có thể chờ nhau tới khi cạn pool.
-- Executor có 2 thread để không giành kết nối với request, và chờ việc đang dở khi ứng dụng tắt bình thường.
+- Executor riêng cho thông báo trong ứng dụng (`notify-in-app-`), có 2 thread để không giành kết nối với request, và chờ việc đang dở khi ứng dụng tắt bình thường.
 - Lỗi ở bên nghe được ghi log, không thử lại.
 
 **Chấp nhận có thể mất thông báo** khi ứng dụng chết, hoặc database lỗi, giữa lúc commit nghiệp vụ và lúc ghi xong thông báo. Thông báo không phải nguồn dữ liệu gốc: kỳ thi vẫn hiện ở "Kỳ thi của tôi", bài nộp vẫn ở bảng điểm.
@@ -110,7 +110,7 @@ Là `record` bất biến, chỉ mang ID, tên và giờ, không mang entity hay
 - Địa chỉ lấy lúc gửi, qua hàm mới của `IdentityApi` chỉ trả email đã liên kết. Không thêm email vào `UserSummary`, để module khác không nhận thứ nó không cần. Chưa liên kết email hoặc đã tắt nhận email thì `SKIPPED`.
 - Tắt nhận email lưu ở `notify_preference` (`user_id`, `email_enabled`); chưa có dòng nào nghĩa là bật.
 - `NOTIFICATION_EMAIL_DAILY_LIMIT` (mặc định 200) giới hạn số email thông báo mỗi ngày, để phần hạn mức còn lại cho OTP. Đặt theo gói SMTP đang dùng. Chạm mức thì email chờ sang ngày sau hoặc tới khi hết hạn.
-- Tăng `spring.task.scheduling.pool.size` cho đủ số job. Mặc định mọi `@Scheduled` dùng chung một thread, nên SMTP chậm sẽ làm trễ job mở và đóng kỳ thi (ADR-0013).
+- Job email chạy trên thread riêng (`notify-email-`), tách khỏi thông báo trong ứng dụng và các `@Scheduled` khác: SMTP chậm chỉ làm chậm email, không làm trễ chuông hay job mở và đóng kỳ thi (ADR-0013). Chỉ một thread, vì job gửi lần lượt và chạy song song sẽ gửi trùng.
 - Email chưa kèm link, vì backend chưa có cấu hình địa chỉ giao diện.
 
 ## Phương án đã cân nhắc

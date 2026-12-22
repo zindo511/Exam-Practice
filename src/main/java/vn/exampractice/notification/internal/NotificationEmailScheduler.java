@@ -9,7 +9,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 /**
  * Chạy {@link NotificationEmailJob} mỗi 30 giây, tính từ khi lượt trước xong. Tắt cùng thông báo bằng
- * {@code app.notification.enabled=false}.
+ * {@code app.notification.enabled=false}. Chạy trên thread riêng ({@link NotificationThreadConfig}).
  */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
@@ -22,7 +22,7 @@ class NotificationEmailScheduler {
         this.job = job;
     }
 
-    @Scheduled(fixedDelay = 30_000, initialDelay = 30_000)
+    @Scheduled(fixedDelay = 30_000, initialDelay = 30_000, scheduler = NotificationThreadConfig.EMAIL)
     void run() {
         job.runOnce(Instant.now());
     }
