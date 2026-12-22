@@ -8,11 +8,13 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.exampractice.classroom.event.ClassMembersApprovedEvent;
 import vn.exampractice.identity.IdentityApi;
 import vn.exampractice.identity.dto.UserSummary;
 import vn.exampractice.shared.error.BusinessException;
@@ -31,13 +33,15 @@ class ClassroomService {
     private final ClassMemberRepository memberRepository;
     private final JoinCodeGenerator codeGenerator;
     private final IdentityApi identityApi;
+    private final ApplicationEventPublisher events;
 
     ClassroomService(ClassroomRepository classroomRepository, ClassMemberRepository memberRepository,
-                     JoinCodeGenerator codeGenerator, IdentityApi identityApi) {
+                     JoinCodeGenerator codeGenerator, IdentityApi identityApi, ApplicationEventPublisher events) {
         this.classroomRepository = classroomRepository;
         this.memberRepository = memberRepository;
         this.codeGenerator = codeGenerator;
         this.identityApi = identityApi;
+        this.events = events;
     }
 
     /** Các lớp của giáo viên, mới nhất trước, kèm sĩ số và số người chờ duyệt, mỗi số một truy vấn. */
@@ -148,14 +152,21 @@ class ClassroomService {
     /** Cho các học sinh vào lớp; có ai chưa từng nhập mã lớp thì báo lỗi và không duyệt ai. */
     @Transactional
     void approveMembers(Long teacherId, Long classroomId, Collection<Long> studentIds) {
-        findOwned(teacherId, classroomId).requireNotArchived();
+        Classroom classroom = findOwned(teacherId, classroomId);
+        classroom.requireNotArchived();
         Set<Long> wanted = Set.copyOf(studentIds);
         List<ClassMember> members = memberRepository.findByClassroomIdAndStudentIdIn(classroomId, wanted);
         if (members.size() < wanted.size()) {
             throw new BusinessException(ClassroomErrorCode.CLASS_MEMBER_NOT_FOUND);
         }
+        List<Long> approved = members.stream()
+                .filter(member -> member.getStatus() != MemberStatus.ACTIVE)
+                .map(ClassMember::getStudentId).toList();
         Instant now = Instant.now();
         members.forEach(member -> member.approve(now));
+        if (!approved.isEmpty()) {
+            events.publishEvent(new ClassMembersApprovedEvent(classroomId, classroom.getName(), approved));
+        }
     }
 
     private ClassroomResponse change(Long teacherId, Long classroomId, Consumer<Classroom> action) {

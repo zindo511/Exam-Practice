@@ -54,3 +54,4 @@ README của dự án mô tả hệ thống **là gì** và **dùng thế nào**
 | [0035](0035-phan-loai-cau-hoi-va-boc-cau-tu-dong.md) | Phân loại câu hỏi theo môn, chuyên đề, mức độ Biết/Hiểu/Vận dụng và bốc câu tự động theo ma trận khi soạn đề | Đề xuất |
 | [0036](0036-hinh-trong-lua-chon.md) | Hình trong từng lựa chọn và từng ý của câu đúng sai; chữ lựa chọn được để trống khi có hình; đảo đáp án đảo cả hình | Đề xuất |
 | [0037](0037-lop-hoc-va-giao-ky-thi-cho-lop.md) | Module `classroom`, giao kỳ thi cho lớp; đề độc lập với lớp, danh sách chụp lúc đóng kỳ thi | Đã chấp nhận |
+| [0038](0038-module-thong-bao-theo-su-kien.md) | Module `notification` nghe event của classroom và examination; thông báo trong ứng dụng qua SSE, email có thử lại | Đã chấp nhận |

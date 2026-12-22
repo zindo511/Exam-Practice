@@ -11,9 +11,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import vn.exampractice.examination.event.AttemptFinishedEvent;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static vn.exampractice.examination.internal.Grading.AnswerKey.choice;
@@ -39,6 +43,9 @@ class AttemptServiceExpireTest {
     @Mock
     private ConflictRetry retry;
 
+    @Mock
+    private ApplicationEventPublisher events;
+
     @InjectMocks
     private AttemptService service;
 
@@ -56,6 +63,7 @@ class AttemptServiceExpireTest {
         assertThat(attempt.getStatus()).isEqualTo(AttemptStatus.EXPIRED);
         assertThat(attempt.getSubmittedAt()).isEqualTo(attempt.getDeadline());
         assertThat(attempt.getScore()).isEqualByComparingTo(new BigDecimal("5.00"));
+        verify(events).publishEvent(any(AttemptFinishedEvent.class));
     }
 
     /** Trong 5 giây ân hạn học sinh vẫn còn nộp được, nên job chưa chốt. */

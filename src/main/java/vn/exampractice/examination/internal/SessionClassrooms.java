@@ -38,8 +38,10 @@ class SessionClassrooms {
     /**
      * Đặt danh sách lớp được giao đúng bằng {@code classroomIds}. Lớp thêm mới phải là của giáo viên và chưa lưu
      * trữ ({@code CLASSROOM_NOT_AVAILABLE}); lớp đã giao từ trước thì giữ được dù đã lưu trữ.
+     *
+     * @return ID các lớp mới thêm; rỗng nếu chỉ bớt lớp hoặc không đổi
      */
-    void assign(ExamSession session, Collection<Long> classroomIds) {
+    Set<Long> assign(ExamSession session, Collection<Long> classroomIds) {
         Set<Long> wanted = new LinkedHashSet<>(classroomIds);
         List<SessionClass> current = classRepository.findBySessionIdInOrderByIdAsc(List.of(session.getId()));
         Set<Long> added = new LinkedHashSet<>(wanted);
@@ -54,6 +56,7 @@ class SessionClassrooms {
                 .filter(assigned -> !wanted.contains(assigned.getClassroomId())).toList());
         classRepository.saveAll(added.stream()
                 .map(id -> new SessionClass(session.getId(), id, names.get(id))).toList());
+        return added;
     }
 
     /** Các lớp được giao của từng kỳ thi, một truy vấn; kỳ thi {@code CODE} không có trong kết quả. */

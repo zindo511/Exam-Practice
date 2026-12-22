@@ -114,3 +114,9 @@ Status `404` cho "không tìm thấy", `409` cho vi phạm luật hoặc sai tr�
 Hai mã này cùng tên và status với `examination` vì cùng ý nghĩa.
 
 Cộng giờ và khóa bài trả thẳng mã của `examination`: `ATTEMPT_NOT_FOUND`, `ATTEMPT_ALREADY_SUBMITTED`, `ATTEMPT_EXPIRED`, `ATTEMPT_LOCKED`.
+
+### notification
+
+| `code` | Status | Khi nào |
+|---|---|---|
+| `NOTIFICATION_NOT_FOUND` | 404 | Đánh dấu đã đọc thông báo không tồn tại hoặc của người khác |

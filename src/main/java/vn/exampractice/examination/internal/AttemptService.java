@@ -5,8 +5,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.exampractice.examination.event.AttemptFinishedEvent;
 import vn.exampractice.shared.error.BusinessException;
 import vn.exampractice.shared.error.CommonErrorCode;
 
@@ -28,13 +30,16 @@ class AttemptService {
     private final ExamSessionRepository sessionRepository;
     private final SessionParticipantRepository participantRepository;
     private final ConflictRetry retry;
+    private final ApplicationEventPublisher events;
 
     AttemptService(AttemptRepository attemptRepository, ExamSessionRepository sessionRepository,
-                   SessionParticipantRepository participantRepository, ConflictRetry retry) {
+                   SessionParticipantRepository participantRepository, ConflictRetry retry,
+                   ApplicationEventPublisher events) {
         this.attemptRepository = attemptRepository;
         this.sessionRepository = sessionRepository;
         this.participantRepository = participantRepository;
         this.retry = retry;
+        this.events = events;
     }
 
     /**
@@ -143,6 +148,7 @@ class AttemptService {
             Attempt attempt = findForWrite(studentId, attemptId);
             ExamSession session = sessionOf(attempt);
             attempt.submit(session.grading(), now);
+            publishFinished(attempt, session);
             return AttemptResponse.of(attempt, session, now);
         });
     }
@@ -162,8 +168,15 @@ class AttemptService {
         if (attempt == null || !attempt.isOverdue(now)) {
             return false;
         }
-        attempt.expire(sessionOf(attempt).grading(), attempt.getDeadline());
+        ExamSession session = sessionOf(attempt);
+        attempt.expire(session.grading(), attempt.getDeadline());
+        publishFinished(attempt, session);
         return true;
+    }
+
+    private void publishFinished(Attempt attempt, ExamSession session) {
+        events.publishEvent(new AttemptFinishedEvent(attempt.getId(), session.getId(), session.getTitle(),
+                session.getTeacherId()));
     }
 
     private Attempt findForWrite(Long studentId, Long attemptId) {

@@ -60,6 +60,14 @@ interface AttemptRepository extends JpaRepository<Attempt, Long> {
     /** Các bài còn đang làm của kỳ thi, để chốt khi kỳ thi đóng. */
     List<Attempt> findBySessionIdAndStatus(Long sessionId, AttemptStatus status);
 
+    /** Học sinh có ít nhất một bài đã kết thúc trong kỳ thi, mỗi người một lần. */
+    @Query("""
+            select distinct a.studentId from Attempt a
+            where a.sessionId = :sessionId
+              and a.status <> vn.exampractice.examination.internal.AttemptStatus.IN_PROGRESS
+            """)
+    List<Long> findFinishedStudentIds(@Param("sessionId") Long sessionId);
+
     /** Các bài đã kết thúc của kỳ thi, tải sẵn đáp án, để chấm lại (ADR-0027). */
     @EntityGraph(attributePaths = "answers")
     @Query("""

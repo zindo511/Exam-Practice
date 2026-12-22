@@ -19,7 +19,8 @@ Hệ thống thi và luyện thi trực tuyến: **giáo viên** soạn đề, m
   - [3.3. Tổ chức kỳ thi (`examination`)](#33-tổ-chức-kỳ-thi-examination)
   - [3.4. Giám sát kỳ thi (`proctoring`)](#34-giám-sát-kỳ-thi-proctoring)
   - [3.5. Lớp học (`classroom`)](#35-lớp-học-classroom)
-  - [3.6. Ngoài phạm vi MVP](#36-ngoài-phạm-vi-mvp)
+  - [3.6. Thông báo (`notification`)](#36-thông-báo-notification)
+  - [3.7. Ngoài phạm vi MVP](#37-ngoài-phạm-vi-mvp)
 - [4. System Architecture (Kiến trúc hệ thống)](#4-system-architecture-kiến-trúc-hệ-thống)
   - [4.1. Tổng quan](#41-tổng-quan)
   - [4.2. Module và hướng phụ thuộc](#42-module-và-hướng-phụ-thuộc)
@@ -52,7 +53,7 @@ Hệ thống thi và luyện thi trực tuyến: **giáo viên** soạn đề, m
 
 - **Công nghệ:** Java 21, Spring Boot 4, Spring Data JPA, Spring Security (JWT), Flyway, PostgreSQL; test bằng JUnit 5, ArchUnit, Testcontainers
 - **Giao diện:** React, TypeScript, Vite, Ant Design, KaTeX (công thức toán), trong thư mục `frontend/` ([ADR-0020](docs/adr/0020-giao-dien-react-chia-theo-cum.md), [ADR-0021](docs/adr/0021-cong-thuc-toan-latex-katex.md))
-- **Kiến trúc:** modular monolith, gồm 5 module là các package con của `vn.exampractice`
+- **Kiến trúc:** modular monolith, gồm 6 module là các package con của `vn.exampractice`
 
 | Module | Trách nhiệm |
 |---|---|
@@ -61,6 +62,7 @@ Hệ thống thi và luyện thi trực tuyến: **giáo viên** soạn đề, m
 | `classroom` | Lớp học, vào lớp bằng mã, thành viên lớp |
 | `examination` | Kỳ thi, tham gia bằng mã, lượt làm bài, tự chấm |
 | `proctoring` | Giám sát: sự kiện bất thường, bảng theo dõi |
+| `notification` | Thông báo cho học sinh và giáo viên |
 
 Ranh giới giữa các module được kiểm tra tự động bởi `ModuleBoundaryTest` (ArchUnit).
 
@@ -96,7 +98,7 @@ Lý do của các quyết định kỹ thuật (bối cảnh, phương án đã 
 
 | Vấn đề | Giải pháp |
 |---|---|
-| Code các phần dính chặt vào nhau, sửa một chỗ hỏng chỗ khác | **Modular monolith**: 5 module chỉ giao tiếp qua Public Api; ranh giới kiểm tra tự động bằng ArchUnit |
+| Code các phần dính chặt vào nhau, sửa một chỗ hỏng chỗ khác | **Modular monolith**: 6 module chỉ giao tiếp qua phần công khai (Api và event); ranh giới kiểm tra tự động bằng ArchUnit |
 | Quan hệ JPA (`@ManyToOne`, `@OneToMany`) chạy query ngầm khi truy cập, dễ sinh lỗi **N+1 query** và buộc chặt các entity với nhau | **Flat ID Linking**: giữa các module và giữa các thực thể chính chỉ lưu ID; service gom ID rồi lấy dữ liệu liên quan **bằng một query** (`IN (...)`) và ghép trong bộ nhớ. Quan hệ JPA chỉ dùng cho thực thể con bên trong một thực thể chính (`Attempt` → `Answer`) |
 | Dữ liệu giám sát sao chép từ module khác có thể bị lệch so với thực tế | `proctoring` chỉ lưu dữ liệu riêng của nó (nhật ký sự kiện bất thường); trạng thái bài làm **hỏi `ExaminationApi`** mỗi lần giáo viên xem, nên không bao giờ lệch |
 | Schema database lệch giữa các môi trường | **Flyway** quản lý migration; Hibernate chỉ kiểm tra (`validate`) |
@@ -228,7 +230,22 @@ Giao kỳ thi cho lớp (phần này nằm ở `examination`):
 - Bảng điểm và màn giám sát hiện cả học sinh **chưa vào** (đóng kỳ thi rồi thì là **vắng**), lọc được theo từng lớp; người vắng không tính vào điểm trung bình
 - Lúc đóng, danh sách lớp được chụp lại, nên lớp đổi người không làm đổi kết quả cũ
 
-### 3.6. Ngoài phạm vi MVP
+### 3.6. Thông báo (`notification`)
+
+Học sinh và giáo viên có biểu tượng chuông với số thông báo chưa đọc; bấm một thông báo thì tới trang liên quan ([ADR-0038](docs/adr/0038-module-thong-bao-theo-su-kien.md)).
+
+| Học sinh được báo khi | Giáo viên được báo khi |
+|---|---|
+| Được giao kỳ thi qua lớp | Có bài mới kết thúc, gộp theo kỳ thi |
+| Kỳ thi được giao hoặc đã tham gia bị hủy | Có học sinh chờ duyệt vào lớp, gộp theo lớp |
+| Giáo viên cho xem kết quả trước đó đang ẩn | |
+| Được duyệt vào lớp | |
+
+Chuông cập nhật ngay khi có thông báo mới, qua một kết nối SSE cho mỗi tab đang hiện; tab bị ẩn thì đóng kết nối và tải lại khi quay lại. Màn làm bài không có chuông.
+
+Học sinh **đã liên kết email** còn nhận email khi được giao kỳ thi và khi kỳ thi bị hủy; tắt được trong khung chuông. Email gửi theo hàng đợi, lỗi thì thử lại sau 1, 5 và 30 phút, quá giờ đóng kỳ thi thì không gửi nữa. Mỗi ngày gửi tối đa `NOTIFICATION_EMAIL_DAILY_LIMIT` email (mặc định 200), để hạn mức SMTP còn đủ cho mã OTP.
+
+### 3.7. Ngoài phạm vi MVP
 
 | Tính năng | Ghi chú |
 |---|---|
@@ -237,7 +254,7 @@ Giao kỳ thi cho lớp (phần này nằm ở `examination`):
 | Làm lại nhiều lần (chế độ luyện tập) | Thêm `maxAttempts` cho kỳ thi |
 | Ngân hàng câu hỏi dùng chung, gắn tag, đề động bốc câu riêng cho từng ca thi, câu hỏi chùm | Đã có phân loại môn › chuyên đề › mức độ và bốc câu theo ma trận vào đề tĩnh ([ADR-0035](docs/adr/0035-phan-loai-cau-hoi-va-boc-cau-tu-dong.md)) |
 | Phiên bản đề | Hiện tại dùng snapshot lúc mở kỳ thi |
-| Giám sát realtime bằng SSE/WebSocket, phát hiện học sinh mất kết nối | MVP dùng polling, không có heartbeat ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)); SSE mới dùng cho phòng chờ ([ADR-0024](docs/adr/0024-sse-cho-phong-cho.md)) |
+| Giám sát realtime bằng SSE/WebSocket, phát hiện học sinh mất kết nối | MVP dùng polling, không có heartbeat ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)); SSE mới dùng cho phòng chờ ([ADR-0024](docs/adr/0024-sse-cho-phong-cho.md)) và chuông thông báo ([ADR-0038](docs/adr/0038-module-thong-bao-theo-su-kien.md)) |
 | Biên dịch TikZ trên server, ảnh trong từng lựa chọn, dọn ảnh không còn dùng | Hiện giáo viên tải SVG đã biên dịch, mỗi câu một ảnh ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md)) |
 | Thống kê, báo cáo nâng cao | |
 
@@ -245,7 +262,7 @@ Giao kỳ thi cho lớp (phần này nằm ở `examination`):
 
 ### 4.1. Tổng quan
 
-Một ứng dụng Spring Boot duy nhất (**modular monolith**), deploy một lần, dùng chung một database. Bên trong chia thành 5 module độc lập về nghiệp vụ.
+Một ứng dụng Spring Boot duy nhất (**modular monolith**), deploy một lần, dùng chung một database. Bên trong chia thành 6 module độc lập về nghiệp vụ.
 
 ![Kiến trúc tổng quan: trình duyệt của giáo viên và học sinh gọi REST qua Spring Security vào bốn module, dùng chung một database PostgreSQL](docs/images/kien-truc-tong-quan.png)
 
@@ -259,9 +276,13 @@ flowchart RL
     EX -->|"ClassroomApi<br/>lớp được giao, ai thuộc lớp"| CL["classroom"]
     PR -->|"IdentityApi<br/>tên học sinh"| ID
     CL -->|"IdentityApi<br/>tên học sinh, giáo viên"| ID
+    NO["notification"] -.->|"nghe event"| EX
+    NO -.->|"nghe event"| CL
+    NO -->|"ClassroomApi<br/>học sinh của lớp"| CL
+    NO -->|"IdentityApi<br/>email để gửi thư"| ID
 ```
 
-- **Mũi tên là chiều phụ thuộc**, cũng là chiều gọi: `A → B` nghĩa là A gọi Api của B. Sơ đồ vẽ các lời gọi có trong code.
+- **Mũi tên là chiều phụ thuộc**, cũng là chiều gọi: `A → B` nghĩa là A gọi Api của B; nét đứt là A nghe event của B. Sơ đồ vẽ các lời gọi có trong code.
 - `examdesign` không gọi module nào: ID giáo viên lấy từ token ([ADR-0015](docs/adr/0015-lay-nguoi-dang-nhap-qua-authentication-principal.md)). Chiều **được phép** phụ thuộc như dưới đây ([ADR-0004](docs/adr/0004-public-api-va-chieu-phu-thuoc.md), [ADR-0037](docs/adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md)): sau này `examdesign` cần gọi `identity` thì được, nhưng không module nào được gọi ngược chiều.
   ```
                ┌── examdesign ◀──┐
@@ -269,7 +290,8 @@ flowchart RL
                └── classroom  ◀──┘
   ```
 - `classroom` không biết đề hay kỳ thi, và `examdesign` không biết lớp học. Lớp chỉ nối vào kỳ thi, ở `examination`.
-- Mọi giao tiếp giữa module là gọi Api đồng bộ; MVP **chưa dùng event** ([ADR-0011](docs/adr/0011-giam-sat-hoi-qua-examination-api.md)).
+- Cần kết quả để làm tiếp thì **gọi Api** đồng bộ; đây vẫn là cách giao tiếp chính. Chỉ báo việc đã xảy ra cho module mà mình không được phụ thuộc thì **phát event** ([ADR-0038](docs/adr/0038-module-thong-bao-theo-su-kien.md)).
+- `notification` dùng `identity`, `classroom`, `examination`; không module nào biết `notification`. Nó nghe event sau khi bên phát commit, trên thread khác, nên lỗi thông báo không ảnh hưởng nghiệp vụ.
 - Không có mũi tên nào đi ra từ `examination` tới `proctoring`: `examination` không biết `proctoring` tồn tại.
 - Mọi module được dùng `shared` (`ErrorCode`, `BusinessException`, `PageResponse`, `GlobalExceptionHandler`, `FileStorage`, `EmailSender`). `shared` không phụ thuộc module nào và không chứa logic nghiệp vụ.
 
@@ -279,6 +301,7 @@ flowchart RL
 vn.exampractice.examination
 ├── ExaminationApi.java     ← public: cổng gọi đồng bộ cho module khác
 ├── dto/                    ← public: record dùng trong Api
+├── event/                  ← public: record phát cho module khác nghe (nếu có)
 └── internal/               ← package phẳng, mặc định package-private
     ├── *Controller         ← nhận HTTP, chuyển DTO
     ├── *Service            ← điều phối: transaction, tải, gọi entity, lưu
@@ -320,10 +343,10 @@ Cột **Đảm bảo bởi** cho biết ràng buộc được kiểm tra ở đ�
 
 | # | Ràng buộc | Đảm bảo bởi | ADR |
 |---|---|---|---|
-| 1 | Module chỉ dùng phần công khai của module khác (Api, `dto`); không chạm vào `internal` | Compiler (package-private) + ArchUnit | [0004](docs/adr/0004-public-api-va-chieu-phu-thuoc.md), [0005](docs/adr/0005-ep-ranh-gioi-module.md) |
-| 2 | Phụ thuộc một chiều theo sơ đồ ở mục 4.2, không có vòng; `examdesign` và `classroom` không biết nhau, `classroom` không biết kỳ thi | ArchUnit | [0004](docs/adr/0004-public-api-va-chieu-phu-thuoc.md), [0037](docs/adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md) |
+| 1 | Module chỉ dùng phần công khai của module khác (Api, `dto`, `event`); không chạm vào `internal` | Compiler (package-private) + ArchUnit | [0004](docs/adr/0004-public-api-va-chieu-phu-thuoc.md), [0005](docs/adr/0005-ep-ranh-gioi-module.md) |
+| 2 | Phụ thuộc một chiều theo sơ đồ ở mục 4.2, không có vòng; `examdesign` và `classroom` không biết nhau, `classroom` không biết kỳ thi; không module nào biết `notification` | ArchUnit | [0004](docs/adr/0004-public-api-va-chieu-phu-thuoc.md), [0037](docs/adr/0037-lop-hoc-va-giao-ky-thi-cho-lop.md), [0038](docs/adr/0038-module-thong-bao-theo-su-kien.md) |
 | 3 | `examination` không biết `proctoring`. `proctoring` lấy trạng thái bài làm và gửi lệnh của giáo viên qua `ExaminationApi` | ArchUnit | [0004](docs/adr/0004-public-api-va-chieu-phu-thuoc.md), [0011](docs/adr/0011-giam-sat-hoi-qua-examination-api.md) |
-| 4 | Mỗi module chỉ đọc và ghi bảng của mình; tên bảng có tiền tố `identity_`, `design_`, `class_`, `exam_`, `proctor_` | ArchUnit (tiền tố) + review (truy vấn) | [0006](docs/adr/0006-flyway-va-du-lieu-theo-module.md) |
+| 4 | Mỗi module chỉ đọc và ghi bảng của mình; tên bảng có tiền tố `identity_`, `design_`, `class_`, `exam_`, `proctor_`, `notify_` | ArchUnit (tiền tố) + review (truy vấn) | [0006](docs/adr/0006-flyway-va-du-lieu-theo-module.md) |
 | 5 | Liên kết giữa module và giữa các thực thể chính chỉ bằng ID; không có foreign key xuyên module | ArchUnit (không `@ManyToOne`) + review (migration) | [0007](docs/adr/0007-flat-id-linking.md) |
 | 6 | Entity không ra khỏi module; Api và controller chỉ trả DTO | Compiler + ArchUnit | [0004](docs/adr/0004-public-api-va-chieu-phu-thuoc.md) |
 | 7 | Một transaction chỉ ghi vào một module | Review | [0006](docs/adr/0006-flyway-va-du-lieu-theo-module.md) |
@@ -376,7 +399,7 @@ Chạy ứng dụng (Flyway tự tạo bảng khi khởi động):
 
 Ảnh câu hỏi lưu trong thư mục `STORAGE_DIR` (mặc định `./data/uploads`, không commit). Trên server, đặt thư mục này **ngoài thư mục code** để deploy không làm mất ảnh, và sao lưu cùng database.
 
-Gửi email (mã OTP liên kết email và quên mật khẩu, [ADR-0032](docs/adr/0032-lien-ket-email-va-quen-mat-khau-bang-otp.md)): mặc định `MAIL_ENABLED=false`, email **không được gửi** mà được ghi ra log server (dòng `[MAIL-LOG]`, có cả mã OTP), đủ để thử trên máy. Muốn gửi thật thì đặt `MAIL_ENABLED=true` và điền `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` theo nhà cung cấp SMTP (Brevo, Resend, Gmail App Password…). Gmail phải bật xác minh 2 bước và dùng mật khẩu ứng dụng, không dùng mật khẩu đăng nhập.
+Gửi email (mã OTP liên kết email và quên mật khẩu, [ADR-0032](docs/adr/0032-lien-ket-email-va-quen-mat-khau-bang-otp.md); thông báo kỳ thi, [ADR-0038](docs/adr/0038-module-thong-bao-theo-su-kien.md)): mặc định `MAIL_ENABLED=false`, email **không được gửi** mà được ghi ra log server (dòng `[MAIL-LOG]`, có cả mã OTP), đủ để thử trên máy. Muốn gửi thật thì đặt `MAIL_ENABLED=true` và điền `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` theo nhà cung cấp SMTP (Brevo, Resend, Gmail App Password…). Gmail phải bật xác minh 2 bước và dùng mật khẩu ứng dụng, không dùng mật khẩu đăng nhập.
 
 Chạy test (tự bật PostgreSQL trong Docker bằng Testcontainers, không đụng tới database trên máy):
 
@@ -443,6 +466,7 @@ Frontend tự chuyển thời gian sang giờ địa phương khi hiển thị. 
 | `shared` | `GET /api/files/{key}` | Công khai: ảnh câu hỏi, vì thẻ `<img>` không gửi được token; key không đoán được ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md)) |
 | `examination` | `/api/exam/**` | STUDENT và TEACHER (kiểm tra chi tiết trong từng endpoint) |
 | `proctoring` | `/api/proctor/**` | STUDENT gửi sự kiện; TEACHER xem màn hình giám sát, cộng giờ, khóa bài |
+| `notification` | `/api/notifications/**` | Mọi người đã đăng nhập, chỉ thấy thông báo của mình |
 
 Bảng trên chỉ là **phân quyền thô theo tiền tố**. Quyền theo dữ liệu (học sinh chỉ xem bài của mình, giáo viên chỉ giám sát kỳ thi của mình) do từng module tự kiểm tra.
 

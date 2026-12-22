@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -156,6 +157,11 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.detail", not(containsString("bí mật"))));
     }
 
+    @Test
+    void closed_stream_is_not_reported_as_an_error() throws Exception {
+        mockMvc.perform(get("/fake/closed-stream")).andExpect(status().isOk()).andExpect(content().string(""));
+    }
+
     /** Các field bắt buộc của mọi response lỗi (README 6.6). */
     private static ResultActions expectProblem(ResultActions result, HttpStatus status, String code, String path)
             throws Exception {
@@ -236,6 +242,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/fake/too-large")
         void tooLarge() {
             throw new MaxUploadSizeExceededException(2 * 1024 * 1024);
+        }
+
+        @GetMapping("/fake/closed-stream")
+        void closedStream() throws AsyncRequestNotUsableException {
+            throw new AsyncRequestNotUsableException("trình duyệt đã đóng tab");
         }
 
         @GetMapping("/fake/crash")

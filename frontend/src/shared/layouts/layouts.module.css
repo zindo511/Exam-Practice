@@ -253,6 +253,7 @@
     gap: var(--space-3);
 }
 
+.headerRight,
 .mobileBarLeft,
 .mobileBarRight {
     display: flex;

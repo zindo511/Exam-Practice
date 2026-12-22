@@ -3,10 +3,12 @@ package vn.exampractice.identity.internal;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.exampractice.identity.IdentityApi;
+import vn.exampractice.identity.dto.EmailContact;
 import vn.exampractice.identity.dto.UserSummary;
 
 /**
@@ -33,5 +35,12 @@ class IdentityApiImpl implements IdentityApi {
                     new UserSummary(account.getId(), account.getUsername(), account.getFullName()));
         }
         return users;
+    }
+
+    @Override
+    public Optional<EmailContact> findEmailContact(Long userId) {
+        return repository.findById(userId)
+                .filter(account -> account.getStatus() == AccountStatus.ACTIVE && account.getEmail() != null)
+                .map(account -> new EmailContact(account.getFullName(), account.getEmail()));
     }
 }

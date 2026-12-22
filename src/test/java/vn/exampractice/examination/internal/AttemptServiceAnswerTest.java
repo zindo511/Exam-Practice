@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import vn.exampractice.shared.error.BusinessException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,6 +46,9 @@ class AttemptServiceAnswerTest {
 
     @Mock
     private ConflictRetry retry;
+
+    @Mock
+    private ApplicationEventPublisher events;
 
     @InjectMocks
     private AttemptService service;

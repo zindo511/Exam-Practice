@@ -31,12 +31,22 @@ spring:
       max-file-size: 2MB
       max-request-size: 2MB
   jpa:
+    # Mặc định true sẽ giữ kết nối database tới khi request kết thúc. Stream SSE của phòng chờ (ADR-0024) mở tới 30 phút,
+    # nên 10 học sinh chờ là hết pool. Dữ liệu lazy phải đọc xong trong transaction của service.
+    open-in-view: false
     hibernate:
       ddl-auto: validate
     show-sql: false
     properties:
       hibernate:
         format_sql: true
+  task:
+    scheduling:
+      # Mặc định mọi @Scheduled dùng chung một thread, nên ping chậm sẽ làm trễ job mở và đóng kỳ thi (ADR-0013).
+      # Đang có ba việc: job kỳ thi, ping phòng chờ, ping chuông thông báo. Email thông báo và ghi thông báo có
+      # thread riêng (NotificationThreadConfig, ADR-0038).
+      pool:
+        size: 3
   mail:
     # Cấu hình SMTP gửi email thật khi app.mail.enabled=true.
     host: ${MAIL_HOST:}
@@ -86,6 +96,12 @@ app:
     resend-cooldown: ${OTP_RESEND_COOLDOWN:60s}
     max-failed-attempts: ${OTP_MAX_FAILED_ATTEMPTS:5}
     max-requests-per-hour: ${OTP_MAX_REQUESTS_PER_HOUR:5}
+  notification:
+    # false thì không tạo thông báo; giao kỳ thi, nộp bài vẫn chạy bình thường (ADR-0038).
+    enabled: ${NOTIFICATION_ENABLED:true}
+    email:
+      # Số email thông báo tối đa mỗi ngày, để phần hạn mức SMTP còn lại cho mã OTP.
+      daily-limit: ${NOTIFICATION_EMAIL_DAILY_LIMIT:200}
   examination:
     job:
       # Job mở kỳ thi, chốt bài hết giờ, đóng kỳ thi (ADR-0013). Test tắt job và tự gọi ExaminationJob.runOnce.

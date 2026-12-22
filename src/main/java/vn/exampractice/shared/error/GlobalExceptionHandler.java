@@ -24,6 +24,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -169,6 +171,17 @@ public class GlobalExceptionHandler {
     ProblemDetail handleOptimisticLocking(ObjectOptimisticLockingFailureException ex, HttpServletRequest request) {
         log.info("Xung đột cập nhật đồng thời tại {}: {}", request.getRequestURI(), ex.getMessage());
         return ProblemDetailFactory.create(CommonErrorCode.CONCURRENT_MODIFICATION, request.getRequestURI());
+    }
+
+    // ---------- Stream SSE kết thúc ----------
+
+    /**
+     * Trình duyệt đóng tab hoặc stream SSE hết hạn (ADR-0024, ADR-0038). Đây là chuyện bình thường và response đã gửi
+     * đi rồi, nên không trả gì và không ghi log lỗi.
+     */
+    @ExceptionHandler({AsyncRequestNotUsableException.class, AsyncRequestTimeoutException.class})
+    void handleStreamEnded(Exception ex, HttpServletRequest request) {
+        log.debug("Stream {} kết thúc: {}", request.getRequestURI(), ex.toString());
     }
 
     // ---------- 500: lỗi không lường trước ----------
