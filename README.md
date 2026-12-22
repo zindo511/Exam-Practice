@@ -241,7 +241,7 @@ Học sinh và giáo viên có biểu tượng chuông với số thông báo ch
 | Giáo viên cho xem kết quả trước đó đang ẩn | |
 | Được duyệt vào lớp | |
 
-Số chưa đọc tải khi mở trang và khi quay lại tab. Cập nhật tức thời qua SSE và gửi email đã thiết kế trong ADR-0038, **chưa làm**.
+Chuông cập nhật ngay khi có thông báo mới, qua một kết nối SSE cho mỗi tab đang hiện; tab bị ẩn thì đóng kết nối và tải lại khi quay lại. Màn làm bài không có chuông. Gửi email đã thiết kế trong ADR-0038, **chưa làm**.
 
 ### 3.7. Ngoài phạm vi MVP
 
@@ -252,7 +252,7 @@ Số chưa đọc tải khi mở trang và khi quay lại tab. Cập nhật tứ
 | Làm lại nhiều lần (chế độ luyện tập) | Thêm `maxAttempts` cho kỳ thi |
 | Ngân hàng câu hỏi dùng chung, gắn tag, đề động bốc câu riêng cho từng ca thi, câu hỏi chùm | Đã có phân loại môn › chuyên đề › mức độ và bốc câu theo ma trận vào đề tĩnh ([ADR-0035](docs/adr/0035-phan-loai-cau-hoi-va-boc-cau-tu-dong.md)) |
 | Phiên bản đề | Hiện tại dùng snapshot lúc mở kỳ thi |
-| Giám sát realtime bằng SSE/WebSocket, phát hiện học sinh mất kết nối | MVP dùng polling, không có heartbeat ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)); SSE mới dùng cho phòng chờ ([ADR-0024](docs/adr/0024-sse-cho-phong-cho.md)) |
+| Giám sát realtime bằng SSE/WebSocket, phát hiện học sinh mất kết nối | MVP dùng polling, không có heartbeat ([ADR-0019](docs/adr/0019-mvp-khong-co-heartbeat.md)); SSE mới dùng cho phòng chờ ([ADR-0024](docs/adr/0024-sse-cho-phong-cho.md)) và chuông thông báo ([ADR-0038](docs/adr/0038-module-thong-bao-theo-su-kien.md)) |
 | Biên dịch TikZ trên server, ảnh trong từng lựa chọn, dọn ảnh không còn dùng | Hiện giáo viên tải SVG đã biên dịch, mỗi câu một ảnh ([ADR-0023](docs/adr/0023-anh-cau-hoi-luu-tren-o-dia.md)) |
 | Thống kê, báo cáo nâng cao | |
 

@@ -18,6 +18,7 @@ import vn.exampractice.examination.event.ExamSessionCancelledEvent;
 /**
  * Nghe event của classroom và examination (ADR-0038). Chạy sau khi bên phát commit, trên thread khác: lỗi ở đây chỉ
  * được ghi log, không ảnh hưởng nghiệp vụ, và request không phải giữ thêm một kết nối database.
+ * Ghi thông báo xong (đã commit) thì báo cho các tab đang mở của người nhận.
  *
  * <p>Tắt bằng {@code app.notification.enabled=false}; test tắt nó để thread nền không ghi vào dữ liệu của test.
  */
@@ -30,39 +31,41 @@ class NotificationListener {
     private static final Logger log = LoggerFactory.getLogger(NotificationListener.class);
 
     private final NotificationCreator creator;
+    private final NotificationStreams streams;
 
-    NotificationListener(NotificationCreator creator) {
+    NotificationListener(NotificationCreator creator, NotificationStreams streams) {
         this.creator = creator;
+        this.streams = streams;
     }
 
     @TransactionalEventListener
     void on(ExamSessionAssignedEvent event) {
-        creator.examAssigned(event);
+        streams.notifyChanged(creator.examAssigned(event));
     }
 
     @TransactionalEventListener
     void on(ExamSessionCancelledEvent event) {
-        creator.examCancelled(event);
+        streams.notifyChanged(creator.examCancelled(event));
     }
 
     @TransactionalEventListener
     void on(ExamResultsPublishedEvent event) {
-        creator.resultsPublished(event);
+        streams.notifyChanged(creator.resultsPublished(event));
     }
 
     @TransactionalEventListener
     void on(ClassMembersApprovedEvent event) {
-        creator.membersApproved(event);
+        streams.notifyChanged(creator.membersApproved(event));
     }
 
     @TransactionalEventListener
     void on(AttemptFinishedEvent event) {
-        ignoreDuplicate(() -> creator.attemptFinished(event));
+        ignoreDuplicate(() -> streams.notifyChanged(creator.attemptFinished(event)));
     }
 
     @TransactionalEventListener
     void on(ClassJoinRequestedEvent event) {
-        ignoreDuplicate(() -> creator.joinRequested(event));
+        ignoreDuplicate(() -> streams.notifyChanged(creator.joinRequested(event)));
     }
 
     /** Unique index chặn nghĩa là event khác vừa tạo đúng thông báo này, nên coi như xong. */

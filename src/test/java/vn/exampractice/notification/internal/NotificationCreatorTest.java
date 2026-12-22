@@ -99,8 +99,8 @@ class NotificationCreatorTest {
         when(repository.existsByRecipientIdAndTypeAndSessionIdAndReadAtIsNull(TEACHER,
                 NotificationType.ATTEMPT_FINISHED, SESSION)).thenReturn(false, true);
 
-        creator.attemptFinished(event);
-        creator.attemptFinished(event);
+        assertThat(creator.attemptFinished(event)).containsExactly(TEACHER);
+        assertThat(creator.attemptFinished(event)).isEmpty();
 
         assertThat(savedRows()).extracting(Notification::getRecipientId).containsExactly(TEACHER);
     }

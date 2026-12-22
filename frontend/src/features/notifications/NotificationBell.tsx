@@ -17,8 +17,8 @@ import { describeNotification, formatAgo } from './describe';
 import styles from './NotificationBell.module.css';
 
 /**
- * Chuông thông báo (ADR-0038). Số chưa đọc tải khi mở trang và khi quay lại tab trình duyệt; danh sách tải mỗi lần mở
- * chuông. Bấm một thông báo thì đánh dấu đã đọc rồi mở trang liên quan.
+ * Chuông thông báo (ADR-0038). Số chưa đọc tải khi mở trang, khi quay lại tab và khi `useNotificationStream` báo có
+ * tin mới; danh sách tải mỗi lần mở chuông. Bấm một thông báo thì đánh dấu đã đọc rồi mở trang liên quan.
  */
 export function NotificationBell() {
     const [open, setOpen] = useState(false);

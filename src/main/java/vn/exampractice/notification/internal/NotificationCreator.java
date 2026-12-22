@@ -19,7 +19,8 @@ import vn.exampractice.examination.event.ExamSessionCancelledEvent;
 
 /**
  * Từ event của module khác, chọn người nhận và ghi thông báo (ADR-0038). Mỗi event một transaction;
- * {@link NotificationListener} gọi sau khi transaction của bên phát đã commit.
+ * {@link NotificationListener} gọi sau khi transaction của bên phát đã commit. Mỗi hàm trả về ID những người vừa có
+ * thông báo mới.
  */
 @Service
 class NotificationCreator {
@@ -34,35 +35,36 @@ class NotificationCreator {
 
     /** Báo cho học sinh của các lớp mới được giao, trừ người đã được báo kỳ thi này qua lớp khác. */
     @Transactional
-    void examAssigned(ExamSessionAssignedEvent event) {
+    Collection<Long> examAssigned(ExamSessionAssignedEvent event) {
         Set<Long> recipients = studentsOf(event.classroomIds());
         recipients.removeAll(repository.findRecipientsOfAssigned(event.sessionId()));
-        saveAboutSession(recipients, NotificationType.EXAM_ASSIGNED, event.sessionId(), event.title(),
+        return saveAboutSession(recipients, NotificationType.EXAM_ASSIGNED, event.sessionId(), event.title(),
                 event.startAt(), event.endAt());
     }
 
     /** Báo cho học sinh của các lớp được giao và người đã tham gia, mỗi người một lần. */
     @Transactional
-    void examCancelled(ExamSessionCancelledEvent event) {
+    Collection<Long> examCancelled(ExamSessionCancelledEvent event) {
         Set<Long> recipients = studentsOf(event.classroomIds());
         recipients.addAll(event.participantIds());
-        saveAboutSession(recipients, NotificationType.EXAM_CANCELLED, event.sessionId(), event.title(),
+        return saveAboutSession(recipients, NotificationType.EXAM_CANCELLED, event.sessionId(), event.title(),
                 event.startAt(), event.endAt());
     }
 
     @Transactional
-    void resultsPublished(ExamResultsPublishedEvent event) {
-        saveAboutSession(event.studentIds(), NotificationType.RESULTS_PUBLISHED, event.sessionId(), event.title(),
-                null, null);
+    Collection<Long> resultsPublished(ExamResultsPublishedEvent event) {
+        return saveAboutSession(event.studentIds(), NotificationType.RESULTS_PUBLISHED, event.sessionId(),
+                event.title(), null, null);
     }
 
     @Transactional
-    void membersApproved(ClassMembersApprovedEvent event) {
+    Collection<Long> membersApproved(ClassMembersApprovedEvent event) {
         Instant now = Instant.now();
         repository.saveAll(event.studentIds().stream()
                 .map(studentId -> Notification.aboutClassroom(studentId, NotificationType.CLASS_APPROVED,
                         event.classroomId(), event.classroomName(), now))
                 .toList());
+        return event.studentIds();
     }
 
     /**
@@ -70,22 +72,25 @@ class NotificationCreator {
      * khi đó unique index chặn dòng thứ hai và hàm ném {@code DataIntegrityViolationException}.
      */
     @Transactional
-    void attemptFinished(AttemptFinishedEvent event) {
-        if (!repository.existsByRecipientIdAndTypeAndSessionIdAndReadAtIsNull(event.teacherId(),
+    Collection<Long> attemptFinished(AttemptFinishedEvent event) {
+        if (repository.existsByRecipientIdAndTypeAndSessionIdAndReadAtIsNull(event.teacherId(),
                 NotificationType.ATTEMPT_FINISHED, event.sessionId())) {
-            saveAboutSession(List.of(event.teacherId()), NotificationType.ATTEMPT_FINISHED, event.sessionId(),
-                    event.title(), null, null);
+            return List.of();
         }
+        return saveAboutSession(List.of(event.teacherId()), NotificationType.ATTEMPT_FINISHED, event.sessionId(),
+                event.title(), null, null);
     }
 
     /** Gộp theo lớp, cùng cách với {@link #attemptFinished}. */
     @Transactional
-    void joinRequested(ClassJoinRequestedEvent event) {
-        if (!repository.existsByRecipientIdAndTypeAndClassroomIdAndReadAtIsNull(event.teacherId(),
+    Collection<Long> joinRequested(ClassJoinRequestedEvent event) {
+        if (repository.existsByRecipientIdAndTypeAndClassroomIdAndReadAtIsNull(event.teacherId(),
                 NotificationType.CLASS_JOIN_REQUESTED, event.classroomId())) {
-            repository.save(Notification.aboutClassroom(event.teacherId(), NotificationType.CLASS_JOIN_REQUESTED,
-                    event.classroomId(), event.classroomName(), Instant.now()));
+            return List.of();
         }
+        repository.save(Notification.aboutClassroom(event.teacherId(), NotificationType.CLASS_JOIN_REQUESTED,
+                event.classroomId(), event.classroomName(), Instant.now()));
+        return List.of(event.teacherId());
     }
 
     private Set<Long> studentsOf(Collection<Long> classroomIds) {
@@ -96,11 +101,12 @@ class NotificationCreator {
         return students;
     }
 
-    private void saveAboutSession(Collection<Long> recipients, NotificationType type, Long sessionId, String title,
-                                  Instant startAt, Instant endAt) {
+    private Collection<Long> saveAboutSession(Collection<Long> recipients, NotificationType type, Long sessionId,
+                                              String title, Instant startAt, Instant endAt) {
         Instant now = Instant.now();
         repository.saveAll(recipients.stream()
                 .map(recipientId -> Notification.aboutSession(recipientId, type, sessionId, title, startAt, endAt, now))
                 .toList());
+        return recipients;
     }
 }

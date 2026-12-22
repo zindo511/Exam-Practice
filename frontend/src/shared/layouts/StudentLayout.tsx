@@ -5,6 +5,7 @@ import { Link, Outlet } from 'react-router';
 import { AccountMenu } from '../../features/auth/AccountMenu';
 import { useAuth } from '../../features/auth/AuthContext';
 import { NotificationBell } from '../../features/notifications/NotificationBell';
+import { useNotificationStream } from '../../features/notifications/stream';
 import { BrandLogo } from '../BrandLogo';
 import { initials } from '../initials';
 import styles from './layouts.module.css';
@@ -17,6 +18,7 @@ import styles from './layouts.module.css';
  */
 export function StudentLayout({ children, wide = false }: { children?: ReactNode; wide?: boolean }) {
     const { user } = useAuth();
+    useNotificationStream();
 
     return (
         <Layout className={styles.page}>
