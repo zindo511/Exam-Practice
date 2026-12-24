@@ -211,7 +211,7 @@ Màn hình giám sát của giáo viên, cập nhật định kỳ bằng pollin
 | **Trạng thái kết nối** (trực tuyến / mất kết nối qua heartbeat 15 giây, ngưỡng 45 giây) và bộ lọc học sinh mất kết nối | |
 | **Sự kiện bất thường** (rời tab, thoát toàn màn hình, mở ứng dụng khác) và nhật ký chi tiết của từng học sinh | |
 
-Sự kiện bất thường và nhịp heartbeat do **trình duyệt học sinh** tự báo, và chỉ hoạt động khi kỳ thi đang **bật giám sát**: kỳ thi tắt giám sát thì học sinh làm bài không cần toàn màn hình, không bị ghi rời tab và không theo dõi kết nối; vi phạm đã ghi trước khi tắt vẫn còn ([ADR-0022](docs/adr/0022-che-do-giam-sat-cua-ky-thi.md), [ADR-0031](docs/adr/0031-heartbeat-phat-hien-mat-ket-noi.md)). Mất kết nối chỉ hiển thị trạng thái để giáo viên hỗ trợ (không ghi vào nhật ký vi phạm).
+Sự kiện bất thường và nhịp heartbeat do **trình duyệt học sinh** tự báo, và chỉ hoạt động khi kỳ thi đang **bật giám sát**. Khi đó đề chỉ hiện lúc học sinh ở toàn màn hình, thoát ra thì đề bị che tới khi vào lại (trình duyệt không hỗ trợ toàn màn hình như iPhone thì không che). Kỳ thi tắt giám sát thì học sinh làm bài không cần toàn màn hình, không bị ghi rời tab và không theo dõi kết nối; vi phạm đã ghi trước khi tắt vẫn còn ([ADR-0022](docs/adr/0022-che-do-giam-sat-cua-ky-thi.md), [ADR-0031](docs/adr/0031-heartbeat-phat-hien-mat-ket-noi.md)). Mất kết nối chỉ hiển thị trạng thái để giáo viên hỗ trợ (không ghi vào nhật ký vi phạm).
 
 ### 3.5. Lớp học (`classroom`)
 

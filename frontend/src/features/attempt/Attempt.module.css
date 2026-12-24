@@ -281,6 +281,44 @@ h1.examTitle {
     box-sizing: border-box;
 }
 
+.gate {
+    max-width: var(--exam-width);
+    margin: 0 auto;
+    padding: var(--space-12) var(--space-6);
+    box-sizing: border-box;
+    display: flex;
+    justify-content: center;
+}
+
+.gateCard {
+    composes: card from '../../shared/surface.module.css';
+    max-width: 520px;
+    padding: var(--space-8);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    text-align: center;
+}
+
+.gateIcon {
+    font-size: 40px;
+    color: var(--color-warning-accent);
+}
+
+.gateTitle {
+    margin: 0;
+}
+
+.gateText {
+    margin: var(--space-2) 0 0;
+}
+
+.gateHint {
+    margin: 0;
+    font-size: var(--font-size-sm);
+}
+
 .examBody {
     max-width: var(--exam-width);
     margin: 0 auto;
