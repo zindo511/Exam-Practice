@@ -12,7 +12,7 @@ export function isFullscreen(): boolean {
     return document.fullscreenElement !== null;
 }
 
-/** Bị từ chối (người dùng chặn, không hỗ trợ) thì thôi, học sinh vẫn làm bài được. */
+/** Bị từ chối thì thôi: màn chắn vẫn che đề và đã có sẵn hướng dẫn cho học sinh (FullscreenGate). */
 export function enterFullscreen(): void {
     if (fullscreenSupported() && !isFullscreen()) {
         document.documentElement.requestFullscreen().catch(() => undefined);

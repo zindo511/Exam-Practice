@@ -212,7 +212,7 @@ function WaitingRoom({
                         <li>Hạn chót không vượt quá giờ đóng kỳ thi; vào muộn thì có ít thời gian hơn.</li>
                         <li>Đáp án được <strong>tự lưu</strong> sau mỗi lần chọn. Hết giờ thì bài được tự nộp.</li>
                         {session.proctored && (
-                            <li>Bài làm hiện <strong>toàn màn hình</strong>. Rời khỏi trang làm bài hoặc thoát toàn màn hình sẽ được ghi lại cho giáo viên.</li>
+                            <li>Đề chỉ hiện khi <strong>toàn màn hình</strong>. Rời khỏi trang làm bài hoặc thoát toàn màn hình sẽ được ghi lại cho giáo viên.</li>
                         )}
                     </ul>
                 </section>
