@@ -144,7 +144,7 @@ Mô tả các use case:
 | Giáo viên | Quản lý đề thi | Ghép câu hỏi thành đề, sắp thứ tự, đặt thời lượng; xếp đề vào thư mục |
 | Giáo viên | Quản lý kỳ thi | Tạo kỳ thi từ một đề với giờ mở, giờ đóng, thang điểm, số lần làm bài, đảo câu, chế độ giám sát; gửi mã và link tham gia; mở sớm, khóa không cho vào thêm |
 | Giáo viên | Sửa đáp án, hủy câu trong kỳ thi | Sửa đáp án nhầm hoặc hủy câu sai đề trong kỳ thi đã mở, các bài đã nộp được chấm lại; thêm, sửa lời giải |
-| Giáo viên | Xem kết quả kỳ thi | Xem điểm và bài làm của từng học sinh, kể cả bài đang làm; đổi cài đặt học sinh được xem gì |
+| Giáo viên | Xem kết quả kỳ thi | Xem điểm và bài làm của từng học sinh, kể cả bài đang làm; đổi cài đặt học sinh được xem gì ở tab **Cài đặt** |
 | Giáo viên | Giám sát kỳ thi | Theo dõi trạng thái, tiến độ, kết nối và sự kiện bất thường của học sinh; cộng thêm giờ hoặc khóa bài |
 | Quản trị viên | Quản lý người dùng | Xem, tìm, lọc người dùng; khóa, mở khóa; đặt lại mật khẩu |
 | Quản trị viên | Duyệt giáo viên | Duyệt hoặc từ chối tài khoản giáo viên mới đăng ký |

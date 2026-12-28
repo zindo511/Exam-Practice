@@ -56,6 +56,7 @@ export function SessionRowActions({ session }: { session: Session }) {
         { key: 'overview', label: 'Tổng quan', onClick: () => navigate(base) },
         { key: 'questions', label: 'Đề thi', onClick: () => navigate(`${base}/questions`) },
         { key: 'monitor', label: 'Giám sát', onClick: () => navigate(`${base}/monitor`) },
+        { key: 'settings', label: 'Cài đặt', onClick: () => navigate(`${base}/settings`) },
         ...(active ? [
             { type: 'divider' as const },
             { key: 'link', label: 'Chép link tham gia', onClick: () => void copyLink() },

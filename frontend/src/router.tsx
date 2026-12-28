@@ -85,6 +85,13 @@ export const router = createBrowserRouter([
                                 }),
                             },
                             {
+                                path: 'sessions/:sessionId/settings',
+                                lazy: async () => ({
+                                    Component: (await import('./features/sessions/SessionSettingsPage'))
+                                        .SessionSettingsPage,
+                                }),
+                            },
+                            {
                                 path: 'sessions/:sessionId/questions',
                                 lazy: async () => ({
                                     Component: (await import('./features/sessions/SessionQuestionsPage'))

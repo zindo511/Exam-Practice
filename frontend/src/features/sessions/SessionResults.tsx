@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Flex, Segmented, Select, Skeleton, Table } from 'antd';
-import { FilterOutlined, TeamOutlined } from '@ant-design/icons';
+import { Button, Flex, Segmented, Select, Skeleton, Table, Tooltip } from 'antd';
+import { EyeOutlined, FilterOutlined, TeamOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router';
@@ -66,7 +66,7 @@ export function SessionResults({ session }: { session: Session }) {
         {
             title: 'Học sinh',
             key: 'student',
-            width: 220,
+            width: 180,
             render: (_, row) => (
                 <>
                     <div className={styles.studentName}>{row.fullName ?? 'Không rõ tên'}</div>
@@ -77,7 +77,7 @@ export function SessionResults({ session }: { session: Session }) {
         {
             title: 'Trạng thái',
             key: 'status',
-            width: 140,
+            width: 116,
             ...labelCell('Trạng thái'),
             render: (_, row) => {
                 if (row.joinedAt === null) {
@@ -91,14 +91,14 @@ export function SessionResults({ session }: { session: Session }) {
         ...(multiple ? [{
             title: 'Số lần',
             key: 'attempts',
-            width: 90,
+            width: 72,
             ...labelCell('Số lần'),
             render: (_: unknown, row: StudentResultRow) => <span className={styles.tabular}>{row.attemptCount}</span>,
         }] : []),
         {
             title: 'Số câu đúng',
             key: 'correct',
-            width: 120,
+            width: 92,
             ...labelCell('Số câu đúng'),
             render: (_, row) => (
                 <span className={styles.tabular}>
@@ -109,7 +109,7 @@ export function SessionResults({ session }: { session: Session }) {
         {
             title: multiple ? 'Điểm cao nhất' : 'Điểm',
             key: 'score',
-            width: multiple ? 130 : 100,
+            width: 100,
             ...labelCell(multiple ? 'Điểm cao nhất' : 'Điểm'),
             render: (_, row) => (
                 <span className={styles.tabular}>
@@ -120,7 +120,7 @@ export function SessionResults({ session }: { session: Session }) {
         {
             title: 'Kết thúc lúc',
             key: 'submittedAt',
-            width: 170,
+            width: 126,
             ...labelCell('Kết thúc lúc'),
             render: (_, row) => (
                 <span className={styles.tabular}>
@@ -130,17 +130,20 @@ export function SessionResults({ session }: { session: Session }) {
         },
         {
             key: 'actions',
-            width: 210,
+            width: 160,
             align: 'right',
+            // Màn vừa phải cuộn ngang thì nút vẫn nằm trong tầm mắt.
+            fixed: 'right',
             render: (_, row) => row.attemptId !== null && (
                 <Flex gap={4} justify="flex-end">
-                    <Button
-                        type="text"
-                        aria-label={`Xem nhanh bài của ${row.fullName ?? row.username ?? 'học sinh'}`}
-                        onClick={() => setPeeking(row.attemptId)}
-                    >
-                        Xem nhanh
-                    </Button>
+                    <Tooltip title="Xem nhanh">
+                        <Button
+                            type="text"
+                            icon={<EyeOutlined />}
+                            aria-label={`Xem nhanh bài của ${row.fullName ?? row.username ?? 'học sinh'}`}
+                            onClick={() => setPeeking(row.attemptId)}
+                        />
+                    </Tooltip>
                     {/* Có href thật: bấm chuột giữa hoặc Ctrl+bấm mở tab mới; bấm thường thì chuyển trang không tải lại. */}
                     <Button
                         href={attemptPath(session.id, row.attemptId)}
@@ -222,7 +225,7 @@ export function SessionResults({ session }: { session: Session }) {
                     columns={columns}
                     dataSource={data.students.content}
                     loading={results.isFetching && results.isPlaceholderData}
-                    scroll={{ x: 950 }}
+                    scroll={{ x: 850 }}
                     expandable={multiple ? {
                         rowExpandable: (row) => row.attemptCount > 0,
                         expandedRowRender: (row) => (

@@ -17,7 +17,7 @@ type Props = {
 };
 
 /**
- * Phần đầu chung của trang Tổng quan, Đề thi và Giám sát: link quay lại, tiêu đề, trạng thái, nút thao tác, tab.
+ * Phần đầu chung của trang Tổng quan, Đề thi, Giám sát và Cài đặt: link quay lại, tiêu đề, trạng thái, nút thao tác, tab.
  * Dùng chung để chuyển tab không làm tiêu đề và thanh tab nhảy vị trí. Hàng tiêu đề luôn cao ít nhất
  * bằng một nút, nên có nút hay không thì thanh tab vẫn ở cùng chỗ.
  */
