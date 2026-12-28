@@ -33,7 +33,13 @@ export const router = createBrowserRouter([
                     {
                         element: <TeacherLayout />,
                         children: [
-                            { index: true, element: <Navigate to="sessions" replace /> },
+                            { index: true, element: <Navigate to="overview" replace /> },
+                            {
+                                path: 'overview',
+                                lazy: async () => ({
+                                    Component: (await import('./features/overview/TeacherOverviewPage')).TeacherOverviewPage,
+                                }),
+                            },
                             {
                                 path: 'questions',
                                 lazy: async () => ({
@@ -76,6 +82,13 @@ export const router = createBrowserRouter([
                                 path: 'sessions/:sessionId',
                                 lazy: async () => ({
                                     Component: (await import('./features/sessions/SessionDetailPage')).SessionDetailPage,
+                                }),
+                            },
+                            {
+                                path: 'sessions/:sessionId/settings',
+                                lazy: async () => ({
+                                    Component: (await import('./features/sessions/SessionSettingsPage'))
+                                        .SessionSettingsPage,
                                 }),
                             },
                             {

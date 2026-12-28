@@ -1,20 +1,24 @@
-import { useEffect, useState } from 'react';
-import { Button, Flex, Input, Segmented, Skeleton } from 'antd';
+import { useState } from 'react';
+import { Button, Flex, Input, Segmented } from 'antd';
 import { CalendarOutlined, FilterOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
+import { lazyDialog } from '../../shared/lazyDialog';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { CardListSkeleton } from '../../shared/Skeletons';
 import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
+import { usePage } from '../../shared/usePage';
 import { GettingStarted, useIsNewTeacher } from '../onboarding/GettingStarted';
 import { listSessions, type SessionStatus } from './api';
-import { CreateSessionDialog } from './CreateSessionDialog';
 import { SESSION_STATUS_LABEL } from './format';
 import { SessionCards } from './SessionCards';
 import styles from './Sessions.module.css';
+
+const CreateSessionDialog = lazyDialog(() => import('./CreateSessionDialog').then((m) => m.CreateSessionDialog));
 
 type Filter = SessionStatus | 'ALL';
 
@@ -30,7 +34,7 @@ export function SessionListPage() {
     const [filter, setFilter] = useState<Filter>('ALL');
     const [keyword, setKeyword] = useState('');
     const search = useDebouncedValue(keyword.trim(), 300);
-    const [page, setPage] = useState(0);
+    const [page, setPage] = usePage(filter, search);
     const [creating, setCreating] = useState(false);
     const newTeacher = useIsNewTeacher();
     useCreateFromUrl(true, () => setCreating(true));
@@ -42,8 +46,6 @@ export function SessionListPage() {
         // Kỳ thi tự mở, tự đóng theo giờ, nên tải lại định kỳ để trạng thái không cũ.
         refetchInterval: 30_000,
     });
-
-    useEffect(() => setPage(0), [filter, search]);
 
     const data = sessions.data;
 
@@ -81,7 +83,7 @@ export function SessionListPage() {
 
                     {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
 
-                    {sessions.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
+                    {sessions.isPending && <CardListSkeleton />}
 
                     {data !== undefined && data.content.length === 0 && (
                         <div className={styles.emptyCard}>

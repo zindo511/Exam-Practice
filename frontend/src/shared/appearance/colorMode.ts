@@ -34,12 +34,20 @@ export function saveColorMode(mode: ColorMode): void {
     }
 }
 
-/** Thiết bị đang để chế độ tối hay không; dùng với `useSyncExternalStore`. */
-export const systemDark = {
-    get: () => window.matchMedia('(prefers-color-scheme: dark)').matches,
-    subscribe: (onChange: () => void) => {
-        const query = window.matchMedia('(prefers-color-scheme: dark)');
-        query.addEventListener('change', onChange);
-        return () => query.removeEventListener('change', onChange);
-    },
-};
+/** Một media query dùng được với `useSyncExternalStore`. */
+function mediaStore(media: string) {
+    return {
+        get: () => window.matchMedia(media).matches,
+        subscribe: (onChange: () => void) => {
+            const query = window.matchMedia(media);
+            query.addEventListener('change', onChange);
+            return () => query.removeEventListener('change', onChange);
+        },
+    };
+}
+
+/** Thiết bị đang để chế độ tối hay không. */
+export const systemDark = mediaStore('(prefers-color-scheme: dark)');
+
+/** Thiết bị dùng ngón tay (điện thoại, máy tính bảng): nút cần to hơn. CSS module dùng cùng điều kiện `(pointer: coarse)`. */
+export const touchDevice = mediaStore('(pointer: coarse)');

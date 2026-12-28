@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Badge, Button, Drawer, Layout, Menu } from 'antd';
 import { MenuOutlined } from '@ant-design/icons';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { BrandLogo } from '../BrandLogo';
+import { PageOutlet } from '../transitions';
 import { HeaderAccount } from './HeaderAccount';
 import styles from './layouts.module.css';
 
@@ -55,7 +56,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [], 
 
     return (
         <Layout className={styles.page}>
-            <Layout.Header className={styles.header}>
+            <Layout.Header className={`${styles.header} app-header`}>
                 <div className={styles.headerInnerFull}>
                     <div className={styles.headerLeft}>
                         <Button
@@ -82,12 +83,12 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [], 
                 </Layout.Sider>
                 {fullWidth ? (
                     <Layout.Content className={styles.teacherContentFull}>
-                        <Outlet />
+                        <PageOutlet />
                     </Layout.Content>
                 ) : (
                     <Layout.Content className={styles.teacherContent}>
                         <div className={styles.teacherInner}>
-                            <Outlet />
+                            <PageOutlet />
                         </div>
                     </Layout.Content>
                 )}
@@ -99,6 +100,7 @@ export function SidebarLayout({ menu, homePath, roleLabel, fullWidthPaths = [], 
                 onClose={() => setMenuOpen(false)}
                 size={268}
                 className={styles.drawer}
+                rootClassName="app-menu-drawer"
                 title={(
                     <Link to={homePath} className={styles.headerBrand} onClick={() => setMenuOpen(false)}>
                         <BrandLogo size="sm" />

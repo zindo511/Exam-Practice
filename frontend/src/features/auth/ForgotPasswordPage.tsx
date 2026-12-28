@@ -3,16 +3,15 @@ import { Alert, Button, Form, Input, Typography } from 'antd';
 import { CheckCircleOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
 import { Link, Navigate } from 'react-router';
-import { BrandLogo } from '../../shared/BrandLogo';
 import { FullPageSpin } from '../../shared/CenteredPage';
 import { ApiError } from '../../shared/http';
 import { StatusView } from '../../shared/StatusView';
 import { useCountdown } from '../../shared/useCountdown';
-import { SeasonScene } from '../../shared/appearance/SeasonScene';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { forgotPassword, resetPassword, verifyResetOtp } from './api';
 import { useAuth } from './AuthContext';
 import styles from './AuthPage.module.css';
+import { AuthShell } from './AuthShell';
 import flowStyles from './EmailFlow.module.css';
 import { maskEmail } from './maskEmail';
 import { HOME } from './RequireRole';
@@ -143,11 +142,7 @@ export function ForgotPasswordPage() {
         : sendCode.error?.message ?? null;
 
     return (
-        <div className={styles.shell}>
-            <SeasonScene />
-            <div className={styles.brand}>
-                <BrandLogo size="md" />
-            </div>
+        <AuthShell>
             <main className={styles.card}>
                 <div className={flowStyles.progress} aria-label={`Bước ${meta.index} trên 3`}>
                     <div className={flowStyles.progressHeader}>
@@ -348,6 +343,6 @@ export function ForgotPasswordPage() {
                     Nhớ mật khẩu rồi? <Link to="/login" className={styles.switchLink}>Đăng nhập</Link>
                 </p>
             </main>
-        </div>
+        </AuthShell>
     );
 }

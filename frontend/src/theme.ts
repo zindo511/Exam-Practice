@@ -6,9 +6,9 @@ type MappingAlgorithm = typeof antdTheme.darkAlgorithm;
 
 /**
  * Theme Ant Design lấy từ token chung (tokens.ts), để component của Ant Design và CSS module cùng một bảng màu. Màu
- * chủ đạo truyền vào riêng vì đổi theo mùa (shared/appearance).
+ * chủ đạo truyền vào riêng vì đổi theo mùa (shared/appearance). `touch`: màn cảm ứng, nút và ô nhập cao đủ 44px cho ngón tay.
  */
-export function createTheme(palette: PrimaryPalette, dark = false): ThemeConfig {
+export function createTheme(palette: PrimaryPalette, dark = false, touch = false): ThemeConfig {
     const c: Colors = dark ? darkColor : color;
     return {
         algorithm: dark ? [antdTheme.darkAlgorithm, exactDarkColors(palette)] : antdTheme.defaultAlgorithm,
@@ -48,9 +48,9 @@ export function createTheme(palette: PrimaryPalette, dark = false): ThemeConfig 
             borderRadius: radius.control,
             borderRadiusSM: radius.sm,
             borderRadiusLG: radius.card,
-            controlHeight: 38,
-            controlHeightLG: 44,
-            controlHeightSM: 30,
+            controlHeight: touch ? 44 : 38,
+            controlHeightLG: touch ? 48 : 44,
+            controlHeightSM: touch ? 40 : 30,
             boxShadowSecondary: (dark ? darkShadow : shadow).overlay,
         },
         components: {
@@ -62,7 +62,7 @@ export function createTheme(palette: PrimaryPalette, dark = false): ThemeConfig 
                 itemHoverBg: c.surfaceMuted,
                 itemHoverColor: c.text,
                 itemBorderRadius: radius.control,
-                itemHeight: 38,
+                itemHeight: touch ? 44 : 38,
                 iconMarginInlineEnd: 10,
             },
             Button: {

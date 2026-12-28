@@ -282,12 +282,10 @@ h1.title {
 
 .panelTitle {
     composes: sectionTitle from '../../shared/surface.module.css';
-    font-family: var(--font-serif);
 }
 
 .paletteTitle {
     composes: sectionTitle from '../../shared/surface.module.css';
-    font-family: var(--font-serif);
     font-size: var(--font-size-md);
 }
 
@@ -736,5 +734,11 @@ h3.partHeading strong {
     .attemptTab,
     .backLink {
         transition: none;
+    }
+}
+
+@media (pointer: coarse) {
+    .backLink {
+        min-height: 44px;
     }
 }

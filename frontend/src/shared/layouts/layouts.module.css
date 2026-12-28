@@ -240,3 +240,15 @@
         padding: 2px;
     }
 }
+
+@media (pointer: coarse) {
+    .headerBrand,
+    .userTrigger {
+        min-height: 44px;
+    }
+
+    .userTrigger {
+        min-width: 44px;
+        justify-content: center;
+    }
+}

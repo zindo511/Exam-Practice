@@ -66,3 +66,9 @@ test('Ant Design ở chế độ tối dùng đúng màu trong tokens.ts, không
     expect(token.colorBgContainer).toBe(darkColor.surface);
     expect(token.colorTextLightSolid).toBe(darkColor.textOnPrimary);
 });
+
+test('màn cảm ứng: nút và ô nhập cao ít nhất 44px, nút nhỏ 40px', () => {
+    const token = antdTheme.getDesignToken(createTheme(color, false, true));
+    expect(token.controlHeight).toBeGreaterThanOrEqual(44);
+    expect(token.controlHeightSM).toBeGreaterThanOrEqual(40);
+});

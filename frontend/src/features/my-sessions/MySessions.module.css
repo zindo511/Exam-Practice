@@ -12,7 +12,6 @@
 
 .sectionTitle {
     composes: sectionTitle from '../../shared/surface.module.css';
-    font-family: var(--font-serif);
     margin-bottom: var(--space-4);
 }
 
@@ -155,14 +154,47 @@
     gap: var(--space-3) var(--space-5);
 }
 
+/* Làm được ngay: nền màu, viền màu và tên to hơn, khác hẳn thẻ trắng của kỳ thi chưa tới giờ. */
 .cardInProgress {
     composes: card;
+    background: var(--color-warning-bg);
+    border-color: var(--color-warning-border);
     border-left: 3px solid var(--color-warning-accent);
 }
 
 .cardLive {
     composes: card;
+    background: var(--color-primary-soft);
+    border-color: var(--color-primary-border);
     border-left: 3px solid var(--color-primary);
+}
+
+.liveGroup {
+    margin-bottom: var(--space-6);
+}
+
+.groupHeading {
+    composes: sectionTitle from '../../shared/surface.module.css';
+    margin-bottom: var(--space-3);
+}
+
+.liveGroup .cardTitle {
+    font-size: var(--font-size-lg);
+}
+
+.timeLeft {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-primary);
+}
+
+.timeLeftSoon {
+    composes: timeLeft;
+    color: var(--color-warning-text);
+}
+
+.cardInProgress .timeLeft {
+    color: var(--color-warning-text);
 }
 
 .cardScheduled {
@@ -199,50 +231,6 @@
     gap: var(--space-2);
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
-}
-
-.statusBadge {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 2px var(--space-3);
-    border-radius: var(--radius-pill);
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    line-height: 1.5;
-    white-space: nowrap;
-}
-
-/* Cùng quy ước màu với SessionStatusTag của giáo viên: đang diễn ra xanh lá, sắp tới xanh dương nhạt. */
-.statusLive {
-    composes: statusBadge;
-    background: var(--color-success-bg);
-    border: 1px solid var(--color-success-border);
-    color: var(--color-success-text);
-}
-
-.statusScheduled {
-    composes: statusBadge;
-    background: var(--color-primary-soft);
-    border: 1px solid var(--color-primary-border);
-    color: var(--color-primary);
-}
-
-
-
-.statusWarning {
-    composes: statusBadge;
-    background: var(--color-warning-bg);
-    border: 1px solid var(--color-warning-border);
-    color: var(--color-warning-text);
-}
-
-
-.statusDot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
 }
 
 .pagination {
@@ -633,18 +621,6 @@
     border-radius: var(--radius-sm);
     font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.attemptStatusBadge {
-    flex: none;
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface);
-    font-size: var(--font-size-xs);
-    font-weight: 500;
-    color: var(--color-text-secondary);
     white-space: nowrap;
 }
 

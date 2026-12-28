@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { Button, Pagination, Skeleton } from 'antd';
+import { Button } from 'antd';
 import { DownOutlined, HistoryOutlined, UpOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
+import { ListPagination } from '../../shared/ListPagination';
 import { QueryError } from '../../shared/QueryError';
+import { CardListSkeleton } from '../../shared/Skeletons';
+import { StatusTag } from '../../shared/StatusTag';
 import { formatDateTime, formatScore } from '../sessions/format';
 import { listMySessions, mySessionsKey, PAGE_SIZE, type MySession } from './api';
 import { MyAttemptList } from './MyAttemptList';
@@ -77,7 +80,7 @@ function HistoryCard({ row, back }: { row: MySession; back: string }) {
             <div className={styles.cardBody}>
                 <div className={styles.cardTitle}>{row.title}</div>
                 <div className={styles.historyMeta}>
-                    {row.attemptStatus === 'LOCKED' ? <span className={styles.statusWarning}>{details[0]}</span> : <span>{details[0]}</span>}
+                    {row.attemptStatus === 'LOCKED' ? <StatusTag tone="warning">{details[0]}</StatusTag> : <span>{details[0]}</span>}
                     {details.slice(1).map((part) => <span key={part}>{part}</span>)}
                 </div>
                 {/* Làm nhiều lần thì điểm là lần cao nhất (ADR-0026). */}
@@ -148,7 +151,7 @@ export function HistoryList({ classroomId }: { classroomId?: number }) {
     return (
         <section aria-label="Lịch sử điểm">
             {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
-            {sessions.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
+            {sessions.isPending && <CardListSkeleton />}
             {data !== undefined && data.content.length === 0 && (
                 <div className={styles.emptyCard}>
                     <EmptyState
@@ -166,15 +169,12 @@ export function HistoryList({ classroomId }: { classroomId?: number }) {
                             <HistoryCard key={row.id} row={row} back={location.pathname + location.search} />
                         ))}
                     </ul>
-                    <Pagination
-                        className={styles.pagination}
-                        current={data.page + 1}
+                    <ListPagination
+                        data={data}
                         pageSize={PAGE_SIZE}
-                        total={data.totalElements}
-                        hideOnSinglePage
-                        showSizeChanger={false}
+                        className={styles.pagination}
                         showTotal={(total) => `${total} kỳ thi`}
-                        onChange={(next) => setPage(next - 1)}
+                        onPageChange={setPage}
                     />
                 </>
             )}

@@ -215,3 +215,9 @@ h1.title {
         display: none;
     }
 }
+
+@media (pointer: coarse) {
+    .back {
+        min-height: 44px;
+    }
+}

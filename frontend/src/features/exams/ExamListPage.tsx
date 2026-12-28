@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, App, Breadcrumb, Button, Drawer, Dropdown, Flex, Input, Skeleton, Table, Typography } from 'antd';
+import { Alert, App, Breadcrumb, Button, Drawer, Dropdown, Flex, Input, Table, Typography } from 'antd';
 import {
     FileTextOutlined,
     FolderAddOutlined,
@@ -15,10 +15,12 @@ import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { TableSkeleton } from '../../shared/Skeletons';
 import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
-import { deleteExam, listExams, moveExam, PAGE_SIZE, type Exam } from './api';
+import { usePage } from '../../shared/usePage';
+import { deleteExam, listExams, listRecentExams, moveExam, PAGE_SIZE, type Exam } from './api';
 import { CreateExamDialog } from './CreateExamDialog';
 import { FolderNameDialog, type FolderNameTarget } from './FolderNameDialog';
 import { FolderNav } from './FolderNav';
@@ -42,6 +44,9 @@ import styles from './ExamListPage.module.css';
 
 const DATE = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
+/** Số đề ở mục "Đề sửa gần đây". */
+const RECENT_SIZE = 5;
+
 /** Đang chuyển một đề hoặc một thư mục. */
 type Moving = { kind: 'exam'; exam: Exam } | { kind: 'folder'; folder: ExamFolder };
 
@@ -64,12 +69,12 @@ export function ExamListPage() {
     const selectedId = Number.isInteger(folderParam) && folderParam > 0 ? folderParam : null;
 
     const [keyword, setKeyword] = useState('');
-    const [page, setPage] = useState(0);
     const [creatingExam, setCreatingExam] = useState(false);
     const [naming, setNaming] = useState<FolderNameTarget | null>(null);
     const [moving, setMoving] = useState<Moving | null>(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const search = useDebouncedValue(keyword.trim(), 300);
+    const [page, setPage] = usePage(search, selectedId);
     const searching = search !== '';
 
     const foldersQuery = useQuery({ queryKey: FOLDERS_KEY, queryFn: listFolders });
@@ -92,7 +97,12 @@ export function ExamListPage() {
         placeholderData: keepPreviousData,
     });
 
-    useEffect(() => setPage(0), [search, selectedId]);
+    const atRoot = selectedId === null && !searching;
+    const recent = useQuery({
+        queryKey: ['exams', 'recent'],
+        queryFn: () => listRecentExams(RECENT_SIZE),
+        enabled: atRoot,
+    });
 
     // Xóa đề cuối cùng của trang cuối thì lùi về trang trước.
     const data = exams.data;
@@ -162,7 +172,8 @@ export function ExamListPage() {
         });
     }
 
-    const columns: ColumnsType<Exam> = [
+    /** Danh sách gồm đề của nhiều thư mục thì thêm cột thư mục. */
+    const columns = (showFolder: boolean): ColumnsType<Exam> => [
         {
             title: 'Tên đề',
             key: 'title',
@@ -175,10 +186,10 @@ export function ExamListPage() {
                 </>
             ),
         },
-        ...(searching ? [{
+        ...(showFolder ? [{
             title: 'Thư mục',
             key: 'folder',
-            width: 220,
+            width: 150,
             ...labelCell('Thư mục'),
             render: (_: unknown, exam: Exam) => (
                 <Link to={folderUrl(exam.folderId)} className={styles.folderLink} onClick={() => setKeyword('')}>
@@ -186,9 +197,9 @@ export function ExamListPage() {
                 </Link>
             ),
         }] : []),
-        { title: 'Số câu', dataIndex: 'questionCount', width: 90, ...labelCell('Số câu') },
-        { title: 'Thời lượng', key: 'duration', width: 120, ...labelCell('Thời lượng'), render: (_, exam) => `${exam.durationMinutes} phút` },
-        { title: 'Sửa lần cuối', key: 'updatedAt', width: 140, ...labelCell('Sửa lần cuối'), render: (_, exam) => DATE.format(new Date(exam.updatedAt)) },
+        { title: 'Số câu', key: 'questionCount', dataIndex: 'questionCount', width: 80, ...labelCell('Số câu') },
+        { title: 'Thời lượng', key: 'duration', width: 104, ...labelCell('Thời lượng'), render: (_, exam) => `${exam.durationMinutes} phút` },
+        { title: 'Sửa lần cuối', key: 'updatedAt', width: 124, ...labelCell('Sửa lần cuối'), render: (_, exam) => DATE.format(new Date(exam.updatedAt)) },
         {
             key: 'actions',
             width: 64,
@@ -263,12 +274,33 @@ export function ExamListPage() {
         );
     }
 
+    /** Lỗi hay đang tải thì không hiện gì: đây chỉ là lối tắt, thư mục bên dưới vẫn dùng được. */
+    function recentExams() {
+        if (recent.data === undefined || recent.data.length === 0) {
+            return null;
+        }
+        return (
+            <section aria-labelledby="recent-exams">
+                <h2 id="recent-exams" className={styles.sectionTitle}>Đề sửa gần đây</h2>
+                <Table<Exam>
+                    className={`${styles.table} ${cardTableClass}`}
+                    rowKey="id"
+                    // Chỉ để mở lại nhanh, nên bỏ số câu và thời lượng cho gọn, nhất là trên điện thoại.
+                    columns={columns(true).filter(({ key }) => key !== 'questionCount' && key !== 'duration')}
+                    dataSource={recent.data}
+                    scroll={{ x: 560 }}
+                    pagination={false}
+                />
+            </section>
+        );
+    }
+
     function examTable() {
         if (exams.isError) {
             return <QueryError error={exams.error} onRetry={() => void exams.refetch()} />;
         }
         if (data === undefined) {
-            return <Skeleton active paragraph={{ rows: 4 }} />;
+            return <TableSkeleton />;
         }
         if (!searching && data.totalElements === 0) {
             if (subfolders.length > 0) {
@@ -317,10 +349,10 @@ export function ExamListPage() {
                 <Table<Exam>
                     className={`${styles.table} ${cardTableClass}`}
                     rowKey="id"
-                    columns={columns}
+                    columns={columns(searching)}
                     dataSource={data.content}
                     loading={exams.isFetching && exams.isPlaceholderData}
-                    scroll={{ x: searching ? 820 : 640 }}
+                    scroll={{ x: searching ? 680 : 560 }}
                     locale={{
                         emptyText: (
                             <EmptyState
@@ -349,7 +381,7 @@ export function ExamListPage() {
             return <QueryError error={foldersQuery.error} onRetry={() => void foldersQuery.refetch()} />;
         }
         if (foldersQuery.isPending) {
-            return <Skeleton active paragraph={{ rows: 6 }} />;
+            return <TableSkeleton />;
         }
         if (searching) {
             return examTable();
@@ -376,7 +408,12 @@ export function ExamListPage() {
                         </Button>
                     )}
                 />
-            ) : folderCards();
+            ) : (
+                <>
+                    {recentExams()}
+                    {folderCards()}
+                </>
+            );
         }
         return (
             <>
@@ -407,8 +444,8 @@ export function ExamListPage() {
                         />
                     ) : undefined}
                     title={current?.name ?? 'Đề thi'}
-                    subtitle={selectedId === null && !searching && folders.length > 0
-                        ? 'Chọn một thư mục gốc để xem đề, hoặc tìm đề trong mọi thư mục ở ô bên dưới.'
+                    subtitle={atRoot && folders.length > 0
+                        ? 'Mở lại đề đang soạn, chọn thư mục, hoặc tìm đề trong mọi thư mục.'
                         : undefined}
                     tags={current !== undefined ? (
                         <Dropdown

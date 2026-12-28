@@ -138,12 +138,13 @@ Mô tả các use case:
 | Học sinh | Làm bài thi | Trả lời câu hỏi (tự động lưu), theo dõi đồng hồ đếm ngược, nộp bài; làm lại nếu kỳ thi cho phép nhiều lần |
 | Học sinh | Xem kết quả bài làm | Xem điểm, đáp án và lời giải tùy theo cài đặt của kỳ thi |
 | Học sinh | Xem kỳ thi của tôi | Xem các kỳ thi sắp tới, bài đang làm dở và lịch sử điểm |
+| Giáo viên | Xem tổng quan | Trang đầu sau khi đăng nhập: kỳ thi đang mở, việc cần xử lý (học sinh chờ duyệt vào lớp, kỳ thi có đề không còn dùng được), kỳ thi sắp tới và vừa kết thúc |
 | Giáo viên | Quản lý câu hỏi | Thêm, sửa, xóa, tìm câu hỏi trắc nghiệm (một hoặc nhiều đáp án), đúng sai hoặc trả lời ngắn, kèm hình, công thức LaTeX và lời giải |
 | Giáo viên | Nhập câu hỏi hàng loạt | Dán text theo định dạng quy ước để tạo nhiều câu cùng lúc; câu trùng được đánh dấu và bỏ qua |
 | Giáo viên | Quản lý đề thi | Ghép câu hỏi thành đề, sắp thứ tự, đặt thời lượng; xếp đề vào thư mục |
 | Giáo viên | Quản lý kỳ thi | Tạo kỳ thi từ một đề với giờ mở, giờ đóng, thang điểm, số lần làm bài, đảo câu, chế độ giám sát; gửi mã và link tham gia; mở sớm, khóa không cho vào thêm |
 | Giáo viên | Sửa đáp án, hủy câu trong kỳ thi | Sửa đáp án nhầm hoặc hủy câu sai đề trong kỳ thi đã mở, các bài đã nộp được chấm lại; thêm, sửa lời giải |
-| Giáo viên | Xem kết quả kỳ thi | Xem điểm và bài làm của từng học sinh, kể cả bài đang làm; đổi cài đặt học sinh được xem gì |
+| Giáo viên | Xem kết quả kỳ thi | Xem điểm và bài làm của từng học sinh, kể cả bài đang làm; đổi cài đặt học sinh được xem gì ở tab **Cài đặt** |
 | Giáo viên | Giám sát kỳ thi | Theo dõi trạng thái, tiến độ, kết nối và sự kiện bất thường của học sinh; cộng thêm giờ hoặc khóa bài |
 | Quản trị viên | Quản lý người dùng | Xem, tìm, lọc người dùng; khóa, mở khóa; đặt lại mật khẩu |
 | Quản trị viên | Duyệt giáo viên | Duyệt hoặc từ chối tài khoản giáo viên mới đăng ký |
@@ -191,7 +192,7 @@ Các dòng xếp theo thứ tự diễn ra của một kỳ thi:
 | | **Nộp bài**, hoặc hệ thống **tự nộp khi hết giờ** |
 | Xem kết quả và điểm của từng học sinh (làm nhiều lần thì mỗi học sinh một dòng với điểm cao nhất, mở ra xem **từng lần**), kể cả **bài đang làm** (từng câu đã chọn, đúng hay sai, số câu đúng tạm tính; chưa có điểm vì chỉ chấm khi chốt bài); đổi cài đặt xem kết quả bất cứ lúc nào (ví dụ công bố điểm sau khi thi) | Tùy cài đặt của kỳ thi: không thấy điểm, thấy điểm ngay khi bài kết thúc, hoặc thấy điểm và **đáp án sau khi kỳ thi đóng** |
 | Tab **Đề thi** của kỳ thi đã mở: **sửa đáp án** của câu đánh nhầm, **hủy câu** sai đề (tính đúng cho mọi bài; mọi bài đã nộp được **chấm lại** ngay) hoặc **thêm/sửa lời giải** (không chấm lại), kèm lựa chọn sửa luôn câu gốc trong ngân hàng ([ADR-0027](docs/adr/0027-sua-dap-an-va-huy-cau-trong-ky-thi.md)) | Trang kết quả báo điểm **đã được chấm lại**, câu nào bị hủy và hiện **lời giải** cùng đáp án sau khi kỳ thi đóng |
-| | "Kỳ thi của tôi" có hai tab: **Sắp tới** (kỳ thi chưa mở, đang mở mà chưa làm, bài đang làm dở) và **Lịch sử điểm** (bảng bài đã làm xong với lúc kết thúc, số câu đúng, điểm; cả kỳ thi đã đóng hay bị hủy mà không làm bài) |
+| | "Kỳ thi của tôi" có hai tab: **Sắp tới** (kỳ thi chưa mở, đang mở mà chưa làm, bài đang làm dở; kỳ thi đang diễn ra tách riêng lên đầu, kèm thời gian tới lúc đóng) và **Lịch sử điểm** (bảng bài đã làm xong với lúc kết thúc, số câu đúng, điểm; cả kỳ thi đã đóng hay bị hủy mà không làm bài) |
 
 **Hệ thống tự đảm bảo:**
 - **Tự chấm** ngay khi nộp, cả trắc nghiệm, nhiều đáp án, đúng sai và trả lời ngắn

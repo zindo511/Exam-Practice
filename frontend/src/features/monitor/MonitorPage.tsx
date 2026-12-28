@@ -6,7 +6,9 @@ import { useParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
 import { QueryError } from '../../shared/QueryError';
+import { PageSkeleton } from '../../shared/Skeletons';
 import { StatusView } from '../../shared/StatusView';
+import { Ticking } from '../../shared/Ticking';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { formatClock, formatTimeOfDay, remainingMs } from '../attempt/clock';
 import { SessionHeader } from '../sessions/SessionHeader';
@@ -65,7 +67,7 @@ export function MonitorPage() {
         if (monitor.isError) {
             return <QueryError error={monitor.error} onRetry={() => void monitor.refetch()} />;
         }
-        return <Skeleton active paragraph={{ rows: 8 }} />;
+        return <PageSkeleton />;
     }
     return <MonitorBoard monitor={monitor.data} />;
 }
@@ -75,10 +77,17 @@ function studentName(row: MonitorRow): string {
 }
 
 /** Đồng hồ còn lại của bài đang làm; bài chưa bắt đầu hoặc đã xong thì không có. */
-function timeLeft(row: MonitorRow, monitor: ReceivedMonitor, now: number): string | null {
-    return row.status === 'IN_PROGRESS' && row.deadline !== null
-        ? formatClock(remainingMs(row.deadline, monitor.serverTime, monitor.receivedAt, now))
-        : null;
+function TimeLeft({ row, monitor }: { row: MonitorRow; monitor: ReceivedMonitor }) {
+    const { deadline } = row;
+    if (row.status !== 'IN_PROGRESS' || deadline === null) {
+        return null;
+    }
+    return <Ticking read={(now) => formatClock(remainingMs(deadline, monitor.serverTime, monitor.receivedAt, now))} />;
+}
+
+/** "Mất kết nối 2 phút", tự tăng; chưa từng có tín hiệu thì không biết đã bao lâu. */
+function offlineDuration(row: MonitorRow, monitor: ReceivedMonitor, now: number): string | null {
+    return formatOfflineDuration(row.lastSeenAt, monitor.serverTime, monitor.receivedAt, now);
 }
 
 /** Giờ mở hoặc giờ đóng kèm đếm ngược. */
@@ -106,13 +115,6 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
     const [classroomId, setClassroomId] = useState<number | null>(null);
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
-    const [now, setNow] = useState(() => Date.now());
-
-    // Đồng hồ "Còn lại" chạy từng giây giữa hai lần tải.
-    useEffect(() => {
-        const timer = setInterval(() => setNow(Date.now()), 1000);
-        return () => clearInterval(timer);
-    }, []);
 
     const closed = monitor.status === 'CLOSED';
     const byClass = monitor.classrooms.length > 0;
@@ -200,7 +202,7 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
 
             <section aria-label="Tình hình phòng thi" className={styles.overview}>
                 <div className={styles.overviewHead}>
-                    <strong className={styles.schedule}>{scheduleText(monitor, now)}</strong>
+                    <strong className={styles.schedule}><Ticking read={(now) => scheduleText(monitor, now)} /></strong>
                     {(monitor.status === 'SCHEDULED' || monitor.status === 'OPEN') && (
                         <span className={styles.muted}>Tự cập nhật mỗi 5 giây</span>
                     )}
@@ -299,7 +301,6 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                                 <Seat
                                     monitor={monitor}
                                     row={row}
-                                    now={now}
                                     fresh={fresh.has(row.studentId)}
                                     selected={row.studentId === selected?.studentId && (!isNarrow || drawerOpen)}
                                     onSelect={() => select(row.studentId)}
@@ -312,7 +313,7 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                 {!isNarrow && selected !== undefined && (
                     <aside aria-label="Học sinh đang xem" className={styles.sidePanel}>
                         <h2 className={styles.panelTitle}>{studentName(selected)}</h2>
-                        <StudentPanel key={selected.studentId} monitor={monitor} row={selected} now={now} />
+                        <StudentPanel key={selected.studentId} monitor={monitor} row={selected} />
                     </aside>
                 )}
             </div>
@@ -325,7 +326,7 @@ function MonitorBoard({ monitor }: { monitor: ReceivedMonitor }) {
                 title={selected !== undefined ? studentName(selected) : 'Nhật ký học sinh'}
             >
                 {selected !== undefined && (
-                    <StudentPanel key={selected.studentId} monitor={monitor} row={selected} now={now} />
+                    <StudentPanel key={selected.studentId} monitor={monitor} row={selected} />
                 )}
             </Drawer>
         </Flex>
@@ -348,7 +349,6 @@ function StudentLinks({ rows, onSelect }: { rows: MonitorRow[]; onSelect: (stude
 type SeatProps = {
     monitor: ReceivedMonitor;
     row: MonitorRow;
-    now: number;
     /** Vừa có vi phạm mới mà giáo viên chưa bấm xem. */
     fresh: boolean;
     selected: boolean;
@@ -356,12 +356,9 @@ type SeatProps = {
 };
 
 /** Một "chỗ ngồi" trong phòng thi: ai, đang ở đâu, còn bao lâu, có gì cần để ý. */
-function Seat({ monitor, row, now, fresh, selected, onSelect }: SeatProps) {
+function Seat({ monitor, row, fresh, selected, onSelect }: SeatProps) {
     const total = monitor.totalQuestions;
     const offline = row.connectionStatus === 'OFFLINE';
-    const offlineFor = offline
-        ? formatOfflineDuration(row.lastSeenAt, monitor.serverTime, monitor.receivedAt, now)
-        : null;
     const started = row.attemptId !== null;
     const className = [
         styles.seat,
@@ -383,7 +380,12 @@ function Seat({ monitor, row, now, fresh, selected, onSelect }: SeatProps) {
                 <span className={styles[`state_${row.status}`]}>{stateLabel(row.status, monitor.status === 'CLOSED')}</span>
                 {offline ? (
                     <span className={styles.offlineText}>
-                        {offlineFor !== null ? `Mất kết nối ${offlineFor}` : 'Chưa có tín hiệu'}
+                        <Ticking
+                            read={(now) => {
+                                const duration = offlineDuration(row, monitor, now);
+                                return duration !== null ? `Mất kết nối ${duration}` : 'Chưa có tín hiệu';
+                            }}
+                        />
                     </span>
                 ) : row.status === 'IN_PROGRESS' && row.currentQuestion !== null && (
                     <span className={styles.muted}>Đang xem câu {row.currentQuestion}</span>
@@ -400,7 +402,9 @@ function Seat({ monitor, row, now, fresh, selected, onSelect }: SeatProps) {
                     <span className={styles.seatLine}>
                         <span className={styles.muted}>{row.answeredCount}/{total} câu</span>
                         {row.status === 'IN_PROGRESS' && (
-                            <strong title="Thời gian còn lại">{timeLeft(row, monitor, now)}</strong>
+                            <strong title="Thời gian còn lại" className={styles.seatTime}>
+                                <span className={styles.seatClock}><TimeLeft row={row} monitor={monitor} /></span>
+                            </strong>
                         )}
                     </span>
                 </span>
@@ -413,11 +417,9 @@ function Seat({ monitor, row, now, fresh, selected, onSelect }: SeatProps) {
 function StudentPanel({
     monitor,
     row,
-    now,
 }: {
     monitor: ReceivedMonitor;
     row: MonitorRow;
-    now: number;
 }) {
     const { message, modal } = App.useApp();
     const queryClient = useQueryClient();
@@ -465,9 +467,6 @@ function StudentPanel({
     }
 
     const log = events.data?.content ?? [];
-    const offlineFor = row.connectionStatus === 'OFFLINE'
-        ? formatOfflineDuration(row.lastSeenAt, monitor.serverTime, monitor.receivedAt, now)
-        : null;
 
     return (
         <div className={styles.panel}>
@@ -489,7 +488,12 @@ function StudentPanel({
                     <div className={styles.presenceLine}>
                         <span className={styles.connOffline}>
                             <span aria-hidden="true" className={styles.dotOffline} />
-                            {offlineFor !== null ? `Mất kết nối (${offlineFor})` : 'Mất kết nối'}
+                            <Ticking
+                                read={(now) => {
+                                    const duration = offlineDuration(row, monitor, now);
+                                    return duration !== null ? `Mất kết nối (${duration})` : 'Mất kết nối';
+                                }}
+                            />
                         </span>
                         {row.lastSeenAt !== null ? (
                             <span className={styles.tabular}>Tín hiệu cuối lúc {formatTimeOfDay(new Date(row.lastSeenAt))}</span>
@@ -514,7 +518,7 @@ function StudentPanel({
                     {row.status === 'IN_PROGRESS' && (
                         <div>
                             <dt>Còn lại</dt>
-                            <dd>{timeLeft(row, monitor, now)}</dd>
+                            <dd><TimeLeft row={row} monitor={monitor} /></dd>
                         </div>
                     )}
                     <div>

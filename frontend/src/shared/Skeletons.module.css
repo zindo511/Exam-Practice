@@ -1,0 +1,132 @@
+/* Mảng xám nhấp nháy nhẹ; người dùng tắt chuyển động thì đứng yên (global.css). */
+.bar {
+    display: block;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
+    animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    50% {
+        opacity: 0.55;
+    }
+}
+
+.title {
+    composes: bar;
+    width: min(220px, 60%);
+    height: 18px;
+}
+
+.line {
+    composes: bar;
+    width: min(320px, 85%);
+    height: 12px;
+}
+
+.pageTitle {
+    composes: bar;
+    width: min(320px, 70%);
+    height: 32px;
+}
+
+.lines {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.card {
+    composes: card from './surface.module.css';
+    min-height: 98px;
+    padding: var(--space-4) var(--space-5);
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+}
+
+.leaf {
+    composes: bar;
+    flex: none;
+    width: 60px;
+    height: 62px;
+    border-radius: var(--radius-control);
+}
+
+.table {
+    composes: card from './surface.module.css';
+    padding: 0;
+    overflow: hidden;
+}
+
+.tableHead {
+    height: 46px;
+    background: var(--color-surface-subtle);
+}
+
+.tableRow {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    align-items: center;
+    gap: var(--space-5);
+    min-height: 62px;
+    padding: 0 var(--space-4);
+    border-top: 1px solid var(--color-divider);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: var(--space-5);
+}
+
+.classCard {
+    composes: table;
+}
+
+.cover {
+    composes: bar;
+    height: 110px;
+    border-radius: 0;
+}
+
+.classFooter {
+    display: flex;
+    align-items: center;
+    min-height: 62px;
+    padding: 0 var(--space-4);
+}
+
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.panels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+
+.panel {
+    composes: card from './surface.module.css';
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+@media (max-width: 768px) {
+    .panels {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import styles from './Sessions.module.css';
 
-export type SessionTab = 'overview' | 'questions' | 'monitor';
+export type SessionTab = 'overview' | 'questions' | 'monitor' | 'settings';
 
 type Props = { sessionId: number; current: SessionTab };
 
@@ -33,6 +33,13 @@ export function SessionTabs({ sessionId, current }: Props) {
                 className={current === 'monitor' ? styles.tabCurrent : styles.tab}
             >
                 Giám sát
+            </Link>
+            <Link
+                to={`/teacher/sessions/${sessionId}/settings`}
+                aria-current={current === 'settings' ? 'page' : undefined}
+                className={current === 'settings' ? styles.tabCurrent : styles.tab}
+            >
+                Cài đặt
             </Link>
         </nav>
     );

@@ -1,12 +1,22 @@
-import type { ReactNode } from 'react';
+import { ViewTransition, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import styles from './ClassCover.module.css';
+import { MovingTitle } from './transitions';
 
 const COVERS = [styles.cover0, styles.cover1, styles.cover2, styles.cover3, styles.cover4];
 
 /** Màu bìa theo ID nên lớp nào cũng giữ một màu ở mọi trang, với cả giáo viên và học sinh. */
 function coverClass(id: number): string {
     return COVERS[id % COVERS.length]!;
+}
+
+/** Tên hiệu ứng chuyển trang (transitions.tsx): thẻ lớp trong danh sách và đầu trang lớp là cùng một thứ. */
+export function classTitleName(id: number): string {
+    return `class-title-${id}`;
+}
+
+function classCoverName(id: number): string {
+    return `class-cover-${id}`;
 }
 
 type CardProps = {
@@ -26,14 +36,20 @@ type CardProps = {
 export function ClassCard({ id, name, detail, to, muted = false, children }: CardProps) {
     return (
         <li className={`${styles.card} ${coverClass(id)} ${muted ? styles.muted : ''}`}>
-            <div className={styles.cover}>
-                <div className={styles.label}>
-                    <h2 className={styles.name}>
-                        {to === undefined ? name : <Link to={to} className={styles.link}>{name}</Link>}
-                    </h2>
-                    {detail !== undefined && <div className={styles.detail}>{detail}</div>}
+            <ViewTransition name={classCoverName(id)} share="cover-close" default="none">
+                <div className={styles.cover}>
+                    <div className={styles.label}>
+                        <h2 className={styles.name}>
+                            {to === undefined ? name : (
+                                <Link to={to} className={styles.link}>
+                                    <MovingTitle name={classTitleName(id)}>{name}</MovingTitle>
+                                </Link>
+                            )}
+                        </h2>
+                        {detail !== undefined && <div className={styles.detail}>{detail}</div>}
+                    </div>
                 </div>
-            </div>
+            </ViewTransition>
             {children !== undefined && <div className={styles.footer}>{children}</div>}
         </li>
     );
@@ -46,11 +62,15 @@ export function ClassGrid({ children }: { children: ReactNode }) {
 /** Bìa lớp ở đầu trang của học sinh, tên lớp là tiêu đề trang. */
 export function ClassBanner({ id, name, detail }: Pick<CardProps, 'id' | 'name' | 'detail'>) {
     return (
-        <div className={`${styles.banner} ${coverClass(id)}`}>
-            <div className={styles.label}>
-                <h1 className={styles.name}>{name}</h1>
-                {detail !== undefined && <div className={styles.detail}>{detail}</div>}
+        <ViewTransition name={classCoverName(id)} share="cover-open" default="none">
+            <div className={`${styles.banner} ${coverClass(id)}`}>
+                <div className={styles.label}>
+                    <h1 className={styles.name}>
+                        <MovingTitle name={classTitleName(id)}>{name}</MovingTitle>
+                    </h1>
+                    {detail !== undefined && <div className={styles.detail}>{detail}</div>}
+                </div>
             </div>
-        </div>
+        </ViewTransition>
     );
 }

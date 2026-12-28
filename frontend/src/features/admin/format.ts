@@ -1,3 +1,4 @@
+import type { StatusTone } from '../../shared/StatusTag';
 import type { AccountStatus, Role } from '../auth/api';
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -12,8 +13,8 @@ export const ACCOUNT_STATUS_LABEL: Record<AccountStatus, string> = {
     LOCKED: 'Đã khóa',
 };
 
-export const ACCOUNT_STATUS_COLOR: Record<AccountStatus, string> = {
+export const ACCOUNT_STATUS_TONE: Record<AccountStatus, StatusTone> = {
     ACTIVE: 'success',
     PENDING: 'warning',
-    LOCKED: 'error',
+    LOCKED: 'danger',
 };

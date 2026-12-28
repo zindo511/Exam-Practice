@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Flex, Segmented, Select, Skeleton, Table } from 'antd';
-import { FilterOutlined, TeamOutlined } from '@ant-design/icons';
+import { Button, Flex, Segmented, Select, Table, Tooltip } from 'antd';
+import { EyeOutlined, FilterOutlined, TeamOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
-import { getResults, PAGE_SIZE, type ResultFilter, type Session, type StudentResultRow } from './api';
+import { TableSkeleton } from '../../shared/Skeletons';
+import { StatusTag } from '../../shared/StatusTag';
+import { usePage } from '../../shared/usePage';
+import { PAGE_SIZE, type ResultFilter, type Session, type StudentResultRow } from './api';
+import { AttemptStatusTag } from './AttemptStatusTag';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore, notJoinedLabel } from './format';
 import { attemptPath } from './paths';
+import { resultsQuery } from './queries';
 import { QuickPeekDialog } from './QuickPeekDialog';
 import { StudentAttemptList } from './StudentAttemptList';
 import styles from './Sessions.module.css';
@@ -26,7 +31,6 @@ const FILTERS: { value: Filter; label: string }[] = [
 export function SessionResults({ session }: { session: Session }) {
     const [filter, setFilter] = useState<Filter>('ALL');
     const [pickedClass, setPickedClass] = useState<number | null>(null);
-    const [page, setPage] = useState(0);
     /** Bài đang mở xem nhanh. */
     const [peeking, setPeeking] = useState<number | null>(null);
     const navigate = useNavigate();
@@ -45,19 +49,17 @@ export function SessionResults({ session }: { session: Session }) {
     const absentLabel = notJoinedLabel(session.status === 'CLOSED');
     // Lớp đang lọc có thể vừa bị bỏ khỏi kỳ thi ở phần cài đặt.
     const classroomId = session.classrooms.some((c) => c.id === pickedClass) ? pickedClass : null;
+    const [page, setPage] = usePage(filter, classroomId);
     const filters = byClass
         ? [...FILTERS.slice(0, 1), { value: 'NOT_JOINED' as const, label: absentLabel }, ...FILTERS.slice(1)]
         : FILTERS;
 
     const results = useQuery({
-        queryKey: ['session-results', session.id, page, filter, classroomId],
-        queryFn: () => getResults(session.id, page, filter === 'ALL' ? null : filter, classroomId),
+        ...resultsQuery(session.id, page, filter, classroomId),
         placeholderData: keepPreviousData,
         // Lúc chờ và lúc thi học sinh vào, nộp liên tục; xong rồi thì không đổi nữa.
         refetchInterval: session.status === 'CLOSED' ? false : 10_000,
     });
-
-    useEffect(() => setPage(0), [filter, classroomId]);
 
     const data = results.data;
     // Kỳ thi cho làm nhiều lần (ADR-0026): điểm là lần cao nhất, trạng thái là lần mới nhất, mở dòng để xem từng lần.
@@ -66,7 +68,7 @@ export function SessionResults({ session }: { session: Session }) {
         {
             title: 'Học sinh',
             key: 'student',
-            width: 220,
+            width: 180,
             render: (_, row) => (
                 <>
                     <div className={styles.studentName}>{row.fullName ?? 'Không rõ tên'}</div>
@@ -77,28 +79,28 @@ export function SessionResults({ session }: { session: Session }) {
         {
             title: 'Trạng thái',
             key: 'status',
-            width: 140,
+            width: 130,
             ...labelCell('Trạng thái'),
             render: (_, row) => {
                 if (row.joinedAt === null) {
-                    return <span className={styles.attemptTag_NOT_JOINED}>{absentLabel}</span>;
+                    return <StatusTag tone="neutral" icon={null}>{absentLabel}</StatusTag>;
                 }
                 return row.attemptStatus === null
-                    ? <span className={styles.attemptTag_NONE}>Chưa làm</span>
-                    : <span className={styles[`attemptTag_${row.attemptStatus}`]}>{ATTEMPT_STATUS_LABEL[row.attemptStatus]}</span>;
+                    ? <StatusTag tone="neutral">Chưa làm</StatusTag>
+                    : <AttemptStatusTag status={row.attemptStatus} />;
             },
         },
         ...(multiple ? [{
             title: 'Số lần',
             key: 'attempts',
-            width: 90,
+            width: 72,
             ...labelCell('Số lần'),
             render: (_: unknown, row: StudentResultRow) => <span className={styles.tabular}>{row.attemptCount}</span>,
         }] : []),
         {
             title: 'Số câu đúng',
             key: 'correct',
-            width: 120,
+            width: 92,
             ...labelCell('Số câu đúng'),
             render: (_, row) => (
                 <span className={styles.tabular}>
@@ -109,7 +111,7 @@ export function SessionResults({ session }: { session: Session }) {
         {
             title: multiple ? 'Điểm cao nhất' : 'Điểm',
             key: 'score',
-            width: multiple ? 130 : 100,
+            width: 100,
             ...labelCell(multiple ? 'Điểm cao nhất' : 'Điểm'),
             render: (_, row) => (
                 <span className={styles.tabular}>
@@ -120,7 +122,7 @@ export function SessionResults({ session }: { session: Session }) {
         {
             title: 'Kết thúc lúc',
             key: 'submittedAt',
-            width: 170,
+            width: 126,
             ...labelCell('Kết thúc lúc'),
             render: (_, row) => (
                 <span className={styles.tabular}>
@@ -130,17 +132,20 @@ export function SessionResults({ session }: { session: Session }) {
         },
         {
             key: 'actions',
-            width: 210,
+            width: 160,
             align: 'right',
+            // Màn vừa phải cuộn ngang thì nút vẫn nằm trong tầm mắt.
+            fixed: 'right',
             render: (_, row) => row.attemptId !== null && (
                 <Flex gap={4} justify="flex-end">
-                    <Button
-                        type="text"
-                        aria-label={`Xem nhanh bài của ${row.fullName ?? row.username ?? 'học sinh'}`}
-                        onClick={() => setPeeking(row.attemptId)}
-                    >
-                        Xem nhanh
-                    </Button>
+                    <Tooltip title="Xem nhanh">
+                        <Button
+                            type="text"
+                            icon={<EyeOutlined />}
+                            aria-label={`Xem nhanh bài của ${row.fullName ?? row.username ?? 'học sinh'}`}
+                            onClick={() => setPeeking(row.attemptId)}
+                        />
+                    </Tooltip>
                     {/* Có href thật: bấm chuột giữa hoặc Ctrl+bấm mở tab mới; bấm thường thì chuyển trang không tải lại. */}
                     <Button
                         href={attemptPath(session.id, row.attemptId)}
@@ -213,7 +218,7 @@ export function SessionResults({ session }: { session: Session }) {
 
             {results.isError && <QueryError error={results.error} onRetry={() => void results.refetch()} />}
 
-            {results.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
+            {results.isPending && <TableSkeleton />}
 
             {data !== undefined && (
                 <Table<StudentResultRow>
@@ -222,7 +227,7 @@ export function SessionResults({ session }: { session: Session }) {
                     columns={columns}
                     dataSource={data.students.content}
                     loading={results.isFetching && results.isPlaceholderData}
-                    scroll={{ x: 950 }}
+                    scroll={{ x: 850 }}
                     expandable={multiple ? {
                         rowExpandable: (row) => row.attemptCount > 0,
                         expandedRowRender: (row) => (

@@ -39,6 +39,40 @@
     color: var(--color-text-secondary);
 }
 
+/* ---------- Thanh lưu ---------- */
+
+.saveBar {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-overlay);
+}
+
+.saveRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.saveActions {
+    flex: none;
+    display: flex;
+    gap: var(--space-2);
+}
+
+/* Ô đang gõ hay nút đang chọn bằng bàn phím không bị thanh lưu che. */
+.columns :is(input, button, a, summary) {
+    scroll-margin-bottom: 96px;
+}
+
 .columns {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
@@ -63,7 +97,6 @@
 
 .panelTitle {
     composes: sectionTitle from '../../shared/surface.module.css';
-    font-family: var(--font-serif);
 }
 
 .rows {
@@ -147,12 +180,9 @@
 
 /* ---------- Trọng số (ADR-0034) ---------- */
 
+/* Thu gọn sẵn, vì phần lớn đề để các câu bằng điểm nhau; dòng tóm tắt nói đang chia thế nào. */
 .weightBar {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
-    padding: var(--space-3);
+    padding: 0 var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-control);
     background: var(--color-surface-subtle);
@@ -161,9 +191,39 @@
 .weightBarHead {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-1) var(--space-3);
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    min-height: 44px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.weightBarHead::-webkit-details-marker {
+    display: none;
+}
+
+.weightBarHead:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: var(--radius-control);
+}
+
+.weightBarArrow {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    transition: transform var(--transition-fast);
+}
+
+.weightBar[open] .weightBarArrow {
+    transform: rotate(90deg);
+}
+
+.weightBar p {
+    margin: 0 0 var(--space-2);
+}
+
+.weightBarHead .weightBarHint {
+    margin-left: auto;
 }
 
 .weightBarTitle {
@@ -183,7 +243,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-3);
-    padding-top: var(--space-2);
+    padding: var(--space-2) 0;
     border-top: 1px solid var(--color-divider);
 }
 
@@ -254,5 +314,34 @@
     .metaCard,
     .panel {
         padding: var(--space-4);
+    }
+
+    .savedMore {
+        display: none;
+    }
+
+    .weightBarHead {
+        padding: var(--space-2) 0;
+    }
+
+    /* Thẳng với chữ sau mũi tên. */
+    .weightBarHead .weightBarHint {
+        flex-basis: 100%;
+        margin-left: var(--space-5);
+    }
+
+    /* Hẹp thì dòng trạng thái lên trên, hai nút chia đều. */
+    .saveRow {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-2);
+    }
+
+    .unsaved {
+        align-self: flex-start;
+    }
+
+    .saveActions > * {
+        flex: 1;
     }
 }

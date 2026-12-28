@@ -1,0 +1,5 @@
+/* Hiệu ứng cần một khối liền, chữ inline xuống dòng thì bị chia thành nhiều mảnh. */
+.title {
+    display: inline-block;
+    max-width: 100%;
+}

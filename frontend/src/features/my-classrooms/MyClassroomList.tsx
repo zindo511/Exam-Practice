@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { App, Button, Skeleton } from 'antd';
+import { App, Button } from 'antd';
 import { TeamOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { ClassCard, ClassGrid } from '../../shared/ClassCover';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
+import { ClassGridSkeleton } from '../../shared/Skeletons';
+import { StatusTag } from '../../shared/StatusTag';
 import { JoinCodeForm } from '../my-sessions/JoinCodeForm';
 import styles from '../my-sessions/MySessions.module.css';
 import { cancelJoinRequest, joinClassroom, listMyClassrooms, MY_CLASSROOMS_KEY, type MyClassroom } from './api';
@@ -98,7 +100,7 @@ export function MyClassroomList() {
     return (
         <section aria-label="Lớp của tôi" className={styles.page}>
             {classrooms.isError && <QueryError error={classrooms.error} onRetry={() => void classrooms.refetch()} />}
-            {classrooms.isPending && <Skeleton active paragraph={{ rows: 3 }} />}
+            {classrooms.isPending && <ClassGridSkeleton />}
             {data !== undefined && data.length === 0 && (
                 <div className={styles.emptyCard}>
                     <EmptyState
@@ -122,10 +124,7 @@ export function MyClassroomList() {
                         >
                             {classroom.pending ? (
                                 <>
-                                    <span className={styles.statusWarning}>
-                                        <span aria-hidden="true" className={styles.statusDot} />
-                                        Chờ giáo viên duyệt
-                                    </span>
+                                    <StatusTag tone="warning">Chờ giáo viên duyệt</StatusTag>
                                     <Button
                                         type="text"
                                         danger

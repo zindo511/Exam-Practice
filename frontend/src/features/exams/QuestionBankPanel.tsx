@@ -3,16 +3,21 @@ import { Alert, Button, Flex, Input, Pagination, Skeleton, Tag } from 'antd';
 import { NodeIndexOutlined, SearchOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '../../shared/EmptyState';
+import { lazyDialog } from '../../shared/lazyDialog';
 import { MathText } from '../../shared/math/MathText';
 import { QueryError } from '../../shared/QueryError';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
+import { usePage } from '../../shared/usePage';
 import { listQuestions, PAGE_SIZE, type Question } from '../questions/api';
-import { BulkImportDialog } from '../questions/BulkImportDialog';
-import { QuestionFormDialog } from '../questions/QuestionFormDialog';
 import { SUBJECTS_KEY, useSubjects } from '../questions/subjects';
 import { TopicSelect } from '../questions/TopicSelect';
 import { AutoPickDialog } from './AutoPickDialog';
 import styles from './ExamEditorPage.module.css';
+
+const BulkImportDialog = lazyDialog(() => import('../questions/BulkImportDialog').then((m) => m.BulkImportDialog));
+const QuestionFormDialog = lazyDialog(
+    () => import('../questions/QuestionFormDialog').then((m) => m.QuestionFormDialog),
+);
 
 type Props = {
     examId: number;
@@ -34,21 +39,20 @@ type Props = {
 export function QuestionBankPanel({ examId, addedIds, full, remaining, onAdd, onAddMany }: Props) {
     const [keyword, setKeyword] = useState('');
     const [topicId, setTopicId] = useState<number | null>(null);
-    const [page, setPage] = useState(0);
     const [creating, setCreating] = useState(false);
     const [importing, setImporting] = useState(false);
     const [picking, setPicking] = useState(false);
+    useEffect(() => BulkImportDialog.preload(), []);
     const queryClient = useQueryClient();
     const subjects = useSubjects().data ?? [];
     const search = useDebouncedValue(keyword.trim(), 300);
+    const [page, setPage] = usePage(search, topicId);
 
     const questions = useQuery({
         queryKey: ['questions', page, search, 'topic', topicId],
         queryFn: () => listQuestions(page, search, { topicId }),
         placeholderData: keepPreviousData,
     });
-
-    useEffect(() => setPage(0), [search, topicId]);
 
     /** Câu mới làm đổi số câu trên cây môn › chuyên đề. */
     function refresh(): void {
@@ -130,6 +134,7 @@ export function QuestionBankPanel({ examId, addedIds, full, remaining, onAdd, on
                         })}
                     </ul>
                     <Flex justify="flex-end">
+                        {/* Không tải muộn như ListPagination: tải lỗi là cả màn soạn đề bị thay bằng trang lỗi, mất phần chưa lưu. */}
                         <Pagination
                             size="small"
                             current={data.page + 1}

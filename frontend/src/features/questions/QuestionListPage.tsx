@@ -1,36 +1,41 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { App, Breadcrumb, Button, Checkbox, Drawer, Dropdown, Flex, Input, Pagination, Select, Skeleton, Tooltip, Typography } from 'antd';
+import { App, Breadcrumb, Button, Checkbox, Drawer, Dropdown, Flex, Input, Select, Tooltip, Typography } from 'antd';
 import {
-    BookOutlined, DeleteOutlined, EditOutlined, FilterOutlined, MoreOutlined, PlusOutlined, SearchOutlined, TagsOutlined,
+    BookOutlined, DeleteOutlined, DownOutlined, EditOutlined, FilterOutlined, MoreOutlined, PlusOutlined, SearchOutlined, TagsOutlined,
     UploadOutlined,
 } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '../../shared/EmptyState';
 import { ExplanationBox } from '../../shared/ExplanationBox';
 import { ApiError } from '../../shared/http';
+import { lazyDialog } from '../../shared/lazyDialog';
+import { ListPagination } from '../../shared/ListPagination';
 import { MathText } from '../../shared/math/MathText';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
+import { CardListSkeleton } from '../../shared/Skeletons';
 import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
+import { usePage } from '../../shared/usePage';
 import { GettingStarted } from '../onboarding/GettingStarted';
 import {
     createSubject, createTopic, deleteQuestion, deleteSubject, deleteTopic, DIFFICULTIES, DIFFICULTY_LABELS, listQuestions,
     PAGE_SIZE, QUESTION_TYPE_LABELS, renameSubject, renameTopic, type Difficulty, type Question, type QuestionFilter,
     type QuestionType, type Subject, type Topic,
 } from './api';
-import { BulkImportDialog } from './BulkImportDialog';
 import { ClassifyDialog } from './ClassifyDialog';
 import { NameDialog } from './NameDialog';
 import { SubjectNav, type BankScope } from './SubjectNav';
 import { SUBJECTS_KEY, topicPath, useSubjects } from './subjects';
 import sideNav from '../../shared/sideNav.module.css';
-import { QuestionFormDialog } from './QuestionFormDialog';
 import { QuestionOptions } from './QuestionOptions';
 import styles from './QuestionListPage.module.css';
+
+const BulkImportDialog = lazyDialog(() => import('./BulkImportDialog').then((m) => m.BulkImportDialog));
+const QuestionFormDialog = lazyDialog(() => import('./QuestionFormDialog').then((m) => m.QuestionFormDialog));
 
 /** Chưa mở hộp thoại; `'new'` là thêm câu mới; còn lại là câu đang sửa. */
 type Editing = Question | 'new' | null;
@@ -89,7 +94,6 @@ export function QuestionListPage() {
     const [type, setType] = useState<TypeFilter>('ALL');
     const [unused, setUnused] = useState(false);
     const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
-    const [page, setPage] = useState(0);
     const [editing, setEditing] = useState<Editing>(null);
     const [importing, setImporting] = useState(false);
     const [naming, setNaming] = useState<Naming | null>(null);
@@ -97,6 +101,9 @@ export function QuestionListPage() {
     /** Câu đang chọn để phân loại hàng loạt, giữ qua các trang. */
     const [selected, setSelected] = useState<Set<number>>(new Set());
     const [classifying, setClassifying] = useState(false);
+    /** Câu hiện thu gọn để lướt nhanh. `toggled` là các câu ngược với `allOpen`, nên nút mở tất cả áp dụng cho cả các trang sau. */
+    const [allOpen, setAllOpen] = useState(false);
+    const [toggled, setToggled] = useState<Set<number>>(new Set());
     const [params, setParams] = useSearchParams();
     const scope = useMemo(() => scopeFromParams(params), [params]);
     const subjectsQuery = useSubjects();
@@ -110,6 +117,7 @@ export function QuestionListPage() {
     /** Lỗi xóa của từng câu, hiện ngay dưới câu đó. */
     const [deleteErrors, setDeleteErrors] = useState<Record<number, string>>({});
     const search = useDebouncedValue(keyword.trim(), 300);
+    const [page, setPage] = usePage(search, type, unused, difficulty, scope.kind, 'id' in scope ? scope.id : null);
     const filtered = search !== '' || type !== 'ALL' || unused || difficulty !== null || scope.kind !== 'all';
     useCreateFromUrl(true, () => setEditing('new'));
 
@@ -123,9 +131,6 @@ export function QuestionListPage() {
         }),
         placeholderData: keepPreviousData,
     });
-
-    // Tìm từ khóa mới hoặc đổi bộ lọc thì quay về trang đầu.
-    useEffect(() => setPage(0), [search, type, unused, difficulty, scope]);
 
     function selectScope(next: BankScope): void {
         setDrawerOpen(false);
@@ -359,7 +364,7 @@ export function QuestionListPage() {
 
                 {questions.isError && <QueryError error={questions.error} onRetry={() => void questions.refetch()} />}
 
-                {questions.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
+                {questions.isPending && <CardListSkeleton leaf={false} />}
 
                 {data !== undefined && data.content.length === 0 && (filtered ? (
                     <div className={styles.empty}>
@@ -373,20 +378,33 @@ export function QuestionListPage() {
 
                 {data !== undefined && data.content.length > 0 && (
                     <>
-                        <Checkbox
-                            className={styles.selectAll}
-                            checked={allOnPageSelected}
-                            indeterminate={!allOnPageSelected && pageItems.some((question) => selected.has(question.id))}
-                            onChange={(e) => pageItems.forEach((question) => toggleSelected(question.id, e.target.checked))}
-                        >
-                            Chọn cả trang
-                        </Checkbox>
+                        <div className={styles.listHead}>
+                            <Checkbox
+                                checked={allOnPageSelected}
+                                indeterminate={!allOnPageSelected && pageItems.some((question) => selected.has(question.id))}
+                                onChange={(e) => pageItems.forEach((question) => toggleSelected(question.id, e.target.checked))}
+                            >
+                                Chọn cả trang
+                            </Checkbox>
+                            <Button
+                                type="text"
+                                onClick={() => {
+                                    setAllOpen(!allOpen);
+                                    setToggled(new Set());
+                                }}
+                            >
+                                {allOpen ? 'Thu gọn tất cả' : 'Xem mọi đáp án'}
+                            </Button>
+                        </div>
                         <ul className={styles.list}>
                             {data.content.map((question, index) => {
+                                const open = allOpen !== toggled.has(question.id);
+                                const number = page * PAGE_SIZE + index + 1;
+                                const hasImage = question.imageUrl !== null || question.optionImageUrls?.some((url) => url !== null) === true;
                                 const snippet = question.content.trim().slice(0, 50);
                                 const deleteLabel = snippet !== ''
-                                    ? `Xóa câu hỏi ${page * PAGE_SIZE + index + 1}: ${snippet}`
-                                    : `Xóa câu hỏi ${page * PAGE_SIZE + index + 1}`;
+                                    ? `Xóa câu hỏi ${number}: ${snippet}`
+                                    : `Xóa câu hỏi ${number}`;
                                 return (
                                     <li key={question.id} className={styles.item}>
                                         <div className={styles.itemTop}>
@@ -394,14 +412,33 @@ export function QuestionListPage() {
                                                 <Checkbox
                                                     checked={selected.has(question.id)}
                                                     onChange={(e) => toggleSelected(question.id, e.target.checked)}
-                                                    aria-label={`Chọn câu hỏi ${page * PAGE_SIZE + index + 1}`}
+                                                    aria-label={`Chọn câu hỏi ${number}`}
                                                 />
                                                 <span className={styles.typeBadge}>
                                                     {QUESTION_TYPE_LABELS[question.type]}
                                                 </span>
                                                 <ClassificationBadges question={question} subjects={subjects} />
+                                                {!open && hasImage && <span className={styles.typeBadge}>Có hình</span>}
                                             </div>
                                             <div className={styles.rowActions}>
+                                                <Button
+                                                    type="text"
+                                                    size="small"
+                                                    icon={<DownOutlined className={open ? styles.chevronOpen : styles.chevron} />}
+                                                    iconPlacement="end"
+                                                    aria-expanded={open}
+                                                    aria-label={`${open ? 'Thu gọn' : 'Xem đáp án'} câu hỏi ${number}`}
+                                                    className={styles.editButton}
+                                                    onClick={() => setToggled((ids) => {
+                                                        const next = new Set(ids);
+                                                        if (!next.delete(question.id)) {
+                                                            next.add(question.id);
+                                                        }
+                                                        return next;
+                                                    })}
+                                                >
+                                                    {open ? 'Thu gọn' : 'Xem đáp án'}
+                                                </Button>
                                                 <Button
                                                     type="text"
                                                     size="small"
@@ -424,11 +461,17 @@ export function QuestionListPage() {
                                             </div>
                                         </div>
                                         <div className={styles.body}>
-                                            <div className={styles.content}><MathText text={question.content} /></div>
-                                            <QuestionImage url={question.imageUrl} thumbnail />
-                                            <QuestionOptions question={question} />
-                                            {question.explanation !== null && (
-                                                <ExplanationBox text={question.explanation} compact />
+                                            <div className={open ? styles.content : styles.contentShort}>
+                                                <MathText text={question.content} />
+                                            </div>
+                                            {open && (
+                                                <>
+                                                    <QuestionImage url={question.imageUrl} thumbnail />
+                                                    <QuestionOptions question={question} />
+                                                    {question.explanation !== null && (
+                                                        <ExplanationBox text={question.explanation} compact />
+                                                    )}
+                                                </>
                                             )}
                                             {deleteErrors[question.id] !== undefined && (
                                                 <div role="alert" className={styles.error}>{deleteErrors[question.id]}</div>
@@ -440,13 +483,10 @@ export function QuestionListPage() {
                         </ul>
                         <Flex wrap justify="space-between" align="center" gap={12}>
                             <Typography.Text type="secondary">{data.totalElements} câu hỏi</Typography.Text>
-                            <Pagination
-                                current={data.page + 1}
+                            <ListPagination
+                                data={data}
                                 pageSize={PAGE_SIZE}
-                                total={data.totalElements}
-                                showSizeChanger={false}
-                                hideOnSinglePage
-                                onChange={(next) => setPage(next - 1)}
+                                onPageChange={setPage}
                             />
                         </Flex>
                     </>

@@ -31,8 +31,15 @@
 
     .cardTable tbody > tr > td {
         padding: var(--space-1) 0 !important;
+        /* Bỏ cột ghim bên phải (`fixed`), thẻ không cuộn ngang. */
+        position: static !important;
         border: 0 !important;
         text-align: left !important;
+    }
+
+    /* Dòng không mở rộng được: bỏ ô của nút mở rộng, không thì thẻ có khoảng trống trên cùng. */
+    .cardTable td:has(> :global(.ant-table-row-expand-icon-spaced)) {
+        display: none;
     }
 
     /* Dòng đo chiều rộng cột của Ant Design, không có nội dung. */
@@ -63,5 +70,11 @@
     /* Ô trống của bảng rỗng vẫn chiếm cả thẻ. */
     .cardTable :global(.ant-table-placeholder) > td::before {
         content: none;
+    }
+}
+
+@media (pointer: coarse) {
+    .cardTable :global(.ant-table-row-expand-icon) {
+        zoom: 1.6;
     }
 }

@@ -14,7 +14,6 @@
 
 .sectionTitle {
     composes: sectionTitle from '../../shared/surface.module.css';
-    font-family: var(--font-serif);
     margin-bottom: var(--space-3);
 }
 
@@ -106,4 +105,17 @@
 .emptyCard {
     composes: card from '../../shared/surface.module.css';
     padding: 0;
+}
+
+@media (pointer: coarse) {
+    /* Nới vùng bấm ra ngoài chữ, không đổi bố cục. */
+    .title {
+        position: relative;
+    }
+
+    .title::before {
+        content: '';
+        position: absolute;
+        inset: -10px 0;
+    }
 }

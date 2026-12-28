@@ -694,7 +694,6 @@ h2.questionNumber {
 
 .paletteTitle {
     composes: sectionTitle from '../../shared/surface.module.css';
-    font-family: var(--font-serif);
     font-size: var(--font-size-lg);
 }
 
@@ -1242,5 +1241,11 @@ button.cellCurrent:hover {
     .flagOff,
     .jumpCell {
         transition: none;
+    }
+}
+
+@media (pointer: coarse) {
+    .flagOff {
+        min-height: 44px;
     }
 }

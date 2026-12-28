@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Flex, Input, Segmented, Select, Skeleton, Table, Tag } from 'antd';
+import { useState } from 'react';
+import { Flex, Input, Segmented, Select, Table } from 'antd';
 import { FilterOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -8,14 +8,17 @@ import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { TableSkeleton } from '../../shared/Skeletons';
+import { StatusTag } from '../../shared/StatusTag';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
+import { usePage } from '../../shared/usePage';
 import { useAuth } from '../auth/AuthContext';
 import type { AccountStatus, Role } from '../auth/api';
 import { formatDateTime } from '../sessions/format';
 import { listUsers, PAGE_SIZE, type AdminUser } from './api';
 import styles from './Admin.module.css';
-import { ACCOUNT_STATUS_COLOR, ACCOUNT_STATUS_LABEL, ROLE_LABEL } from './format';
+import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, ROLE_LABEL } from './format';
 import { UserRowActions } from './UserRowActions';
 
 type StatusFilter = AccountStatus | 'ALL';
@@ -48,7 +51,7 @@ export function AdminUsersPage() {
     const [role, setRole] = useState<RoleFilter>(() => parseRole(searchParams.get('role')));
     const [keyword, setKeyword] = useState('');
     const search = useDebouncedValue(keyword.trim(), 300);
-    const [page, setPage] = useState(0);
+    const [page, setPage] = usePage(status, role, search);
 
     const users = useQuery({
         queryKey: ['admin', 'users', page, status, role, search],
@@ -59,8 +62,6 @@ export function AdminUsersPage() {
         }),
         placeholderData: keepPreviousData,
     });
-
-    useEffect(() => setPage(0), [status, role, search]);
 
     const data = users.data;
     const columns: ColumnsType<AdminUser> = [
@@ -87,7 +88,7 @@ export function AdminUsersPage() {
             key: 'status',
             width: 140,
             ...labelCell('Trạng thái'),
-            render: (_, user) => <Tag color={ACCOUNT_STATUS_COLOR[user.status]}>{ACCOUNT_STATUS_LABEL[user.status]}</Tag>,
+            render: (_, user) => <StatusTag tone={ACCOUNT_STATUS_TONE[user.status]}>{ACCOUNT_STATUS_LABEL[user.status]}</StatusTag>,
         },
         {
             title: 'Ngày tạo',
@@ -140,7 +141,7 @@ export function AdminUsersPage() {
 
             {users.isError && <QueryError error={users.error} onRetry={() => void users.refetch()} />}
 
-            {users.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
+            {users.isPending && <TableSkeleton />}
 
             {data !== undefined && (
                 <Table<AdminUser>

@@ -62,58 +62,81 @@
     letter-spacing: 0.04em;
 }
 
-.statGroup {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
+/* ---------- Tổng quan ---------- */
+
+.pendingList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
-.statGroupTitle {
-    composes: sectionTitle from '../../shared/surface.module.css';
-    font-family: var(--font-serif);
+.pendingRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) 0;
+}
+
+.pendingRow + .pendingRow {
+    border-top: 1px solid var(--color-warning-border);
+}
+
+.pendingRow:last-child {
+    padding-bottom: 0;
+}
+
+.pendingActions {
+    display: flex;
+    gap: var(--space-1);
+    margin-left: auto;
 }
 
 .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: var(--space-4);
 }
 
 .stat {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-5);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
-    color: inherit;
-    transition: border-color var(--transition-fast);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-control);
 }
 
-a.stat:hover {
-    border-color: var(--color-primary);
+.statLink {
+    composes: stat;
+    transition: background-color var(--transition-fast);
+}
+
+.statLink:hover {
+    background: var(--color-surface-muted);
+}
+
+.statLink:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+}
+
+.statLabel {
+    color: var(--color-text-secondary);
 }
 
 .statValue {
-    font-size: 28px;
+    font-size: var(--font-size-md);
     font-weight: 700;
-    line-height: 1.2;
     font-variant-numeric: tabular-nums;
     color: var(--color-text);
 }
 
-.statLabel {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-}
-
-.statHighlight {
-    border-left: 3px solid var(--color-warning-accent);
-}
-
-.statHighlight .statValue {
-    color: var(--color-warning);
+@media (pointer: coarse) {
+    .stat {
+        min-height: 44px;
+        box-sizing: border-box;
+    }
 }
 
 .teacherLink {

@@ -3,15 +3,14 @@ import { Alert, Button, Form, Input, Radio, Typography } from 'antd';
 import { ClockCircleOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
 import { Link, Navigate, useSearchParams } from 'react-router';
-import { BrandLogo } from '../../shared/BrandLogo';
 import { FullPageSpin } from '../../shared/CenteredPage';
 import { ApiError } from '../../shared/http';
 import { StatusView } from '../../shared/StatusView';
-import { SeasonScene } from '../../shared/appearance/SeasonScene';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { register, type RegisterForm } from './api';
 import { useAuth } from './AuthContext';
 import styles from './AuthPage.module.css';
+import { AuthShell } from './AuthShell';
 import { safeNext, withNext } from './nextPath';
 import { HOME } from './RequireRole';
 
@@ -86,11 +85,7 @@ export function RegisterPage() {
     }
 
     return (
-        <div className={styles.shell}>
-            <SeasonScene />
-            <div className={styles.brand}>
-                <BrandLogo size="md" />
-            </div>
+        <AuthShell>
             <main className={styles.cardWide}>
                 <div className={styles.cardHead}>
                     <Typography.Title level={1} className={styles.title}>Tạo tài khoản</Typography.Title>
@@ -188,6 +183,6 @@ export function RegisterPage() {
                     Đã có tài khoản? <Link to={withNext('/login', next)} className={styles.switchLink}>Đăng nhập</Link>
                 </p>
             </main>
-        </div>
+        </AuthShell>
     );
 }

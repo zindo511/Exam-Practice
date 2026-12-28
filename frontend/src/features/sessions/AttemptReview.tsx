@@ -9,7 +9,8 @@ import { partPoints, shownParts, splitParts } from '../questions/examParts';
 import { isChosenOption, isCorrectOption } from '../questions/optionKeys';
 import type { AttemptItem, TeacherAttempt } from './api';
 import { formatDuration, isUnanswered, needsReview, VERDICT_LABEL, verdictOf, type Verdict } from './attemptVerdict';
-import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
+import { AttemptStatusTag } from './AttemptStatusTag';
+import { formatDateTime, formatScore } from './format';
 import styles from './Sessions.module.css';
 
 const LETTERS = 'ABCDEF';
@@ -29,9 +30,7 @@ export function AttemptReview({ attempt }: { attempt: TeacherAttempt }) {
                     <div>
                         <dt>Trạng thái</dt>
                         <dd>
-                            <span className={styles[`attemptTag_${attempt.status}`]}>
-                                {ATTEMPT_STATUS_LABEL[attempt.status]}
-                            </span>
+                            <AttemptStatusTag status={attempt.status} />
                         </dd>
                     </div>
                     <div>

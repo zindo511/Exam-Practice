@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Flex, Input, Segmented, Skeleton, Table } from 'antd';
+import { useState } from 'react';
+import { Flex, Input, Segmented, Table } from 'antd';
 import { CalendarOutlined, FilterOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -8,8 +8,10 @@ import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { TableSkeleton } from '../../shared/Skeletons';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
+import { usePage } from '../../shared/usePage';
 import type { SessionStatus } from '../sessions/api';
 import { formatTimeRange, SESSION_STATUS_LABEL } from '../sessions/format';
 import { SessionStatusTag } from '../sessions/SessionStatusTag';
@@ -38,7 +40,7 @@ export function AdminSessionsPage() {
     const [keyword, setKeyword] = useState('');
     const search = useDebouncedValue(keyword.trim(), 300);
     const [teacher, setTeacher] = useState<Teacher | null>(null);
-    const [page, setPage] = useState(0);
+    const [page, setPage] = usePage(filter, teacher?.id ?? null, search);
 
     const sessions = useQuery({
         queryKey: ['admin', 'sessions', page, filter, teacher?.id ?? null, search],
@@ -51,8 +53,6 @@ export function AdminSessionsPage() {
         // Kỳ thi tự mở, tự đóng theo giờ, nên tải lại định kỳ để trạng thái không cũ.
         refetchInterval: 30_000,
     });
-
-    useEffect(() => setPage(0), [filter, teacher, search]);
 
     const data = sessions.data;
     const columns: ColumnsType<AdminSession> = [
@@ -135,7 +135,7 @@ export function AdminSessionsPage() {
 
             {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
 
-            {sessions.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
+            {sessions.isPending && <TableSkeleton />}
 
             {data !== undefined && (
                 <Table<AdminSession>

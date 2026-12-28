@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { App, Button, Flex, Segmented, Skeleton, Tooltip } from 'antd';
+import { App, Button, Flex, Segmented, Tooltip } from 'antd';
 import { CheckOutlined, CopyOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
@@ -7,6 +7,7 @@ import { ClassCard, ClassGrid } from '../../shared/ClassCover';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { ClassGridSkeleton } from '../../shared/Skeletons';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { CLASSROOMS_KEY, listClassrooms, unarchiveClassroom, type Classroom } from './api';
 import { ClassroomNameDialog } from './ClassroomNameDialog';
@@ -72,7 +73,7 @@ export function ClassroomListPage() {
             </div>
 
             {classrooms.isError && <QueryError error={classrooms.error} onRetry={() => void classrooms.refetch()} />}
-            {classrooms.isPending && <Skeleton active paragraph={{ rows: 5 }} />}
+            {classrooms.isPending && <ClassGridSkeleton />}
             {data !== undefined && data.length === 0 && (
                 <div className={styles.emptyCard}>
                     {archived

@@ -7,7 +7,6 @@
 
 .title {
     composes: sectionTitle from '../../shared/surface.module.css';
-    font-family: var(--font-serif);
 }
 
 .lead {
