@@ -5,8 +5,10 @@ import { Link } from 'react-router';
 import { DateLeaf } from '../../shared/DateLeaf';
 import { ListPagination } from '../../shared/ListPagination';
 import type { PageResponse } from '../../shared/page';
+import { MovingTitle } from '../../shared/transitions';
 import { PAGE_SIZE, type Session } from './api';
 import { formatRelativeRange } from './format';
+import { sessionTitleName } from './queries';
 import cards from './SessionCards.module.css';
 import styles from './Sessions.module.css';
 import { SessionRowActions } from './SessionRowActions';
@@ -59,7 +61,9 @@ function SessionCard({ session, inClassroom }: { session: Session; inClassroom: 
             <DateLeaf iso={session.startAt} live={live} />
             <div className={cards.main}>
                 <div className={cards.headLine}>
-                    <Link to={`/teacher/sessions/${session.id}`} className={cards.title}>{session.title}</Link>
+                    <Link to={`/teacher/sessions/${session.id}`} className={cards.title}>
+                        <MovingTitle name={sessionTitleName(session.id)}>{session.title}</MovingTitle>
+                    </Link>
                     <SessionStatusTag status={session.status} />
                 </div>
                 <div className={cards.note}>{formatRelativeRange(session.startAt, session.endAt)}</div>

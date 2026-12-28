@@ -97,3 +97,30 @@ test('mở thẳng bằng link: bảng điểm tải ngay, không đợi kỳ th
     );
     await waitFor(() => expect(getResults).toHaveBeenCalledWith(7, 0, null, null));
 });
+
+test('vào từ danh sách: trang chi tiết hiện ngay, trang cài đặt vẫn đợi bản mới nhất', async () => {
+    vi.mocked(getSession).mockReturnValue(new Promise(() => undefined));
+    const open = (path: string) => {
+        const client = new QueryClient();
+        client.setQueryData(['sessions', 0, 'ALL', ''], {
+            content: [session('OPEN')], page: 0, size: 20, totalElements: 1, totalPages: 1,
+        });
+        render(
+            <QueryClientProvider client={client}>
+                <App>
+                    <MemoryRouter initialEntries={[path]}>
+                        <Routes>
+                            <Route path="/teacher/sessions/:sessionId" element={<SessionDetailPage />} />
+                            <Route path="/teacher/sessions/:sessionId/settings" element={<SessionSettingsPage />} />
+                        </Routes>
+                    </MemoryRouter>
+                </App>
+            </QueryClientProvider>,
+        );
+    };
+    open('/teacher/sessions/7');
+    expect(screen.getByRole('heading', { level: 1, name: 'Toán 10' })).toBeTruthy();
+    cleanup();
+    open('/teacher/sessions/7/settings');
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+});

@@ -14,7 +14,7 @@ import styles from './Sessions.module.css';
 
 export function SessionDetailPage() {
     usePrefetchResults(Number(useParams().sessionId));
-    return <SessionGate>{(session) => <SessionDetail session={session} />}</SessionGate>;
+    return <SessionGate showListed>{(session) => <SessionDetail session={session} />}</SessionGate>;
 }
 
 function SessionDetail({ session }: { session: Session }) {

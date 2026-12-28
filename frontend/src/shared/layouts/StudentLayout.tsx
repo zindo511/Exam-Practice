@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { Layout } from 'antd';
-import { Link, Outlet } from 'react-router';
+import { Link } from 'react-router';
 import { NotificationBell } from '../../features/notifications/NotificationBell';
 import { useNotificationStream } from '../../features/notifications/stream';
 import { BrandLogo } from '../BrandLogo';
+import { PageOutlet } from '../transitions';
 import { HeaderAccount } from './HeaderAccount';
 import styles from './layouts.module.css';
 
@@ -18,7 +19,7 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
 
     return (
         <Layout className={styles.page}>
-            <Layout.Header className={styles.header}>
+            <Layout.Header className={`${styles.header} app-header`}>
                 <div className={wide ? styles.headerInnerWide : styles.headerInner}>
                     <Link to="/student" className={styles.headerBrand} aria-label="Kỳ thi của tôi">
                         <BrandLogo size="sm" />
@@ -30,7 +31,7 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
                 </div>
             </Layout.Header>
             <Layout.Content className={wide ? styles.studentContentWide : styles.studentContent}>
-                {children ?? <Outlet />}
+                {children ?? <PageOutlet />}
             </Layout.Content>
         </Layout>
     );

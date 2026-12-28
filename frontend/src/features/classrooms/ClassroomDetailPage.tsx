@@ -4,12 +4,14 @@ import { EllipsisOutlined, PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError } from '../../shared/http';
+import { classTitleName } from '../../shared/ClassCover';
 import { lazyDialog } from '../../shared/lazyDialog';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { PageSkeleton } from '../../shared/Skeletons';
 import { StatusTag } from '../../shared/StatusTag';
 import { StatusView } from '../../shared/StatusView';
+import { MovingTitle } from '../../shared/transitions';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import {
     archiveClassroom,
@@ -37,10 +39,14 @@ const POLL_MS = 10_000;
 
 export function ClassroomDetailPage() {
     const id = Number(useParams().classroomId);
+    const queryClient = useQueryClient();
     const classroom = useQuery({
         queryKey: ['classroom', id],
         queryFn: () => getClassroom(id),
         enabled: Number.isInteger(id),
+        // Vào từ danh sách lớp thì hiện ngay dữ liệu đã có, trong lúc tải bản mới.
+        placeholderData: () => queryClient.getQueriesData<Classroom[]>({ queryKey: CLASSROOMS_KEY })
+            .flatMap(([, list]) => list ?? []).find((item) => item.id === id),
         refetchInterval: (query) => (query.state.data?.archived === false ? POLL_MS : false),
     });
 
@@ -133,7 +139,7 @@ function ClassroomDetail({ classroom }: { classroom: Classroom }) {
     return (
         <Flex vertical gap={24}>
             <PageHeader
-                title={classroom.name}
+                title={<MovingTitle name={classTitleName(classroom.id)}>{classroom.name}</MovingTitle>}
                 subtitle={`${classroom.memberCount} học sinh`}
                 back={{ to: '/teacher/classrooms', label: 'Tất cả lớp học' }}
                 tags={classroom.archived ? <StatusTag tone="neutral" icon={null}>Đã lưu trữ</StatusTag> : undefined}

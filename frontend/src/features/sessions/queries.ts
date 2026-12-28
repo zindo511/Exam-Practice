@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { queryOptions, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { getResults, listSessionQuestions, type ResultFilter } from './api';
+import type { PageResponse } from '../../shared/page';
+import { getResults, listSessionQuestions, type ResultFilter, type Session } from './api';
 
 /** Dữ liệu vừa tải trước xong thì bảng hiện lên dùng luôn, không gọi lại ngay lần nữa. */
 const PREFETCHED_MS = 5_000;
@@ -43,4 +44,15 @@ export function usePrefetchResults(sessionId: number): void {
 
 export function usePrefetchSessionQuestions(sessionId: number): void {
     usePrefetchWithSession(sessionId, (client) => client.prefetchQuery(sessionQuestionsQuery(sessionId)));
+}
+
+/** Tên hiệu ứng chuyển trang (transitions.tsx) của tên kỳ thi. */
+export function sessionTitleName(sessionId: number): string {
+    return `session-title-${sessionId}`;
+}
+
+/** Kỳ thi trong các danh sách đã tải, để vào trang chi tiết là hiện ngay trong lúc tải bản mới. */
+export function findListedSession(queryClient: QueryClient, sessionId: number): Session | undefined {
+    return queryClient.getQueriesData<PageResponse<Session>>({ queryKey: ['sessions'] })
+        .flatMap(([, page]) => page?.content ?? []).find((session) => session.id === sessionId);
 }

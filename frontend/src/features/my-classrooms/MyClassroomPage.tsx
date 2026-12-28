@@ -1,5 +1,5 @@
 import { Tabs } from 'antd';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, useSearchParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { ClassBanner } from '../../shared/ClassCover';
@@ -12,15 +12,19 @@ import { HistoryList } from '../my-sessions/HistoryList';
 import styles from '../my-sessions/MySessions.module.css';
 import { CLASSES_PATH, HISTORY_TAB } from '../my-sessions/nextStep';
 import { UpcomingList } from '../my-sessions/UpcomingList';
-import { getMyClassroom } from './api';
+import { getMyClassroom, MY_CLASSROOMS_KEY, type MyClassroom } from './api';
 
 /** Trang một lớp của học sinh: các kỳ thi được giao, chia hai tab như "Kỳ thi của tôi". */
 export function MyClassroomPage() {
     const id = Number(useParams().classroomId);
+    const queryClient = useQueryClient();
     const classroom = useQuery({
         queryKey: ['my-classroom', id],
         queryFn: () => getMyClassroom(id),
         enabled: Number.isInteger(id),
+        // Vào từ danh sách lớp thì hiện ngay dữ liệu đã có, trong lúc tải bản mới.
+        placeholderData: () => queryClient.getQueryData<MyClassroom[]>(MY_CLASSROOMS_KEY)
+            ?.find((item) => item.id === id && !item.pending),
     });
     useDocumentTitle(classroom.data?.name);
     const [searchParams, setSearchParams] = useSearchParams();

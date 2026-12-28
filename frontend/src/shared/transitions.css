@@ -1,0 +1,106 @@
+/* Hiệu ứng chuyển trang, dùng với `transitions.tsx`. Ngắn, để không làm chậm người dùng. */
+
+/* Phần ngoài trang (menu, nền) không chuyển động. */
+::view-transition-old(root) {
+    display: none;
+}
+
+::view-transition-new(root) {
+    animation: none;
+}
+
+/* Bấm và cuộn vẫn tới trang bên dưới trong lúc hiệu ứng chạy. */
+::view-transition {
+    pointer-events: none;
+}
+
+/* Trang cũ mờ sang trang mới. */
+::view-transition-group(.page-fade) {
+    animation: none;
+}
+
+::view-transition-old(.page-fade),
+::view-transition-new(.page-fade) {
+    animation-duration: 150ms;
+}
+
+/* Tên trượt tới chỗ mới; chỉ vẽ chữ mới để không bị phóng mờ. */
+::view-transition-group(.move-title),
+::view-transition-group(.cover-open),
+::view-transition-group(.cover-close) {
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+::view-transition-old(.move-title) {
+    display: none;
+}
+
+::view-transition-new(.move-title) {
+    animation: none;
+    object-fit: none;
+    object-position: left top;
+}
+
+/* Bìa lớp: chỉ vẽ bìa lớn của trang lớp, lớn dần khi mở và nhỏ dần khi quay lại. */
+::view-transition-image-pair(.cover-open),
+::view-transition-image-pair(.cover-close) {
+    overflow: clip;
+    border-radius: var(--radius-card);
+}
+
+::view-transition-old(.cover-open),
+::view-transition-new(.cover-close) {
+    display: none;
+}
+
+::view-transition-new(.cover-open),
+::view-transition-old(.cover-close) {
+    animation: none;
+    opacity: 1;
+    height: 100%;
+    object-fit: cover;
+    object-position: left center;
+}
+
+/* Thanh đầu trang luôn nằm trên phần nội dung đang chuyển. */
+.app-header {
+    view-transition-name: app-header;
+}
+
+::view-transition-group(app-header) {
+    animation: none;
+    z-index: 100;
+}
+
+::view-transition-old(app-header) {
+    display: none;
+}
+
+::view-transition-new(app-header) {
+    animation: none;
+}
+
+/* Thông báo và ngăn kéo menu cũng vậy. */
+.ant-message {
+    view-transition-name: app-message;
+}
+
+.app-menu-drawer {
+    view-transition-name: app-menu-drawer;
+}
+
+::view-transition-group(app-message),
+::view-transition-group(app-menu-drawer) {
+    animation: none;
+    z-index: 200;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation-duration: 0s !important;
+        animation-delay: 0s !important;
+    }
+}

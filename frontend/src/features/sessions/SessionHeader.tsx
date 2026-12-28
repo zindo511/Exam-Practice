@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { PageHeader } from '../../shared/PageHeader';
 import { StatusTag } from '../../shared/StatusTag';
+import { MovingTitle } from '../../shared/transitions';
 import type { SessionStatus } from './api';
+import { sessionTitleName } from './queries';
 import { SessionStatusTag } from './SessionStatusTag';
 import { SessionTabs, type SessionTab } from './SessionTabs';
 
@@ -24,7 +26,7 @@ type Props = {
 export function SessionHeader({ sessionId, title, status, current, proctored, actions }: Props) {
     return (
         <PageHeader
-            title={title}
+            title={<MovingTitle name={sessionTitleName(sessionId)}>{title}</MovingTitle>}
             back={{ to: '/teacher/sessions', label: 'Tất cả kỳ thi' }}
             tags={(
                 <>
