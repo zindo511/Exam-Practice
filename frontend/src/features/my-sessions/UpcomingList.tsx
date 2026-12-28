@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { App, Button, Pagination, Skeleton } from 'antd';
-import { ArrowRightOutlined, CalendarOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, CalendarOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { DateLeaf } from '../../shared/DateLeaf';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
+import { useNow } from '../../shared/useNow';
+import { opensIn, timeLeft } from '../sessions/countdown';
 import { formatRelativeRange, SESSION_STATUS_LABEL } from '../sessions/format';
 import { joinAssignedSession, listMySessions, mySessionsKey, PAGE_SIZE, type MySession } from './api';
 import { ATTEMPT_LABEL } from './labels';
@@ -15,6 +17,7 @@ import { nextStep } from './nextStep';
 /** Tab "Sắp tới": kỳ thi chưa mở, đang mở mà chưa làm, và bài đang làm dở; việc gần nhất lên đầu. Có `classroomId` thì chỉ của lớp đó. */
 export function UpcomingList({ classroomId }: { classroomId?: number }) {
     const [page, setPage] = useState(0);
+    const now = useNow();
     const sessions = useQuery({
         queryKey: mySessionsKey('UPCOMING', page, classroomId),
         queryFn: () => listMySessions('UPCOMING', page, classroomId),
@@ -23,6 +26,15 @@ export function UpcomingList({ classroomId }: { classroomId?: number }) {
         // bài. Thẻ có cũ thì nút "Vào phòng chờ" vẫn đúng; phòng chờ nhận tin kỳ thi mở qua SSE.
     });
     const data = sessions.data;
+    const live = byUrgency((data?.content ?? []).filter(isLive));
+    const later = (data?.content ?? []).filter((session) => !isLive(session));
+    const cards = (list: MySession[]) => (
+        <ul className={styles.list}>
+            {list.map((session) => (
+                <SessionCard key={session.id} session={session} inClassroom={classroomId !== undefined} now={now} />
+            ))}
+        </ul>
+    );
 
     return (
         <section aria-label="Kỳ thi sắp tới">
@@ -42,11 +54,15 @@ export function UpcomingList({ classroomId }: { classroomId?: number }) {
             )}
             {data !== undefined && data.content.length > 0 && (
                 <>
-                    <ul className={styles.list}>
-                        {byUrgency(data.content).map((session) => (
-                            <SessionCard key={session.id} session={session} inClassroom={classroomId !== undefined} />
-                        ))}
-                    </ul>
+                    {/* Có kỳ thi đang diễn ra thì tách riêng, để học sinh vào trang là thấy ngay. */}
+                    {live.length > 0 && (
+                        <section aria-labelledby="live-sessions" className={styles.liveGroup}>
+                            <h2 id="live-sessions" className={styles.groupHeading}>Đang diễn ra</h2>
+                            {cards(live)}
+                        </section>
+                    )}
+                    {live.length > 0 && later.length > 0 && <h2 className={styles.groupHeading}>Chưa tới giờ</h2>}
+                    {later.length > 0 && cards(later)}
                     <Pagination
                         className={styles.pagination}
                         current={data.page + 1}
@@ -62,14 +78,19 @@ export function UpcomingList({ classroomId }: { classroomId?: number }) {
     );
 }
 
-/** Bài đang làm dở lên đầu, rồi kỳ thi đang mở, rồi kỳ thi sắp tới; cùng loại thì giữ thứ tự của máy chủ. */
+/** Làm được ngay: kỳ thi đang mở, hoặc bài đang làm dở. */
+function isLive(session: MySession): boolean {
+    return session.status === 'OPEN' || session.attemptStatus === 'IN_PROGRESS';
+}
+
+/** Bài đang làm dở lên đầu; cùng loại thì kỳ thi đóng sớm hơn đứng trước. */
 function byUrgency(sessions: MySession[]): MySession[] {
-    const rank = (s: MySession) => (s.attemptStatus === 'IN_PROGRESS' ? 0 : s.status === 'OPEN' ? 1 : 2);
-    return [...sessions].sort((a, b) => rank(a) - rank(b));
+    const rank = (s: MySession) => (s.attemptStatus === 'IN_PROGRESS' ? 0 : 1);
+    return [...sessions].sort((a, b) => rank(a) - rank(b) || Date.parse(a.endAt) - Date.parse(b.endAt));
 }
 
 /** Thẻ của tab "Sắp tới"; bài đã làm xong nằm ở tab lịch sử nên thẻ không hiện điểm. */
-function SessionCard({ session, inClassroom }: { session: MySession; inClassroom: boolean }) {
+function SessionCard({ session, inClassroom, now }: { session: MySession; inClassroom: boolean; now: Date }) {
     const step = nextStep(session);
     const inProgress = session.attemptStatus === 'IN_PROGRESS';
     const open = session.status === 'OPEN';
@@ -90,6 +111,7 @@ function SessionCard({ session, inClassroom }: { session: MySession; inClassroom
                         {label}
                     </span>
                 </div>
+                <Countdown session={session} now={now} />
                 <div className={styles.cardMeta}>{formatRelativeRange(session.startAt, session.endAt)}</div>
                 {!session.joined && !inClassroom && <div className={styles.muted}>Giáo viên giao cho lớp của bạn, không cần nhập mã.</div>}
                 {step.note !== null && <div className={styles.muted}>{step.note}</div>}
@@ -102,6 +124,28 @@ function SessionCard({ session, inClassroom }: { session: MySession; inClassroom
                 </Link>
             )}
         </li>
+    );
+}
+
+/**
+ * Còn bao lâu tới giờ đóng (đang mở) hoặc giờ mở (trong 24 giờ tới). Danh sách không tự tải lại (ADR-0024), nên quá
+ * giờ thì nói theo đồng hồ chứ không khẳng định trạng thái. Đây là giờ của kỳ thi, không phải giờ làm bài còn lại.
+ */
+function Countdown({ session, now }: { session: MySession; now: Date }) {
+    if (!isLive(session)) {
+        const opens = opensIn(session.startAt, now);
+        return opens === null ? null : (
+            <div className={styles.timeLeft}>
+                <ClockCircleOutlined aria-hidden="true" /> {Date.parse(session.startAt) <= now.getTime() ? 'Đã tới giờ mở' : opens}
+            </div>
+        );
+    }
+    const left = timeLeft(session.endAt, now);
+    return (
+        <div className={left.closingSoon ? styles.timeLeftSoon : styles.timeLeft}>
+            <ClockCircleOutlined aria-hidden="true" />{' '}
+            {Date.parse(session.endAt) <= now.getTime() ? 'Đã tới giờ đóng' : `Kỳ thi đóng sau ${left.text}`}
+        </div>
     );
 }
 

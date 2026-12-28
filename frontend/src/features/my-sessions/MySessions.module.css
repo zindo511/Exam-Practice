@@ -155,14 +155,47 @@
     gap: var(--space-3) var(--space-5);
 }
 
+/* Làm được ngay: nền màu, viền màu và tên to hơn, khác hẳn thẻ trắng của kỳ thi chưa tới giờ. */
 .cardInProgress {
     composes: card;
+    background: var(--color-warning-bg);
+    border-color: var(--color-warning-border);
     border-left: 3px solid var(--color-warning-accent);
 }
 
 .cardLive {
     composes: card;
+    background: var(--color-primary-soft);
+    border-color: var(--color-primary-border);
     border-left: 3px solid var(--color-primary);
+}
+
+.liveGroup {
+    margin-bottom: var(--space-6);
+}
+
+.groupHeading {
+    composes: sectionTitle from '../../shared/surface.module.css';
+    margin-bottom: var(--space-3);
+}
+
+.liveGroup .cardTitle {
+    font-size: var(--font-size-lg);
+}
+
+.timeLeft {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-primary);
+}
+
+.timeLeftSoon {
+    composes: timeLeft;
+    color: var(--color-warning-text);
+}
+
+.cardInProgress .timeLeft {
+    color: var(--color-warning-text);
 }
 
 .cardScheduled {
