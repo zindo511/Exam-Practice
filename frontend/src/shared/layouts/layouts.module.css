@@ -1,16 +1,19 @@
 .page {
+    /* Chiều cao thanh đầu trang; phần nào dính khi cuộn thì cộng thêm số này để không chui xuống dưới thanh. */
+    --app-header-height: 60px;
     min-height: 100vh;
     background: var(--color-bg-layout);
 }
 
-/* ---------- Đầu trang học sinh ---------- */
+/* ---------- Thanh đầu trang ---------- */
 
 .page .header {
     position: sticky;
     top: 0;
     z-index: 30;
-    height: auto;
-    min-height: 60px;
+    /* Cao đúng bằng biến, tính cả viền dưới. */
+    box-sizing: border-box;
+    height: var(--app-header-height);
     padding: 0 var(--space-6);
     line-height: var(--line-height-normal);
     background: var(--color-surface);
@@ -21,7 +24,7 @@
 .headerInner {
     width: 100%;
     max-width: calc(1080px - 2 * var(--space-6));
-    min-height: 60px;
+    height: 100%;
     margin: 0 auto;
     display: flex;
     align-items: center;
@@ -33,6 +36,12 @@
 .headerInnerWide {
     composes: headerInner;
     max-width: calc(1200px - 2 * var(--space-6));
+}
+
+/* Khung có menu bên: logo sát mép trái, thẳng với menu. */
+.headerInnerFull {
+    composes: headerInner;
+    max-width: none;
 }
 
 .brand {
@@ -95,12 +104,13 @@
     max-width: 1200px;
 }
 
-/* ---------- Khung giáo viên: sidebar cố định ---------- */
+/* ---------- Khung có menu bên ---------- */
 
 .page .sider {
     position: sticky;
-    top: 0;
-    height: 100vh;
+    top: var(--app-header-height);
+    height: calc(100vh - var(--app-header-height));
+    overflow-y: auto;
     border-right: 1px solid var(--color-border);
     background: var(--color-surface);
 }
@@ -108,20 +118,6 @@
 .sider :global(.ant-layout-sider-children) {
     display: flex;
     flex-direction: column;
-}
-
-.siderTop {
-    display: flex;
-    align-items: center;
-    min-height: 56px;
-    padding: 0 var(--space-5);
-    border-bottom: 1px solid var(--color-divider);
-}
-
-.siderBrand {
-    composes: brand;
-    display: inline-flex;
-    align-items: center;
 }
 
 /* Viền phải đã có ở .sider. */
@@ -150,48 +146,8 @@
     color: var(--color-primary);
 }
 
-.siderUser {
-    padding: var(--space-2) var(--space-3);
-    border-top: 1px solid var(--color-divider);
-}
-
-.siderUserTrigger {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2);
-    border: 1px solid transparent;
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: var(--color-text);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition:
-        background-color var(--transition-fast),
-        border-color var(--transition-fast);
-}
-
-.siderUserTrigger:hover,
 .triggerOpen {
     background: var(--color-surface-muted);
-    border-color: var(--color-border);
-}
-
-.mobileUserTrigger {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    cursor: pointer;
-    transition: border-color var(--transition-fast);
-}
-
-.mobileUserTrigger:hover,
-.mobileTriggerOpen {
     border-color: var(--color-border-strong);
 }
 
@@ -208,24 +164,6 @@
     font-weight: 600;
 }
 
-.userText {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.userText .userName {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    line-height: 1.3;
-}
-
-.userRole {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-    line-height: 1.3;
-}
-
 .menuLink {
     display: flex;
     align-items: center;
@@ -233,42 +171,24 @@
     gap: var(--space-2);
 }
 
-.teacherMain {
-    min-width: 0;
+.body {
     background: transparent;
 }
 
-/* Thanh đầu trang giáo viên chỉ hiện trên màn hẹp (≤ 768px) thay cho Sider bên trái. */
-.mobileBar {
-    display: none;
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    min-height: 58px;
-    padding: var(--space-2) var(--space-4);
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-}
-
-.headerRight,
-.mobileBarLeft,
-.mobileBarRight {
+.headerLeft,
+.headerRight {
     display: flex;
     align-items: center;
     gap: var(--space-2);
 }
 
-.drawer :global(.ant-drawer-body) {
-    padding: 0;
-    display: flex;
-    flex-direction: column;
+/* Menu bên thu vào ngăn kéo trên màn hẹp, khi đó mới cần nút mở. */
+.header .menuButton {
+    display: none;
 }
 
-.drawerBody {
-    flex: 1 1 auto;
+.drawer :global(.ant-drawer-body) {
+    padding: 0;
     display: flex;
     flex-direction: column;
 }
@@ -293,8 +213,8 @@
         display: none;
     }
 
-    .mobileBar {
-        display: flex;
+    .header .menuButton {
+        display: inline-flex;
     }
 
     .teacherContent {

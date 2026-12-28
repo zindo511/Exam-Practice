@@ -15,6 +15,13 @@ vi.mock('./api', async (importOriginal) => ({
 }));
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ user: { role: 'TEACHER', email: null } }) }));
 
+// jsdom không có ResizeObserver, mà khung nổi của Ant Design cần để canh vị trí.
+vi.stubGlobal('ResizeObserver', class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+});
+
 const unread: AppNotification = {
     id: 1, type: 'ATTEMPT_FINISHED', sessionId: 7, classroomId: null, title: 'Kiểm tra Toán 10',
     startAt: null, endAt: null, createdAt: new Date().toISOString(), read: false,
@@ -34,11 +41,11 @@ function CurrentPath() {
     return <output>{useLocation().pathname}</output>;
 }
 
-function renderRow() {
+function renderBell() {
     render(
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
             <MemoryRouter initialEntries={['/teacher/exams']}>
-                <NotificationBell variant="row" />
+                <NotificationBell />
                 <Link to="/teacher/classrooms">Lớp học</Link>
                 <CurrentPath />
             </MemoryRouter>
@@ -46,12 +53,14 @@ function renderRow() {
     );
 }
 
-/** Dòng "Thông báo" ở thanh bên. */
-const row = () => screen.getByRole('button', { name: /^Thông báo/ });
-const isOpen = () => row().getAttribute('aria-expanded') === 'true';
+/** Nút chuông ở thanh đầu trang. */
+const bell = () => screen.getByRole('button', { name: /^Thông báo/ });
+const isRinging = () => bell().querySelector('.anticon-bell')!.className.includes('iconRinging');
+/** Khung còn trong trang một lúc để chạy hiệu ứng đóng, nên xem class thay vì xem còn phần tử không. */
+const isOpen = () => document.querySelector('.ant-popover:not(.ant-popover-hidden, .ant-zoom-big-leave)') !== null;
 const path = () => screen.getByRole('status').textContent;
 
-describe('NotificationBell ở thanh bên', () => {
+describe('NotificationBell', () => {
     beforeEach(() => {
         vi.mocked(markNotificationRead).mockResolvedValue();
         vi.mocked(markAllNotificationsRead).mockResolvedValue();
@@ -64,20 +73,20 @@ describe('NotificationBell ở thanh bên', () => {
 
     it('đọc được số chưa đọc và chỉ tải danh sách khi mở', async () => {
         serve([unread, read]);
-        renderRow();
+        renderBell();
         await screen.findByRole('button', { name: 'Thông báo, 1 chưa đọc' });
         expect(listNotifications).not.toHaveBeenCalled();
 
-        fireEvent.click(row());
+        fireEvent.click(bell());
 
         expect(await screen.findByText('Kiểm tra Toán 10')).toBeTruthy();
         expect(screen.getAllByRole('img', { name: 'Chưa đọc' })).toHaveLength(1);
     });
 
-    it('bấm thông báo chưa đọc thì đánh dấu đã đọc, mở trang liên quan và đóng bảng', async () => {
+    it('bấm thông báo chưa đọc thì đánh dấu đã đọc, mở trang liên quan và đóng khung', async () => {
         serve([unread, read]);
-        renderRow();
-        fireEvent.click(row());
+        renderBell();
+        fireEvent.click(bell());
 
         fireEvent.click(await screen.findByText('Kiểm tra Toán 10'));
 
@@ -88,8 +97,8 @@ describe('NotificationBell ở thanh bên', () => {
 
     it('bấm thông báo đã đọc thì chỉ mở trang', async () => {
         serve([read]);
-        renderRow();
-        fireEvent.click(row());
+        renderBell();
+        fireEvent.click(bell());
 
         fireEvent.click(await screen.findByText('10A1'));
 
@@ -97,11 +106,11 @@ describe('NotificationBell ở thanh bên', () => {
         expect(markNotificationRead).not.toHaveBeenCalled();
     });
 
-    it('đánh dấu đã đọc tất cả thì tải lại số chưa đọc và giữ bảng mở', async () => {
+    it('đánh dấu đã đọc tất cả thì tải lại số chưa đọc và giữ khung mở', async () => {
         serve([unread]);
-        renderRow();
+        renderBell();
         await screen.findByRole('button', { name: 'Thông báo, 1 chưa đọc' });
-        fireEvent.click(row());
+        fireEvent.click(bell());
         const button = await screen.findByRole('button', { name: 'Đánh dấu đã đọc tất cả' });
         serve([{ ...unread, read: true }]);
 
@@ -113,14 +122,14 @@ describe('NotificationBell ở thanh bên', () => {
     });
 
     it.each([
-        ['nút Đóng', () => fireEvent.click(screen.getByRole('button', { name: 'Đóng' }))],
-        ['vùng bên ngoài', () => fireEvent.click(document.querySelector('.ant-drawer-mask')!)],
+        ['cú bấm chuông lần nữa', () => fireEvent.click(bell())],
+        ['vùng bên ngoài', () => fireEvent.mouseDown(document.body)],
         ['phím Esc', () => fireEvent.keyDown(window, { key: 'Escape', code: 'Escape', keyCode: 27 })],
         ['chuyển trang bằng menu', () => fireEvent.click(screen.getByText('Lớp học'))],
     ])('đóng bằng %s', async (_, close) => {
         serve([read]);
-        renderRow();
-        fireEvent.click(row());
+        renderBell();
+        fireEvent.click(bell());
         await screen.findByText('10A1');
         expect(isOpen()).toBe(true);
 
@@ -129,10 +138,29 @@ describe('NotificationBell ở thanh bên', () => {
         await waitFor(() => expect(isOpen()).toBe(false));
     });
 
+    it('rung khi còn thông báo chưa đọc, đứng yên khi mở khung', async () => {
+        serve([unread]);
+        renderBell();
+        await screen.findByRole('button', { name: 'Thông báo, 1 chưa đọc' });
+        expect(isRinging()).toBe(true);
+
+        fireEvent.click(bell());
+
+        expect(isRinging()).toBe(false);
+    });
+
+    it('đã đọc hết thì đứng yên', async () => {
+        serve([read]);
+        renderBell();
+        await waitFor(() => expect(getUnreadCount).toHaveBeenCalled());
+        await screen.findByRole('button', { name: 'Thông báo' });
+        expect(isRinging()).toBe(false);
+    });
+
     it('chưa có thông báo thì nói khi nào sẽ có và ẩn nút đánh dấu', async () => {
         serve([]);
-        renderRow();
-        fireEvent.click(row());
+        renderBell();
+        fireEvent.click(bell());
 
         expect(await screen.findByText('Chưa có thông báo nào')).toBeTruthy();
         expect(screen.getByText(/khi có bài mới kết thúc/)).toBeTruthy();

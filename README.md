@@ -232,7 +232,7 @@ Giao kỳ thi cho lớp (phần này nằm ở `examination`):
 
 ### 3.6. Thông báo (`notification`)
 
-Học sinh và giáo viên có biểu tượng chuông với số thông báo chưa đọc; bấm một thông báo thì tới trang liên quan ([ADR-0038](docs/adr/0038-module-thong-bao-theo-su-kien.md)).
+Học sinh và giáo viên có biểu tượng chuông ở thanh đầu trang với số thông báo chưa đọc (còn thông báo chưa đọc thì chuông rung từng đợt); bấm một thông báo thì tới trang liên quan ([ADR-0038](docs/adr/0038-module-thong-bao-theo-su-kien.md)).
 
 | Học sinh được báo khi | Giáo viên được báo khi |
 |---|---|

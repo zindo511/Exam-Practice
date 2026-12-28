@@ -1,13 +1,10 @@
 import type { ReactNode } from 'react';
 import { Layout } from 'antd';
-import { DownOutlined } from '@ant-design/icons';
 import { Link, Outlet } from 'react-router';
-import { AccountMenu } from '../../features/auth/AccountMenu';
-import { useAuth } from '../../features/auth/AuthContext';
 import { NotificationBell } from '../../features/notifications/NotificationBell';
 import { useNotificationStream } from '../../features/notifications/stream';
 import { BrandLogo } from '../BrandLogo';
-import { initials } from '../initials';
+import { HeaderAccount } from './HeaderAccount';
 import styles from './layouts.module.css';
 
 /**
@@ -17,7 +14,6 @@ import styles from './layouts.module.css';
  * nội dung luôn thẳng một mép) cho trang nhiều nội dung, như xem lại bài làm có bảng câu bên cạnh.
  */
 export function StudentLayout({ children, wide = false }: { children?: ReactNode; wide?: boolean }) {
-    const { user } = useAuth();
     useNotificationStream();
 
     return (
@@ -29,17 +25,7 @@ export function StudentLayout({ children, wide = false }: { children?: ReactNode
                     </Link>
                     <div className={styles.headerRight}>
                         <NotificationBell />
-                        <AccountMenu
-                            roleLabel="Học sinh"
-                            placement="bottomRight"
-                            openClassName={styles.triggerOpen}
-                        >
-                            <button type="button" className={styles.userTrigger} aria-label="Tài khoản">
-                                <span aria-hidden="true" className={styles.avatar}>{initials(user?.fullName)}</span>
-                                <span className={styles.userName}>{user?.fullName}</span>
-                                <DownOutlined aria-hidden="true" className={styles.userChevron} />
-                            </button>
-                        </AccountMenu>
+                        <HeaderAccount roleLabel="Học sinh" />
                     </div>
                 </div>
             </Layout.Header>
