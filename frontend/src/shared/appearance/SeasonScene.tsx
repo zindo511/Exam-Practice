@@ -1,5 +1,5 @@
 import { SeasonMotif } from './SeasonMotif';
-import { useSeason } from './SeasonProvider';
+import { useAppearance } from './AppearanceProvider';
 import styles from './SeasonScene.module.css';
 
 /** Vị trí ngang (%), cỡ (px), thời gian rơi và độ trễ (giây; số âm để vào trang là đã có họa tiết đang rơi). */
@@ -21,7 +21,7 @@ const PIECES = [
  * nhất là màn làm bài, để không gây phân tâm.
  */
 export function SeasonScene() {
-    const { season } = useSeason();
+    const { season } = useAppearance();
     if (season === null) {
         return null;
     }

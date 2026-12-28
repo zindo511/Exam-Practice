@@ -59,7 +59,7 @@
 .code-inline {
     padding: 0.1em 0.35em;
     border-radius: var(--radius-sm);
-    background: rgba(26, 34, 38, 0.07);
+    background: color-mix(in srgb, var(--color-text) 8%, transparent);
     font-family: var(--font-mono);
     font-size: 0.9em;
     white-space: pre-wrap;

@@ -1,4 +1,4 @@
-import { color } from '../../tokens';
+import { color, darkColor } from '../../tokens';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
@@ -61,6 +61,42 @@ export const SEASON_PALETTES: Record<Season, PrimaryPalette> = {
     },
 };
 
+/** Màu theo mùa ở chế độ tối: cùng sắc độ, sáng hơn để đọc được trên nền tối. */
+export const DARK_SEASON_PALETTES: Record<Season, PrimaryPalette> = {
+    spring: {
+        primary: '#dd9acb',
+        primaryHover: '#e9b6dc',
+        primarySoft: '#3a2435',
+        primarySubtle: '#2a2128',
+        primaryBorder: '#66405c',
+        focusRing: '#b073a0',
+    },
+    summer: {
+        primary: '#74b9e0',
+        primaryHover: '#97cbea',
+        primarySoft: '#173344',
+        primarySubtle: '#1a2831',
+        primaryBorder: '#2c5a76',
+        focusRing: '#4f93ba',
+    },
+    autumn: {
+        primary: '#d3a77f',
+        primaryHover: '#e1bf9f',
+        primarySoft: '#382b20',
+        primarySubtle: '#29241f',
+        primaryBorder: '#624b37',
+        focusRing: '#a9825d',
+    },
+    winter: {
+        primary: '#a3b2ea',
+        primaryHover: '#bdc8f1',
+        primarySoft: '#262d48',
+        primarySubtle: '#202534',
+        primaryBorder: '#434f7c',
+        focusRing: '#7c8bc4',
+    },
+};
+
 /** Mùa theo tháng dương lịch: xuân 2–4, hạ 5–7, thu 8–10, đông 11–1. */
 export function seasonOf(date: Date): Season {
     const month = date.getMonth() + 1;
@@ -81,8 +117,13 @@ export function resolveSeason(choice: SeasonChoice, date: Date): Season | null {
     return choice === 'auto' ? seasonOf(date) : choice;
 }
 
-export function paletteOf(season: Season | null): PrimaryPalette {
-    return season === null ? color : SEASON_PALETTES[season];
+export function paletteOf(season: Season | null, dark: boolean): PrimaryPalette {
+    const base: PrimaryPalette = dark ? darkColor : color;
+    if (season === null) {
+        const { primary, primaryHover, primarySoft, primarySubtle, primaryBorder, focusRing } = base;
+        return { primary, primaryHover, primarySoft, primarySubtle, primaryBorder, focusRing };
+    }
+    return (dark ? DARK_SEASON_PALETTES : SEASON_PALETTES)[season];
 }
 
 const STORAGE_KEY = 'exam-practice:season';

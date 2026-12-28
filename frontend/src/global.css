@@ -1,7 +1,7 @@
 /*
  * Token giao diện cho CSS module. Giá trị phải khớp với `tokens.ts` (Ant Design đọc từ đó); test
  * `tokens.test.ts` báo lỗi nếu hai bên lệch nhau. Trong CSS module chỉ dùng biến ở đây, không viết mã màu hay
- * cỡ chữ rời. Mốc màn hình cho `@media`: 480px (điện thoại), 768px (máy tính bảng), 992px (laptop nhỏ).
+ * cỡ chữ rời. Chế độ tối và màu theo mùa ghi đè các biến màu lúc chạy (shared/appearance). Mốc màn hình cho `@media`: 480px (điện thoại), 768px (máy tính bảng), 992px (laptop nhỏ).
  */
 :root {
     /* Màu chính (xanh mực đậm) */
@@ -23,6 +23,7 @@
     --color-surface: #ffffff;
     --color-surface-subtle: #f4f1ea;
     --color-surface-muted: #ece8df;
+    --color-image-bg: #ffffff;
     --color-border: #e5e0d5;
     --color-border-strong: #cfc8b8;
     --color-border-control: #cfc8b8;

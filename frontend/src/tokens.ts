@@ -23,6 +23,8 @@ export const color = {
     surface: '#ffffff',
     surfaceSubtle: '#f4f1ea',
     surfaceMuted: '#ece8df',
+    /** Nền dưới ảnh của câu hỏi: luôn trắng, vì SVG nền trong suốt thường vẽ nét đen. */
+    imageBg: '#ffffff',
     border: '#e5e0d5',
     borderStrong: '#cfc8b8',
     borderControl: '#cfc8b8',
@@ -57,6 +59,62 @@ export const color = {
     cover4: '#8f4a2c',
 } as const;
 
+export type Colors = Record<keyof typeof color, string>;
+
+/**
+ * Bảng màu tối. Màu chính, đỏ, vàng, xanh lá sáng lên để đọc được trên nền tối, nên chữ nằm trên chúng
+ * (`textOnPrimary`) đổi thành màu tối.
+ */
+export const darkColor: Colors = {
+    primary: '#6fbcc6',
+    primaryHover: '#8fced6',
+    primarySoft: '#1c3639',
+    primarySubtle: '#1c2a2c',
+    primaryBorder: '#2f5a60',
+    focusRing: '#4f98a2',
+
+    text: '#e6e9ea',
+    textSecondary: '#b6bfc3',
+    textMuted: '#9ba6ab',
+    textOnPrimary: '#0f1719',
+
+    bgLayout: '#14181a',
+    surface: '#1c2123',
+    surfaceSubtle: '#232a2c',
+    surfaceMuted: '#2c3437',
+    imageBg: '#ffffff',
+    border: '#343d40',
+    borderStrong: '#4a5559',
+    borderControl: '#4a5559',
+    divider: '#2b3336',
+
+    danger: '#f08a84',
+    dangerText: '#f5aaa5',
+    dangerBg: '#3a1f1e',
+    dangerBorder: '#6e3532',
+
+    warning: '#e0a04a',
+    warningAccent: '#e5a13a',
+    warningText: '#edc07f',
+    warningBg: '#332714',
+    warningBgStrong: '#4a3818',
+    warningBorder: '#6b5224',
+
+    success: '#6cc08f',
+    successText: '#93d4ae',
+    successBg: '#182c21',
+    successBgStrong: '#23442f',
+    successBorder: '#356347',
+
+    brandAccent: '#a85f00',
+
+    cover0: color.cover0,
+    cover1: color.cover1,
+    cover2: color.cover2,
+    cover3: color.cover3,
+    cover4: color.cover4,
+};
+
 /** Thang cỡ chữ (px). `display` dành cho số lớn như đồng hồ, điểm. */
 export const fontSize = { xs: 12, sm: 14, md: 15, lg: 17, xl: 20, '2xl': 24, '3xl': 28, display: 40 } as const;
 
@@ -78,6 +136,12 @@ export const shadow = {
     overlay: '0 8px 24px rgba(26, 34, 38, 0.12), 0 1px 4px rgba(26, 34, 38, 0.06)',
 } as const;
 
+export const darkShadow: Record<keyof typeof shadow, string> = {
+    sm: '0 1px 2px rgba(0, 0, 0, 0.3)',
+    hover: '0 2px 6px rgba(0, 0, 0, 0.4)',
+    overlay: '0 8px 24px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.3)',
+};
+
 export const transition = {
     fast: '150ms cubic-bezier(0.2, 0, 0, 1)',
 } as const;
@@ -90,14 +154,21 @@ export const breakpoint = { mobile: 480, tablet: 768, desktop: 992 } as const;
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
-/** Biến CSS tương ứng, phải có y hệt trong `:root` của `global.css`. */
+/** Biến CSS của màu và bóng đổ: phần đổi theo chế độ sáng / tối và theo mùa. */
+export function colorVars(colors: Colors, shadows: Record<keyof typeof shadow, string>): Record<string, string> {
+    return {
+        ...Object.fromEntries(Object.entries(colors).map(([k, v]) => [`--color-${kebab(k)}`, v])),
+        ...Object.fromEntries(Object.entries(shadows).map(([k, v]) => [`--shadow-${kebab(k)}`, v])),
+    };
+}
+
+/** Biến CSS của chế độ sáng, phải có y hệt trong `:root` của `global.css`. */
 export const cssVars: Record<string, string> = {
-    ...Object.fromEntries(Object.entries(color).map(([k, v]) => [`--color-${kebab(k)}`, v])),
+    ...colorVars(color, shadow),
     ...Object.fromEntries(Object.entries(fontSize).map(([k, v]) => [`--font-size-${k}`, `${v}px`])),
     ...Object.fromEntries(Object.entries(lineHeight).map(([k, v]) => [`--line-height-${kebab(k)}`, `${v}`])),
     ...Object.fromEntries(Object.entries(font).map(([k, v]) => [`--font-${kebab(k)}`, v])),
     ...Object.fromEntries(Object.entries(space).map(([k, v]) => [`--space-${k}`, `${v}px`])),
     ...Object.fromEntries(Object.entries(radius).map(([k, v]) => [`--radius-${kebab(k)}`, `${v}px`])),
-    ...Object.fromEntries(Object.entries(shadow).map(([k, v]) => [`--shadow-${kebab(k)}`, v])),
     ...Object.fromEntries(Object.entries(transition).map(([k, v]) => [`--transition-${kebab(k)}`, v])),
 };

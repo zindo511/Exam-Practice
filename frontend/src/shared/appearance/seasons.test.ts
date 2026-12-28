@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { color } from '../../tokens';
+import { color, darkColor } from '../../tokens';
 import { contrast } from '../contrast';
-import { loadSeasonChoice, paletteOf, resolveSeason, SEASON_PALETTES, seasonOf } from './seasons';
+import { DARK_SEASON_PALETTES, loadSeasonChoice, paletteOf, resolveSeason, SEASON_PALETTES, seasonOf } from './seasons';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -18,7 +18,9 @@ test('tự động theo ngày, chọn mùa thì giữ mùa đó, tắt thì về
     expect(resolveSeason('auto', june)).toBe('summer');
     expect(resolveSeason('winter', june)).toBe('winter');
     expect(resolveSeason('off', june)).toBeNull();
-    expect(paletteOf(null).primary).toBe(color.primary);
+    expect(paletteOf(null, false).primary).toBe(color.primary);
+    expect(paletteOf(null, true).primary).toBe(darkColor.primary);
+    expect(paletteOf('winter', true)).toBe(DARK_SEASON_PALETTES.winter);
 });
 
 test('lựa chọn đã lưu không hợp lệ hoặc không đọc được thì là tự động', () => {
@@ -30,7 +32,10 @@ test('lựa chọn đã lưu không hợp lệ hoặc không đọc được th�
     expect(loadSeasonChoice()).toBe('auto');
 });
 
-test.each(Object.entries(SEASON_PALETTES))('màu mùa %s đạt tương phản 4.5:1', (_, palette) => {
+test.each([
+    ...Object.entries(SEASON_PALETTES).map(([season, palette]) => [season, palette, color] as const),
+    ...Object.entries(DARK_SEASON_PALETTES).map(([season, palette]) => [`${season} (tối)`, palette, darkColor] as const),
+])('màu mùa %s đạt tương phản 4.5:1', (_, palette, color) => {
     for (const [fg, bg] of [
         [color.textOnPrimary, palette.primary],
         [palette.primary, color.bgLayout],

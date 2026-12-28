@@ -25,6 +25,7 @@ export function MathSegments({ segments }: { segments: MathSegment[] }) {
             html: katex.renderToString(segment.value, {
                 displayMode: segment.display,
                 throwOnError: false,
+                errorColor: 'var(--color-danger)',
                 trust: false,
                 strict: 'ignore',
                 macros: FRACTION_MACROS,

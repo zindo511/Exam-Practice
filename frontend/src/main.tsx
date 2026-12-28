@@ -13,7 +13,7 @@ import './global.css';
 import { AuthProvider } from './features/auth/AuthContext';
 import { router } from './router';
 import { ApiError } from './shared/http';
-import { SeasonProvider } from './shared/season/SeasonProvider';
+import { AppearanceProvider } from './shared/appearance/AppearanceProvider';
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -27,7 +27,7 @@ const queryClient = new QueryClient({
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
-        <SeasonProvider>
+        <AppearanceProvider>
             <App>
                 <QueryClientProvider client={queryClient}>
                     <AuthProvider>
@@ -35,6 +35,6 @@ createRoot(document.getElementById('root')!).render(
                     </AuthProvider>
                 </QueryClientProvider>
             </App>
-        </SeasonProvider>
+        </AppearanceProvider>
     </StrictMode>,
 );

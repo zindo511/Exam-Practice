@@ -7,7 +7,7 @@ import { BrandLogo } from '../../shared/BrandLogo';
 import { FullPageSpin } from '../../shared/CenteredPage';
 import { ApiError } from '../../shared/http';
 import { StatusView } from '../../shared/StatusView';
-import { SeasonScene } from '../../shared/season/SeasonScene';
+import { SeasonScene } from '../../shared/appearance/SeasonScene';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { register, type RegisterForm } from './api';
 import { useAuth } from './AuthContext';

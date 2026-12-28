@@ -1,5 +1,5 @@
-import { SeasonMotif } from './season/SeasonMotif';
-import { useSeason } from './season/SeasonProvider';
+import { SeasonMotif } from './appearance/SeasonMotif';
+import { useAppearance } from './appearance/AppearanceProvider';
 import styles from './BrandLogo.module.css';
 
 type Props = {
@@ -12,7 +12,7 @@ type Props = {
  * Bật giao diện theo mùa thì có thêm họa tiết của mùa sau tên.
  */
 export function BrandLogo({ size = 'md' }: Props) {
-    const { season } = useSeason();
+    const { season } = useAppearance();
     return (
         <span className={`${styles.brand} ${styles[size]}`}>
             <span aria-hidden="true" className={styles.mark}>

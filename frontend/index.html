@@ -6,6 +6,16 @@
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="theme-color" content="#0e5a64" />
+        <!-- Tô nền tối ngay khi chế độ tối, tránh chớp trắng trong lúc tải JS. Khóa và màu khớp shared/appearance/colorMode.ts, tokens.ts. -->
+        <script>
+            try {
+                var mode = localStorage.getItem('exam-practice:color-mode');
+                if (mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.style.setProperty('--color-bg-layout', '#14181a');
+                    document.documentElement.style.colorScheme = 'dark';
+                }
+            } catch (e) { /* trình duyệt chặn lưu: AppearanceProvider tự xử lý */ }
+        </script>
         <title>Exam Practice</title>
     </head>
     <body>
