@@ -1,5 +1,6 @@
 /*
- * Bìa vở của một lớp: nền màu riêng của lớp, gáy đậm bên trái, nhãn vở trắng ghi tên. Màu lấy từ `--cover`.
+ * Bìa vở của một lớp: nền màu riêng của lớp, gáy đậm bên trái, nhãn vở trắng ghi tên. Màu lấy từ `--cover`;
+ * nền pha nhạt với nền thẻ để cả lưới không chói và hợp với cả sáng lẫn tối.
  */
 .cover0 { --cover: var(--color-cover0); }
 .cover1 { --cover: var(--color-cover1); }
@@ -12,7 +13,7 @@
     display: flex;
     align-items: center;
     padding: var(--space-4) var(--space-4) var(--space-4) var(--space-8);
-    background: linear-gradient(to right, color-mix(in srgb, var(--cover) 72%, black) 14px, var(--cover) 14px);
+    background: linear-gradient(to right, var(--cover) 14px, color-mix(in srgb, var(--cover) 26%, var(--color-surface)) 14px);
 }
 
 /* Nhãn vở: viền kép màu bìa, dòng kẻ dưới tên. */
@@ -23,7 +24,7 @@
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-sm);
     background: var(--color-surface);
-    outline: 1px solid var(--cover);
+    outline: 1px solid color-mix(in srgb, var(--cover) 55%, var(--color-surface));
     outline-offset: -4px;
 }
 
