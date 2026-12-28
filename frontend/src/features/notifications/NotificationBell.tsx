@@ -47,6 +47,7 @@ export function NotificationBell() {
             trigger="click"
             // Canh giữa thì Ant Design tự đẩy khung vào trong màn hẹp; bottomRight sẽ bị cắt mép trái trên điện thoại.
             placement="bottom"
+            classNames={{ root: styles.popover }}
             open={open}
             onOpenChange={setOpen}
             destroyOnHidden

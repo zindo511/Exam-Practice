@@ -44,6 +44,11 @@
     }
 }
 
+/* Lề trong suốt hai bên, để khung không dính sát mép màn hình khi Ant Design đẩy nó vào trong màn hẹp. */
+.popover {
+    padding-inline: var(--space-3);
+}
+
 .panel {
     width: min(380px, calc(100vw - 2 * var(--space-6)));
 }

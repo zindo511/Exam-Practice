@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select } from 'antd';
+import { Alert, Button, Checkbox, Form, InputNumber, Modal, Select } from 'antd';
 import {
     ClockCircleOutlined,
     EyeOutlined,
@@ -13,6 +13,7 @@ import {
 } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
+import { DateTimeInput } from '../../shared/DateTimeInput';
 import { ApiError } from '../../shared/http';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { ClassroomSelect } from '../classrooms/ClassroomSelect';
@@ -304,7 +305,7 @@ export function CreateSessionDialog({ classroomId, onClose, onCreated }: Props) 
                             label="Giờ mở"
                             rules={[{ required: true, message: 'Chọn giờ mở' }]}
                         >
-                            <Input type="datetime-local" />
+                            <DateTimeInput />
                         </Form.Item>
                         <Form.Item
                             name="endAt"
@@ -330,7 +331,7 @@ export function CreateSessionDialog({ classroomId, onClose, onCreated }: Props) 
                                 }),
                             ]}
                         >
-                            <Input type="datetime-local" />
+                            <DateTimeInput />
                         </Form.Item>
                     </div>
                     {timing !== null && (

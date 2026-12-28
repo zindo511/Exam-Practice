@@ -107,12 +107,12 @@ export function formatScore(score: number): string {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Giờ địa phương theo dạng ô `datetime-local` cần: "2026-11-26T14:30". */
+/** Giờ địa phương theo dạng ô `DateTimeInput` cần: "2026-11-26T14:30". */
 export function toLocalInput(date: Date): string {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-/** Ô `datetime-local` không có múi giờ, nên đọc theo giờ máy rồi gửi lên dạng UTC. Rỗng hoặc sai thì `null`. */
+/** Ô `DateTimeInput` không có múi giờ, nên đọc theo giờ máy rồi gửi lên dạng UTC. Rỗng hoặc sai thì `null`. */
 export function fromLocalInput(value: string): string | null {
     if (value === '') {
         return null;

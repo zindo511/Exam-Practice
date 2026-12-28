@@ -1,0 +1,39 @@
+.input {
+    width: 100%;
+}
+
+/*
+ * Điện thoại: lịch và cột giờ đặt cạnh nhau rộng hơn màn hình, nên xếp cột giờ xuống dưới. Khi đó khung
+ * cao quá nửa màn, đặt cạnh ô nhập sẽ bị cắt, nên cho bám đáy màn hình (đè vị trí Ant Design tự tính).
+ */
+@media (max-width: 520px) {
+    .popup {
+        position: fixed !important;
+        inset: auto 0 var(--space-3) !important;
+        width: max-content;
+        margin-inline: auto;
+    }
+
+    .popup :global(.ant-picker-datetime-panel) {
+        flex-direction: column;
+    }
+
+    .popup :global(.ant-picker-datetime-panel .ant-picker-time-panel) {
+        border-inline-start: 0;
+        border-top: 1px solid var(--color-divider);
+    }
+
+    .popup :global(.ant-picker-time-panel .ant-picker-header) {
+        display: none;
+    }
+
+    .popup :global(.ant-picker-time-panel .ant-picker-content) {
+        height: 120px;
+    }
+
+    .popup :global(.ant-picker-time-panel .ant-picker-time-panel-column) {
+        flex: 1 1 0;
+        width: auto;
+        text-align: center;
+    }
+}
