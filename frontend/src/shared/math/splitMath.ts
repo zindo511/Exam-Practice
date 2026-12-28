@@ -4,13 +4,36 @@
  * Dấu `$` không có dấu đóng thì giữ nguyên là chữ, để câu cũ có `$` vẫn hiện đúng.
  *
  * `**...**` là chữ đậm, có thể chứa công thức; xem {@link applyBold}.
+ *
+ * Đoạn nằm giữa hai dòng ``` là khối code, giữ nguyên từng ký tự: `$` và `**` bên trong không có nghĩa đặc biệt.
  */
 
-export type MathSegment =
+type InlineSegment =
     | { kind: 'text'; value: string; bold?: boolean }
     | { kind: 'math'; value: string; display: boolean; bold?: boolean };
 
+export type MathSegment = InlineSegment | { kind: 'code'; value: string };
+
+/** Dòng mở có thể ghi tên ngôn ngữ (```python); không có dòng đóng thì giữ nguyên là chữ. */
+const CODE_BLOCK = /^[ \t]*```[^\n`]*\n([\s\S]*?)\n?^[ \t]*```[ \t]*$/gmu;
+
 export function splitMath(text: string): MathSegment[] {
+    const segments: MathSegment[] = [];
+    let from = 0;
+    for (const match of text.matchAll(CODE_BLOCK)) {
+        // Khối code tự đứng riêng dòng, nên bỏ dấu xuống dòng sát trước và sát sau để không dư một dòng trống.
+        segments.push(...splitText(text.slice(from, match.index).replace(/\n$/u, '')));
+        segments.push({ kind: 'code', value: match[1]! });
+        from = match.index + match[0].length;
+        if (text[from] === '\n') {
+            from++;
+        }
+    }
+    segments.push(...splitText(text.slice(from)));
+    return segments;
+}
+
+function splitText(text: string): InlineSegment[] {
     return applyBold(splitFormulas(text));
 }
 
@@ -20,13 +43,13 @@ const BOLD = '**';
  * Đánh dấu các đoạn nằm giữa hai dấu `**` cùng dòng là chữ đậm. Như Markdown, dấu mở phải đứng sát chữ phía sau, dấu
  * đóng sát chữ phía trước; dấu lẻ hay đứng rời ("2 ** 3") giữ nguyên là chữ. Dấu `**` trong công thức không bị đụng tới.
  */
-function applyBold(segments: MathSegment[]): MathSegment[] {
-    const result: MathSegment[] = [];
+function applyBold(segments: InlineSegment[]): InlineSegment[] {
+    const result: InlineSegment[] = [];
     /** Vị trí trong `result` của dấu mở chưa có dấu đóng. */
     let open: number | null = null;
 
     segments.forEach((segment, index) => {
-        if (segment.kind === 'math') {
+        if (segment.kind !== 'text') {
             result.push(segment);
             return;
         }
@@ -61,8 +84,8 @@ function applyBold(segments: MathSegment[]): MathSegment[] {
 }
 
 /** Gộp các đoạn chữ liền nhau cùng kiểu đậm hay thường. */
-function mergeText(segments: MathSegment[]): MathSegment[] {
-    const merged: MathSegment[] = [];
+function mergeText(segments: InlineSegment[]): InlineSegment[] {
+    const merged: InlineSegment[] = [];
     for (const segment of segments) {
         const last = merged[merged.length - 1];
         if (segment.kind === 'text' && last?.kind === 'text' && last.bold === segment.bold) {
@@ -74,8 +97,8 @@ function mergeText(segments: MathSegment[]): MathSegment[] {
     return merged;
 }
 
-function splitFormulas(text: string): MathSegment[] {
-    const segments: MathSegment[] = [];
+function splitFormulas(text: string): InlineSegment[] {
+    const segments: InlineSegment[] = [];
     let buffer = '';
     let i = 0;
 
@@ -127,7 +150,7 @@ export function splitMathLines(text: string): MathSegment[][] {
     let current: MathSegment[] = [];
 
     function flush(): void {
-        const hasContent = current.some((seg) => seg.kind === 'math' || seg.value.trim() !== '');
+        const hasContent = current.some((seg) => seg.kind !== 'text' || seg.value.trim() !== '');
         if (hasContent) {
             lines.push(current);
         }
@@ -135,6 +158,11 @@ export function splitMathLines(text: string): MathSegment[][] {
     }
 
     for (const segment of splitMath(text)) {
+        if (segment.kind === 'code') {
+            flush();
+            lines.push([segment]);
+            continue;
+        }
         if (segment.kind === 'math') {
             current.push(segment);
             continue;

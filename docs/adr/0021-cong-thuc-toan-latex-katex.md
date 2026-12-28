@@ -14,7 +14,9 @@
   - `$$...$$`: công thức đứng riêng một dòng, được phép viết trên nhiều dòng.
   - `\$`: dấu đô la thật.
   - Dấu `$` không có dấu đóng, hoặc công thức rỗng, được giữ nguyên là chữ, để câu cũ có `$` vẫn hiện đúng.
-  - `**...**`: chữ đậm, để nhấn vài từ như "**không**". Hai dấu phải cùng dòng, sát chữ bên trong; phần đậm chứa được công thức. Dấu lẻ hoặc đứng rời giữ nguyên là chữ. Không hỗ trợ cú pháp Markdown nào khác.
+  - `**...**`: chữ đậm, để nhấn vài từ như "**không**". Hai dấu phải cùng dòng, sát chữ bên trong; phần đậm chứa được công thức. Dấu lẻ hoặc đứng rời giữ nguyên là chữ.
+  - Đoạn giữa hai dòng ` ``` `: khối code cho đề tin học, dòng mở được ghi tên ngôn ngữ. Hiện bằng phông đều nét, giữ nguyên thụt dòng và dòng trống; `$` và `**` bên trong là chữ thường. Thiếu dòng đóng thì giữ nguyên là chữ. Dùng trong nội dung và lời giải; ô nhập lựa chọn chỉ có một dòng nên không dùng được.
+  - Không hỗ trợ cú pháp Markdown nào khác.
 - **Backend và database không đổi.** Backend không đọc hay kiểm tra LaTeX; giới hạn độ dài giữ như cũ.
 - **Hiển thị bằng KaTeX** qua component `shared/math/MathText`, dùng ở mọi chỗ hiện nội dung câu hỏi và lựa chọn.
   - Phần chữ do React hiện như thường; chỉ HTML do KaTeX sinh ra mới được chèn thẳng vào trang. KaTeX tự escape đầu vào, `trust: false` chặn các lệnh nhúng link hay HTML. Đây là ngoại lệ duy nhất cho quy tắc "không chèn HTML thô" ở [ADR-0020](0020-giao-dien-react-chia-theo-cum.md).

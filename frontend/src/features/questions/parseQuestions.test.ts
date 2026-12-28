@@ -321,3 +321,64 @@ test('lựa chọn trống chữ được chấp nhận khi có hình, thiếu h
     expect(blankOptionErrors(trueFalse!, () => false)).toEqual(['Ý b đang trống: ghi chữ hoặc thêm hình.']);
     expect(wrapped!.options).toEqual(['một', 'hai']);
 });
+
+test('giữ thụt đầu dòng của đoạn code trong nội dung và lời giải', () => {
+    const lines = [
+        'Câu 40: Kết quả in ra là gì?',
+        'def best(scores):',
+        '    for s in scores:',
+        '\t\tif s > 1:',
+        '            return s',
+        'print(best([7, 9]))',
+        '  A. 7',
+        '  B. 9',
+        'Đáp án: A',
+        'Lời giải: Xét vòng lặp',
+        '    return s',
+    ];
+    const expected = {
+        content: [
+            'Kết quả in ra là gì?',
+            'def best(scores):',
+            '    for s in scores:',
+            '        if s > 1:',
+            '            return s',
+            'print(best([7, 9]))',
+        ].join('\n'),
+        options: ['7', '9'],
+        correctOption: 0,
+        explanation: 'Xét vòng lặp\n    return s',
+        errors: [],
+    };
+    expect(parseQuestions(lines.join('\n'))[0]).toMatchObject(expected);
+    // Cả câu dán lùi vào đều nhau thì bỏ phần thụt chung.
+    expect(parseQuestions(lines.map((line) => `  ${line}`).join('\n'))[0]).toMatchObject(expected);
+});
+
+test('khối code giữ dòng trống, không đọc dòng bên trong thành lựa chọn', () => {
+    const code = '```python\ndef f():\n    return 1\n\n\nA. x = 2\nprint(f())\n```';
+    const result = parseQuestions(
+        `Câu 1: In ra gì?\n${code}\nA. 1\nB. 2\nĐáp án: A\nLời giải: Vì\n${code}\nMức độ: Biết\n\nCâu 2: Thủ đô?\nĐáp án: Hà Nội`,
+    );
+    expect(result).toHaveLength(2);
+    expect(result[0]).toMatchObject({
+        content: `In ra gì?\n${code}`,
+        options: ['1', '2'],
+        explanation: `Vì\n${code}`,
+        difficulty: 'KNOW',
+        errors: [],
+    });
+    expect(result[1]).toMatchObject({ line: 24, content: 'Thủ đô?', errors: [] });
+});
+
+test('khối code thiếu dòng đóng báo lỗi và không nuốt câu sau', () => {
+    const result = parseQuestions('Câu 1: In gì?\n```\nx\nA. 1\nB. 2\nĐáp án: A\n\nCâu 2: In gì?\n```\ny\n```\nA. 1\nB. 2\nĐáp án: B');
+    expect(result.map((question) => question.errors)).toEqual([['Dòng 2: khối code thiếu dòng đóng ```.'], []]);
+});
+
+test('khối code trong lựa chọn báo lỗi một lần', () => {
+    const [question] = parseQuestions('In gì?\nA. 1\n```\nx\n```\nB. 2\nĐáp án: A');
+    expect(question!.errors).toEqual([
+        'Dòng 3: khối code chỉ đặt được trong nội dung câu hỏi hoặc lời giải, không đặt trong lựa chọn.',
+    ]);
+});

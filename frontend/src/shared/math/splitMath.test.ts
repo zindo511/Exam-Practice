@@ -125,3 +125,34 @@ describe('splitMathLines', () => {
         ]);
     });
 });
+
+describe('khối code', () => {
+    it('giữ nguyên thụt dòng, dòng trống, $ và **', () => {
+        const code = 'def f(x):\n    a = "$x$"\n\n    return x ** 2 ** 3';
+        expect(splitMath(`Kết quả của **đoạn** sau?\n\`\`\`python\n${code}\n\`\`\`\nBiết $x = 1$`)).toEqual([
+            { kind: 'text', value: 'Kết quả của ' },
+            { kind: 'text', value: 'đoạn', bold: true },
+            { kind: 'text', value: ' sau?' },
+            { kind: 'code', value: code },
+            { kind: 'text', value: 'Biết ' },
+            { kind: 'math', value: 'x = 1', display: false },
+        ]);
+    });
+
+    it('nhiều khối, khối đứng một mình, khối rỗng', () => {
+        expect(splitMath('```\na\n```\n```\nb\n```')).toEqual([{ kind: 'code', value: 'a' }, { kind: 'code', value: 'b' }]);
+        expect(splitMath('```\n```')).toEqual([{ kind: 'code', value: '' }]);
+    });
+
+    it('thiếu dòng đóng thì là chữ', () => {
+        expect(splitMath('```\na')).toEqual([{ kind: 'text', value: '```\na' }]);
+    });
+
+    it('trong lời giải, khối code là một dòng riêng không bị tách', () => {
+        expect(splitMathLines('Xét:\n```\na\n\n  b\n```\nXong')).toEqual([
+            [{ kind: 'text', value: 'Xét:' }],
+            [{ kind: 'code', value: 'a\n\n  b' }],
+            [{ kind: 'text', value: 'Xong' }],
+        ]);
+    });
+});
