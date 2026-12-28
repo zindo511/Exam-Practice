@@ -156,3 +156,38 @@ describe('khối code', () => {
         ]);
     });
 });
+
+describe('code trong dòng', () => {
+    it('đứng cạnh công thức, giữ nguyên $ và ** bên trong', () => {
+        expect(splitMath('`i = 1` có $9 > 7$ $\\Rightarrow$ `a ** b ** $c$`.')).toEqual([
+            { kind: 'inlineCode', value: 'i = 1' },
+            { kind: 'text', value: ' có ' },
+            { kind: 'math', value: '9 > 7', display: false },
+            { kind: 'text', value: ' ' },
+            { kind: 'math', value: '\\Rightarrow', display: false },
+            { kind: 'text', value: ' ' },
+            { kind: 'inlineCode', value: 'a ** b ** $c$' },
+            { kind: 'text', value: '.' },
+        ]);
+    });
+
+    it('nằm trong chữ đậm', () => {
+        expect(splitMath('**dùng `zip`**')).toEqual([
+            { kind: 'text', value: 'dùng ', bold: true },
+            { kind: 'inlineCode', value: 'zip', bold: true },
+        ]);
+    });
+
+    it('dấu lẻ, khác dòng hoặc rỗng thì là chữ', () => {
+        for (const text of ['a ` b', 'a `b\nc` d', 'a `` b', 'a ` ` b']) {
+            expect(splitMath(text)).toEqual([{ kind: 'text', value: text }]);
+        }
+    });
+
+    it('không làm vỡ dòng của lời giải', () => {
+        expect(splitMathLines('- `a`: x\n- `b`')).toEqual([
+            [{ kind: 'text', value: '- ' }, { kind: 'inlineCode', value: 'a' }, { kind: 'text', value: ': x' }],
+            [{ kind: 'text', value: '- ' }, { kind: 'inlineCode', value: 'b' }],
+        ]);
+    });
+});

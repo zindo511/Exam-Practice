@@ -32,13 +32,13 @@ export function questionLayout(question: LayoutInput): QuestionLayout {
 }
 
 /**
- * Ước lượng số ký tự hiện ra trên một hàng: mỗi lệnh LaTeX như `\frac` tính một ký tự, bỏ dấu `$`, `**`, ngoặc nhọn,
+ * Ước lượng số ký tự hiện ra trên một hàng: mỗi lệnh LaTeX như `\frac` tính một ký tự, bỏ dấu `$`, `**`, dấu code, ngoặc nhọn,
  * `^`, `_`. Hệ phương trình (`\begin{cases}`, các hàng cách nhau bằng `\\`) thì tính hàng dài nhất.
  */
 export function visibleLength(text: string): number {
     const rows = text
         .replace(/\\(?:begin|end)\s*\{[^}]*\}/gu, '')
         .split('\\\\')
-        .map((row) => row.replace(/\\[a-z]+/giu, '•').replace(/\*\*|[${}^_&\\]/gu, '').trim().length);
+        .map((row) => row.replace(/\\[a-z]+/giu, '•').replace(/\*\*|[`${}^_&\\]/gu, '').trim().length);
     return Math.max(...rows);
 }

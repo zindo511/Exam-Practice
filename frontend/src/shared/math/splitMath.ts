@@ -5,12 +5,14 @@
  *
  * `**...**` là chữ đậm, có thể chứa công thức; xem {@link applyBold}.
  *
- * Đoạn nằm giữa hai dòng ``` là khối code, giữ nguyên từng ký tự: `$` và `**` bên trong không có nghĩa đặc biệt.
+ * `` `...` `` là code trong dòng, hai dấu phải cùng dòng; dấu lẻ giữ nguyên là chữ.
+ * Đoạn nằm giữa hai dòng ``` là khối code, giữ nguyên từng ký tự: `$` và `**` bên trong cả hai loại code không có nghĩa đặc biệt.
  */
 
 type InlineSegment =
     | { kind: 'text'; value: string; bold?: boolean }
-    | { kind: 'math'; value: string; display: boolean; bold?: boolean };
+    | { kind: 'math'; value: string; display: boolean; bold?: boolean }
+    | { kind: 'inlineCode'; value: string; bold?: boolean };
 
 export type MathSegment = InlineSegment | { kind: 'code'; value: string };
 
@@ -97,6 +99,9 @@ function mergeText(segments: InlineSegment[]): InlineSegment[] {
     return merged;
 }
 
+const INLINE_CODE = /^`([^`\n]*[^`\s][^`\n]*)`/u;
+
+/** Tách công thức và code trong dòng khỏi phần chữ. */
 function splitFormulas(text: string): InlineSegment[] {
     const segments: InlineSegment[] = [];
     let buffer = '';
@@ -115,6 +120,14 @@ function splitFormulas(text: string): InlineSegment[] {
         if (text.startsWith('\\$', i)) {
             buffer += '$';
             i += 2;
+            continue;
+        }
+        const code = text[i] === '`' ? INLINE_CODE.exec(text.slice(i)) : null;
+        if (code !== null) {
+            pushText(buffer);
+            buffer = '';
+            segments.push({ kind: 'inlineCode', value: code[1]! });
+            i += code[0].length;
             continue;
         }
         if (text[i] !== '$') {
@@ -163,7 +176,7 @@ export function splitMathLines(text: string): MathSegment[][] {
             lines.push([segment]);
             continue;
         }
-        if (segment.kind === 'math') {
+        if (segment.kind !== 'text') {
             current.push(segment);
             continue;
         }
