@@ -97,7 +97,6 @@
 
 .panelTitle {
     composes: sectionTitle from '../../shared/surface.module.css';
-    font-family: var(--font-serif);
 }
 
 .rows {

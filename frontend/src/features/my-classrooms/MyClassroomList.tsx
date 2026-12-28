@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { ClassCard, ClassGrid } from '../../shared/ClassCover';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
+import { StatusTag } from '../../shared/StatusTag';
 import { JoinCodeForm } from '../my-sessions/JoinCodeForm';
 import styles from '../my-sessions/MySessions.module.css';
 import { cancelJoinRequest, joinClassroom, listMyClassrooms, MY_CLASSROOMS_KEY, type MyClassroom } from './api';
@@ -122,10 +123,7 @@ export function MyClassroomList() {
                         >
                             {classroom.pending ? (
                                 <>
-                                    <span className={styles.statusWarning}>
-                                        <span aria-hidden="true" className={styles.statusDot} />
-                                        Chờ giáo viên duyệt
-                                    </span>
+                                    <StatusTag tone="warning">Chờ giáo viên duyệt</StatusTag>
                                     <Button
                                         type="text"
                                         danger

@@ -7,7 +7,9 @@ import { useLocation, useNavigate } from 'react-router';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
+import { StatusTag } from '../../shared/StatusTag';
 import { getResults, PAGE_SIZE, type ResultFilter, type Session, type StudentResultRow } from './api';
+import { AttemptStatusTag } from './AttemptStatusTag';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore, notJoinedLabel } from './format';
 import { attemptPath } from './paths';
 import { QuickPeekDialog } from './QuickPeekDialog';
@@ -77,15 +79,15 @@ export function SessionResults({ session }: { session: Session }) {
         {
             title: 'Trạng thái',
             key: 'status',
-            width: 116,
+            width: 130,
             ...labelCell('Trạng thái'),
             render: (_, row) => {
                 if (row.joinedAt === null) {
-                    return <span className={styles.attemptTag_NOT_JOINED}>{absentLabel}</span>;
+                    return <StatusTag tone="neutral" icon={null}>{absentLabel}</StatusTag>;
                 }
                 return row.attemptStatus === null
-                    ? <span className={styles.attemptTag_NONE}>Chưa làm</span>
-                    : <span className={styles[`attemptTag_${row.attemptStatus}`]}>{ATTEMPT_STATUS_LABEL[row.attemptStatus]}</span>;
+                    ? <StatusTag tone="neutral">Chưa làm</StatusTag>
+                    : <AttemptStatusTag status={row.attemptStatus} />;
             },
         },
         ...(multiple ? [{

@@ -15,6 +15,7 @@ import { DateLeaf } from '../../shared/DateLeaf';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { StatusTag } from '../../shared/StatusTag';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { useNow } from '../../shared/useNow';
 import { CLASSROOMS_KEY, listClassrooms, type Classroom } from '../classrooms/api';
@@ -211,7 +212,7 @@ function OpenCard({ session, now }: { session: Session; now: Date }) {
                     </span>
                 </div>
                 {left.closingSoon
-                    ? <span className={styles.soonTag}><ClockCircleOutlined aria-hidden="true" /> Sắp hết giờ</span>
+                    ? <StatusTag tone="warning" icon={<ClockCircleOutlined aria-hidden="true" />}>Sắp hết giờ</StatusTag>
                     : <SessionStatusTag status={session.status} />}
             </div>
 

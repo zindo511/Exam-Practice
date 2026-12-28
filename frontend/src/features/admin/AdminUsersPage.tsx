@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Flex, Input, Segmented, Select, Skeleton, Table, Tag } from 'antd';
+import { Flex, Input, Segmented, Select, Skeleton, Table } from 'antd';
 import { FilterOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { StatusTag } from '../../shared/StatusTag';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { useAuth } from '../auth/AuthContext';
@@ -15,7 +16,7 @@ import type { AccountStatus, Role } from '../auth/api';
 import { formatDateTime } from '../sessions/format';
 import { listUsers, PAGE_SIZE, type AdminUser } from './api';
 import styles from './Admin.module.css';
-import { ACCOUNT_STATUS_COLOR, ACCOUNT_STATUS_LABEL, ROLE_LABEL } from './format';
+import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, ROLE_LABEL } from './format';
 import { UserRowActions } from './UserRowActions';
 
 type StatusFilter = AccountStatus | 'ALL';
@@ -87,7 +88,7 @@ export function AdminUsersPage() {
             key: 'status',
             width: 140,
             ...labelCell('Trạng thái'),
-            render: (_, user) => <Tag color={ACCOUNT_STATUS_COLOR[user.status]}>{ACCOUNT_STATUS_LABEL[user.status]}</Tag>,
+            render: (_, user) => <StatusTag tone={ACCOUNT_STATUS_TONE[user.status]}>{ACCOUNT_STATUS_LABEL[user.status]}</StatusTag>,
         },
         {
             title: 'Ngày tạo',

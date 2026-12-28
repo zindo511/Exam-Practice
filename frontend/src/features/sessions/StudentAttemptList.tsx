@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { QueryError } from '../../shared/QueryError';
 import { listStudentAttempts, type AttemptListItem } from './api';
-import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore } from './format';
+import { AttemptStatusTag } from './AttemptStatusTag';
+import { formatDateTime, formatScore } from './format';
 import styles from './Sessions.module.css';
 
 type Props = {
@@ -45,7 +46,7 @@ export function StudentAttemptList({ sessionId, studentId, totalQuestions, bestS
             width: 140,
             ...labelCell('Trạng thái'),
             render: (_, a) => (
-                <span className={styles[`attemptTag_${a.status}`]}>{ATTEMPT_STATUS_LABEL[a.status]}</span>
+                <AttemptStatusTag status={a.status} />
             ),
         },
         {

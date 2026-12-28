@@ -9,11 +9,11 @@ import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { getAttempt, getRoster, listStudentAttempts, type StudentResultRow } from './api';
 import { AttemptReview } from './AttemptReview';
+import { AttemptStatusTag } from './AttemptStatusTag';
 import { attemptPath } from './paths';
-import { ATTEMPT_STATUS_LABEL, formatScore } from './format';
+import { formatScore } from './format';
 import { useReviewed } from './reviewed';
 import styles from './AttemptReviewPage.module.css';
-import sessionStyles from './Sessions.module.css';
 
 /** Bài đang làm thì tải lại định kỳ để thấy câu học sinh vừa chọn. */
 const IN_PROGRESS_POLL_MS = 5_000;
@@ -273,9 +273,7 @@ function StudentOption({ row, order, maxScore, seen }: {
                 {row.username !== null && <span className={styles.optionUser}>{row.username}</span>}
             </span>
             {row.attemptStatus !== null && (
-                <span className={sessionStyles[`attemptTag_${row.attemptStatus}`]}>
-                    {ATTEMPT_STATUS_LABEL[row.attemptStatus]}
-                </span>
+                <AttemptStatusTag status={row.attemptStatus} />
             )}
             <span className={styles.optionScore}>
                 {row.score === null ? '—' : `${formatScore(row.score)}/${maxScore}`}

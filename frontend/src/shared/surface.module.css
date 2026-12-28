@@ -25,7 +25,7 @@
     border-color: var(--color-border-strong);
 }
 
-/* Tiêu đề khối (h2) trong trang. `:where` cùng lý do với `.card`. */
+/* Tiêu đề khối (h2) trong trang, luôn là Be Vietnam Pro; Source Serif 4 chỉ dành cho tên trang, tên đề, tên lớp. `:where` cùng lý do với `.card`. */
 :where(.sectionTitle) {
     margin: 0;
     font-size: var(--font-size-lg);

@@ -2,6 +2,7 @@ import { Skeleton } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { QueryError } from '../../shared/QueryError';
+import { StatusTag } from '../../shared/StatusTag';
 import { formatDateTime, formatScore } from '../sessions/format';
 import { listMyAttempts } from './api';
 import { ATTEMPT_LABEL } from './labels';
@@ -59,7 +60,7 @@ export function MyAttemptList({ sessionId, maxScore, bestScore = null, back }: P
                                     <strong>{formatScore(a.score)}</strong>/{maxScore}
                                 </span>
                             ) : (
-                                <span className={styles.attemptStatusBadge}>{ATTEMPT_LABEL[a.status]}</span>
+                                <StatusTag tone="neutral">{ATTEMPT_LABEL[a.status]}</StatusTag>
                             )}
                             <Link to={`/student/attempts/${a.attemptId}`} state={linkState} className={styles.attemptViewLink}>
                                 Xem bài

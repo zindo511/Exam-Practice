@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Tag } from 'antd';
 import { PageHeader } from '../../shared/PageHeader';
+import { StatusTag } from '../../shared/StatusTag';
 import type { SessionStatus } from './api';
 import { SessionStatusTag } from './SessionStatusTag';
 import { SessionTabs, type SessionTab } from './SessionTabs';
@@ -29,7 +29,7 @@ export function SessionHeader({ sessionId, title, status, current, proctored, ac
             tags={(
                 <>
                     <SessionStatusTag status={status} />
-                    {!proctored && <Tag variant="filled">Không giám sát</Tag>}
+                    {!proctored && <StatusTag tone="neutral" icon={null}>Không giám sát</StatusTag>}
                 </>
             )}
             extra={actions}

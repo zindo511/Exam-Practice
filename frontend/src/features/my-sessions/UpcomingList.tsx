@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router';
 import { DateLeaf } from '../../shared/DateLeaf';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
+import { StatusTag } from '../../shared/StatusTag';
 import { useNow } from '../../shared/useNow';
 import { opensIn, timeLeft } from '../sessions/countdown';
 import { formatRelativeRange, SESSION_STATUS_LABEL } from '../sessions/format';
@@ -95,7 +96,7 @@ function SessionCard({ session, inClassroom, now }: { session: MySession; inClas
     const inProgress = session.attemptStatus === 'IN_PROGRESS';
     const open = session.status === 'OPEN';
     const cardClass = inProgress ? styles.cardInProgress : open ? styles.cardLive : styles.cardScheduled;
-    const badgeClass = inProgress ? styles.statusWarning : open ? styles.statusLive : styles.statusScheduled;
+    const tone = inProgress ? 'warning' : open ? 'success' : 'info';
     const label = session.attemptStatus === null
         ? SESSION_STATUS_LABEL[session.status]
         : ATTEMPT_LABEL[session.attemptStatus];
@@ -106,10 +107,7 @@ function SessionCard({ session, inClassroom, now }: { session: MySession; inClas
             <div className={styles.cardBody}>
                 <div className={styles.cardHeadLine}>
                     <div className={styles.cardTitle}>{session.title}</div>
-                    <span className={badgeClass}>
-                        <span aria-hidden="true" className={styles.statusDot} />
-                        {label}
-                    </span>
+                    <StatusTag tone={tone}>{label}</StatusTag>
                 </div>
                 <Countdown session={session} now={now} />
                 <div className={styles.cardMeta}>{formatRelativeRange(session.startAt, session.endAt)}</div>

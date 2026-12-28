@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { App, Button, Dropdown, Flex, Skeleton, Tabs, Tag } from 'antd';
+import { App, Button, Dropdown, Flex, Skeleton, Tabs } from 'antd';
 import { EllipsisOutlined, PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { StatusTag } from '../../shared/StatusTag';
 import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { CreateSessionDialog } from '../sessions/CreateSessionDialog';
@@ -130,7 +131,7 @@ function ClassroomDetail({ classroom }: { classroom: Classroom }) {
                 title={classroom.name}
                 subtitle={`${classroom.memberCount} học sinh`}
                 back={{ to: '/teacher/classrooms', label: 'Tất cả lớp học' }}
-                tags={classroom.archived ? <Tag variant="filled">Đã lưu trữ</Tag> : undefined}
+                tags={classroom.archived ? <StatusTag tone="neutral" icon={null}>Đã lưu trữ</StatusTag> : undefined}
                 extra={classroom.archived ? (
                     <Button
                         type="primary"
