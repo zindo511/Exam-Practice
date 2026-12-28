@@ -1,4 +1,4 @@
-import { formatSpan } from '../sessions/sessionTiming';
+import { formatSpan } from './sessionTiming';
 
 /** Còn chừng này phút thì kỳ thi được đánh dấu "Sắp hết giờ". */
 export const CLOSING_SOON_MINUTES = 10;

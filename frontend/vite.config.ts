@@ -42,6 +42,8 @@ export default defineConfig(({ mode }) => {
         // Test token đọc nội dung global.css (`?raw`); mặc định Vitest bỏ qua CSS và trả về chuỗi rỗng.
         test: {
             css: { include: [/global\.css/] },
+            // Dựng cả trang với Ant Design trong jsdom có thể mất vài giây khi nhiều test chạy cùng lúc.
+            testTimeout: 15_000,
         },
     };
 });

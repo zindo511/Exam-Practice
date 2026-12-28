@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { opensIn, timeLeft } from './overviewTime';
+import { opensIn, timeLeft } from './countdown';
 
 const now = new Date('2026-12-28T10:00:00Z');
 

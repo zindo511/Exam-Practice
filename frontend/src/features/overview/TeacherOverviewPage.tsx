@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Button, Flex, Skeleton } from 'antd';
 import {
     CalendarOutlined,
@@ -6,7 +6,6 @@ import {
     ClockCircleOutlined,
     EyeOutlined,
     PlusOutlined,
-    RightOutlined,
     TeamOutlined,
     WarningOutlined,
 } from '@ant-design/icons';
@@ -17,14 +16,16 @@ import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
+import { useNow } from '../../shared/useNow';
 import { CLASSROOMS_KEY, listClassrooms, type Classroom } from '../classrooms/api';
 import { GettingStarted, useIsNewTeacher } from '../onboarding/GettingStarted';
 import { listTopSessions, type Session } from '../sessions/api';
+import { opensIn, timeLeft } from '../sessions/countdown';
 import { CreateSessionDialog } from '../sessions/CreateSessionDialog';
 import { formatRelativeRange, formatTime } from '../sessions/format';
 import { AccessCode } from '../sessions/SessionCards';
 import { SessionStatusTag } from '../sessions/SessionStatusTag';
-import { opensIn, timeLeft } from './overviewTime';
+import { OverviewPanel, OverviewRow, Today } from './OverviewPanel';
 import styles from './TeacherOverviewPage.module.css';
 
 /** Kỳ thi tự mở, tự đóng theo giờ và học sinh nộp liên tục, nên tải lại định kỳ. */
@@ -35,18 +36,6 @@ const SHORT_LIST = 5;
 
 /** Kỳ thi đang mở, và kỳ thi sắp tới được kiểm tra xem đề còn dùng được không. */
 const LONG_LIST = 20;
-
-const TODAY = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
-
-/** Giờ hiện tại, 10 giây một nhịp: dữ liệu tải lại mà không đổi thì trang không tự vẽ lại thời gian còn lại. */
-function useNow(): Date {
-    const [now, setNow] = useState(() => new Date());
-    useEffect(() => {
-        const timer = window.setInterval(() => setNow(new Date()), 10_000);
-        return () => window.clearInterval(timer);
-    }, []);
-    return now;
-}
 
 /** Trang đầu của giáo viên: kỳ thi đang diễn ra và việc cần xử lý trước, rồi mới tới kỳ thi sắp tới và vừa xong. */
 export function TeacherOverviewPage() {
@@ -100,7 +89,7 @@ export function TeacherOverviewPage() {
                 title="Tổng quan"
                 subtitle={(
                     <>
-                        <span className={styles.today}>{TODAY.format(now)}</span>
+                        <Today now={now} />
                         {!pending && summary !== '' && <> · <strong className={styles.summary}>{summary}</strong></>}
                     </>
                 )}
@@ -131,8 +120,9 @@ export function TeacherOverviewPage() {
                     {!hideEmptyLists && (
                         <div className={styles.columns}>
                             {scheduled.data !== undefined && (
-                                <SessionPanel
+                                <OverviewPanel
                                     title="Sắp tới"
+                                    all={{ to: '/teacher/sessions', label: 'Tất cả kỳ thi' }}
                                     empty={(
                                         <EmptyState
                                             compact
@@ -145,11 +135,12 @@ export function TeacherOverviewPage() {
                                     {scheduled.data.slice(0, SHORT_LIST).map((session) => (
                                         <UpcomingRow key={session.id} session={session} now={now} />
                                     ))}
-                                </SessionPanel>
+                                </OverviewPanel>
                             )}
                             {closed.data !== undefined && (
-                                <SessionPanel
+                                <OverviewPanel
                                     title="Vừa kết thúc"
+                                    all={{ to: '/teacher/sessions', label: 'Tất cả kỳ thi' }}
                                     empty={(
                                         <EmptyState
                                             compact
@@ -160,7 +151,7 @@ export function TeacherOverviewPage() {
                                     )}
                                 >
                                     {closed.data.map((session) => <ClosedRow key={session.id} session={session} />)}
-                                </SessionPanel>
+                                </OverviewPanel>
                             )}
                         </div>
                     )}
@@ -269,7 +260,7 @@ function Attention({ classrooms, sessions }: { classrooms: Classroom[]; sessions
             <h2 id="overview-attention" className={styles.sectionTitle}>Cần xử lý</h2>
             <ul className={styles.attentionRows}>
                 {sessions.map((session) => (
-                    <Row
+                    <OverviewRow
                         key={`session-${session.id}`}
                         to={`/teacher/sessions/${session.id}`}
                         lead={<span aria-hidden="true" className={styles.rowIcon}><WarningOutlined /></span>}
@@ -279,7 +270,7 @@ function Attention({ classrooms, sessions }: { classrooms: Classroom[]; sessions
                     />
                 ))}
                 {classrooms.map((classroom) => (
-                    <Row
+                    <OverviewRow
                         key={`class-${classroom.id}`}
                         to={`/teacher/classrooms/${classroom.id}`}
                         lead={<span aria-hidden="true" className={styles.rowIcon}><TeamOutlined /></span>}
@@ -293,26 +284,13 @@ function Attention({ classrooms, sessions }: { classrooms: Classroom[]; sessions
     );
 }
 
-/** `empty` hiện thay danh sách khi không có dòng nào. */
-function SessionPanel({ title, empty, children }: { title: string; empty: ReactNode; children: ReactNode[] }) {
-    return (
-        <section aria-label={title} className={styles.panel}>
-            <div className={styles.panelHead}>
-                <h2 className={styles.sectionTitle}>{title}</h2>
-                {children.length > 0 && <Link to="/teacher/sessions" className={styles.all}>Tất cả kỳ thi</Link>}
-            </div>
-            {children.length === 0 ? empty : <ul className={styles.rows}>{children}</ul>}
-        </section>
-    );
-}
-
 function UpcomingRow({ session, now }: { session: Session; now: Date }) {
     const opens = opensIn(session.startAt, now);
     const audience = session.accessMode === 'CLASS'
         ? session.classrooms.map((c) => c.name).join(', ')
         : `Mã ${session.accessCode}`;
     return (
-        <Row
+        <OverviewRow
             to={`/teacher/sessions/${session.id}`}
             lead={<DateLeaf iso={session.startAt} />}
             title={session.title}
@@ -325,7 +303,7 @@ function UpcomingRow({ session, now }: { session: Session; now: Date }) {
 function ClosedRow({ session }: { session: Session }) {
     const { finishedCount: finished, participantCount: joined } = session;
     return (
-        <Row
+        <OverviewRow
             to={`/teacher/sessions/${session.id}`}
             // Mở thẳng tới bảng điểm của kỳ thi.
             state={{ scrollTo: 'results' }}
@@ -334,35 +312,5 @@ function ClosedRow({ session }: { session: Session }) {
             note={`Đóng lúc ${formatTime(session.closedAt ?? session.endAt)} · ${joined === 0 ? 'Không ai thi' : `${finished}/${joined} đã nộp`}`}
             aside={joined > 0 && <span className={styles.action}>Xem điểm</span>}
         />
-    );
-}
-
-type RowProps = {
-    to: string;
-    state?: object;
-    lead: ReactNode;
-    title: string;
-    note: string;
-    /** Dòng thêm dưới ghi chú. */
-    extra?: ReactNode;
-    /** Chữ bên phải, nói bấm vào thì làm gì. */
-    aside?: ReactNode;
-};
-
-/** Một dòng bấm được cả hàng. */
-function Row({ to, state, lead, title, note, extra, aside }: RowProps) {
-    return (
-        <li>
-            <Link to={to} state={state} className={styles.row}>
-                {lead}
-                <span className={styles.rowMain}>
-                    <span className={styles.rowTitle}>{title}</span>
-                    <span className={styles.note}>{note}</span>
-                    {extra}
-                </span>
-                {aside}
-                <RightOutlined aria-hidden="true" className={styles.chevron} />
-            </Link>
-        </li>
     );
 }
