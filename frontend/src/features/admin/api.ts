@@ -47,20 +47,20 @@ export type AdminSession = {
 
 export type SessionStats = { scheduled: number; open: number; closed: number; cancelled: number };
 
-function pageParams(page: number, filters: Record<string, string | number | null>): URLSearchParams {
+function pageParams(page: number, filters: Record<string, string | number | null | undefined>): URLSearchParams {
     const params = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) });
     for (const [key, value] of Object.entries(filters)) {
-        if (value !== null && value !== '') {
+        if (value !== null && value !== undefined && value !== '') {
             params.set(key, String(value));
         }
     }
     return params;
 }
 
-/** Mới tạo trước. `keyword` tìm theo tên đăng nhập hoặc họ tên. */
+/** Mới tạo trước nếu không truyền `sort`. `keyword` tìm theo tên đăng nhập hoặc họ tên. */
 export function listUsers(
     page: number,
-    filters: { role: Role | null; status: AccountStatus | null; keyword: string },
+    filters: { role: Role | null; status: AccountStatus | null; keyword: string; sort?: string },
 ): Promise<PageResponse<AdminUser>> {
     return http.get(`/api/admin/users?${pageParams(page, filters)}`);
 }
@@ -95,10 +95,10 @@ export function getAnyExam(id: number): Promise<ExamDetail> {
     return http.get(`/api/admin/exams/${id}`);
 }
 
-/** Kỳ thi của mọi giáo viên, giờ bắt đầu muộn nhất trước. `keyword` tìm theo tên hoặc mã tham gia. */
+/** Kỳ thi của mọi giáo viên, giờ bắt đầu muộn nhất trước nếu không truyền `sort` (kiểu Spring, ví dụ `startAt,asc`). `keyword` tìm theo tên hoặc mã tham gia. */
 export function listAllSessions(
     page: number,
-    filters: { teacherId: number | null; status: SessionStatus | null; keyword: string },
+    filters: { teacherId: number | null; status: SessionStatus | null; keyword: string; sort?: string },
 ): Promise<PageResponse<AdminSession>> {
     return http.get(`/api/admin/sessions?${pageParams(page, filters)}`);
 }
