@@ -13,7 +13,7 @@ export const ACCOUNT_STATUS_LABEL: Record<AccountStatus, string> = {
 };
 
 export const ACCOUNT_STATUS_COLOR: Record<AccountStatus, string> = {
-    ACTIVE: 'green',
-    PENDING: 'gold',
-    LOCKED: 'red',
+    ACTIVE: 'success',
+    PENDING: 'warning',
+    LOCKED: 'error',
 };

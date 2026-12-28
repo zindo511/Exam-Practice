@@ -62,3 +62,8 @@
     object-fit: contain;
     cursor: zoom-in;
 }
+
+/* Cửa sổ xem hình lớn nằm ngoài khung câu hỏi: SVG nét đen, nền trong suốt cũng cần nền trắng trên lớp phủ tối. */
+:global(.ant-image-preview-img) {
+    background: var(--color-image-bg);
+}
