@@ -66,6 +66,12 @@ export function listExams(
     return http.get(`/api/design/exams?${params}`);
 }
 
+/** Các đề sửa gần nhất trong mọi thư mục, cho màn đầu trang Đề thi. */
+export async function listRecentExams(size: number): Promise<Exam[]> {
+    const params = new URLSearchParams({ sort: 'updatedAt,desc', size: String(size) });
+    return (await http.get<PageResponse<Exam>>(`/api/design/exams?${params}`)).content;
+}
+
 export function getExam(id: number): Promise<ExamDetail> {
     return http.get(`/api/design/exams/${id}`);
 }
