@@ -9,6 +9,7 @@
     padding: var(--space-10) var(--space-6);
     box-sizing: border-box;
     background: var(--color-bg-layout);
+    isolation: isolate;
 }
 
 .brand {

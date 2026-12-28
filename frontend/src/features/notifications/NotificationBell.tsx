@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Badge, Button, Drawer, Popover, Skeleton } from 'antd';
+import { Badge, Button, Popover, Skeleton } from 'antd';
 import {
     BellOutlined,
     CalendarOutlined,
-    CloseOutlined,
     FileDoneOutlined,
     StopOutlined,
     TeamOutlined,
@@ -13,7 +12,6 @@ import {
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
-import { SIDER_WIDTH } from '../../shared/layouts/siderWidth';
 import { QueryError } from '../../shared/QueryError';
 import { useAuth } from '../auth/AuthContext';
 import {
@@ -32,12 +30,10 @@ import styles from './NotificationBell.module.css';
 /**
  * Chuông thông báo (ADR-0038). Số chưa đọc tải khi mở trang, khi quay lại tab và khi `useNotificationStream` báo có
  * tin mới; danh sách tải mỗi lần mở chuông. Bấm một thông báo thì đánh dấu đã đọc rồi mở trang liên quan.
- *
- * `icon` là nút tròn cho thanh đầu trang; `row` là một dòng có chữ cho thanh bên, mở bảng cao hết màn hình
- * sát thanh bên.
+ * Còn thông báo chưa đọc thì chuông rung từng đợt; đang mở khung hoặc đã đọc hết thì đứng yên.
  */
-export function NotificationBell({ variant = 'icon' }: { variant?: 'icon' | 'row' }) {
-    // Nhớ trang lúc mở: sang trang khác (menu vẫn bấm được khi bảng đang mở) thì bảng tự đóng.
+export function NotificationBell() {
+    // Nhớ trang lúc mở: sang trang khác thì khung tự đóng.
     const { pathname } = useLocation();
     const [openedAt, setOpenedAt] = useState<string | null>(null);
     const open = openedAt === pathname;
@@ -46,44 +42,12 @@ export function NotificationBell({ variant = 'icon' }: { variant?: 'icon' | 'row
     const count = unread.data?.count ?? 0;
     const label = count > 0 ? `Thông báo, ${count} chưa đọc` : 'Thông báo';
 
-    if (variant === 'row') {
-        return (
-            <>
-                <button
-                    type="button"
-                    className={open ? styles.rowOpen : styles.row}
-                    aria-label={label}
-                    aria-expanded={open}
-                    onClick={() => setOpen(!open)}
-                >
-                    <BellOutlined aria-hidden="true" />
-                    <span className={styles.rowLabel}>Thông báo</span>
-                    <Badge count={count} overflowCount={99} />
-                </button>
-                <Drawer
-                    placement="left"
-                    size={440}
-                    // Mở từ mép phải thanh bên, để menu và dòng Thông báo vẫn thấy và bấm được.
-                    rootStyle={{ insetInlineStart: SIDER_WIDTH }}
-                    rootClassName={styles.drawer}
-                    // Không làm tối trang vì chỉ liếc qua thông báo; lớp phủ trong suốt vẫn nhận cú bấm ra ngoài để đóng.
-                    styles={{ mask: { background: 'transparent' } }}
-                    closable={false}
-                    open={open}
-                    onClose={() => setOpen(false)}
-                    destroyOnHidden
-                    aria-label="Thông báo"
-                >
-                    <NotificationPanel tall unreadCount={count} onClose={() => setOpen(false)} />
-                </Drawer>
-            </>
-        );
-    }
     return (
         <Popover
             trigger="click"
             // Canh giữa thì Ant Design tự đẩy khung vào trong màn hẹp; bottomRight sẽ bị cắt mép trái trên điện thoại.
             placement="bottom"
+            classNames={{ root: styles.popover }}
             open={open}
             onOpenChange={setOpen}
             destroyOnHidden
@@ -93,18 +57,13 @@ export function NotificationBell({ variant = 'icon' }: { variant?: 'icon' | 'row
                 type="text"
                 shape="circle"
                 aria-label={label}
-                icon={<Badge count={count} size="small" overflowCount={99}><BellOutlined className={styles.icon} /></Badge>}
+                icon={<Badge count={count} size="small" overflowCount={99}><BellOutlined className={count > 0 && !open ? styles.iconRinging : styles.icon} /></Badge>}
             />
         </Popover>
     );
 }
 
-/** `tall` là bản chiếm hết chiều cao của bảng bên, có nút đóng; mặc định là khung nhỏ dưới chuông. */
-function NotificationPanel({ unreadCount, onClose, tall = false }: {
-    unreadCount: number;
-    onClose: () => void;
-    tall?: boolean;
-}) {
+function NotificationPanel({ unreadCount, onClose }: { unreadCount: number; onClose: () => void }) {
     const navigate = useNavigate();
     const { user } = useAuth();
     const queryClient = useQueryClient();
@@ -129,7 +88,7 @@ function NotificationPanel({ unreadCount, onClose, tall = false }: {
     }
 
     return (
-        <section className={tall ? styles.panelTall : styles.panel} aria-label="Thông báo">
+        <section className={styles.panel} aria-label="Thông báo">
             <header className={styles.header}>
                 <h2 className={styles.title}>Thông báo</h2>
                 {items.length > 0 && (
@@ -143,7 +102,6 @@ function NotificationPanel({ unreadCount, onClose, tall = false }: {
                         Đánh dấu đã đọc tất cả
                     </Button>
                 )}
-                {tall && <Button type="text" aria-label="Đóng" icon={<CloseOutlined />} onClick={onClose} />}
             </header>
             {list.isPending && <Skeleton active title={false} paragraph={{ rows: 4 }} />}
             {list.isError && <QueryError error={list.error} onRetry={() => list.refetch()} />}

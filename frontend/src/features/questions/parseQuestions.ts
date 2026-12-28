@@ -35,6 +35,9 @@ import { TRUE_FALSE_STATEMENTS, type Difficulty, type QuestionType } from './api
  *
  * - Các câu cách nhau bằng ít nhất một dòng trống.
  * - Tiền tố "Câu 1:", "Câu 1.", "1." hay "1)" ở đầu câu có hoặc không đều được, sẽ bị bỏ.
+ * - Thụt đầu dòng trong nội dung và lời giải được giữ nguyên, để dán được đoạn code.
+ * - Đoạn nằm giữa hai dòng ``` là khối code: được có dòng trống, và các dòng bên trong không bị đọc thành lựa chọn hay
+ *   đáp án. Dùng được trong nội dung và lời giải, không dùng trong lựa chọn.
  * - Lựa chọn bắt đầu bằng chữ cái A–F rồi dấu chấm hoặc ngoặc: "A.", "a)", theo đúng thứ tự A, B, C…
  *   Dòng không có chữ cái nằm sau một lựa chọn được nối vào lựa chọn đó (lựa chọn dài bị xuống dòng).
  * - Dòng "Đáp án: C" (hoặc "ĐA: C") cho biết đáp án đúng. Đáp án của câu trả lời ngắn phải có dấu hai chấm sau
@@ -118,6 +121,13 @@ const DIFFICULTY_WORDS: Record<string, Difficulty> = {
     'vd': 'APPLY',
 };
 
+/** Dòng mở khối code, có thể kèm tên ngôn ngữ; dòng đóng chỉ có ba dấu. */
+const CODE_OPEN = /^\s*```[^`]*$/u;
+const CODE_CLOSE = /^\s*```\s*$/u;
+
+/** Một dòng của đoạn dán; `code` là nằm trong khối code, kể cả dòng mở và dòng đóng. */
+type Line = { text: string; code: boolean };
+
 /** Mức độ ghi sau "Mức độ:"; `null` nếu không nhận ra. */
 export function parseDifficulty(text: string): Difficulty | null {
     const key = text.normalize('NFC').replace(/\.$/u, '').trim().toLowerCase().replace(/\s+/gu, ' ');
@@ -126,12 +136,15 @@ export function parseDifficulty(text: string): Difficulty | null {
 
 export function parseQuestions(text: string): ParsedQuestion[] {
     const lines = text.replace(/\r\n?/g, '\n').split('\n');
-    const blocks: { start: number; lines: string[] }[] = [];
-    let current: { start: number; lines: string[] } | null = null;
+    const inCode = markCode(lines);
+    const blocks: { start: number; lines: Line[] }[] = [];
+    let current: { start: number; lines: Line[] } | null = null;
 
     lines.forEach((raw, index) => {
-        const line = raw.trim();
-        if (line === '') {
+        const code = inCode[index]!;
+        // Giữ thụt đầu dòng để đoạn code trong đề không bị ép thẳng lề; tab tính là 4 dấu cách.
+        const line = raw.trimEnd().replace(/^\s+/u, (indent) => indent.replace(/\t/gu, '    '));
+        if (line === '' && !code) {
             current = null;
             return;
         }
@@ -139,10 +152,37 @@ export function parseQuestions(text: string): ParsedQuestion[] {
             current = { start: index + 1, lines: [] };
             blocks.push(current);
         }
-        current.lines.push(line);
+        current.lines.push({ text: line, code });
     });
 
-    return blocks.map((block) => parseBlock(block.start, block.lines));
+    return blocks.map((block) => parseBlock(block.start, removeCommonIndent(block.lines)));
+}
+
+/**
+ * Đánh dấu các dòng thuộc khối code có đủ dòng mở và dòng đóng. Tìm dòng đóng thì dừng ở dòng "Đáp án:", để quên đóng
+ * khối ở một câu không nuốt luôn các câu sau.
+ */
+function markCode(lines: string[]): boolean[] {
+    const marks = lines.map(() => false);
+    for (let i = 0; i < lines.length; i++) {
+        if (!CODE_OPEN.test(lines[i]!)) {
+            continue;
+        }
+        const end = lines.findIndex((line, k) => k > i && (CODE_CLOSE.test(line) || ANSWER_TEXT_LINE.test(line.trim())));
+        if (end !== -1 && CODE_CLOSE.test(lines[end]!)) {
+            marks.fill(true, i, end + 1);
+            i = end;
+        }
+    }
+    return marks;
+}
+
+/** Bỏ phần thụt chung của cả khối, để câu được dán lùi vào đều nhau không bị thừa khoảng trắng. */
+function removeCommonIndent(lines: Line[]): Line[] {
+    const common = Math.min(...lines
+        .filter((line) => line.text !== '')
+        .map((line) => line.text.length - line.text.trimStart().length));
+    return lines.map((line) => ({ ...line, text: line.text.slice(common) }));
 }
 
 /**
@@ -172,16 +212,35 @@ function answerOf(line: string, offset: number): string | null {
     return text === null ? null : text[1]!.trim();
 }
 
-function parseBlock(start: number, lines: string[]): ParsedQuestion {
+function parseBlock(start: number, lines: Line[]): ParsedQuestion {
     const errors: string[] = [];
     const contentLines: string[] = [];
     const options: string[] = [];
     let answerText: string | null = null;
     let explanationLines: string[] | null = null;
     let difficultyText: string | null = null;
+    let codeInOption = false;
 
-    lines.forEach((line, offset) => {
+    lines.forEach(({ text: indented, code }, offset) => {
+        // Nhận dạng dòng thì bỏ thụt; chỉ nội dung và lời giải giữ thụt.
+        const line = indented.trim();
         const lineNumber = start + offset;
+        if (code && answerText === null) {
+            if (options.length === 0) {
+                contentLines.push(indented);
+            } else if (!codeInOption) {
+                codeInOption = true;
+                errors.push(`Dòng ${lineNumber}: khối code chỉ đặt được trong nội dung câu hỏi hoặc lời giải, không đặt trong lựa chọn.`);
+            }
+            return;
+        }
+        if (code && explanationLines !== null) {
+            explanationLines.push(indented);
+            return;
+        }
+        if (!code && CODE_OPEN.test(line)) {
+            errors.push(`Dòng ${lineNumber}: khối code thiếu dòng đóng \`\`\`.`);
+        }
         // Dòng mức độ chỉ đọc sau dòng đáp án, kể cả khi đang ở trong lời giải nhiều dòng.
         const level = answerText === null ? null : DIFFICULTY_LINE.exec(line);
         if (level !== null) {
@@ -192,7 +251,7 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
             return;
         }
         if (explanationLines !== null) {
-            explanationLines.push(line);
+            explanationLines.push(indented);
             return;
         }
         const answer = answerOf(line, offset);
@@ -229,7 +288,7 @@ function parseBlock(start: number, lines: string[]): ParsedQuestion {
             options[options.length - 1] = `${options[options.length - 1]} ${line}`.trim();
             return;
         }
-        contentLines.push(offset === 0 ? line.replace(NUMBER_PREFIX, '') : line);
+        contentLines.push(offset === 0 ? line.replace(NUMBER_PREFIX, '') : indented);
     });
 
     const content = contentLines.join('\n').trim();

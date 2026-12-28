@@ -2,99 +2,56 @@
     font-size: var(--font-size-lg);
 }
 
-/* Cùng kiểu với mục menu của thanh bên (layouts.module.css). */
-.row {
-    width: 100%;
-    min-height: 40px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 2px;
-    padding: 0 var(--space-3);
-    border: 0;
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: var(--color-text-secondary);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color var(--transition-fast);
+/* Rung như chuông thật: lắc quanh đỉnh rồi tắt dần trong 1 giây, nghỉ khoảng 3 giây rồi lặp lại. */
+.iconRinging {
+    composes: icon;
+    transform-origin: 50% 0;
+    animation: ring 4s ease-in-out infinite;
 }
 
-.row:hover,
-.rowOpen {
-    background: var(--color-surface-muted);
+@keyframes ring {
+    0%,
+    25%,
+    100% {
+        transform: rotate(0);
+    }
+
+    4% {
+        transform: rotate(18deg);
+    }
+
+    8% {
+        transform: rotate(-16deg);
+    }
+
+    12% {
+        transform: rotate(12deg);
+    }
+
+    16% {
+        transform: rotate(-8deg);
+    }
+
+    20% {
+        transform: rotate(4deg);
+    }
 }
 
-.rowOpen {
-    composes: row;
+/* Người dùng tắt hiệu ứng trong hệ điều hành thì chuông đứng yên, vẫn còn số chưa đọc. */
+@media (prefers-reduced-motion: reduce) {
+    .iconRinging {
+        animation: none;
+    }
 }
 
-.rowLabel {
-    flex: 1 1 auto;
+/* Lề trong suốt hai bên, để khung không dính sát mép màn hình khi Ant Design đẩy nó vào trong màn hẹp. */
+.popover {
+    padding-inline: var(--space-3);
 }
 
 .panel {
     width: min(380px, calc(100vw - 2 * var(--space-6)));
 }
-
-/* ---------- Bảng cao hết màn hình của giáo viên ---------- */
-
-/* Cắt phần tràn để bảng trượt ra từ mép thanh bên, không chạy đè qua menu. */
-.drawer {
-    overflow: hidden;
-}
-
-/* Ant Design đưa tiêu điểm vào cả khung khi mở; viền tiêu điểm chỉ cần ở các nút bên trong. */
-.drawer:focus-visible {
-    outline: none;
-}
-
-.drawer :global(.ant-drawer-body) {
-    padding: 0;
-}
-
-.panelTall {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-}
-
-.panelTall .header {
-    min-height: 56px;
-    margin: 0;
-    padding: 0 var(--space-3) 0 var(--space-5);
-    border-bottom: 1px solid var(--color-divider);
-}
-
-.panelTall .title {
-    flex: 1 1 auto;
-    font-size: var(--font-size-lg);
-}
-
-.panelTall .list {
-    flex: 1 1 auto;
-    max-height: none;
-    padding: var(--space-2) var(--space-3);
-}
-
-.panelTall .item {
-    padding: var(--space-3) var(--space-2);
-}
-
-.panelTall .tone {
-    width: 40px;
-    height: 40px;
-    font-size: var(--font-size-lg);
-}
-
-.panelTall .heading {
-    font-size: var(--font-size-md);
-}
-
-/* ---------- Dùng chung ---------- */
 
 .header {
     display: flex;

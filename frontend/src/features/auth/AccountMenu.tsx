@@ -2,6 +2,9 @@ import { useState, type ReactElement } from 'react';
 import { Dropdown, type DropdownProps } from 'antd';
 import { EditOutlined, KeyOutlined, LogoutOutlined, MailOutlined } from '@ant-design/icons';
 import { initials } from '../../shared/initials';
+import { useAppearance } from '../../shared/appearance/AppearanceProvider';
+import { COLOR_MODE_LABELS, COLOR_MODES } from '../../shared/appearance/colorMode';
+import { SEASON_CHOICES, SEASON_LABELS } from '../../shared/appearance/seasons';
 import { useAuth } from './AuthContext';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
 import { EditProfileDialog } from './EditProfileDialog';
@@ -39,6 +42,7 @@ export function AccountMenu({
     children,
 }: AccountMenuProps) {
     const { user, logout } = useAuth();
+    const { colorMode, setColorMode, seasonChoice, setSeasonChoice } = useAppearance();
     const [open, setOpen] = useState(false);
     const [internalAction, setInternalAction] = useState<AccountAction | null>(null);
 
@@ -140,6 +144,25 @@ export function AccountMenu({
 
                         <div className={styles.divider} role="separator" />
 
+                        <div className={styles.appearance}>
+                            <ChoiceGroup
+                                label="Chế độ màu"
+                                values={COLOR_MODES}
+                                labels={COLOR_MODE_LABELS}
+                                chosen={colorMode}
+                                onChoose={setColorMode}
+                            />
+                            <ChoiceGroup
+                                label="Giao diện theo mùa"
+                                values={SEASON_CHOICES}
+                                labels={SEASON_LABELS}
+                                chosen={seasonChoice}
+                                onChoose={setSeasonChoice}
+                            />
+                        </div>
+
+                        <div className={styles.divider} role="separator" />
+
                         <div className={styles.group}>
                             <button
                                 type="button"
@@ -165,5 +188,34 @@ export function AccountMenu({
                 />
             )}
         </>
+    );
+}
+
+/** Một nhóm nút chọn một, có tên nhóm phía trên. */
+function ChoiceGroup<T extends string>({ label, values, labels, chosen, onChoose }: {
+    label: string;
+    values: T[];
+    labels: Record<T, string>;
+    chosen: T;
+    onChoose: (value: T) => void;
+}) {
+    return (
+        <div role="group" aria-label={label}>
+            <span aria-hidden="true" className={styles.choiceLabel}>{label}</span>
+            <div className={styles.choices}>
+                {values.map((value) => (
+                    <button
+                        key={value}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={value === chosen}
+                        className={`${styles.choice} ${value === chosen ? styles.choiceChosen : ''}`}
+                        onClick={() => onChoose(value)}
+                    >
+                        {labels[value]}
+                    </button>
+                ))}
+            </div>
+        </div>
     );
 }

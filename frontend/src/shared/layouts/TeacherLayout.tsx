@@ -14,7 +14,6 @@ const MENU: SidebarMenuItem[] = [
 const FULL_WIDTH_PATHS = ['/teacher/exams', '/teacher/questions'];
 
 export function TeacherLayout() {
-    // Khung này có hai chuông (thanh bên và thanh trên điện thoại), nên mở stream ở đây để mỗi tab chỉ một kết nối.
     useNotificationStream();
     return (
         <SidebarLayout
@@ -22,8 +21,7 @@ export function TeacherLayout() {
             homePath="/teacher/questions"
             roleLabel="Giáo viên"
             fullWidthPaths={FULL_WIDTH_PATHS}
-            siderExtra={<NotificationBell variant="row" />}
-            mobileExtra={<NotificationBell />}
+            headerExtra={<NotificationBell />}
         />
     );
 }

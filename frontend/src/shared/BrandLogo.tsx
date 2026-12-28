@@ -1,3 +1,5 @@
+import { SeasonMotif } from './appearance/SeasonMotif';
+import { useAppearance } from './appearance/AppearanceProvider';
 import styles from './BrandLogo.module.css';
 
 type Props = {
@@ -7,8 +9,10 @@ type Props = {
 /**
  * Logo: chữ E ghép từ các dòng của phiếu trả lời trắc nghiệm, nét giữa kết thúc bằng ô đã tô. Đổi hình thì đổi cả
  * `public/favicon.svg` và `public/apple-touch-icon.png`. Dùng chung cho đầu trang, thanh bên và màn đăng nhập.
+ * Bật giao diện theo mùa thì có thêm họa tiết của mùa sau tên.
  */
 export function BrandLogo({ size = 'md' }: Props) {
+    const { season } = useAppearance();
     return (
         <span className={`${styles.brand} ${styles[size]}`}>
             <span aria-hidden="true" className={styles.mark}>
@@ -21,6 +25,7 @@ export function BrandLogo({ size = 'md' }: Props) {
                 </svg>
             </span>
             <span>Exam Practice</span>
+            {season !== null && <SeasonMotif season={season} size={size === 'sm' ? 16 : 20} />}
         </span>
     );
 }

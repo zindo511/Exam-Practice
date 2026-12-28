@@ -398,6 +398,11 @@ export function BulkImportDialog({ examRemaining, saveSuffix, defaultTopicId = n
                                 cách nhau bằng <code>|</code>, ví dụ <code>Đáp án: Hà Nội | Ha Noi</code>.
                             </li>
                             <li>Muốn in đậm vài từ thì đặt giữa hai dấu <code>**</code>, ví dụ <code>**không**</code>.</li>
+                            <li>Tên biến, lệnh trong câu đặt giữa hai dấu <code>`</code>, ví dụ <code>`top = None`</code>.</li>
+                            <li>
+                                Đoạn code đặt giữa hai dòng <code>```</code> để giữ nguyên thụt dòng và dòng trống; dùng được
+                                {' '}trong nội dung câu hỏi và lời giải.
+                            </li>
                             <li>Câu cần hình: ở phần xem trước, bấm <b>Thêm hình cho câu</b> rồi dán (Ctrl+V), kéo thả ảnh vào, hoặc chọn file.</li>
                             <li>
                                 <b>Đáp án là hình</b>: ghi chữ cái rồi để trống, ví dụ <code>A.</code>, sau đó bấm <b>Thêm hình</b>

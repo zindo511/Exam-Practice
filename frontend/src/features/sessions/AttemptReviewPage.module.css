@@ -1,17 +1,16 @@
 .page {
-    --review-nav-top: 0px;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
 }
 
 /*
- * Thanh chuyển học sinh dính ở đầu trang khi cuộn: quay về kết quả bên trái, chuyển học sinh ở giữa, tiến độ đã xem
+ * Thanh chuyển học sinh dính ngay dưới thanh đầu trang khi cuộn: quay về kết quả bên trái, chuyển học sinh ở giữa, tiến độ đã xem
  * bên phải. Màn hẹp xếp thành hai hàng.
  */
 .nav {
     position: sticky;
-    top: var(--review-nav-top);
+    top: var(--app-header-height);
     z-index: 15;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -205,12 +204,7 @@ h1.title {
     }
 }
 
-/* Điện thoại: thanh đầu trang của khung giáo viên cao 58px và cũng dính, nên thanh chuyển học sinh dính ngay dưới. */
 @media (max-width: 768px) {
-    .page {
-        --review-nav-top: 58px;
-    }
-
     .nav {
         padding: var(--space-2) var(--space-3);
         border-radius: 0;

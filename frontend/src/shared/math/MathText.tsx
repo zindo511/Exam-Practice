@@ -18,13 +18,14 @@ const UNBROKEN_FORMULA = 24;
  * Hiển thị danh sách đoạn chữ + công thức LaTeX đã tách sẵn bằng KaTeX.
  */
 export function MathSegments({ segments }: { segments: MathSegment[] }) {
-    const rendered = useMemo(() => segments.map((segment) => (segment.kind === 'text'
+    const rendered = useMemo(() => segments.map((segment) => (segment.kind !== 'math'
         ? segment
         : {
             ...segment,
             html: katex.renderToString(segment.value, {
                 displayMode: segment.display,
                 throwOnError: false,
+                errorColor: 'var(--color-danger)',
                 trust: false,
                 strict: 'ignore',
                 macros: FRACTION_MACROS,
@@ -34,6 +35,14 @@ export function MathSegments({ segments }: { segments: MathSegment[] }) {
     return (
         <>
             {rendered.map((segment, index) => {
+                if (segment.kind === 'code') {
+                    // `code` chứ không phải `pre`, vì nội dung câu có chỗ nằm trong thẻ `p`, `span`.
+                    return <code key={index} className="code-block">{segment.value}</code>;
+                }
+                if (segment.kind === 'inlineCode') {
+                    const code = <code key={index} className="code-inline">{segment.value}</code>;
+                    return segment.bold === true ? <strong key={index}>{code}</strong> : code;
+                }
                 const Tag = segment.bold === true ? 'strong' : 'span';
                 return segment.kind === 'text'
                     ? <Tag key={index}>{segment.value}</Tag>
@@ -50,7 +59,7 @@ export function MathSegments({ segments }: { segments: MathSegment[] }) {
 }
 
 /**
- * Hiện text có công thức LaTeX bằng KaTeX và chữ đậm `**...**`. Phần chữ do React hiện như thường; chỉ HTML do KaTeX sinh ra mới
+ * Hiện text có công thức LaTeX bằng KaTeX và chữ đậm `**...**`, code trong dòng `` `...` `` và khối code giữa hai dòng ```. Phần chữ do React hiện như thường; chỉ HTML do KaTeX sinh ra mới
  * được chèn thẳng (KaTeX tự escape, `trust: false` chặn lệnh nhúng link hay HTML). Công thức gõ sai thì hiện
  * chữ đỏ thay vì làm vỡ trang.
  */

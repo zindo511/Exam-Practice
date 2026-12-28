@@ -164,7 +164,7 @@
 /* Thanh chọn nhiều câu: bám đầu vùng cuộn để luôn thấy nút Phân loại khi cuộn danh sách. */
 .selectionBar {
     position: sticky;
-    top: var(--space-3);
+    top: calc(var(--app-header-height) + var(--space-3));
     z-index: 2;
     display: flex;
     flex-wrap: wrap;

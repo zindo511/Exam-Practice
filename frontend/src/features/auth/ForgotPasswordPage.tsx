@@ -8,6 +8,7 @@ import { FullPageSpin } from '../../shared/CenteredPage';
 import { ApiError } from '../../shared/http';
 import { StatusView } from '../../shared/StatusView';
 import { useCountdown } from '../../shared/useCountdown';
+import { SeasonScene } from '../../shared/appearance/SeasonScene';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { forgotPassword, resetPassword, verifyResetOtp } from './api';
 import { useAuth } from './AuthContext';
@@ -143,6 +144,7 @@ export function ForgotPasswordPage() {
 
     return (
         <div className={styles.shell}>
+            <SeasonScene />
             <div className={styles.brand}>
                 <BrandLogo size="md" />
             </div>

@@ -84,7 +84,8 @@ const TYPE_OPTIONS = [
 ];
 
 const MATH_HELP = 'Công thức toán gõ bằng LaTeX giữa hai dấu $, ví dụ $x^2 + 1$. '
-    + 'Công thức đứng riêng một dòng dùng $$...$$. Muốn in đậm vài từ thì đặt giữa hai dấu **, ví dụ **không**.';
+    + 'Công thức đứng riêng một dòng dùng $$...$$. Muốn in đậm vài từ thì đặt giữa hai dấu **, ví dụ **không**. '
+    + 'Code trong dòng đặt giữa hai dấu `, ví dụ `top = None`. Đoạn code đặt giữa hai dòng ``` để giữ nguyên thụt dòng.';
 
 const ANSWER_RULES = [
     'Không phân biệt hoa thường, khoảng trắng thừa, dấu câu ở cuối.',
@@ -391,7 +392,7 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
                                 aside={(
                                     <Tooltip title={MATH_HELP}>
                                         <button type="button" className={styles.help}>
-                                            <QuestionCircleOutlined aria-hidden="true" /> Gõ công thức toán
+                                            <QuestionCircleOutlined aria-hidden="true" /> Gõ công thức, code
                                         </button>
                                     </Tooltip>
                                 )}
@@ -656,7 +657,7 @@ export function QuestionFormDialog({ question, defaultTopicId = null, onClose, o
                     <Form.Item
                         name="explanation"
                         label={<FieldLabel aside="Không bắt buộc">Lời giải / Giải thích</FieldLabel>}
-                        extra="Hỗ trợ công thức LaTeX ($...$). Tránh viết 'Chọn A' vì đáp án có thể bị đảo; hãy giải thích trực tiếp giá trị hoặc nội dung đáp án đúng."
+                        extra="Hỗ trợ công thức LaTeX ($...$), code trong dòng (`...`) và khối code giữa hai dòng ```. Tránh viết 'Chọn A' vì đáp án có thể bị đảo; hãy giải thích trực tiếp giá trị hoặc nội dung đáp án đúng."
                         rules={[{ max: MAX_EXPLANATION_LENGTH, message: `Tối đa ${MAX_EXPLANATION_LENGTH} ký tự` }]}
                     >
                         <Input.TextArea

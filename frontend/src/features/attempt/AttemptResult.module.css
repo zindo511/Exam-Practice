@@ -339,7 +339,7 @@ h3.partHeading strong {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    scroll-margin-top: calc(60px + var(--space-6));
+    scroll-margin-top: calc(var(--app-header-height) + var(--space-6));
     transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -560,8 +560,8 @@ h3.partHeading strong {
     composes: card from '../../shared/surface.module.css';
     flex: 1 1 260px;
     position: sticky;
-    top: calc(60px + var(--space-6));
-    max-height: calc(100vh - 60px - var(--space-10));
+    top: calc(var(--app-header-height) + var(--space-6));
+    max-height: calc(100vh - var(--app-header-height) - var(--space-10));
     box-sizing: border-box;
     padding: var(--space-5);
     display: flex;

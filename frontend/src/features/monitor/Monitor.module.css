@@ -185,10 +185,10 @@
     composes: card from '../../shared/surface.module.css';
     box-sizing: border-box;
     position: sticky;
-    top: var(--space-6);
+    top: calc(var(--app-header-height) + var(--space-6));
     /* Giữ chiều cao để khung không co giãn khi đổi học sinh và nhật ký đang tải. */
     min-height: 360px;
-    max-height: calc(100vh - var(--space-12));
+    max-height: calc(100vh - var(--app-header-height) - var(--space-12));
     overflow-y: auto;
 }
 
