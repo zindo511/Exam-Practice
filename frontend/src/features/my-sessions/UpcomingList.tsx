@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { App, Button, Pagination } from 'antd';
+import { App, Button } from 'antd';
 import { ArrowRightOutlined, CalendarOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { DateLeaf } from '../../shared/DateLeaf';
 import { EmptyState } from '../../shared/EmptyState';
+import { ListPagination } from '../../shared/ListPagination';
 import { QueryError } from '../../shared/QueryError';
 import { CardListSkeleton } from '../../shared/Skeletons';
 import { StatusTag } from '../../shared/StatusTag';
@@ -65,14 +66,11 @@ export function UpcomingList({ classroomId }: { classroomId?: number }) {
                     )}
                     {live.length > 0 && later.length > 0 && <h2 className={styles.groupHeading}>Chưa tới giờ</h2>}
                     {later.length > 0 && cards(later)}
-                    <Pagination
-                        className={styles.pagination}
-                        current={data.page + 1}
+                    <ListPagination
+                        data={data}
                         pageSize={PAGE_SIZE}
-                        total={data.totalElements}
-                        hideOnSinglePage
-                        showSizeChanger={false}
-                        onChange={(next) => setPage(next - 1)}
+                        className={styles.pagination}
+                        onPageChange={setPage}
                     />
                 </>
             )}

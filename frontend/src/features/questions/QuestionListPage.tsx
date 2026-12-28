@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { App, Breadcrumb, Button, Checkbox, Drawer, Dropdown, Flex, Input, Pagination, Select, Tooltip, Typography } from 'antd';
+import { App, Breadcrumb, Button, Checkbox, Drawer, Dropdown, Flex, Input, Select, Tooltip, Typography } from 'antd';
 import {
     BookOutlined, DeleteOutlined, DownOutlined, EditOutlined, FilterOutlined, MoreOutlined, PlusOutlined, SearchOutlined, TagsOutlined,
     UploadOutlined,
@@ -10,6 +10,7 @@ import { EmptyState } from '../../shared/EmptyState';
 import { ExplanationBox } from '../../shared/ExplanationBox';
 import { ApiError } from '../../shared/http';
 import { lazyDialog } from '../../shared/lazyDialog';
+import { ListPagination } from '../../shared/ListPagination';
 import { MathText } from '../../shared/math/MathText';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
@@ -484,13 +485,10 @@ export function QuestionListPage() {
                         </ul>
                         <Flex wrap justify="space-between" align="center" gap={12}>
                             <Typography.Text type="secondary">{data.totalElements} câu hỏi</Typography.Text>
-                            <Pagination
-                                current={data.page + 1}
+                            <ListPagination
+                                data={data}
                                 pageSize={PAGE_SIZE}
-                                total={data.totalElements}
-                                showSizeChanger={false}
-                                hideOnSinglePage
-                                onChange={(next) => setPage(next - 1)}
+                                onPageChange={setPage}
                             />
                         </Flex>
                     </>

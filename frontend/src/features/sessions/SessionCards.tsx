@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { App, Button, Pagination, Tooltip } from 'antd';
+import { App, Button, Tooltip } from 'antd';
 import { BarChartOutlined, CheckOutlined, CopyOutlined, EyeOutlined } from '@ant-design/icons';
 import { Link } from 'react-router';
 import { DateLeaf } from '../../shared/DateLeaf';
+import { ListPagination } from '../../shared/ListPagination';
 import type { PageResponse } from '../../shared/page';
 import { PAGE_SIZE, type Session } from './api';
 import { formatRelativeRange } from './format';
@@ -29,16 +30,13 @@ export function SessionCards({ data, loading, onPageChange, inClassroom = false 
                     <SessionCard key={session.id} session={session} inClassroom={inClassroom} />
                 ))}
             </ul>
-            <Pagination
+            <ListPagination
+                data={data}
+                pageSize={PAGE_SIZE}
                 className={cards.pagination}
                 align="end"
-                current={data.page + 1}
-                pageSize={PAGE_SIZE}
-                total={data.totalElements}
-                hideOnSinglePage
-                showSizeChanger={false}
                 showTotal={(total) => `${total} kỳ thi`}
-                onChange={(next) => onPageChange(next - 1)}
+                onPageChange={onPageChange}
             />
         </div>
     );

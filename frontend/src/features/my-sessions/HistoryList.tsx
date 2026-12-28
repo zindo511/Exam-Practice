@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Button, Pagination } from 'antd';
+import { Button } from 'antd';
 import { DownOutlined, HistoryOutlined, UpOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
+import { ListPagination } from '../../shared/ListPagination';
 import { QueryError } from '../../shared/QueryError';
 import { CardListSkeleton } from '../../shared/Skeletons';
 import { StatusTag } from '../../shared/StatusTag';
@@ -168,15 +169,12 @@ export function HistoryList({ classroomId }: { classroomId?: number }) {
                             <HistoryCard key={row.id} row={row} back={location.pathname + location.search} />
                         ))}
                     </ul>
-                    <Pagination
-                        className={styles.pagination}
-                        current={data.page + 1}
+                    <ListPagination
+                        data={data}
                         pageSize={PAGE_SIZE}
-                        total={data.totalElements}
-                        hideOnSinglePage
-                        showSizeChanger={false}
+                        className={styles.pagination}
                         showTotal={(total) => `${total} kỳ thi`}
-                        onChange={(next) => setPage(next - 1)}
+                        onPageChange={setPage}
                     />
                 </>
             )}

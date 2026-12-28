@@ -135,6 +135,7 @@ export function QuestionBankPanel({ examId, addedIds, full, remaining, onAdd, on
                         })}
                     </ul>
                     <Flex justify="flex-end">
+                        {/* Không tải muộn như ListPagination: tải lỗi là cả màn soạn đề bị thay bằng trang lỗi, mất phần chưa lưu. */}
                         <Pagination
                             size="small"
                             current={data.page + 1}
