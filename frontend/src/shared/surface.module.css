@@ -3,8 +3,11 @@
  * `composes: card from '../../shared/surface.module.css';` để mọi khung thẻ, tiêu đề khối trông như nhau.
  */
 
-/* Khung thẻ trắng, viền mảnh, không bóng: tách khỏi nền xám của trang bằng viền. */
-.card {
+/*
+ * Khung thẻ trắng, viền mảnh, không bóng: tách khỏi nền xám của trang bằng viền. Vite chép các rule ở đây vào CSS của từng
+ * module dùng `composes`, nên module tải sau có thể đè lại phần module khác đã chỉnh; `:where` để phần chỉnh luôn thắng.
+ */
+:where(.card) {
     box-sizing: border-box;
     padding: var(--space-6);
     background: var(--color-surface);
@@ -22,8 +25,8 @@
     border-color: var(--color-border-strong);
 }
 
-/* Tiêu đề khối (h2) trong trang. */
-.sectionTitle {
+/* Tiêu đề khối (h2) trong trang. `:where` cùng lý do với `.card`. */
+:where(.sectionTitle) {
     margin: 0;
     font-size: var(--font-size-lg);
     line-height: var(--line-height-tight);
