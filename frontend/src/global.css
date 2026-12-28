@@ -149,3 +149,41 @@ body {
         animation-duration: 0ms !important;
     }
 }
+
+/*
+ * Màn cảm ứng: vùng bấm cao khoảng 44px. Nút, ô nhập của Ant Design đã lấy cỡ này từ theme.ts; ở đây là các component không
+ * theo `controlHeight`.
+ */
+@media (pointer: coarse) {
+    .ant-checkbox-wrapper,
+    .ant-radio-wrapper {
+        position: relative;
+        min-height: 44px;
+        align-items: center;
+    }
+
+    /* Ô chọn không có chữ đi kèm vẫn đủ rộng để bấm mà không đẩy phần bên cạnh ra xa. */
+    .ant-checkbox-wrapper::before {
+        content: '';
+        position: absolute;
+        inset: 0 -11px;
+    }
+
+    .ant-breadcrumb ol li,
+    nav.ant-breadcrumb .ant-breadcrumb-link a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .ant-tabs .ant-tabs-tab,
+    .ant-segmented .ant-segmented-item-label {
+        min-height: 44px;
+    }
+
+    .ant-segmented .ant-segmented-item-label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+}

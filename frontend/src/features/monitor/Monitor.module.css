@@ -591,3 +591,16 @@ h3.logTitle {
         align-items: baseline;
     }
 }
+
+@media (pointer: coarse) {
+    /* Nới vùng bấm ra ngoài chữ, không đổi bố cục. */
+    .studentLink {
+        position: relative;
+    }
+
+    .studentLink::before {
+        content: '';
+        position: absolute;
+        inset: -10px 0;
+    }
+}

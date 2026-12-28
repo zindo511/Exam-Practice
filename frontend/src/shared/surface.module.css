@@ -111,3 +111,9 @@
     overflow-y: auto;
     padding-right: var(--space-1);
 }
+
+@media (pointer: coarse) {
+    .linkButton {
+        min-height: 44px;
+    }
+}

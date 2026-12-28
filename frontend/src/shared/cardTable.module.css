@@ -72,3 +72,9 @@
         content: none;
     }
 }
+
+@media (pointer: coarse) {
+    .cardTable :global(.ant-table-row-expand-icon) {
+        zoom: 1.6;
+    }
+}

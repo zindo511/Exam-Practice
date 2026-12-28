@@ -1244,3 +1244,9 @@ button.cellCurrent:hover {
         transition: none;
     }
 }
+
+@media (pointer: coarse) {
+    .flagOff {
+        min-height: 44px;
+    }
+}

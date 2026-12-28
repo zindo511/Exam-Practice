@@ -738,3 +738,9 @@ h3.partHeading strong {
         transition: none;
     }
 }
+
+@media (pointer: coarse) {
+    .backLink {
+        min-height: 44px;
+    }
+}

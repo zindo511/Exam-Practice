@@ -87,3 +87,9 @@ h1.title {
         width: 100%;
     }
 }
+
+@media (pointer: coarse) {
+    .back {
+        min-height: 44px;
+    }
+}

@@ -5,7 +5,7 @@ import { ConfigProvider } from 'antd';
 import viVN from 'antd/locale/vi_VN';
 import { createTheme } from '../../theme';
 import { colorVars, darkColor, color, darkShadow, shadow } from '../../tokens';
-import { isDark, loadColorMode, saveColorMode, systemDark, type ColorMode } from './colorMode';
+import { isDark, loadColorMode, saveColorMode, systemDark, touchDevice, type ColorMode } from './colorMode';
 import {
     loadSeasonChoice, paletteOf, resolveSeason, saveSeasonChoice, type Season, type SeasonChoice,
 } from './seasons';
@@ -37,7 +37,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     const [seasonChoice, setSeasonChoice] = useState(loadSeasonChoice);
     const dark = isDark(colorMode, useSyncExternalStore(systemDark.subscribe, systemDark.get));
     const season = resolveSeason(seasonChoice, new Date());
-    const theme = useMemo(() => createTheme(paletteOf(season, dark), dark), [season, dark]);
+    const touch = useSyncExternalStore(touchDevice.subscribe, touchDevice.get);
+    const theme = useMemo(() => createTheme(paletteOf(season, dark), dark, touch), [season, dark, touch]);
 
     useLayoutEffect(() => {
         const colors = { ...(dark ? darkColor : color), ...paletteOf(season, dark) };
