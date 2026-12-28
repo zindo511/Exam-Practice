@@ -1,0 +1,35 @@
+/* Nằm dưới biểu mẫu: khung cha đặt `isolation: isolate` nên z-index âm không lọt xuống sau nền trang. */
+.scene {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.piece {
+    position: absolute;
+    top: -40px;
+    opacity: 0.7;
+    animation: fall linear infinite;
+}
+
+@keyframes fall {
+    from {
+        transform: translate(0, 0) rotate(0deg);
+    }
+
+    50% {
+        transform: translate(36px, 55vh) rotate(170deg);
+    }
+
+    to {
+        transform: translate(-12px, calc(100vh + 80px)) rotate(340deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scene {
+        display: none;
+    }
+}

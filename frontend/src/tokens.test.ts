@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import globalCss from './global.css?raw';
-import { theme } from './theme';
+import { contrast } from './shared/contrast';
+import { createTheme } from './theme';
 import { color, cssVars, shadow } from './tokens';
 
 /** Đọc các biến trong `:root` của global.css. */
@@ -22,23 +23,11 @@ test('biến CSS trong global.css khớp với tokens.ts', () => {
 });
 
 test('theme Ant Design đồng bộ các token chính từ tokens.ts', () => {
+    const theme = createTheme(color);
     expect(theme.token?.colorPrimary).toBe(color.primary);
     expect(theme.token?.colorTextPlaceholder).toBe(color.textMuted);
     expect(theme.token?.boxShadowSecondary).toBe(shadow.overlay);
 });
-
-/** Độ tương phản WCAG giữa hai màu hex. */
-function contrast(a: string, b: string): number {
-    const luminance = (hex: string) => {
-        const [r, g, bl] = [1, 3, 5].map((i) => {
-            const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-        });
-        return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
-    };
-    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-    return (hi! + 0.05) / (lo! + 0.05);
-}
 
 test.each([
     ['text', color.text, color.surface],

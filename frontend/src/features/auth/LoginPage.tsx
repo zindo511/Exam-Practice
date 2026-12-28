@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { BrandLogo } from '../../shared/BrandLogo';
 import { FullPageSpin } from '../../shared/CenteredPage';
+import { SeasonScene } from '../../shared/season/SeasonScene';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { useAuth } from './AuthContext';
 import styles from './AuthPage.module.css';
@@ -31,6 +32,7 @@ export function LoginPage() {
 
     return (
         <div className={styles.shell}>
+            <SeasonScene />
             <div className={styles.brand}>
                 <BrandLogo size="md" />
             </div>

@@ -2,6 +2,8 @@ import { useState, type ReactElement } from 'react';
 import { Dropdown, type DropdownProps } from 'antd';
 import { EditOutlined, KeyOutlined, LogoutOutlined, MailOutlined } from '@ant-design/icons';
 import { initials } from '../../shared/initials';
+import { useSeason } from '../../shared/season/SeasonProvider';
+import { SEASON_CHOICES, SEASON_LABELS } from '../../shared/season/seasons';
 import { useAuth } from './AuthContext';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
 import { EditProfileDialog } from './EditProfileDialog';
@@ -39,6 +41,7 @@ export function AccountMenu({
     children,
 }: AccountMenuProps) {
     const { user, logout } = useAuth();
+    const { choice, setChoice } = useSeason();
     const [open, setOpen] = useState(false);
     const [internalAction, setInternalAction] = useState<AccountAction | null>(null);
 
@@ -136,6 +139,26 @@ export function AccountMenu({
                                 </span>
                                 <span className={styles.itemLabel}>Đổi mật khẩu</span>
                             </button>
+                        </div>
+
+                        <div className={styles.divider} role="separator" />
+
+                        <div className={styles.season} role="group" aria-label="Giao diện theo mùa">
+                            <span aria-hidden="true" className={styles.seasonLabel}>Giao diện theo mùa</span>
+                            <div className={styles.seasonChoices}>
+                                {SEASON_CHOICES.map((value) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        role="menuitemradio"
+                                        aria-checked={value === choice}
+                                        className={`${styles.seasonChoice} ${value === choice ? styles.seasonChosen : ''}`}
+                                        onClick={() => setChoice(value)}
+                                    >
+                                        {SEASON_LABELS[value]}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
 
                         <div className={styles.divider} role="separator" />
