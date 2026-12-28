@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, App, Breadcrumb, Button, Flex, Input, InputNumber, Skeleton, Typography } from 'antd';
-import { ArrowDownOutlined, ArrowUpOutlined, EditOutlined, EyeOutlined, FileAddOutlined, HolderOutlined } from '@ant-design/icons';
+import {
+    ArrowDownOutlined, ArrowUpOutlined, EditOutlined, EyeOutlined, FileAddOutlined, HolderOutlined, RightOutlined,
+} from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker, useParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
@@ -238,30 +240,6 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                     />
                 )}
                 title={displayTitle}
-                subtitle={(
-                    <div role="status" className={dirty ? styles.unsaved : styles.savedNote}>
-                        {dirty ? 'Có thay đổi chưa lưu.' : 'Đã lưu. Kỳ thi đã mở không bị ảnh hưởng khi sửa đề.'}
-                    </div>
-                )}
-                extra={(
-                    <>
-                        <Button
-                            icon={<EyeOutlined />}
-                            disabled={questions.length === 0}
-                            onClick={() => setPreviewing(true)}
-                        >
-                            Xem trước
-                        </Button>
-                        <Button
-                            type="primary"
-                            disabled={!dirty || titleError !== null || durationError !== null}
-                            loading={save.isPending}
-                            onClick={() => save.mutate()}
-                        >
-                            Lưu đề
-                        </Button>
-                    </>
-                )}
             />
 
             <div className={styles.metaCard}>
@@ -312,17 +290,6 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                 />
             )}
 
-            {save.error !== null && dirty && (
-                <Alert
-                    role="alert"
-                    type="error"
-                    showIcon
-                    title={unavailable.size > 0
-                        ? 'Có câu vừa bị xóa khỏi ngân hàng (đánh dấu đỏ bên dưới). Bỏ các câu đó rồi lưu lại.'
-                        : save.error.message}
-                />
-            )}
-
             <div className={styles.columns}>
                 <section className={styles.panel} aria-labelledby="exam-questions-title">
                     <Flex wrap justify="space-between" align="baseline" gap={8}>
@@ -337,13 +304,19 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                         </Typography.Text>
                     </Flex>
                     {questions.length > 0 && (
-                        <div className={styles.weightBar} role="group" aria-labelledby="exam-weights-title">
-                            <div className={styles.weightBarHead}>
-                                <span id="exam-weights-title" className={styles.weightBarTitle}>Trọng số theo loại câu</span>
+                        <details className={styles.weightBar}>
+                            <summary className={styles.weightBarHead}>
+                                <RightOutlined aria-hidden="true" className={styles.weightBarArrow} />
+                                <span className={styles.weightBarTitle}>Trọng số theo loại câu</span>
                                 <span className={styles.weightBarHint}>
-                                    Tổng trọng số {weightSum}; điểm quy đổi theo thang {PREVIEW_SCALE}, thang thật chọn khi tạo kỳ thi
+                                    {questions.every((q) => q.weight === questions[0]!.weight)
+                                        ? `Các câu bằng nhau, ${formatScore(pointsOf(questions[0]!.weight, weightSum))} điểm/câu`
+                                        : 'Điểm các câu khác nhau'}
                                 </span>
-                            </div>
+                            </summary>
+                            <p className={styles.weightBarHint}>
+                                Tổng trọng số {weightSum}; điểm quy đổi theo thang {PREVIEW_SCALE}, thang thật chọn khi tạo kỳ thi
+                            </p>
                             {typeWeights(questions).map((item) => (
                                 <label key={item.type} className={styles.weightType}>
                                     <span className={styles.weightTypeName}>
@@ -374,7 +347,7 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                                     />
                                 </label>
                             ))}
-                        </div>
+                        </details>
                     )}
                     {questions.length === 0 ? (
                         <EmptyState
@@ -507,6 +480,43 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
                     onAdd={(q) => setQuestions((qs) => addQuestion(qs, q))}
                     onAddMany={(added) => setQuestions((qs) => added.reduce(addQuestion, qs))}
                 />
+            </div>
+
+            {/* Dính đáy màn hình: đề dài vẫn bấm lưu được và thấy lỗi lưu mà không phải cuộn lên đầu trang. */}
+            <div className={styles.saveBar}>
+                {save.error !== null && dirty && (
+                    <Alert
+                        role="alert"
+                        type="error"
+                        showIcon
+                        title={unavailable.size > 0
+                            ? 'Có câu vừa bị xóa khỏi ngân hàng (đánh dấu đỏ trong đề). Bỏ các câu đó rồi lưu lại.'
+                            : save.error.message}
+                    />
+                )}
+                <div className={styles.saveRow}>
+                    <div role="status" className={dirty ? styles.unsaved : styles.savedNote}>
+                        {titleError ?? durationError ?? (dirty ? 'Có thay đổi chưa lưu.' : 'Đã lưu.')}
+                        {!dirty && <span className={styles.savedMore}> Kỳ thi đã mở không bị ảnh hưởng khi sửa đề.</span>}
+                    </div>
+                    <div className={styles.saveActions}>
+                        <Button
+                            icon={<EyeOutlined />}
+                            disabled={questions.length === 0}
+                            onClick={() => setPreviewing(true)}
+                        >
+                            Xem trước
+                        </Button>
+                        <Button
+                            type="primary"
+                            disabled={!dirty || titleError !== null || durationError !== null}
+                            loading={save.isPending}
+                            onClick={() => save.mutate()}
+                        >
+                            Lưu đề
+                        </Button>
+                    </div>
+                </div>
             </div>
         </Flex>
     );
