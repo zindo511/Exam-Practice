@@ -1,12 +1,11 @@
 import { Alert, Button, Form, Input, Typography } from 'antd';
 import { useMutation } from '@tanstack/react-query';
 import { Link, Navigate, useSearchParams } from 'react-router';
-import { BrandLogo } from '../../shared/BrandLogo';
 import { FullPageSpin } from '../../shared/CenteredPage';
-import { SeasonScene } from '../../shared/appearance/SeasonScene';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { useAuth } from './AuthContext';
 import styles from './AuthPage.module.css';
+import { AuthShell } from './AuthShell';
 import { safeNext, withNext } from './nextPath';
 import { HOME } from './RequireRole';
 
@@ -31,11 +30,7 @@ export function LoginPage() {
     }
 
     return (
-        <div className={styles.shell}>
-            <SeasonScene />
-            <div className={styles.brand}>
-                <BrandLogo size="md" />
-            </div>
+        <AuthShell>
             <main className={styles.card}>
                 <div className={styles.cardHead}>
                     <Typography.Title level={1} className={styles.title}>Đăng nhập</Typography.Title>
@@ -79,6 +74,6 @@ export function LoginPage() {
                     Chưa có tài khoản? <Link to={withNext('/register', next)} className={styles.switchLink}>Đăng ký</Link>
                 </p>
             </main>
-        </div>
+        </AuthShell>
     );
 }

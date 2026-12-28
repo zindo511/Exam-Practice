@@ -1,21 +1,4 @@
-/* Màn đăng nhập và đăng ký: một khung biểu mẫu giữa màn hình trên nền phẳng, logo phía trên. */
-.shell {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-6);
-    padding: var(--space-10) var(--space-6);
-    box-sizing: border-box;
-    background: var(--color-bg-layout);
-    isolation: isolate;
-}
-
-.brand {
-    display: flex;
-}
-
+/* Khung biểu mẫu của màn đăng nhập, đăng ký, quên mật khẩu; phần quanh nó ở AuthShell. */
 .card {
     width: 100%;
     max-width: 420px;
@@ -102,11 +85,6 @@
 }
 
 @media (max-width: 480px) {
-    .shell {
-        justify-content: flex-start;
-        padding: var(--space-8) var(--space-4);
-    }
-
     .card {
         padding: var(--space-6) var(--space-5);
     }
