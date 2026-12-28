@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { App, Button, Pagination, Tooltip } from 'antd';
-import { CheckOutlined, CopyOutlined } from '@ant-design/icons';
+import { BarChartOutlined, CheckOutlined, CopyOutlined, EyeOutlined } from '@ant-design/icons';
 import { Link } from 'react-router';
 import { DateLeaf } from '../../shared/DateLeaf';
 import type { PageResponse } from '../../shared/page';
@@ -47,9 +47,12 @@ export function SessionCards({ data, loading, onPageChange, inClassroom = false 
 function SessionCard({ session, inClassroom }: { session: Session; inClassroom: boolean }) {
     const live = session.status === 'OPEN';
     const past = session.status === 'CLOSED' || session.status === 'CANCELLED';
+    // Kỳ thi đã xong thì mã không còn dùng được; trang của lớp thì học sinh vào thẳng, không cần mã.
+    const hasCode = !inClassroom && !past;
     const className = [
         cards.card,
-        inClassroom ? cards.withoutCode : '',
+        inClassroom ? cards.withoutCodeColumn : '',
+        hasCode ? '' : cards.withoutCode,
         live ? cards.live : past ? cards.past : '',
     ].join(' ');
 
@@ -70,13 +73,41 @@ function SessionCard({ session, inClassroom }: { session: Session; inClassroom: 
                     <div className={cards.warning}>Đề không còn dùng được: tới giờ kỳ thi sẽ bị hủy.</div>
                 )}
             </div>
-            {!inClassroom && <div className={cards.code}><AccessCode session={session} /></div>}
+            {hasCode && <div className={cards.code}><AccessCode session={session} /></div>}
             <div className={cards.progress}>
                 {inClassroom ? <ClassProgress session={session} /> : <SubmitProgress session={session} />}
             </div>
+            <div className={cards.action}><MainAction session={session} /></div>
             <div className={cards.menu}><SessionRowActions session={session} /></div>
         </li>
     );
+}
+
+/** Việc hay làm nhất theo trạng thái; việc khác nằm trong menu ⋯. */
+function MainAction({ session }: { session: Session }) {
+    if (session.status === 'OPEN') {
+        return (
+            <Link
+                to={`/teacher/sessions/${session.id}/monitor`}
+                className={cards.actionLink}
+                aria-label={`Giám sát ${session.title}`}
+            >
+                <EyeOutlined aria-hidden="true" /> Giám sát
+            </Link>
+        );
+    }
+    if (session.status === 'CLOSED' && session.participantCount > 0) {
+        return (
+            <Link
+                to={`/teacher/sessions/${session.id}`}
+                className={cards.actionLink}
+                aria-label={`Xem điểm ${session.title}`}
+            >
+                <BarChartOutlined aria-hidden="true" /> Xem điểm
+            </Link>
+        );
+    }
+    return null;
 }
 
 /** Mã tham gia kèm nút sao chép. */
