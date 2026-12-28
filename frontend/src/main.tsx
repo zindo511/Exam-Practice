@@ -14,6 +14,7 @@ import { AuthProvider } from './features/auth/AuthContext';
 import { router } from './router';
 import { ApiError } from './shared/http';
 import { AppearanceProvider } from './shared/appearance/AppearanceProvider';
+import { preloadLinks } from './shared/preloadLinks';
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -24,6 +25,8 @@ const queryClient = new QueryClient({
         },
     },
 });
+
+preloadLinks(router.routes);
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
