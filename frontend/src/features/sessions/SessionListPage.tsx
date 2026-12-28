@@ -4,6 +4,7 @@ import { CalendarOutlined, FilterOutlined, PlusOutlined, SearchOutlined } from '
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
+import { lazyDialog } from '../../shared/lazyDialog';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { CardListSkeleton } from '../../shared/Skeletons';
@@ -12,10 +13,11 @@ import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { GettingStarted, useIsNewTeacher } from '../onboarding/GettingStarted';
 import { listSessions, type SessionStatus } from './api';
-import { CreateSessionDialog } from './CreateSessionDialog';
 import { SESSION_STATUS_LABEL } from './format';
 import { SessionCards } from './SessionCards';
 import styles from './Sessions.module.css';
+
+const CreateSessionDialog = lazyDialog(() => import('./CreateSessionDialog').then((m) => m.CreateSessionDialog));
 
 type Filter = SessionStatus | 'ALL';
 

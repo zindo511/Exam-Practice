@@ -13,6 +13,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { DateLeaf } from '../../shared/DateLeaf';
 import { EmptyState } from '../../shared/EmptyState';
+import { lazyDialog } from '../../shared/lazyDialog';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { PanelsSkeleton } from '../../shared/Skeletons';
@@ -23,12 +24,15 @@ import { CLASSROOMS_KEY, listClassrooms, type Classroom } from '../classrooms/ap
 import { GettingStarted, useIsNewTeacher } from '../onboarding/GettingStarted';
 import { listTopSessions, type Session } from '../sessions/api';
 import { opensIn, timeLeft } from '../sessions/countdown';
-import { CreateSessionDialog } from '../sessions/CreateSessionDialog';
 import { formatRelativeRange, formatTime } from '../sessions/format';
 import { AccessCode } from '../sessions/SessionCards';
 import { SessionStatusTag } from '../sessions/SessionStatusTag';
 import { OverviewPanel, OverviewRow, Today } from './OverviewPanel';
 import styles from './TeacherOverviewPage.module.css';
+
+const CreateSessionDialog = lazyDialog(
+    () => import('../sessions/CreateSessionDialog').then((m) => m.CreateSessionDialog),
+);
 
 /** Kỳ thi tự mở, tự đóng theo giờ và học sinh nộp liên tục, nên tải lại định kỳ. */
 const POLL_MS = 30_000;

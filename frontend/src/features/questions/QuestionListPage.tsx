@@ -9,6 +9,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { EmptyState } from '../../shared/EmptyState';
 import { ExplanationBox } from '../../shared/ExplanationBox';
 import { ApiError } from '../../shared/http';
+import { lazyDialog } from '../../shared/lazyDialog';
 import { MathText } from '../../shared/math/MathText';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
@@ -23,15 +24,16 @@ import {
     PAGE_SIZE, QUESTION_TYPE_LABELS, renameSubject, renameTopic, type Difficulty, type Question, type QuestionFilter,
     type QuestionType, type Subject, type Topic,
 } from './api';
-import { BulkImportDialog } from './BulkImportDialog';
 import { ClassifyDialog } from './ClassifyDialog';
 import { NameDialog } from './NameDialog';
 import { SubjectNav, type BankScope } from './SubjectNav';
 import { SUBJECTS_KEY, topicPath, useSubjects } from './subjects';
 import sideNav from '../../shared/sideNav.module.css';
-import { QuestionFormDialog } from './QuestionFormDialog';
 import { QuestionOptions } from './QuestionOptions';
 import styles from './QuestionListPage.module.css';
+
+const BulkImportDialog = lazyDialog(() => import('./BulkImportDialog').then((m) => m.BulkImportDialog));
+const QuestionFormDialog = lazyDialog(() => import('./QuestionFormDialog').then((m) => m.QuestionFormDialog));
 
 /** Chưa mở hộp thoại; `'new'` là thêm câu mới; còn lại là câu đang sửa. */
 type Editing = Question | 'new' | null;

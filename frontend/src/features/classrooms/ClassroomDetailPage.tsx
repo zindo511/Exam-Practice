@@ -4,13 +4,13 @@ import { EllipsisOutlined, PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError } from '../../shared/http';
+import { lazyDialog } from '../../shared/lazyDialog';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { PageSkeleton } from '../../shared/Skeletons';
 import { StatusTag } from '../../shared/StatusTag';
 import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
-import { CreateSessionDialog } from '../sessions/CreateSessionDialog';
 import {
     archiveClassroom,
     changeClassroomCode,
@@ -25,6 +25,10 @@ import { ClassroomNameDialog } from './ClassroomNameDialog';
 import { ClassroomSessions } from './ClassroomSessions';
 import { JoinCodePanel } from './JoinCodePanel';
 import styles from '../sessions/Sessions.module.css';
+
+const CreateSessionDialog = lazyDialog(
+    () => import('../sessions/CreateSessionDialog').then((m) => m.CreateSessionDialog),
+);
 
 const SESSIONS_TAB = 'sessions';
 

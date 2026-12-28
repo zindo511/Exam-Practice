@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker, useParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
+import { lazyDialog } from '../../shared/lazyDialog';
 import { MathText } from '../../shared/math/MathText';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
@@ -16,11 +17,9 @@ import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { getQuestion, QUESTION_TYPE_LABELS, type Question } from '../questions/api';
 import { formatScore } from '../sessions/format';
-import { QuestionFormDialog } from '../questions/QuestionFormDialog';
 import { QuestionOptions } from '../questions/QuestionOptions';
 import { SUBJECTS_KEY } from '../questions/subjects';
 import { getExam, replaceExamQuestions, updateExam, type ExamDetail } from './api';
-import { ExamPreviewDialog } from './ExamPreviewDialog';
 import { FOLDERS_KEY, listFolders, pathOf } from './folders';
 import styles from './ExamEditorPage.module.css';
 import {
@@ -44,6 +43,11 @@ import {
     type ExamEntry,
 } from './examQuestions';
 import { QuestionBankPanel } from './QuestionBankPanel';
+
+const QuestionFormDialog = lazyDialog(
+    () => import('../questions/QuestionFormDialog').then((m) => m.QuestionFormDialog),
+);
+const ExamPreviewDialog = lazyDialog(() => import('./ExamPreviewDialog').then((m) => m.ExamPreviewDialog));
 
 export function ExamEditorPage() {
     const id = Number(useParams().examId);
@@ -103,6 +107,12 @@ function ExamEditor({ exam }: { exam: ExamDetail }) {
     const [dragOver, setDragOver] = useState<number | null>(null);
 
     const [previewing, setPreviewing] = useState(false);
+
+    // Soạn đề có thể mở cả buổi; tải sẵn hộp thoại để giữa chừng mất mạng hay có bản mới vẫn mở được.
+    useEffect(() => {
+        ExamPreviewDialog.preload();
+        QuestionFormDialog.preload();
+    }, []);
 
     /**
      * Sửa câu (nội dung, hình) ngay trên màn soạn đề. Tải lại câu trước khi mở để có key ảnh và bản mới nhất.

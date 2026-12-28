@@ -5,16 +5,18 @@ import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
+import { lazyDialog } from '../../shared/lazyDialog';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { TableSkeleton } from '../../shared/Skeletons';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
-import { ExamPreviewDialog } from '../exams/ExamPreviewDialog';
 import { formatDateTime } from '../sessions/format';
 import { getAnyExam, listAllExams, PAGE_SIZE, type AdminExam } from './api';
 import styles from './Admin.module.css';
 import { TeacherFilterTag, TeacherLink, type Teacher } from './TeacherFilter';
+
+const ExamPreviewDialog = lazyDialog(() => import('../exams/ExamPreviewDialog').then((m) => m.ExamPreviewDialog));
 
 /** Đề của mọi giáo viên, chỉ xem (ADR-0030): bấm tên đề để xem thử như học sinh, kèm đáp án. */
 export function AdminExamsPage() {
@@ -129,6 +131,9 @@ export function AdminExamsPage() {
 function ExamPreview({ id, onClose }: { id: number; onClose: () => void }) {
     const { message } = App.useApp();
     const exam = useQuery({ queryKey: ['admin', 'exam', id], queryFn: () => getAnyExam(id) });
+
+    // Tải hộp xem thử cùng lúc với đề, không đợi đề về rồi mới tải.
+    useEffect(() => ExamPreviewDialog.preload(), []);
 
     useEffect(() => {
         if (exam.isError) {
