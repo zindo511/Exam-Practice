@@ -18,12 +18,12 @@ import { ExplanationDialog } from './ExplanationDialog';
 import {
     changeVoided,
     getSession,
-    listSessionQuestions,
     type Adjustment,
     type Session,
     type SessionQuestion,
 } from './api';
 import { formatDateTime } from './format';
+import { sessionQuestionsQuery, usePrefetchSessionQuestions } from './queries';
 import { SessionHeader } from './SessionHeader';
 import styles from './SessionQuestions.module.css';
 import sessionStyles from './Sessions.module.css';
@@ -31,6 +31,7 @@ import sessionStyles from './Sessions.module.css';
 /** Tab "Đề thi": bản đề của kỳ thi, sửa đáp án và hủy câu khi phát hiện sai sau khi đã mở (ADR-0027). */
 export function SessionQuestionsPage() {
     const id = Number(useParams().sessionId);
+    usePrefetchSessionQuestions(id);
     const session = useQuery({
         queryKey: ['session', id],
         queryFn: () => getSession(id),
@@ -69,8 +70,7 @@ function SessionQuestions({ session }: { session: Session }) {
     const adjustable = session.status === 'OPEN' || session.status === 'CLOSED';
 
     const questions = useQuery({
-        queryKey: ['session-questions', session.id],
-        queryFn: () => listSessionQuestions(session.id),
+        ...sessionQuestionsQuery(session.id),
         enabled: adjustable,
     });
 

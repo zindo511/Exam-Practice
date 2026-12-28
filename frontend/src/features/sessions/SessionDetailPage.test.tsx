@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from 'antd';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { getSession, type Session, type SessionStatus } from './api';
+import { getResults, getSession, type Session, type SessionStatus } from './api';
 import { SessionDetailPage } from './SessionDetailPage';
 import { SessionSettingsPage } from './SessionSettingsPage';
 
 vi.mock('./api', async (importOriginal) => ({
     ...await importOriginal<typeof import('./api')>(),
     getSession: vi.fn(),
+    getResults: vi.fn(() => new Promise(() => undefined)),
 }));
 // Bảng điểm có truy vấn riêng; ở đây chỉ cần biết nó đứng ở đâu trong trang.
 vi.mock('./SessionResults', () => ({ SessionResults: () => <section aria-label="Bảng điểm" /> }));
@@ -78,4 +79,21 @@ test('tab Cài đặt vẫn đổi được học sinh xem gì khi kỳ thi đã
     renderAt('/teacher/sessions/7/settings', 'CLOSED');
     expect(await screen.findByRole('combobox', { name: /Học sinh được xem/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Cài đặt' }).getAttribute('aria-current')).toBe('page');
+});
+
+test('mở thẳng bằng link: bảng điểm tải ngay, không đợi kỳ thi tải xong', async () => {
+    vi.mocked(getResults).mockClear();
+    vi.mocked(getSession).mockReturnValue(new Promise(() => undefined));
+    render(
+        <QueryClientProvider client={new QueryClient()}>
+            <App>
+                <MemoryRouter initialEntries={['/teacher/sessions/7']}>
+                    <Routes>
+                        <Route path="/teacher/sessions/:sessionId" element={<SessionDetailPage />} />
+                    </Routes>
+                </MemoryRouter>
+            </App>
+        </QueryClientProvider>,
+    );
+    await waitFor(() => expect(getResults).toHaveBeenCalledWith(7, 0, null, null));
 });

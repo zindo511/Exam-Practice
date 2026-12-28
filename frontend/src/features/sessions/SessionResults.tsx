@@ -10,10 +10,11 @@ import { QueryError } from '../../shared/QueryError';
 import { TableSkeleton } from '../../shared/Skeletons';
 import { StatusTag } from '../../shared/StatusTag';
 import { usePage } from '../../shared/usePage';
-import { getResults, PAGE_SIZE, type ResultFilter, type Session, type StudentResultRow } from './api';
+import { PAGE_SIZE, type ResultFilter, type Session, type StudentResultRow } from './api';
 import { AttemptStatusTag } from './AttemptStatusTag';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore, notJoinedLabel } from './format';
 import { attemptPath } from './paths';
+import { resultsQuery } from './queries';
 import { QuickPeekDialog } from './QuickPeekDialog';
 import { StudentAttemptList } from './StudentAttemptList';
 import styles from './Sessions.module.css';
@@ -54,8 +55,7 @@ export function SessionResults({ session }: { session: Session }) {
         : FILTERS;
 
     const results = useQuery({
-        queryKey: ['session-results', session.id, page, filter, classroomId],
-        queryFn: () => getResults(session.id, page, filter === 'ALL' ? null : filter, classroomId),
+        ...resultsQuery(session.id, page, filter, classroomId),
         placeholderData: keepPreviousData,
         // Lúc chờ và lúc thi học sinh vào, nộp liên tục; xong rồi thì không đổi nữa.
         refetchInterval: session.status === 'CLOSED' ? false : 10_000,

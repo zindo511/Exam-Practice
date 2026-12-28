@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Alert, App, Button, Flex } from 'antd';
 import { CheckOutlined, CopyOutlined, LinkOutlined } from '@ant-design/icons';
-import { Link } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { cancelSession, closeSession, openSession, setJoinOpen, type Session } from './api';
 import { formatDateTime, formatMaxAttempts, formatShuffle, VISIBILITY_OPTIONS } from './format';
+import { usePrefetchResults } from './queries';
 import { SessionGate } from './SessionGate';
 import { SessionHeader } from './SessionHeader';
 import { SessionResults } from './SessionResults';
@@ -12,6 +13,7 @@ import { useSessionAction } from './useSessionAction';
 import styles from './Sessions.module.css';
 
 export function SessionDetailPage() {
+    usePrefetchResults(Number(useParams().sessionId));
     return <SessionGate>{(session) => <SessionDetail session={session} />}</SessionGate>;
 }
 
