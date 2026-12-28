@@ -73,8 +73,18 @@ describe('TeacherOverviewPage', () => {
 
         const open = within(await block('Đang thi'));
         expect(open.getByRole('link', { name: /Giám sát/ }).getAttribute('href')).toBe('/teacher/sessions/7/monitor');
-        expect(open.getByText(/đã nộp/).textContent).toBe('3/5 đã nộp');
-        expect(open.getByText('Đóng sau 1 giờ')).toBeTruthy();
+        expect(open.getByText('3/5')).toBeTruthy();
+        expect(open.getByText('Còn 2 em chưa nộp')).toBeTruthy();
+        expect(open.getByText('1 giờ')).toBeTruthy();
+        expect(open.queryByText('Sắp hết giờ')).toBeNull();
+        expect(screen.getByText('1 kỳ thi đang mở')).toBeTruthy();
+    });
+
+    it('gần tới giờ đóng thì báo bằng chữ, không chỉ bằng màu', async () => {
+        serve([session(7, 'OPEN', 'Toán 10', { endAt: new Date(Date.now() + 5 * 60_000).toISOString() })]);
+        renderPage();
+
+        expect(within(await block('Đang thi')).getByText('Sắp hết giờ')).toBeTruthy();
     });
 
     it('việc cần xử lý: lớp có người chờ duyệt và kỳ thi có đề không còn dùng được', async () => {
@@ -94,7 +104,7 @@ describe('TeacherOverviewPage', () => {
         renderPage();
 
         expect(within(await block('Sắp tới')).getByText('Lý 11')).toBeTruthy();
-        expect(within(await block('Vừa kết thúc')).getByText('Chưa có kỳ thi nào kết thúc.')).toBeTruthy();
+        expect(within(await block('Vừa kết thúc')).getByText('Chưa có kỳ thi nào kết thúc')).toBeTruthy();
         expect(screen.queryByRole('region', { name: 'Đang thi' })).toBeNull();
         expect(screen.queryByRole('region', { name: 'Cần xử lý' })).toBeNull();
     });

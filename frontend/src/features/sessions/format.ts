@@ -68,6 +68,11 @@ export function formatDateTime(iso: string): string {
 const DATE = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const TIME = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
 
+/** Chỉ giờ phút, ví dụ "14:30"; dùng khi ngày đã rõ. */
+export function formatTime(iso: string): string {
+    return TIME.format(new Date(iso));
+}
+
 /**
  * Khoảng giờ của kỳ thi trên hai dòng ngắn. Cùng ngày: ["30/11/2026", "16:00 – 17:00"]; khác ngày:
  * ["16:00 30/11/2026", "đến 17:00 30/12/2026"].

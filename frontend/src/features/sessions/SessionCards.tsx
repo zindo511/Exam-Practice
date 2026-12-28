@@ -118,7 +118,7 @@ export function AccessCode({ session }: { session: Session }) {
 }
 
 /** Số bài đã nộp trên số học sinh đã vào thi. */
-export function SubmitProgress({ session }: { session: Session }) {
+function SubmitProgress({ session }: { session: Session }) {
     const { finishedCount: finished, participantCount: joined } = session;
     if (joined === 0) {
         return (

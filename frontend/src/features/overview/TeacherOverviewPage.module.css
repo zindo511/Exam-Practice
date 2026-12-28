@@ -13,6 +13,20 @@
     overflow-wrap: anywhere;
 }
 
+/* Intl trả "thứ hai, …"; đứng đầu dòng nên viết hoa chữ đầu. */
+.today {
+    display: inline-block;
+}
+
+.today::first-letter {
+    text-transform: uppercase;
+}
+
+.summary {
+    font-weight: 600;
+    color: var(--color-text);
+}
+
 /* ---------- Đang thi ---------- */
 
 /* Một kỳ thi thì thẻ trải hết hàng, nhiều kỳ thi thì chia cột. */
@@ -21,30 +35,48 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
     gap: var(--space-4);
 }
 
 .openCard {
     composes: card from '../../shared/surface.module.css';
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-4);
     padding: var(--space-5);
-    border-left: 3px solid var(--color-primary);
+    border-top: 3px solid var(--color-primary);
+}
+
+/* Sắp hết giờ: đổi màu viền và số, kèm nhãn chữ để không chỉ dựa vào màu. */
+.openCardSoon {
+    composes: openCard;
+    border-top-color: var(--color-warning-accent);
 }
 
 .openHead {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: var(--space-1) var(--space-4);
+    gap: var(--space-3);
+}
+
+.openHead > :last-child {
+    flex: none;
+}
+
+.openHeadText {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
 }
 
 .openTitle {
     font-size: var(--font-size-lg);
     font-weight: 600;
+    line-height: 1.4;
     color: var(--color-text);
     overflow-wrap: anywhere;
 }
@@ -53,25 +85,93 @@
     color: var(--color-primary);
 }
 
-.closing {
-    font-size: var(--font-size-sm);
+.soonTag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border: 1px solid var(--color-warning-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    font-size: var(--font-size-xs);
     font-weight: 600;
-    color: var(--color-primary);
-    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Đẩy xuống đáy để hai thẻ cạnh nhau có số thẳng hàng dù tên dài ngắn khác nhau. */
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin: auto 0 0;
+}
+
+.metric + .metric {
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--color-divider);
+}
+
+.metric dt {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.metric dd {
+    margin: 0;
+}
+
+.metric .metricValue {
+    margin: 2px 0 var(--space-1);
+    font-size: var(--font-size-2xl);
+    font-weight: 700;
+    line-height: var(--line-height-tight);
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+}
+
+.openCardSoon .metric:first-child .metricValue {
+    color: var(--color-warning-text);
+}
+
+.track {
+    display: block;
+    height: 6px;
+    margin-bottom: 6px;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-muted);
+}
+
+.fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-primary);
+}
+
+.fillDone {
+    composes: fill;
+    background: var(--color-success);
 }
 
 .openFoot {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3) var(--space-6);
-    margin-top: auto;
-    padding-top: var(--space-2);
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-divider);
+}
+
+/* Nút sao chép nhỏ khó bấm trên màn cảm ứng. */
+.code button {
+    min-width: 36px;
+    height: 36px;
 }
 
 .monitorLink {
     composes: primaryLink from '../../shared/surface.module.css';
-    margin-left: auto;
 }
 
 /* ---------- Khung có danh sách dòng ---------- */
@@ -79,7 +179,6 @@
 .columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
     gap: var(--space-4);
 }
 
@@ -100,15 +199,33 @@
     gap: var(--space-1) var(--space-3);
 }
 
+/* Nền ấm để nổi hơn hai khung bên dưới, nhưng vẫn nhẹ hơn thẻ đang thi. */
+.attention {
+    composes: panel;
+    background: var(--color-warning-bg);
+    border-color: var(--color-warning-border);
+}
+
 .all {
     font-size: var(--font-size-sm);
 }
 
-/* Lùi ra hai bên để chữ của dòng thẳng với tiêu đề, còn nền khi rê chuột rộng hơn chữ. */
+/* Lùi ra hai bên và xuống dưới để chữ của dòng thẳng với lề khung, còn nền khi rê chuột rộng hơn chữ. */
 .rows {
     list-style: none;
-    margin: 0 calc(-1 * var(--space-3));
+    margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
     padding: 0;
+}
+
+/* Nhiều việc thì chia hai cột trên màn rộng. */
+.attentionRows {
+    composes: rows;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+}
+
+.attention .row:hover {
+    background: var(--color-warning-bg-strong);
 }
 
 .row {
@@ -120,6 +237,12 @@
     color: var(--color-text);
     text-decoration: none;
     transition: background-color var(--transition-fast);
+}
+
+/* Hai việc cạnh nhau cao bằng nhau thì biểu tượng và chữ mới thẳng hàng. */
+.attentionRows .row {
+    box-sizing: border-box;
+    height: 100%;
 }
 
 .row:hover {
@@ -139,8 +262,8 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: var(--color-warning-bg);
-    color: var(--color-warning);
+    background: var(--color-warning-bg-strong);
+    color: var(--color-warning-text);
 }
 
 .rowMain {
@@ -155,13 +278,22 @@
     overflow-wrap: anywhere;
 }
 
-.aside {
-    flex: none;
-    max-width: 45%;
-    color: var(--color-text-secondary);
+.opens {
+    margin-top: 2px;
     font-size: var(--font-size-sm);
-    font-variant-numeric: tabular-nums;
-    text-align: right;
+    font-weight: 600;
+    color: var(--color-primary);
+}
+
+.action {
+    flex: none;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-primary);
+}
+
+.attention .action {
+    color: var(--color-warning-text);
 }
 
 .chevron {
@@ -173,5 +305,12 @@
 @media (max-width: 992px) {
     .columns {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 480px) {
+    .openCard,
+    .panel {
+        padding: var(--space-4);
     }
 }
