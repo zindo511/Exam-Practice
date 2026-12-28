@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Alert, App, Button, Skeleton } from 'antd';
+import { Alert, App, Button } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { PageSkeleton } from '../../shared/Skeletons';
 import { listenEvents } from '../../shared/sse';
 import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
@@ -69,7 +70,7 @@ export function WaitingRoomPage() {
         if (session.isError) {
             return <QueryError error={session.error} onRetry={() => void session.refetch()} />;
         }
-        return <Skeleton active paragraph={{ rows: 6 }} />;
+        return <PageSkeleton />;
     }
     return (
         <WaitingRoom

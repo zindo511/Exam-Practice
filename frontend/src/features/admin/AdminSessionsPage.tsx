@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Flex, Input, Segmented, Skeleton, Table } from 'antd';
+import { Flex, Input, Segmented, Table } from 'antd';
 import { CalendarOutlined, FilterOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { TableSkeleton } from '../../shared/Skeletons';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import type { SessionStatus } from '../sessions/api';
@@ -135,7 +136,7 @@ export function AdminSessionsPage() {
 
             {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
 
-            {sessions.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
+            {sessions.isPending && <TableSkeleton />}
 
             {data !== undefined && (
                 <Table<AdminSession>

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { App, Button, Pagination, Skeleton } from 'antd';
+import { App, Button, Pagination } from 'antd';
 import { ArrowRightOutlined, CalendarOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { DateLeaf } from '../../shared/DateLeaf';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
+import { CardListSkeleton } from '../../shared/Skeletons';
 import { StatusTag } from '../../shared/StatusTag';
 import { useNow } from '../../shared/useNow';
 import { opensIn, timeLeft } from '../sessions/countdown';
@@ -40,7 +41,7 @@ export function UpcomingList({ classroomId }: { classroomId?: number }) {
     return (
         <section aria-label="Kỳ thi sắp tới">
             {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
-            {sessions.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
+            {sessions.isPending && <CardListSkeleton />}
             {data !== undefined && data.content.length === 0 && (
                 <div className={styles.emptyCard}>
                     <EmptyState

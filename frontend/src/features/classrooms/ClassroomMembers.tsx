@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { App, Button, Flex, Segmented, Skeleton, Table } from 'antd';
+import { App, Button, Flex, Segmented, Table } from 'antd';
 import { UserOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { initials } from '../../shared/initials';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
+import { TableSkeleton } from '../../shared/Skeletons';
 import { formatDateTime } from '../sessions/format';
 import {
     approveMembers,
@@ -182,7 +183,7 @@ export function ClassroomMembers({ classroom }: { classroom: Classroom }) {
                 )}
             </Flex>
             {members.isError && <QueryError error={members.error} onRetry={() => void members.refetch()} />}
-            {members.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
+            {members.isPending && <TableSkeleton />}
             {data !== undefined && (
                 <Table<ClassMember>
                     className={`${styles.table} ${cardTableClass}`}

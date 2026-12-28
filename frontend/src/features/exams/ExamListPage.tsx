@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, App, Breadcrumb, Button, Drawer, Dropdown, Flex, Input, Skeleton, Table, Typography } from 'antd';
+import { Alert, App, Breadcrumb, Button, Drawer, Dropdown, Flex, Input, Table, Typography } from 'antd';
 import {
     FileTextOutlined,
     FolderAddOutlined,
@@ -15,6 +15,7 @@ import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { TableSkeleton } from '../../shared/Skeletons';
 import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
@@ -300,7 +301,7 @@ export function ExamListPage() {
             return <QueryError error={exams.error} onRetry={() => void exams.refetch()} />;
         }
         if (data === undefined) {
-            return <Skeleton active paragraph={{ rows: 4 }} />;
+            return <TableSkeleton />;
         }
         if (!searching && data.totalElements === 0) {
             if (subfolders.length > 0) {
@@ -381,7 +382,7 @@ export function ExamListPage() {
             return <QueryError error={foldersQuery.error} onRetry={() => void foldersQuery.refetch()} />;
         }
         if (foldersQuery.isPending) {
-            return <Skeleton active paragraph={{ rows: 6 }} />;
+            return <TableSkeleton />;
         }
         if (searching) {
             return examTable();

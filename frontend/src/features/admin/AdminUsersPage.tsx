@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Flex, Input, Segmented, Select, Skeleton, Table } from 'antd';
+import { Flex, Input, Segmented, Select, Table } from 'antd';
 import { FilterOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { TableSkeleton } from '../../shared/Skeletons';
 import { StatusTag } from '../../shared/StatusTag';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
@@ -141,7 +142,7 @@ export function AdminUsersPage() {
 
             {users.isError && <QueryError error={users.error} onRetry={() => void users.refetch()} />}
 
-            {users.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
+            {users.isPending && <TableSkeleton />}
 
             {data !== undefined && (
                 <Table<AdminUser>

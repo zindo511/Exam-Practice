@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { App, Button, Flex, Input, Skeleton, Table } from 'antd';
+import { App, Button, Flex, Input, Table } from 'antd';
 import { FileTextOutlined, FilterOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { TableSkeleton } from '../../shared/Skeletons';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { ExamPreviewDialog } from '../exams/ExamPreviewDialog';
@@ -92,7 +93,7 @@ export function AdminExamsPage() {
 
             {exams.isError && <QueryError error={exams.error} onRetry={() => void exams.refetch()} />}
 
-            {exams.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
+            {exams.isPending && <TableSkeleton />}
 
             {data !== undefined && (
                 <Table<AdminExam>

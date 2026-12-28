@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { App, Button, Dropdown, Flex, Skeleton, Tabs } from 'antd';
+import { App, Button, Dropdown, Flex, Tabs } from 'antd';
 import { EllipsisOutlined, PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { PageSkeleton } from '../../shared/Skeletons';
 import { StatusTag } from '../../shared/StatusTag';
 import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
@@ -57,7 +58,7 @@ export function ClassroomDetailPage() {
         if (classroom.isError) {
             return <QueryError error={classroom.error} onRetry={() => void classroom.refetch()} />;
         }
-        return <Skeleton active paragraph={{ rows: 8 }} />;
+        return <PageSkeleton />;
     }
     return <ClassroomDetail classroom={classroom.data} />;
 }

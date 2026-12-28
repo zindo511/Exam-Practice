@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { App, Breadcrumb, Button, Checkbox, Drawer, Dropdown, Flex, Input, Pagination, Select, Skeleton, Tooltip, Typography } from 'antd';
+import { App, Breadcrumb, Button, Checkbox, Drawer, Dropdown, Flex, Input, Pagination, Select, Tooltip, Typography } from 'antd';
 import {
     BookOutlined, DeleteOutlined, DownOutlined, EditOutlined, FilterOutlined, MoreOutlined, PlusOutlined, SearchOutlined, TagsOutlined,
     UploadOutlined,
@@ -13,6 +13,7 @@ import { MathText } from '../../shared/math/MathText';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
+import { CardListSkeleton } from '../../shared/Skeletons';
 import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
@@ -362,7 +363,7 @@ export function QuestionListPage() {
 
                 {questions.isError && <QueryError error={questions.error} onRetry={() => void questions.refetch()} />}
 
-                {questions.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
+                {questions.isPending && <CardListSkeleton leaf={false} />}
 
                 {data !== undefined && data.content.length === 0 && (filtered ? (
                     <div className={styles.empty}>

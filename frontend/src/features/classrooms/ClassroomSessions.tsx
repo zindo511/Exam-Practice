@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Button, Skeleton } from 'antd';
+import { Button } from 'antd';
 import { CalendarOutlined, PlusOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
+import { CardListSkeleton } from '../../shared/Skeletons';
 import { listSessions } from '../sessions/api';
 import { SessionCards } from '../sessions/SessionCards';
 import styles from '../sessions/Sessions.module.css';
@@ -32,7 +33,7 @@ export function ClassroomSessions({ classroomId, onAssign }: Props) {
     return (
         <section aria-label="Kỳ thi của lớp">
             {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
-            {sessions.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
+            {sessions.isPending && <CardListSkeleton />}
             {data !== undefined && data.content.length === 0 && (
                 <div className={styles.emptyCard}>
                     <EmptyState

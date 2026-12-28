@@ -9,6 +9,7 @@ import { ApiError } from '../../shared/http';
 import { MathText } from '../../shared/math/MathText';
 import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
+import { PageSkeleton } from '../../shared/Skeletons';
 import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { QuestionOptions } from '../questions/QuestionOptions';
@@ -54,7 +55,7 @@ export function SessionQuestionsPage() {
         if (session.isError) {
             return <QueryError error={session.error} onRetry={() => void session.refetch()} />;
         }
-        return <Skeleton active paragraph={{ rows: 8 }} />;
+        return <PageSkeleton />;
     }
     return <SessionQuestions session={session.data} />;
 }

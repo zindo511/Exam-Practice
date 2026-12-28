@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Flex, Segmented, Select, Skeleton, Table, Tooltip } from 'antd';
+import { Button, Flex, Segmented, Select, Table, Tooltip } from 'antd';
 import { EyeOutlined, FilterOutlined, TeamOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { cardTableClass, labelCell } from '../../shared/cardTable';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
+import { TableSkeleton } from '../../shared/Skeletons';
 import { StatusTag } from '../../shared/StatusTag';
 import { getResults, PAGE_SIZE, type ResultFilter, type Session, type StudentResultRow } from './api';
 import { AttemptStatusTag } from './AttemptStatusTag';
@@ -218,7 +219,7 @@ export function SessionResults({ session }: { session: Session }) {
 
             {results.isError && <QueryError error={results.error} onRetry={() => void results.refetch()} />}
 
-            {results.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
+            {results.isPending && <TableSkeleton />}
 
             {data !== undefined && (
                 <Table<StudentResultRow>

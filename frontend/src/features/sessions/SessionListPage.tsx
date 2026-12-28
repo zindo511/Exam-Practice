@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Button, Flex, Input, Segmented, Skeleton } from 'antd';
+import { Button, Flex, Input, Segmented } from 'antd';
 import { CalendarOutlined, FilterOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { CardListSkeleton } from '../../shared/Skeletons';
 import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
@@ -81,7 +82,7 @@ export function SessionListPage() {
 
                     {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
 
-                    {sessions.isPending && <Skeleton active paragraph={{ rows: 6 }} />}
+                    {sessions.isPending && <CardListSkeleton />}
 
                     {data !== undefined && data.content.length === 0 && (
                         <div className={styles.emptyCard}>

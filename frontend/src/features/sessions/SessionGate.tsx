@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Skeleton } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { QueryError } from '../../shared/QueryError';
+import { PageSkeleton } from '../../shared/Skeletons';
 import { StatusView } from '../../shared/StatusView';
 import { getSession, type Session } from './api';
 
@@ -39,7 +39,7 @@ export function SessionGate({ children }: { children: (session: Session) => Reac
         if (session.isError) {
             return <QueryError error={session.error} onRetry={() => void session.refetch()} />;
         }
-        return <Skeleton active paragraph={{ rows: 8 }} />;
+        return <PageSkeleton />;
     }
     return children(session.data);
 }

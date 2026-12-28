@@ -6,6 +6,7 @@ import { useParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { ApiError } from '../../shared/http';
 import { QueryError } from '../../shared/QueryError';
+import { PageSkeleton } from '../../shared/Skeletons';
 import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { formatClock, formatTimeOfDay, remainingMs } from '../attempt/clock';
@@ -65,7 +66,7 @@ export function MonitorPage() {
         if (monitor.isError) {
             return <QueryError error={monitor.error} onRetry={() => void monitor.refetch()} />;
         }
-        return <Skeleton active paragraph={{ rows: 8 }} />;
+        return <PageSkeleton />;
     }
     return <MonitorBoard monitor={monitor.data} />;
 }

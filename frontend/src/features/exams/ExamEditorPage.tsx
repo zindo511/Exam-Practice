@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, App, Breadcrumb, Button, Flex, Input, InputNumber, Skeleton, Typography } from 'antd';
+import { Alert, App, Breadcrumb, Button, Flex, Input, InputNumber, Typography } from 'antd';
 import {
     ArrowDownOutlined, ArrowUpOutlined, EditOutlined, EyeOutlined, FileAddOutlined, HolderOutlined, RightOutlined,
 } from '@ant-design/icons';
@@ -11,6 +11,7 @@ import { MathText } from '../../shared/math/MathText';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
 import { QuestionImage } from '../../shared/QuestionImage';
+import { PageSkeleton } from '../../shared/Skeletons';
 import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { getQuestion, QUESTION_TYPE_LABELS, type Question } from '../questions/api';
@@ -74,7 +75,7 @@ export function ExamEditorPage() {
         return <QueryError error={exam.error} onRetry={() => void exam.refetch()} />;
     }
     if (exam.data === undefined) {
-        return <Skeleton active paragraph={{ rows: 8 }} />;
+        return <PageSkeleton />;
     }
     return <ExamEditor key={id} exam={exam.data} />;
 }

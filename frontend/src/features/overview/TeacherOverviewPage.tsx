@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Flex, Skeleton } from 'antd';
+import { Button, Flex } from 'antd';
 import {
     CalendarOutlined,
     CheckCircleOutlined,
@@ -15,6 +15,7 @@ import { DateLeaf } from '../../shared/DateLeaf';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { PanelsSkeleton } from '../../shared/Skeletons';
 import { StatusTag } from '../../shared/StatusTag';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { useNow } from '../../shared/useNow';
@@ -112,7 +113,7 @@ export function TeacherOverviewPage() {
                 <QueryError error={failed[0]!.error!} onRetry={() => failed.forEach((query) => void query.refetch())} />
             )}
 
-            {pending ? <OverviewSkeleton /> : (
+            {pending ? <PanelsSkeleton /> : (
                 <>
                     {open.data !== undefined && open.data.length > 0 && <OpenSessions sessions={open.data} now={now} />}
 
@@ -170,19 +171,6 @@ export function TeacherOverviewPage() {
                 />
             )}
         </Flex>
-    );
-}
-
-/** Khung chờ cùng bố cục với trang thật, để nội dung hiện ra không làm trang nhảy. */
-function OverviewSkeleton() {
-    return (
-        <div className={styles.columns} aria-busy="true" aria-label="Đang tải">
-            {[0, 1].map((column) => (
-                <div key={column} className={styles.panel}>
-                    <Skeleton active title={{ width: 120 }} paragraph={{ rows: 5 }} />
-                </div>
-            ))}
-        </div>
     );
 }
 

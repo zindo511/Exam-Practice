@@ -1,10 +1,11 @@
-import { Skeleton, Tabs } from 'antd';
+import { Tabs } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useSearchParams } from 'react-router';
 import { ApiError } from '../../shared/http';
 import { ClassBanner } from '../../shared/ClassCover';
 import { BackLink } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { PageSkeleton } from '../../shared/Skeletons';
 import { StatusView } from '../../shared/StatusView';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { HistoryList } from '../my-sessions/HistoryList';
@@ -43,7 +44,7 @@ export function MyClassroomPage() {
         if (classroom.isError) {
             return <QueryError error={classroom.error} onRetry={() => void classroom.refetch()} />;
         }
-        return <Skeleton active paragraph={{ rows: 6 }} />;
+        return <PageSkeleton />;
     }
 
     const { name, teacherName } = classroom.data;

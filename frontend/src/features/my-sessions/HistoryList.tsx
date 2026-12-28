@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Button, Pagination, Skeleton } from 'antd';
+import { Button, Pagination } from 'antd';
 import { DownOutlined, HistoryOutlined, UpOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
+import { CardListSkeleton } from '../../shared/Skeletons';
 import { StatusTag } from '../../shared/StatusTag';
 import { formatDateTime, formatScore } from '../sessions/format';
 import { listMySessions, mySessionsKey, PAGE_SIZE, type MySession } from './api';
@@ -149,7 +150,7 @@ export function HistoryList({ classroomId }: { classroomId?: number }) {
     return (
         <section aria-label="Lịch sử điểm">
             {sessions.isError && <QueryError error={sessions.error} onRetry={() => void sessions.refetch()} />}
-            {sessions.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
+            {sessions.isPending && <CardListSkeleton />}
             {data !== undefined && data.content.length === 0 && (
                 <div className={styles.emptyCard}>
                     <EmptyState

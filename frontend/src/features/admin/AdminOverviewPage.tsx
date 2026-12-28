@@ -7,6 +7,7 @@ import { DateLeaf } from '../../shared/DateLeaf';
 import { EmptyState } from '../../shared/EmptyState';
 import { PageHeader } from '../../shared/PageHeader';
 import { QueryError } from '../../shared/QueryError';
+import { PanelsSkeleton } from '../../shared/Skeletons';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import { useNow } from '../../shared/useNow';
 import { OverviewPanel, OverviewRow, Today } from '../overview/OverviewPanel';
@@ -66,7 +67,7 @@ export function AdminOverviewPage() {
                 <QueryError error={failed[0]!.error!} onRetry={() => failed.forEach((query) => void query.refetch())} />
             )}
 
-            {lists.some((query) => query.isPending) ? <Skeleton active paragraph={{ rows: 6 }} /> : (
+            {lists.some((query) => query.isPending) ? <PanelsSkeleton /> : (
                 <>
                     {pending.data !== undefined && pending.data.content.length > 0 && (
                         <PendingUsers users={pending.data.content.slice(0, SHORT_LIST)} total={pending.data.totalElements} />
