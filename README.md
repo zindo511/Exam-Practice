@@ -138,6 +138,7 @@ Mô tả các use case:
 | Học sinh | Làm bài thi | Trả lời câu hỏi (tự động lưu), theo dõi đồng hồ đếm ngược, nộp bài; làm lại nếu kỳ thi cho phép nhiều lần |
 | Học sinh | Xem kết quả bài làm | Xem điểm, đáp án và lời giải tùy theo cài đặt của kỳ thi |
 | Học sinh | Xem kỳ thi của tôi | Xem các kỳ thi sắp tới, bài đang làm dở và lịch sử điểm |
+| Giáo viên | Xem tổng quan | Trang đầu sau khi đăng nhập: kỳ thi đang mở, việc cần xử lý (học sinh chờ duyệt vào lớp, kỳ thi có đề không còn dùng được), kỳ thi sắp tới và vừa kết thúc |
 | Giáo viên | Quản lý câu hỏi | Thêm, sửa, xóa, tìm câu hỏi trắc nghiệm (một hoặc nhiều đáp án), đúng sai hoặc trả lời ngắn, kèm hình, công thức LaTeX và lời giải |
 | Giáo viên | Nhập câu hỏi hàng loạt | Dán text theo định dạng quy ước để tạo nhiều câu cùng lúc; câu trùng được đánh dấu và bỏ qua |
 | Giáo viên | Quản lý đề thi | Ghép câu hỏi thành đề, sắp thứ tự, đặt thời lượng; xếp đề vào thư mục |

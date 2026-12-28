@@ -260,6 +260,12 @@ export function listSessions(
     return http.get(`/api/exam/sessions?${params}`);
 }
 
+/** Vài kỳ thi đầu của một trạng thái, cho trang Tổng quan. `sort` theo kiểu Spring, ví dụ `startAt,asc`. */
+export async function listTopSessions(status: SessionStatus, sort: string, size: number): Promise<Session[]> {
+    const params = new URLSearchParams({ status, sort, size: String(size) });
+    return (await http.get<PageResponse<Session>>(`/api/exam/sessions?${params}`)).content;
+}
+
 export function getSession(id: number): Promise<Session> {
     return http.get(`/api/exam/sessions/${id}`);
 }

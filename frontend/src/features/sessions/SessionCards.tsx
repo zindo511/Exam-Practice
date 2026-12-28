@@ -79,7 +79,8 @@ function SessionCard({ session, inClassroom }: { session: Session; inClassroom: 
     );
 }
 
-function AccessCode({ session }: { session: Session }) {
+/** Mã tham gia kèm nút sao chép. */
+export function AccessCode({ session }: { session: Session }) {
     const { message } = App.useApp();
     const [copied, setCopied] = useState(false);
 
@@ -117,7 +118,7 @@ function AccessCode({ session }: { session: Session }) {
 }
 
 /** Số bài đã nộp trên số học sinh đã vào thi. */
-function SubmitProgress({ session }: { session: Session }) {
+export function SubmitProgress({ session }: { session: Session }) {
     const { finishedCount: finished, participantCount: joined } = session;
     if (joined === 0) {
         return (

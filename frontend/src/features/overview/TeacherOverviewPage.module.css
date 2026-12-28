@@ -1,0 +1,177 @@
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.sectionTitle {
+    composes: sectionTitle from '../../shared/surface.module.css';
+}
+
+.note {
+    composes: muted from '../../shared/surface.module.css';
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Đang thi ---------- */
+
+/* Một kỳ thi thì thẻ trải hết hàng, nhiều kỳ thi thì chia cột. */
+.openList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+    gap: var(--space-4);
+}
+
+.openCard {
+    composes: card from '../../shared/surface.module.css';
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-5);
+    border-left: 3px solid var(--color-primary);
+}
+
+.openHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+}
+
+.openTitle {
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+.openTitle:hover {
+    color: var(--color-primary);
+}
+
+.closing {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.openFoot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-6);
+    margin-top: auto;
+    padding-top: var(--space-2);
+}
+
+.monitorLink {
+    composes: primaryLink from '../../shared/surface.module.css';
+    margin-left: auto;
+}
+
+/* ---------- Khung có danh sách dòng ---------- */
+
+.columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-4);
+}
+
+.panel {
+    composes: card from '../../shared/surface.module.css';
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-5);
+}
+
+.panelHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+}
+
+.all {
+    font-size: var(--font-size-sm);
+}
+
+/* Lùi ra hai bên để chữ của dòng thẳng với tiêu đề, còn nền khi rê chuột rộng hơn chữ. */
+.rows {
+    list-style: none;
+    margin: 0 calc(-1 * var(--space-3));
+    padding: 0;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-control);
+    color: var(--color-text);
+    text-decoration: none;
+    transition: background-color var(--transition-fast);
+}
+
+.row:hover {
+    background: var(--color-surface-muted);
+    color: var(--color-text);
+}
+
+.row:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+}
+
+.rowIcon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
+}
+
+.rowMain {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.rowTitle {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.aside {
+    flex: none;
+    max-width: 45%;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.chevron {
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+}
+
+@media (max-width: 992px) {
+    .columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -1,9 +1,10 @@
-import { CalendarOutlined, FileTextOutlined, ProfileOutlined, TeamOutlined } from '@ant-design/icons';
+import { CalendarOutlined, DashboardOutlined, FileTextOutlined, ProfileOutlined, TeamOutlined } from '@ant-design/icons';
 import { NotificationBell } from '../../features/notifications/NotificationBell';
 import { useNotificationStream } from '../../features/notifications/stream';
 import { SidebarLayout, type SidebarMenuItem } from './SidebarLayout';
 
 const MENU: SidebarMenuItem[] = [
+    { path: '/teacher/overview', label: 'Tổng quan', icon: <DashboardOutlined /> },
     { path: '/teacher/questions', label: 'Ngân hàng câu hỏi', icon: <ProfileOutlined /> },
     { path: '/teacher/exams', label: 'Đề thi', icon: <FileTextOutlined /> },
     { path: '/teacher/sessions', label: 'Kỳ thi', icon: <CalendarOutlined /> },
@@ -18,7 +19,7 @@ export function TeacherLayout() {
     return (
         <SidebarLayout
             menu={MENU}
-            homePath="/teacher/questions"
+            homePath="/teacher/overview"
             roleLabel="Giáo viên"
             fullWidthPaths={FULL_WIDTH_PATHS}
             headerExtra={<NotificationBell />}

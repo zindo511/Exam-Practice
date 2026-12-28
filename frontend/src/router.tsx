@@ -33,7 +33,13 @@ export const router = createBrowserRouter([
                     {
                         element: <TeacherLayout />,
                         children: [
-                            { index: true, element: <Navigate to="sessions" replace /> },
+                            { index: true, element: <Navigate to="overview" replace /> },
+                            {
+                                path: 'overview',
+                                lazy: async () => ({
+                                    Component: (await import('./features/overview/TeacherOverviewPage')).TeacherOverviewPage,
+                                }),
+                            },
                             {
                                 path: 'questions',
                                 lazy: async () => ({
