@@ -11,6 +11,7 @@ import { QueryError } from '../../shared/QueryError';
 import { TableSkeleton } from '../../shared/Skeletons';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
+import { usePage } from '../../shared/usePage';
 import { formatDateTime } from '../sessions/format';
 import { getAnyExam, listAllExams, PAGE_SIZE, type AdminExam } from './api';
 import styles from './Admin.module.css';
@@ -24,7 +25,7 @@ export function AdminExamsPage() {
     const [keyword, setKeyword] = useState('');
     const search = useDebouncedValue(keyword.trim(), 300);
     const [teacher, setTeacher] = useState<Teacher | null>(null);
-    const [page, setPage] = useState(0);
+    const [page, setPage] = usePage(teacher?.id ?? null, search);
     const [previewId, setPreviewId] = useState<number | null>(null);
 
     const exams = useQuery({
@@ -32,8 +33,6 @@ export function AdminExamsPage() {
         queryFn: () => listAllExams(page, { teacherId: teacher?.id ?? null, keyword: search }),
         placeholderData: keepPreviousData,
     });
-
-    useEffect(() => setPage(0), [teacher, search]);
 
     const data = exams.data;
     const columns: ColumnsType<AdminExam> = [

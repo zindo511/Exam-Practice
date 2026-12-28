@@ -9,6 +9,7 @@ import { EmptyState } from '../../shared/EmptyState';
 import { QueryError } from '../../shared/QueryError';
 import { TableSkeleton } from '../../shared/Skeletons';
 import { StatusTag } from '../../shared/StatusTag';
+import { usePage } from '../../shared/usePage';
 import { getResults, PAGE_SIZE, type ResultFilter, type Session, type StudentResultRow } from './api';
 import { AttemptStatusTag } from './AttemptStatusTag';
 import { ATTEMPT_STATUS_LABEL, formatDateTime, formatScore, notJoinedLabel } from './format';
@@ -29,7 +30,6 @@ const FILTERS: { value: Filter; label: string }[] = [
 export function SessionResults({ session }: { session: Session }) {
     const [filter, setFilter] = useState<Filter>('ALL');
     const [pickedClass, setPickedClass] = useState<number | null>(null);
-    const [page, setPage] = useState(0);
     /** Bài đang mở xem nhanh. */
     const [peeking, setPeeking] = useState<number | null>(null);
     const navigate = useNavigate();
@@ -48,6 +48,7 @@ export function SessionResults({ session }: { session: Session }) {
     const absentLabel = notJoinedLabel(session.status === 'CLOSED');
     // Lớp đang lọc có thể vừa bị bỏ khỏi kỳ thi ở phần cài đặt.
     const classroomId = session.classrooms.some((c) => c.id === pickedClass) ? pickedClass : null;
+    const [page, setPage] = usePage(filter, classroomId);
     const filters = byClass
         ? [...FILTERS.slice(0, 1), { value: 'NOT_JOINED' as const, label: absentLabel }, ...FILTERS.slice(1)]
         : FILTERS;
@@ -59,8 +60,6 @@ export function SessionResults({ session }: { session: Session }) {
         // Lúc chờ và lúc thi học sinh vào, nộp liên tục; xong rồi thì không đổi nữa.
         refetchInterval: session.status === 'CLOSED' ? false : 10_000,
     });
-
-    useEffect(() => setPage(0), [filter, classroomId]);
 
     const data = results.data;
     // Kỳ thi cho làm nhiều lần (ADR-0026): điểm là lần cao nhất, trạng thái là lần mới nhất, mở dòng để xem từng lần.

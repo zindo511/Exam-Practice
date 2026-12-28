@@ -19,6 +19,7 @@ import { CardListSkeleton } from '../../shared/Skeletons';
 import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
+import { usePage } from '../../shared/usePage';
 import { GettingStarted } from '../onboarding/GettingStarted';
 import {
     createSubject, createTopic, deleteQuestion, deleteSubject, deleteTopic, DIFFICULTIES, DIFFICULTY_LABELS, listQuestions,
@@ -93,7 +94,6 @@ export function QuestionListPage() {
     const [type, setType] = useState<TypeFilter>('ALL');
     const [unused, setUnused] = useState(false);
     const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
-    const [page, setPage] = useState(0);
     const [editing, setEditing] = useState<Editing>(null);
     const [importing, setImporting] = useState(false);
     const [naming, setNaming] = useState<Naming | null>(null);
@@ -117,6 +117,7 @@ export function QuestionListPage() {
     /** Lỗi xóa của từng câu, hiện ngay dưới câu đó. */
     const [deleteErrors, setDeleteErrors] = useState<Record<number, string>>({});
     const search = useDebouncedValue(keyword.trim(), 300);
+    const [page, setPage] = usePage(search, type, unused, difficulty, scope.kind, 'id' in scope ? scope.id : null);
     const filtered = search !== '' || type !== 'ALL' || unused || difficulty !== null || scope.kind !== 'all';
     useCreateFromUrl(true, () => setEditing('new'));
 
@@ -130,9 +131,6 @@ export function QuestionListPage() {
         }),
         placeholderData: keepPreviousData,
     });
-
-    // Tìm từ khóa mới hoặc đổi bộ lọc thì quay về trang đầu.
-    useEffect(() => setPage(0), [search, type, unused, difficulty, scope]);
 
     function selectScope(next: BankScope): void {
         setDrawerOpen(false);

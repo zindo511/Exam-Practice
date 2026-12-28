@@ -19,6 +19,7 @@ import { TableSkeleton } from '../../shared/Skeletons';
 import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
+import { usePage } from '../../shared/usePage';
 import { deleteExam, listExams, listRecentExams, moveExam, PAGE_SIZE, type Exam } from './api';
 import { CreateExamDialog } from './CreateExamDialog';
 import { FolderNameDialog, type FolderNameTarget } from './FolderNameDialog';
@@ -68,12 +69,12 @@ export function ExamListPage() {
     const selectedId = Number.isInteger(folderParam) && folderParam > 0 ? folderParam : null;
 
     const [keyword, setKeyword] = useState('');
-    const [page, setPage] = useState(0);
     const [creatingExam, setCreatingExam] = useState(false);
     const [naming, setNaming] = useState<FolderNameTarget | null>(null);
     const [moving, setMoving] = useState<Moving | null>(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const search = useDebouncedValue(keyword.trim(), 300);
+    const [page, setPage] = usePage(search, selectedId);
     const searching = search !== '';
 
     const foldersQuery = useQuery({ queryKey: FOLDERS_KEY, queryFn: listFolders });
@@ -102,8 +103,6 @@ export function ExamListPage() {
         queryFn: () => listRecentExams(RECENT_SIZE),
         enabled: atRoot,
     });
-
-    useEffect(() => setPage(0), [search, selectedId]);
 
     // Xóa đề cuối cùng của trang cuối thì lùi về trang trước.
     const data = exams.data;

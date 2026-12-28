@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button, Flex, Input, Segmented } from 'antd';
 import { CalendarOutlined, FilterOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +11,7 @@ import { CardListSkeleton } from '../../shared/Skeletons';
 import { useCreateFromUrl } from '../../shared/useCreateFromUrl';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
+import { usePage } from '../../shared/usePage';
 import { GettingStarted, useIsNewTeacher } from '../onboarding/GettingStarted';
 import { listSessions, type SessionStatus } from './api';
 import { SESSION_STATUS_LABEL } from './format';
@@ -33,7 +34,7 @@ export function SessionListPage() {
     const [filter, setFilter] = useState<Filter>('ALL');
     const [keyword, setKeyword] = useState('');
     const search = useDebouncedValue(keyword.trim(), 300);
-    const [page, setPage] = useState(0);
+    const [page, setPage] = usePage(filter, search);
     const [creating, setCreating] = useState(false);
     const newTeacher = useIsNewTeacher();
     useCreateFromUrl(true, () => setCreating(true));
@@ -45,8 +46,6 @@ export function SessionListPage() {
         // Kỳ thi tự mở, tự đóng theo giờ, nên tải lại định kỳ để trạng thái không cũ.
         refetchInterval: 30_000,
     });
-
-    useEffect(() => setPage(0), [filter, search]);
 
     const data = sessions.data;
 

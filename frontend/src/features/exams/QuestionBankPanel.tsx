@@ -7,6 +7,7 @@ import { lazyDialog } from '../../shared/lazyDialog';
 import { MathText } from '../../shared/math/MathText';
 import { QueryError } from '../../shared/QueryError';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
+import { usePage } from '../../shared/usePage';
 import { listQuestions, PAGE_SIZE, type Question } from '../questions/api';
 import { SUBJECTS_KEY, useSubjects } from '../questions/subjects';
 import { TopicSelect } from '../questions/TopicSelect';
@@ -38,7 +39,6 @@ type Props = {
 export function QuestionBankPanel({ examId, addedIds, full, remaining, onAdd, onAddMany }: Props) {
     const [keyword, setKeyword] = useState('');
     const [topicId, setTopicId] = useState<number | null>(null);
-    const [page, setPage] = useState(0);
     const [creating, setCreating] = useState(false);
     const [importing, setImporting] = useState(false);
     const [picking, setPicking] = useState(false);
@@ -46,14 +46,13 @@ export function QuestionBankPanel({ examId, addedIds, full, remaining, onAdd, on
     const queryClient = useQueryClient();
     const subjects = useSubjects().data ?? [];
     const search = useDebouncedValue(keyword.trim(), 300);
+    const [page, setPage] = usePage(search, topicId);
 
     const questions = useQuery({
         queryKey: ['questions', page, search, 'topic', topicId],
         queryFn: () => listQuestions(page, search, { topicId }),
         placeholderData: keepPreviousData,
     });
-
-    useEffect(() => setPage(0), [search, topicId]);
 
     /** Câu mới làm đổi số câu trên cây môn › chuyên đề. */
     function refresh(): void {

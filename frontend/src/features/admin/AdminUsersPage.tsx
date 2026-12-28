@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Flex, Input, Segmented, Select, Table } from 'antd';
 import { FilterOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
@@ -12,6 +12,7 @@ import { TableSkeleton } from '../../shared/Skeletons';
 import { StatusTag } from '../../shared/StatusTag';
 import { useDebouncedValue } from '../../shared/useDebouncedValue';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
+import { usePage } from '../../shared/usePage';
 import { useAuth } from '../auth/AuthContext';
 import type { AccountStatus, Role } from '../auth/api';
 import { formatDateTime } from '../sessions/format';
@@ -50,7 +51,7 @@ export function AdminUsersPage() {
     const [role, setRole] = useState<RoleFilter>(() => parseRole(searchParams.get('role')));
     const [keyword, setKeyword] = useState('');
     const search = useDebouncedValue(keyword.trim(), 300);
-    const [page, setPage] = useState(0);
+    const [page, setPage] = usePage(status, role, search);
 
     const users = useQuery({
         queryKey: ['admin', 'users', page, status, role, search],
@@ -61,8 +62,6 @@ export function AdminUsersPage() {
         }),
         placeholderData: keepPreviousData,
     });
-
-    useEffect(() => setPage(0), [status, role, search]);
 
     const data = users.data;
     const columns: ColumnsType<AdminUser> = [
