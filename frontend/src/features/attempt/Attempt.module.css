@@ -217,7 +217,7 @@ h1.examTitle {
 
 .gateIcon {
     font-size: 40px;
-    color: var(--color-warning-accent);
+    color: var(--color-warning);
 }
 
 .gateTitle {
@@ -690,7 +690,7 @@ button.cellAnswered:hover {
     border-style: dashed;
     border-color: var(--color-primary);
     background: linear-gradient(135deg, var(--color-primary-border) 50%, var(--color-surface) 50%);
-    color: var(--color-primary);
+    color: var(--color-text);
 }
 
 button.cellPartial:hover {

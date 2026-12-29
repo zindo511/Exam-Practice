@@ -43,7 +43,7 @@
     font-size: var(--font-size-2xl);
     font-weight: 700;
     line-height: 1;
-    color: var(--color-primary-border);
+    color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
 }
 
