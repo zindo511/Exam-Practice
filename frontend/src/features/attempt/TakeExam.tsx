@@ -7,6 +7,7 @@ import {
     FlagOutlined,
     LeftOutlined,
     RightOutlined,
+    WarningOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
@@ -42,7 +43,7 @@ const LETTERS = 'ABCDEF';
 /** Giống giới hạn của backend (ADR-0025). */
 const MAX_TEXT_ANSWER = 200;
 
-/** Còn từ 5 phút trở xuống thì viên trạng thái đổi màu cam. */
+/** Còn từ 5 phút trở xuống thì đồng hồ chuyển đỏ. */
 const WARN_MS = 5 * 60_000;
 
 /** Mất focus quá bao lâu thì mới báo giáo viên (giám sát), để lỡ bấm ra ngoài một chút không bị tính. */
@@ -421,7 +422,6 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     const cls = [
                         state === 'done' ? styles.cellAnswered : state === 'partial' ? styles.cellPartial : styles.cell,
                         here ? styles.cellCurrent : '',
-                        isFlagged ? styles.cellFlagged : '',
                     ].join(' ');
                     const cell = (
                         <button
@@ -435,6 +435,8 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                             onClick={() => onSelect(index)}
                         >
                             {index + 1}
+                            {state === 'done' && <CheckOutlined aria-hidden="true" className={styles.cellCheck} />}
+                            {isFlagged && <FlagFilled aria-hidden="true" className={styles.cellFlag} />}
                         </button>
                     );
                     if (part === undefined) {
@@ -450,18 +452,18 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                 })}
             </nav>
             <div className={styles.legend}>
-                <div><span aria-hidden="true" className={styles.swatchAnswered} />Đã trả lời</div>
+                <div><span aria-hidden="true" className={styles.swatchAnswered}><CheckOutlined /></span>Đã trả lời</div>
                 {hasTrueFalse && (
                     <div><span aria-hidden="true" className={styles.swatchPartial} />Còn ý chưa chọn</div>
                 )}
                 <div><span aria-hidden="true" className={styles.swatch} />Chưa trả lời</div>
                 <div><span aria-hidden="true" className={styles.swatchCurrent} />Câu đang xem</div>
-                <div><span aria-hidden="true" className={styles.swatchFlagged} />Đánh dấu xem lại</div>
+                <div><FlagFilled aria-hidden="true" className={styles.legendFlag} />Đánh dấu xem lại</div>
             </div>
         </>
     );
 
-    // Nút nộp luôn nổi màu cam để dễ thấy, khác màu với "Câu tiếp"; làm hết câu thì có dấu tích.
+    // Nút nộp là nút tô đặc duy nhất trên màn; "Câu tiếp" chỉ có viền nên không lẫn. Làm hết câu thì có dấu tích.
     const submitButton = (
         <Button
             type="primary"
@@ -552,7 +554,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
             {warning && (
                 <div role="alert" className={styles.warning}>
                     <div className={styles.warningInner}>
-                        <div><strong>Bạn vừa rời màn hình làm bài.</strong> Giáo viên nhìn thấy việc này. Hãy ở lại trang này tới khi nộp bài.</div>
+                        <div><WarningOutlined aria-hidden="true" /> <strong>Bạn vừa rời màn hình làm bài.</strong> Giáo viên nhìn thấy việc này. Hãy ở lại trang này tới khi nộp bài.</div>
                         <button type="button" className={styles.warningButton} onClick={() => setWarning(false)}>Đã hiểu</button>
                     </div>
                 </div>
@@ -576,7 +578,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                     <div className={styles.questionTitle}>
                                         <h2 className={styles.questionNumber}>Câu {current + 1}</h2>
                                         {question.difficulty !== null && (
-                                            <span className={styles[`level${question.difficulty}`]}>
+                                            <span className={styles.level}>
                                                 <span className={styles.srOnly}>Mức độ: </span>
                                                 {DIFFICULTY_LABELS[question.difficulty]}
                                             </span>
@@ -722,7 +724,8 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                 </Button>
                             ) : (
                                 <Button
-                                    type={allAnswered ? 'default' : 'primary'}
+                                    color={allAnswered ? 'default' : 'primary'}
+                                    variant="outlined"
                                     icon={<RightOutlined />}
                                     iconPlacement="end"
                                     onClick={() => setCurrent(current + 1)}
@@ -845,7 +848,8 @@ function JumpList({
     }
     return (
         <div className={styles.jumpList}>
-            <div className={styles.jumpTitle}>{title} <span className={styles.jumpCount}>{indexes.length} câu</span></div>
+            <div className={styles.jumpTitle}>
+                {variant === 'flagged' && <FlagFilled aria-hidden="true" className={styles.legendFlag} />} {title} <span className={styles.jumpCount}>{indexes.length} câu</span></div>
             {note !== undefined && <p className={styles.jumpNote}>{note}</p>}
             <div className={styles.jumpCells}>
                 {indexes.map((index) => (

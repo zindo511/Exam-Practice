@@ -1,4 +1,9 @@
-/* Màn làm bài tối giản sắc nét: tập trung vào đề, tiến độ và đồng hồ rõ ràng. */
+/*
+ * Màn làm bài tối giản sắc nét: tập trung vào đề, tiến độ và đồng hồ rõ ràng.
+ *
+ * Mỗi màu một nghĩa: màu chính là thao tác chính và câu đã làm; đỏ là sắp hết giờ hoặc chưa lưu, chưa nộp được; tím
+ * (`flag`) là câu cắm cờ; vàng là nhắc rời màn hình. Màu không bao giờ là tín hiệu duy nhất, luôn kèm icon hoặc chữ.
+ */
 
 .muted {
     composes: muted from '../../shared/surface.module.css';
@@ -102,16 +107,6 @@ h1.examTitle {
 
 .submitButton {
     min-width: 108px;
-}
-
-/* Nộp bài dùng màu hổ phách, khác màu "Câu tiếp", để luôn dễ tìm mà không lẫn với thao tác chuyển câu. */
-.submitButton:global(.ant-btn-primary):not(:disabled) {
-    background: var(--color-warning);
-    box-shadow: none;
-}
-
-.submitButton:global(.ant-btn-primary):not(:disabled):hover {
-    background: var(--color-warning-text);
 }
 
 /* Logo bên trái header, ngăn với tên bài bằng một vạch dọc. */
@@ -354,37 +349,19 @@ h1.examTitle {
     gap: var(--space-2) var(--space-3);
 }
 
+/* Mức độ chỉ là thông tin nên để trung tính; phân biệt bằng chữ. */
 .level {
     display: inline-flex;
     align-items: center;
     padding: 2px var(--space-3);
-    border: 1px solid transparent;
-    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-subtle);
+    color: var(--color-text-secondary);
     font-size: var(--font-size-xs);
     font-weight: 600;
     line-height: var(--line-height-normal);
     white-space: nowrap;
-}
-
-.levelKNOW {
-    composes: level;
-    border-color: var(--color-success-border);
-    background: var(--color-success-bg);
-    color: var(--color-success-text);
-}
-
-.levelUNDERSTAND {
-    composes: level;
-    border-color: var(--color-primary-border);
-    background: var(--color-primary-soft);
-    color: var(--color-primary);
-}
-
-.levelAPPLY {
-    composes: level;
-    border-color: var(--color-warning-border);
-    background: var(--color-warning-bg);
-    color: var(--color-warning-text);
 }
 
 /* Phần của câu đang xem, trên số câu; chỉ hiện khi đề có nhiều phần. */
@@ -625,13 +602,13 @@ h2.questionNumber {
     color: var(--color-text);
 }
 
-/* Đệm 4px để chấm cam đánh dấu (-4px) và viền câu đang xem không bị cắt khi danh sách câu dài cần cuộn. */
+/* Đệm 6px để cờ (-5px) và viền câu đang xem không bị cắt khi danh sách câu dài cần cuộn. */
 .palette {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: var(--space-2);
-    padding: 4px;
-    margin: -4px;
+    padding: 6px;
+    margin: -6px;
     overflow-y: auto;
 }
 
@@ -661,6 +638,7 @@ h2.questionNumber {
 }
 
 .cell {
+    position: relative;
     height: 40px;
     padding: 0;
     box-sizing: border-box;
@@ -719,13 +697,13 @@ button.cellPartial:hover {
     border-color: var(--color-primary);
 }
 
-/* Câu đang xem: tô đậm màu mực chủ đạo để tách biệt rõ với ô đã trả lời (nền nhạt) và ô đánh dấu cam. */
+/* Câu đang xem: tô đậm và có vòng viền ngoài, để khác ô đã trả lời cả về hình chứ không chỉ về màu. */
 .cellCurrent,
 button.cellCurrent:hover {
     border-color: var(--color-primary);
     background: var(--color-primary);
     color: var(--color-text-on-primary);
-    box-shadow: none;
+    box-shadow: 0 0 0 1px var(--color-surface), 0 0 0 3px var(--color-primary);
 }
 
 /* Chú thích xuống dòng theo bề rộng thật của khung, không ép hai cột (chữ dài bị tràn ra ngoài khung). */
@@ -760,6 +738,10 @@ button.cellCurrent:hover {
     composes: swatch;
     border-color: var(--color-primary-border);
     background: var(--color-primary-soft);
+    color: var(--color-primary);
+    display: grid;
+    place-items: center;
+    font-size: 9px;
 }
 
 .swatchPartial {
@@ -870,49 +852,42 @@ button.cellCurrent:hover {
 
 .flagOn {
     composes: flagOff;
-    border-color: var(--color-warning-border);
-    background: var(--color-warning-bg);
-    color: var(--color-warning-text);
+    border-color: var(--color-flag-border);
+    background: var(--color-flag-bg);
+    color: var(--color-flag);
     font-weight: 600;
 }
 
 .flagOn:hover {
-    background: var(--color-warning-bg-strong);
-    border-color: var(--color-warning-accent);
-    color: var(--color-warning-text);
+    background: var(--color-flag-bg);
+    border-color: var(--color-flag);
+    color: var(--color-flag);
 }
 
-/* Câu đánh dấu: chấm cam ở góc ô, thấy được cả trên ô tím đã trả lời. */
-.cellFlagged {
-    position: relative;
-}
-
-.cellFlagged::after {
-    content: '';
+/* Góc trên phải ô: câu cắm cờ. Góc dưới phải: câu đã trả lời. */
+.cellFlag {
     position: absolute;
-    top: -4px;
-    right: -4px;
-    width: 10px;
-    height: 10px;
-    border: 2px solid var(--color-surface);
-    border-radius: 50%;
-    background: var(--color-warning-accent);
+    top: -5px;
+    right: -5px;
+    padding: 2px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font-size: var(--font-size-xs);
+    line-height: 1;
+    color: var(--color-flag);
 }
 
-.swatchFlagged {
-    composes: swatch;
-    position: relative;
-}
-
-.swatchFlagged::after {
-    content: '';
+.cellCheck {
     position: absolute;
-    top: -4px;
-    right: -4px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--color-warning-accent);
+    right: 3px;
+    bottom: 3px;
+    font-size: 9px;
+    line-height: 1;
+}
+
+.legendFlag {
+    font-size: var(--font-size-sm);
+    color: var(--color-flag);
 }
 
 /* Gợi ý phím tắt: chỉ hiện trên máy có chuột và bàn phím. */
@@ -999,15 +974,15 @@ button.cellCurrent:hover {
 
 .jumpCellFlagged {
     composes: jumpCell;
-    border-color: var(--color-warning-border);
-    background: var(--color-warning-bg);
-    color: var(--color-warning-text);
+    border-color: var(--color-flag-border);
+    background: var(--color-flag-bg);
+    color: var(--color-flag);
 }
 
 .jumpCellFlagged:hover {
-    border-color: var(--color-warning-accent);
-    background: var(--color-warning-bg-strong);
-    color: var(--color-warning-text);
+    border-color: var(--color-flag);
+    background: var(--color-flag-bg);
+    color: var(--color-flag);
 }
 
 /* Hai bên viên trạng thái còn hẹp: bỏ logo để đủ chỗ cho tên bài. */

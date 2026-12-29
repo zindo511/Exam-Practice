@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
+    AlertFilled,
     CheckCircleOutlined,
     ClockCircleOutlined,
     CloudSyncOutlined,
@@ -40,6 +41,7 @@ function useLasting(active: boolean, ms: number): boolean {
 
 type Props = {
     remaining: number;
+    /** Còn ít giờ: đồng hồ chuyển nền đỏ và đổi icon. */
     lowTime: boolean;
     submitFailed: boolean;
     failedCount: number;
@@ -58,7 +60,7 @@ type Props = {
  * lúc thu gọn cố định nên không co giãn theo chữ. Trình đọc màn hình đọc trạng thái khi đổi, còn giờ thì chỉ đọc khi
  * người dùng tìm tới (các mốc 5 phút, 1 phút do màn làm bài báo).
  */
-export function ExamIsland({ open, onOpenChange, disabled, children, ...input }: Props) {
+export function ExamIsland({ open, onOpenChange, disabled, lowTime, children, ...input }: Props) {
     const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine);
     const showSaving = useLasting(input.savingCount > 0, SAVING_NOTICE_MS);
     const { text, tone } = islandStatus({
@@ -107,7 +109,7 @@ export function ExamIsland({ open, onOpenChange, disabled, children, ...input }:
 
     return (
         <div className={styles.dock}>
-            <div ref={root} className={[styles.island, styles[tone], expanded ? styles.open : ''].join(' ')}>
+            <div ref={root} className={[styles.island, lowTime || tone === 'danger' ? styles.alert : '', expanded ? styles.open : ''].join(' ')}>
                 <span className={styles.srOnly} role="timer" aria-label={`Còn lại ${clock}`}>{clock}</span>
                 <span className={styles.srOnly} role="status">{text}</span>
                 {/* Tên nút cố định: lấy theo đồng hồ thì trình đọc màn hình đọc lại mỗi giây khi nút đang focus. */}
@@ -121,9 +123,11 @@ export function ExamIsland({ open, onOpenChange, disabled, children, ...input }:
                     disabled={disabled}
                     onClick={() => onOpenChange(!open)}
                 >
-                    <ClockCircleOutlined aria-hidden="true" />
-                    <span aria-hidden="true" className={styles.time}>{clock}</span>
-                    <span aria-hidden="true" className={styles.status}>
+                    <span aria-hidden="true" className={lowTime ? styles.clockLow : styles.clock}>
+                        {lowTime ? <AlertFilled /> : <ClockCircleOutlined />}
+                        <span className={styles.time}>{clock}</span>
+                    </span>
+                    <span aria-hidden="true" className={tone === 'danger' ? styles.statusDanger : styles.status}>
                         <StatusIcon />
                         <span className={styles.statusText}>{text}</span>
                     </span>

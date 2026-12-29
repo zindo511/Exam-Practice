@@ -50,6 +50,11 @@
     --color-success-bg-strong: #d7ebde;
     --color-success-border: #b7dac4;
 
+    /* Câu cắm cờ xem lại; luôn đi cùng icon cờ */
+    --color-flag: #6d3fa0;
+    --color-flag-bg: #f3ecfa;
+    --color-flag-border: #d3bfe8;
+
     /* Ô đã tô trong logo */
     --color-brand-accent: #f2b84b;
 

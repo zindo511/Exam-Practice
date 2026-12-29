@@ -89,11 +89,19 @@ it('mất mạng thì báo ngay, có mạng thì hết', () => {
     expect(status()).toBe('Đã lưu');
 });
 
-it('chỉ đổi màu khi còn ít giờ hoặc chưa lưu được', () => {
-    const input = { timeUp: false, submitFailed: false, online: true, lowTime: false, failedCount: 0, savingCount: 0, hasAnswers: false };
+it('còn ít giờ thì đồng hồ đổi cả icon, chữ trạng thái lưu giữ nguyên', () => {
+    const view = render(<Island />);
+    expect(view.container.querySelector('.anticon-alert')).toBeNull();
+    view.rerender(<Island lowTime />);
+    expect(view.container.querySelector('.anticon-alert')).not.toBeNull();
+    expect(status()).toBe('Đã lưu');
+});
+
+it('trạng thái lưu chỉ đổi màu khi chưa lưu hoặc chưa nộp được', () => {
+    const input = { timeUp: false, submitFailed: false, online: true, failedCount: 0, savingCount: 0, hasAnswers: false };
     expect(islandStatus(input)).toEqual({ text: 'Tự động lưu', tone: 'normal' });
     expect(islandStatus({ ...input, savingCount: 1 }).tone).toBe('normal');
-    expect(islandStatus({ ...input, lowTime: true }).tone).toBe('warn');
-    expect(islandStatus({ ...input, lowTime: true, failedCount: 2 })).toEqual({ text: 'Chưa lưu 2 câu', tone: 'danger' });
+    expect(islandStatus({ ...input, failedCount: 2 })).toEqual({ text: 'Chưa lưu 2 câu', tone: 'danger' });
+    expect(islandStatus({ ...input, timeUp: true }).tone).toBe('normal');
     expect(islandStatus({ ...input, timeUp: true, submitFailed: true }).tone).toBe('danger');
 });

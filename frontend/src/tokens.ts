@@ -48,6 +48,11 @@ export const color = {
     successBgStrong: '#d7ebde',
     successBorder: '#b7dac4',
 
+    /** Câu học sinh cắm cờ xem lại. Màu riêng, không dùng cho việc khác; luôn đi cùng icon cờ. */
+    flag: '#6d3fa0',
+    flagBg: '#f3ecfa',
+    flagBorder: '#d3bfe8',
+
     /** Ô đã tô trong logo. */
     brandAccent: '#f2b84b',
 
@@ -113,6 +118,10 @@ export const darkColor: Colors = {
     successBg: '#182c21',
     successBgStrong: '#23442f',
     successBorder: '#356347',
+
+    flag: '#c3a2ea',
+    flagBg: '#2c2238',
+    flagBorder: '#574272',
 
     brandAccent: '#a85f00',
 

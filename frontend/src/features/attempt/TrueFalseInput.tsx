@@ -52,7 +52,8 @@ export function TrueFalseInput({ statements, value, onChoose, disabled = false, 
                                 const className = pressed ? styles.choicePressed : isKey ? styles.choiceKey : styles.choice;
                                 const content = (
                                     <>
-                                        {isKey && <CheckOutlined aria-hidden="true" />}
+                                        {/* Đang làm: tích là ý đã chọn. Xem kết quả: tích là đáp án đúng. */}
+                                        {(isKey || (pressed && onChoose !== undefined)) && <CheckOutlined aria-hidden="true" />}
                                         {choiceLabel}
                                         {isKey && <span className={styles.srOnly}> (đáp án)</span>}
                                     </>

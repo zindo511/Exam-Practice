@@ -47,6 +47,9 @@ const textPairs = (c: Colors): [string, string, string][] => [
     ['warning-text trên warning-bg', c.warningText, c.warningBg],
     ['warning-text trên warning-bg-strong', c.warningText, c.warningBgStrong],
     ['chữ trắng trên warning', c.textOnPrimary, c.warning],
+    ['flag', c.flag, c.surface],
+    ['flag trên flag-bg', c.flag, c.flagBg],
+    ['danger-text trên surface', c.dangerText, c.surface],
     ['success-text trên success-bg', c.successText, c.successBg],
     ['chữ trắng trên success', c.textOnPrimary, c.success],
 ];
