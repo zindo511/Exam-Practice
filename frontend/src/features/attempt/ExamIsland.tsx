@@ -51,12 +51,12 @@ type Props = {
     disabled: boolean;
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    /** Phần nở ra: danh sách câu và nút nộp. */
+    /** Phần nở ra: tiến độ, danh sách câu (khi bảng câu không nằm cạnh đề) và nút nộp. */
     children: ReactNode;
 };
 
 /**
- * Viên trạng thái nổi ở mép trên màn làm bài: thời gian còn lại và việc lưu, bấm vào thì nở ra danh sách câu. Bề rộng
+ * Viên trạng thái nổi ở mép trên màn làm bài: thời gian còn lại và việc lưu, bấm vào thì nở ra tiến độ và nút nộp. Bề rộng
  * lúc thu gọn cố định nên không co giãn theo chữ. Trình đọc màn hình đọc trạng thái khi đổi, còn giờ thì chỉ đọc khi
  * người dùng tìm tới (các mốc 5 phút, 1 phút do màn làm bài báo).
  */
@@ -117,7 +117,7 @@ export function ExamIsland({ open, onOpenChange, disabled, lowTime, children, ..
                     ref={toggle}
                     type="button"
                     className={styles.pill}
-                    aria-label="Danh sách câu"
+                    aria-label="Tình trạng bài làm"
                     aria-expanded={expanded}
                     aria-controls={expanded ? panelId : undefined}
                     disabled={disabled}

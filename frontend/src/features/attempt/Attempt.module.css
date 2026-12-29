@@ -567,6 +567,21 @@ h2.questionNumber {
     gap: var(--space-3);
 }
 
+/* Lưới câu trong viên trạng thái; `contents` để lưới tự cuộn trong khung như khi không có lớp bọc. */
+.islandGrid {
+    display: contents;
+}
+
+/*
+ * Từ bề rộng này bảng câu nằm ngay cạnh đề nên viên trạng thái không lặp lại lưới. Số lấy từ `.examBody`: cột đề 560 +
+ * khoảng cách 24 + bảng câu 280 + lề 48, cộng chỗ cho thanh cuộn.
+ */
+@media (min-width: 930px) {
+    .islandGrid {
+        display: none;
+    }
+}
+
 .palettePanel {
     composes: card from '../../shared/surface.module.css';
     flex: 1 1 280px;

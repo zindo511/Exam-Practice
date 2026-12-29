@@ -2,11 +2,11 @@
     font-size: var(--font-size-lg);
 }
 
-/* Rung như chuông thật: lắc quanh đỉnh rồi tắt dần trong 1 giây, nghỉ khoảng 3 giây rồi lặp lại. */
+/* Rung như chuông thật: lắc quanh đỉnh rồi tắt dần trong 1 giây, nghỉ khoảng 3 giây; đủ 3 lượt thì dừng. */
 .iconRinging {
     composes: icon;
     transform-origin: 50% 0;
-    animation: ring 4s ease-in-out infinite;
+    animation: ring 4s ease-in-out 3;
 }
 
 @keyframes ring {

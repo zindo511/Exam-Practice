@@ -30,7 +30,7 @@ import styles from './NotificationBell.module.css';
 /**
  * Chuông thông báo (ADR-0038). Số chưa đọc tải khi mở trang, khi quay lại tab và khi `useNotificationStream` báo có
  * tin mới; danh sách tải mỗi lần mở chuông. Bấm một thông báo thì đánh dấu đã đọc rồi mở trang liên quan.
- * Còn thông báo chưa đọc thì chuông rung từng đợt; đang mở khung hoặc đã đọc hết thì đứng yên.
+ * Có thông báo chưa đọc mới thì chuông rung vài lượt rồi đứng yên, còn lại số chưa đọc; mở khung cũng làm chuông dừng.
  */
 export function NotificationBell() {
     // Nhớ trang lúc mở: sang trang khác thì khung tự đóng.
@@ -40,6 +40,12 @@ export function NotificationBell() {
     const setOpen = (next: boolean) => setOpenedAt(next ? pathname : null);
     const unread = useQuery({ queryKey: [...NOTIFICATIONS_KEY, 'unread'], queryFn: getUnreadCount });
     const count = unread.data?.count ?? 0;
+    // Số chưa đọc mà chuông đã báo xong; chỉ khi có thêm tin mới rung lại, đọc bớt hay đóng khung thì không.
+    const [announced, setAnnounced] = useState(0);
+    if (count < announced || (open && count !== announced)) {
+        setAnnounced(count);
+    }
+    const ringing = !open && count > announced;
     const label = count > 0 ? `Thông báo, ${count} chưa đọc` : 'Thông báo';
 
     return (
@@ -57,7 +63,14 @@ export function NotificationBell() {
                 type="text"
                 shape="circle"
                 aria-label={label}
-                icon={<Badge count={count} size="small" overflowCount={99}><BellOutlined className={count > 0 && !open ? styles.iconRinging : styles.icon} /></Badge>}
+                icon={(
+                    <Badge count={count} size="small" overflowCount={99}>
+                        <BellOutlined
+                            className={ringing ? styles.iconRinging : styles.icon}
+                            onAnimationEnd={() => setAnnounced(count)}
+                        />
+                    </Badge>
+                )}
             />
         </Popover>
     );

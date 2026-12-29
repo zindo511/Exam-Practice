@@ -21,7 +21,7 @@ function Island(props: Partial<typeof base>) {
     );
 }
 
-const pill = () => screen.getByRole('button', { name: 'Danh sách câu' });
+const pill = () => screen.getByRole('button', { name: 'Tình trạng bài làm' });
 const inside = () => screen.queryByRole('button', { name: 'Câu 1' });
 const status = () => screen.getByRole('status').textContent;
 

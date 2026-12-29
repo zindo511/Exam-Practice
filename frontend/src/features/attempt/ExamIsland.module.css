@@ -34,6 +34,13 @@
     border-radius: var(--radius-lg);
 }
 
+/* Bảng câu nằm cạnh đề thì phần nở ra không có lưới câu (`.islandGrid`), không cần rộng. */
+@media (min-width: 930px) {
+    .open {
+        width: 340px;
+    }
+}
+
 .pill {
     width: 100%;
     height: 44px;

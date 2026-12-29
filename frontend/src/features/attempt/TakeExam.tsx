@@ -488,7 +488,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                         </button>
                     </div>
                 )}
-                {paletteContent(goTo)}
+                <div className={styles.islandGrid}>{paletteContent(goTo)}</div>
                 {submitButton}
             </ExamIsland>
             <span className={styles.srOnly} aria-live="polite">{timerAnnouncement}</span>
