@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Drawer, Input, Modal } from 'antd';
+import { Alert, Button, Input, Modal } from 'antd';
 import {
     CheckOutlined,
-    ClockCircleOutlined,
     SendOutlined,
     FlagFilled,
     FlagOutlined,
     LeftOutlined,
     RightOutlined,
-    UnorderedListOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
@@ -31,7 +29,8 @@ import {
 import { questionLayout } from './questionLayout';
 import styles from './Attempt.module.css';
 import { answerState, chooseStatement, isAnswered, isTrueFalseValue } from './answerState';
-import { elapsedNow, formatClock, formatTimeOfDay, remainingMs } from './clock';
+import { elapsedNow, formatTimeOfDay, remainingMs } from './clock';
+import { ExamIsland } from './ExamIsland';
 import { keyAction, loadFlags, saveFlags } from './examKeys';
 import { exitFullscreen, fullscreenSupported, isFullscreen } from './fullscreen';
 import { FullscreenGate } from './FullscreenGate';
@@ -43,7 +42,7 @@ const LETTERS = 'ABCDEF';
 /** Giống giới hạn của backend (ADR-0025). */
 const MAX_TEXT_ANSWER = 200;
 
-/** Còn dưới 5 phút thì đồng hồ đổi màu cam. */
+/** Còn từ 5 phút trở xuống thì viên trạng thái đổi màu cam. */
 const WARN_MS = 5 * 60_000;
 
 /** Mất focus quá bao lâu thì mới báo giáo viên (giám sát), để lỡ bấm ra ngoài một chút không bị tính. */
@@ -117,7 +116,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         }
     }, [currentStorageKey, current]);
 
-    /** Nhảy tới một câu, ví dụ từ danh sách câu chưa làm trong hộp nộp bài hoặc ngăn kéo di động. */
+    /** Nhảy tới một câu, ví dụ từ danh sách câu chưa làm trong hộp nộp bài hoặc viên trạng thái. */
     function goTo(index: number): void {
         setConfirming(false);
         setPaletteOpen(false);
@@ -387,19 +386,12 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const needsReview = unansweredIndexes.length + partialIndexes.length + flaggedIndexes.length > 0;
     const flagged = flags.has(question.questionId);
     const hasFailedSaves = saving.failedPositions.length > 0;
-    const isSaving = Object.keys(saving.state.queued).length > 0;
-    const saveIsError = (hasFailedSaves && !timeUp) || (timeUp && submit.isError);
-    const saveText = timeUp
-        ? (submit.isError ? 'Hết giờ, chưa nộp được bài.' : 'Hết giờ, đang chốt bài…')
-        : hasFailedSaves ? `Chưa lưu được câu ${saving.failedPositions.join(', ')}. Hệ thống đang tự thử lại, hãy kiểm tra mạng.`
-        : isSaving ? 'Đang lưu…'
-        : lastSavedAt !== null ? `Đã lưu lúc ${formatTimeOfDay(lastSavedAt)}`
-            // Chưa lưu câu nào thì để trống: header chỉ báo trạng thái lưu thật, không nhắc cách lưu.
-            : '';
+    const savingCount = questions.filter((q) => saveStateOf(saving.state, q.questionId) === 'saving').length;
 
     function openConfirm(): void {
         if (!submit.isPending) {
             submit.reset();
+            setPaletteOpen(false);
             setConfirming(true);
         }
     }
@@ -469,73 +461,68 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         </>
     );
 
+    // Nút nộp luôn nổi màu cam để dễ thấy, khác màu với "Câu tiếp"; làm hết câu thì có dấu tích.
+    const submitButton = (
+        <Button
+            type="primary"
+            icon={allAnswered ? <CheckOutlined /> : <SendOutlined />}
+            className={styles.submitButton}
+            loading={submit.isPending}
+            disabled={timeUp || blocked}
+            onClick={openConfirm}
+        >
+            Nộp bài
+        </Button>
+    );
+
     return (
         <div className={styles.examPage}>
-            <header className={styles.examHeader}>
-                <div className={styles.examHeaderInner}>
-                    <span className={styles.examBrand}><BrandLogo size="sm" /></span>
-                    <div className={styles.examTitleBox}>
-                        <h1 className={styles.examTitle}>{attempt.title}</h1>
-                        <div className={styles.saveRow}>
-                            <div
-                                role={saveIsError ? 'alert' : 'status'}
-                                className={saveIsError ? styles.saveError : styles.saveStatus}
-                            >
-                                {saveText}
-                            </div>
-                            {hasFailedSaves && !timeUp && (
-                                <button
-                                    type="button"
-                                    className={styles.retrySaveButton}
-                                    onClick={() => saving.flush()}
-                                >
-                                    Thử lưu lại
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                    <div className={styles.examActions}>
-                        {user !== null && (
-                            <div className={styles.student} title={user.fullName}>
-                                <span aria-hidden="true" className={styles.studentAvatar}>{initials(user.fullName)}</span>
-                                <span className={styles.studentName}>{user.fullName}</span>
-                            </div>
-                        )}
-                        <Button
-                            className={styles.mobilePaletteButton}
-                            icon={<UnorderedListOutlined />}
-                            disabled={blocked}
-                            onClick={() => setPaletteOpen(true)}
-                        >
-                            Danh sách câu
-                        </Button>
-                        <div className={remaining < 60_000 ? styles.timerDanger : remaining < WARN_MS ? styles.timerWarn : styles.timer}>
-                            <ClockCircleOutlined aria-hidden="true" className={styles.timerIcon} />
-                            <span className={styles.timerLabel}>{remaining < 60_000 ? 'Sắp hết giờ' : 'Còn lại'}</span>
-                            <span
-                                role="timer"
-                                className={styles.time}
-                                aria-label={`Còn lại ${formatClock(remaining)}`}
-                            >
-                                {formatClock(remaining)}
-                            </span>
-                        </div>
-                        <span className={styles.srOnly} aria-live="polite">{timerAnnouncement}</span>
-                        {/* Nút nộp luôn nổi màu cam để dễ thấy, khác màu với "Câu tiếp"; làm hết câu thì có dấu tích. */}
-                        <Button
-                            type="primary"
-                            icon={allAnswered ? <CheckOutlined /> : <SendOutlined />}
-                            className={styles.submitButton}
-                            loading={submit.isPending}
-                            disabled={timeUp || blocked}
-                            onClick={openConfirm}
-                        >
-                            Nộp bài
-                        </Button>
-                    </div>
+            <ExamIsland
+                remaining={remaining}
+                lowTime={remaining <= WARN_MS}
+                submitFailed={submit.isError}
+                failedCount={saving.failedPositions.length}
+                savingCount={savingCount}
+                hasAnswers={done > 0 || lastSavedAt !== null}
+                disabled={blocked}
+                open={paletteOpen}
+                onOpenChange={setPaletteOpen}
+            >
+                <div className={styles.paletteHead}>
+                    <div className={styles.paletteProgress}>Đã làm <strong>{done}/{total}</strong> câu</div>
+                    {lastSavedAt !== null && !hasFailedSaves && (
+                        <div className={styles.muted}>Lưu lúc {formatTimeOfDay(lastSavedAt)}</div>
+                    )}
                 </div>
-                <div className={styles.headerProgress} aria-hidden="true">
-                    <div className={styles.headerProgressBar} style={{ width: `${progressPct}%` }} />
+                {hasFailedSaves && !timeUp && (
+                    <div className={styles.saveRow}>
+                        <span className={styles.saveError}>
+                            Chưa lưu được câu {saving.failedPositions.join(', ')}. Hệ thống đang tự thử lại, hãy kiểm tra mạng.
+                        </span>
+                        <button type="button" className={styles.retrySaveButton} onClick={() => saving.flush()}>
+                            Thử lưu lại
+                        </button>
+                    </div>
+                )}
+                {paletteContent(goTo)}
+                {submitButton}
+            </ExamIsland>
+            <span className={styles.srOnly} aria-live="polite">{timerAnnouncement}</span>
+
+            {/* Trôi theo trang; cuộn xuống thì chỉ còn viên trạng thái, nút nộp có cả trong đó. */}
+            <header className={styles.examTop}>
+                <div className={styles.examHeading}>
+                    <span className={styles.examBrand}><BrandLogo size="sm" /></span>
+                    <h1 className={styles.examTitle}>{attempt.title}</h1>
+                </div>
+                <div className={styles.examActions}>
+                    {user !== null && (
+                        <div className={styles.student} title={user.fullName}>
+                            <span aria-hidden="true" className={styles.studentAvatar}>{initials(user.fullName)}</span>
+                            <span className={styles.studentName}>{user.fullName}</span>
+                        </div>
+                    )}
+                    {submitButton}
                 </div>
             </header>
 
@@ -766,19 +753,6 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     </aside>
                 </div>
             )}
-
-            <Drawer
-                title="Danh sách câu"
-                extra={<span className={styles.paletteProgress}>Đã làm <strong>{done}/{total}</strong></span>}
-                placement="bottom"
-                height="auto"
-                open={paletteOpen && !blocked}
-                onClose={() => setPaletteOpen(false)}
-            >
-                <div className={styles.drawerPalette}>
-                    {paletteContent(goTo)}
-                </div>
-            </Drawer>
 
             <Modal
                 open={confirming && !blocked}
