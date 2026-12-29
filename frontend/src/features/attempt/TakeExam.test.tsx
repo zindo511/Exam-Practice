@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reportEvent, submitAttempt, type AttemptQuestion, type ReceivedAttempt } from './api';
+import { elapsedNow } from './clock';
 import { TakeExam } from './TakeExam';
 
 vi.mock('./api', async (importOriginal) => ({
@@ -25,7 +26,7 @@ function attempt(proctored: boolean, minutesLeft = 30): ReceivedAttempt {
     return {
         id: 9, sessionId: 3, title: 'Địa lý', proctored, status: 'IN_PROGRESS',
         deadline: new Date(now + minutesLeft * 60_000).toISOString(), serverTime: new Date(now).toISOString(),
-        receivedAt: now, questions: [question],
+        receivedAt: elapsedNow(), questions: [question],
     } as unknown as ReceivedAttempt;
 }
 
@@ -117,5 +118,19 @@ describe('TakeExam: màn chắn toàn màn hình', () => {
         renderExam(attempt(true, 0));
 
         await vi.waitFor(() => expect(submitAttempt).toHaveBeenCalledExactlyOnceWith(9));
+    });
+
+    it('chỉnh giờ máy giữa lúc làm bài thì đồng hồ không nhảy và không tự nộp', () => {
+        vi.useFakeTimers();
+        try {
+            renderExam(attempt(false));
+            vi.setSystemTime(Date.now() + 60 * 60_000);
+            act(() => vi.advanceTimersByTime(1000));
+
+            expect(screen.getByLabelText('Còn lại 29:59')).toBeTruthy();
+            expect(submitAttempt).not.toHaveBeenCalled();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

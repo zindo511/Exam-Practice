@@ -8,7 +8,7 @@ import { QueryError } from '../../shared/QueryError';
 import { StatusView } from '../../shared/StatusView';
 import { getAttempt } from './api';
 import { AttemptResult } from './AttemptResult';
-import { remainingMs } from './clock';
+import { elapsedNow, remainingMs } from './clock';
 import { exitFullscreen } from './fullscreen';
 import { TakeExam } from './TakeExam';
 
@@ -33,7 +33,7 @@ export function AttemptPage() {
             if (data?.status !== 'IN_PROGRESS') {
                 return false;
             }
-            const timeUp = remainingMs(data.deadline, data.serverTime, data.receivedAt, Date.now()) === 0;
+            const timeUp = remainingMs(data.deadline, data.serverTime, data.receivedAt, elapsedNow()) === 0;
             return timeUp ? AFTER_DEADLINE_POLL_MS : POLL_MS;
         },
     });

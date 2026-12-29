@@ -1,6 +1,7 @@
 import { http } from '../../shared/http';
 import type { Difficulty, QuestionType } from '../questions/api';
 import type { AttemptStatus } from '../sessions/api';
+import { elapsedNow } from './clock';
 
 /**
  * Một câu trong bài làm. `correctOption`, `correctOptions`, `correctFlags`, `acceptedAnswers`, `correct` và điểm của
@@ -69,12 +70,12 @@ export type Attempt = {
     questions: AttemptQuestion[];
 };
 
-/** Bài làm kèm lúc trình duyệt nhận được, để so với `serverTime`. */
+/** Bài làm kèm lúc trình duyệt nhận được (theo `elapsedNow()`, không phải giờ máy), để so với `serverTime`. */
 export type ReceivedAttempt = Attempt & { receivedAt: number };
 
 export async function getAttempt(id: number): Promise<ReceivedAttempt> {
     const attempt = await http.get<Attempt>(`/api/exam/attempts/${id}`);
-    return { ...attempt, receivedAt: Date.now() };
+    return { ...attempt, receivedAt: elapsedNow() };
 }
 
 /**

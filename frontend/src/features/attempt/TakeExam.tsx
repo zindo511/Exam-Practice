@@ -32,7 +32,7 @@ import {
 import { questionLayout } from './questionLayout';
 import styles from './Attempt.module.css';
 import { answerState, chooseStatement, isAnswered, isTrueFalseValue } from './answerState';
-import { formatClock, formatTimeOfDay, remainingMs } from './clock';
+import { elapsedNow, formatClock, formatTimeOfDay, remainingMs } from './clock';
 import { keyAction, loadFlags, saveFlags } from './examKeys';
 import { exitFullscreen, fullscreenSupported, isFullscreen } from './fullscreen';
 import { FullscreenGate } from './FullscreenGate';
@@ -123,7 +123,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     /** Có giám sát mà chưa toàn màn hình thì che đề; trình duyệt không hỗ trợ (iPhone) thì không che (ADR-0022). */
     const blocked = proctored && !fullscreen;
     const [confirming, setConfirming] = useState(false);
-    const [now, setNow] = useState(() => Date.now());
+    const [now, setNow] = useState(elapsedNow);
     /** Câu học sinh đánh dấu "xem lại sau"; chỉ lưu trong trình duyệt. */
     const [flags, setFlags] = useState<Set<number>>(() => loadFlags(attempt.id));
 
@@ -337,7 +337,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
             return submitAttempt(attempt.id);
         },
         onSuccess: (result) => {
-            queryClient.setQueryData(['attempt', attempt.id], { ...result, receivedAt: Date.now() });
+            queryClient.setQueryData(['attempt', attempt.id], { ...result, receivedAt: elapsedNow() });
             void queryClient.invalidateQueries({ queryKey: ['my-sessions'] });
             void queryClient.invalidateQueries({ queryKey: ['my-session', attempt.sessionId] });
         },
@@ -351,7 +351,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const remaining = remainingMs(attempt.deadline, attempt.serverTime, attempt.receivedAt, now);
 
     useEffect(() => {
-        const timer = setInterval(() => setNow(Date.now()), 1000);
+        const timer = setInterval(() => setNow(elapsedNow()), 1000);
         return () => clearInterval(timer);
     }, []);
 

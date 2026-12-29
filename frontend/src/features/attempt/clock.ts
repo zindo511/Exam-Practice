@@ -1,6 +1,14 @@
 /**
- * Thời gian còn lại tính theo giờ server: lấy độ lệch giữa giờ server và giờ máy lúc nhận response, nên
- * học sinh chỉnh giờ máy cũng không đổi được. Không bao giờ âm.
+ * Mốc để đo thời gian đã trôi qua trên máy, tính từ lúc mở trang. Khác `Date.now()`, chỉnh giờ máy giữa lúc làm bài
+ * không làm nó nhảy, nên đồng hồ không sai và bài không bị tự nộp sớm.
+ */
+export function elapsedNow(): number {
+    return performance.now();
+}
+
+/**
+ * Thời gian còn lại tính theo giờ server: giờ server lúc trả response cộng thời gian đã trôi qua từ lúc nhận.
+ * `receivedAt` và `now` phải lấy từ cùng một đồng hồ. Không bao giờ âm.
  */
 export function remainingMs(deadline: string, serverTime: string, receivedAt: number, now: number): number {
     const offset = Date.parse(serverTime) - receivedAt;
