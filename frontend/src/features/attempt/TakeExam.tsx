@@ -23,7 +23,6 @@ import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import {
     FINISHED_CODES,
     reportEvent,
-    saveAnswer,
     sendHeartbeat,
     submitAttempt,
     type AnswerValue,
@@ -37,11 +36,9 @@ import { keyAction, loadFlags, saveFlags } from './examKeys';
 import { exitFullscreen, fullscreenSupported, isFullscreen } from './fullscreen';
 import { FullscreenGate } from './FullscreenGate';
 import { TrueFalseInput } from './TrueFalseInput';
+import { saveStateOf, useAnswers } from './useAnswers';
 
 const LETTERS = 'ABCDEF';
-
-/** Ngừng gõ bao lâu thì lưu đáp án của câu trả lời ngắn. */
-const TEXT_SAVE_DELAY_MS = 800;
 
 /** Giống giới hạn của backend (ADR-0025). */
 const MAX_TEXT_ANSWER = 200;
@@ -58,11 +55,6 @@ const HEARTBEAT_INTERVAL_MS = 15_000;
 /** Đợi bao lâu sau khi đổi câu thì gửi nhịp cập nhật câu đang xem, tránh spam khi bấm chuyển câu liên tiếp. */
 const QUESTION_HEARTBEAT_DEBOUNCE_MS = 400;
 
-type FailedSave = {
-    position: number;
-    answer: AnswerValue;
-};
-
 /** Bật hoặc tắt một lựa chọn của câu nhiều đáp án (ADR-0033); kết quả đã sắp xếp. */
 function toggleOption(value: AnswerValue | undefined, option: number): number[] {
     const chosen = Array.isArray(value) ? value : [];
@@ -73,8 +65,8 @@ function toggleOption(value: AnswerValue | undefined, option: number): number[] 
 
 /**
  * Màn làm bài: một câu mỗi lần, chọn là lưu ngay; câu trả lời ngắn lưu khi ngừng gõ, rời ô hoặc chuyển câu.
- * `attempt` được tải lại định kỳ để cập nhật hạn chót; đáp án trên màn hình là của học sinh, không bị ghi đè khi
- * tải lại.
+ * Việc giữ và lưu đáp án nằm ở `useAnswers`. `attempt` được tải lại định kỳ để cập nhật hạn chót; đáp án trên màn
+ * hình là của học sinh, không bị ghi đè khi tải lại.
  */
 export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     useDocumentTitle(`${attempt.title} – Làm bài`);
@@ -96,26 +88,6 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         }
     });
     const [paletteOpen, setPaletteOpen] = useState(false);
-    const [answers, setAnswers] = useState<Record<number, AnswerValue>>(() => Object.fromEntries(
-        questions.flatMap((q): [number, AnswerValue][] => {
-            if (q.selectedOption !== null) {
-                return [[q.questionId, q.selectedOption]];
-            }
-            if (q.selectedOptions !== null && q.selectedOptions.length > 0) {
-                return [[q.questionId, q.selectedOptions]];
-            }
-            if (q.trueFalse !== null) {
-                return [[q.questionId, { trueFalse: q.trueFalse }]];
-            }
-            return q.textAnswer !== null ? [[q.questionId, q.textAnswer]] : [];
-        }),
-    ));
-    const answersRef = useRef<Record<number, AnswerValue>>(answers);
-    const [inFlightCount, setInFlightCount] = useState(0);
-    const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
-    const [failedSaves, setFailedSaves] = useState<Record<number, FailedSave>>({});
-    const failedSavesRef = useRef<Record<number, FailedSave>>({});
-    const queuedCount = useRef<Record<number, number>>({});
     const [warning, setWarning] = useState(false);
     const [fullscreen, setFullscreen] = useState(() => !fullscreenSupported() || isFullscreen());
     // Đọc lại mỗi lần tải bài làm (15 giây); giáo viên bật hay tắt giữa giờ thì các effect dưới tự chạy lại.
@@ -123,7 +95,6 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     /** Có giám sát mà chưa toàn màn hình thì che đề; trình duyệt không hỗ trợ (iPhone) thì không che (ADR-0022). */
     const blocked = proctored && !fullscreen;
     const [confirming, setConfirming] = useState(false);
-    const [now, setNow] = useState(elapsedNow);
     /** Câu học sinh đánh dấu "xem lại sau"; chỉ lưu trong trình duyệt. */
     const [flags, setFlags] = useState<Set<number>>(() => loadFlags(attempt.id));
 
@@ -155,183 +126,32 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
 
     const reloadAttempt = () => void queryClient.invalidateQueries({ queryKey: ['attempt', attempt.id] });
 
-    // Lưu lần lượt, để lần chọn sau không bị lần chọn trước ghi đè khi request về không theo thứ tự.
-    const saves = useRef<Promise<void>>(Promise.resolve());
+    const [now, setNow] = useState(elapsedNow);
+    const remaining = remainingMs(attempt.deadline, attempt.serverTime, attempt.receivedAt, now);
+    const timeUp = remaining === 0;
 
-    function setFailedSave(questionId: number, item: FailedSave): void {
-        const next = { ...failedSavesRef.current, [questionId]: item };
-        failedSavesRef.current = next;
-        setFailedSaves(next);
+    const saving = useAnswers(attempt.id, questions, !timeUp, reloadAttempt);
+    const { answers, lastSavedAt } = saving.state;
+
+    /** Câu nhiều đáp án: mỗi lần bấm là lưu cả danh sách lựa chọn. */
+    function toggle(questionId: number, option: number): void {
+        saving.choose(questionId, toggleOption(saving.latest.current.answers[questionId], option));
     }
 
-    function clearFailedSave(questionId: number): void {
-        if (failedSavesRef.current[questionId] === undefined) {
-            return;
-        }
-        const next = { ...failedSavesRef.current };
-        delete next[questionId];
-        failedSavesRef.current = next;
-        setFailedSaves(next);
+    /** Câu đúng sai: mỗi lần bấm là lưu cả 4 ý; bỏ chọn hết thì gửi toàn `null`, backend xóa đáp án. */
+    function chooseTrueFalse(questionId: number, index: number, flag: boolean): void {
+        saving.choose(questionId, chooseStatement(saving.latest.current.answers[questionId], index, flag));
     }
 
-    function enqueueSave(questionId: number, position: number, answer: AnswerValue): void {
-        queuedCount.current[questionId] = (queuedCount.current[questionId] ?? 0) + 1;
-        setInFlightCount((count) => count + 1);
-        saves.current = saves.current.then(() => saveAnswer(attempt.id, questionId, answer).then(
-            () => {
-                if (typeof answer === 'string') {
-                    sentText.current[questionId] = answer;
-                }
-                clearFailedSave(questionId);
-                setLastSavedAt(new Date());
-            },
-            (error: unknown) => {
-                if (error instanceof ApiError && FINISHED_CODES.includes(error.code)) {
-                    clearFailedSave(questionId);
-                    reloadAttempt();
-                } else {
-                    setFailedSave(questionId, { position, answer });
-                }
-            },
-        ).finally(() => {
-            const nextQueued = (queuedCount.current[questionId] ?? 1) - 1;
-            if (nextQueued <= 0) {
-                delete queuedCount.current[questionId];
-            } else {
-                queuedCount.current[questionId] = nextQueued;
-            }
-            setInFlightCount((count) => Math.max(0, count - 1));
-        }));
-    }
-
-    function pick(questionId: number, position: number, option: number): void {
-        const sameOption = answersRef.current[questionId] === option;
-        const hasFailed = failedSavesRef.current[questionId] !== undefined;
-        const alreadyQueued = (queuedCount.current[questionId] ?? 0) > 0;
-        if (sameOption && (!hasFailed || alreadyQueued)) {
-            return;
-        }
-        const next = { ...answersRef.current, [questionId]: option };
-        answersRef.current = next;
-        setAnswers(next);
-        enqueueSave(questionId, position, option);
-    }
-
-    /** Câu nhiều đáp án: mỗi lần bấm là lưu cả danh sách lựa chọn; bỏ hết thì câu thành bỏ trống. */
-    function toggle(questionId: number, position: number, option: number): void {
-        const chosen = toggleOption(answersRef.current[questionId], option);
-        const next = { ...answersRef.current };
-        if (chosen.length === 0) {
-            delete next[questionId];
-        } else {
-            next[questionId] = chosen;
-        }
-        answersRef.current = next;
-        setAnswers(next);
-        enqueueSave(questionId, position, chosen);
-    }
-
-    /**
-     * Câu đúng sai: mỗi lần bấm là lưu cả 4 ý; bỏ chọn hết thì gửi toàn `null`, backend xóa đáp án. Giữ giá trị toàn
-     * `null` trên màn hình (không xóa khỏi `answers`) để lần thử lại sau lỗi mạng gửi đúng trạng thái mới nhất.
-     */
-    function chooseTrueFalse(questionId: number, position: number, index: number, flag: boolean): void {
-        const value = chooseStatement(answersRef.current[questionId], index, flag);
-        const next = { ...answersRef.current, [questionId]: value };
-        answersRef.current = next;
-        setAnswers(next);
-        enqueueSave(questionId, position, value);
-    }
-
-    // Câu trả lời ngắn: chỉ một ô gõ hiện trên màn hình, nên giữ một đáp án đang chờ lưu là đủ.
-    const pendingText = useRef<{ questionId: number; position: number; text: string; timer: number } | null>(null);
-    /** Text đã gửi lên thành công gần nhất của từng câu, để rời ô mà không sửa gì thì không gửi lại. */
-    const sentText = useRef<Record<number, string>>(Object.fromEntries(
-        questions.filter((q) => q.textAnswer !== null).map((q) => [q.questionId, q.textAnswer!]),
-    ));
-
-    /** Lưu ngay đáp án đang chờ (nếu có) hoặc thử lại câu trả lời ngắn đang lỗi / chưa đồng bộ. */
-    function flushText(index: number = current): void {
-        const pending = pendingText.current;
-        if (pending !== null) {
-            window.clearTimeout(pending.timer);
-            pendingText.current = null;
-            if (
-                (sentText.current[pending.questionId] ?? '') === pending.text
-                && failedSavesRef.current[pending.questionId] === undefined
-                && (queuedCount.current[pending.questionId] ?? 0) === 0
-            ) {
-                return;
-            }
-            enqueueSave(pending.questionId, pending.position, pending.text);
-            return;
-        }
-        const active = questions[index];
-        if (active === undefined || active.type !== 'SHORT_ANSWER') {
-            return;
-        }
-        if ((queuedCount.current[active.questionId] ?? 0) > 0) {
-            return;
-        }
-        const currentAnswer = answersRef.current[active.questionId];
-        const currentText = typeof currentAnswer === 'string' ? currentAnswer : '';
-        const hasFailed = failedSavesRef.current[active.questionId] !== undefined;
-        const hasUnsent = currentAnswer !== undefined && currentText !== (sentText.current[active.questionId] ?? '');
-        if (hasFailed || hasUnsent) {
-            enqueueSave(active.questionId, index + 1, currentText);
-        }
-    }
-
-    function typeAnswer(questionId: number, position: number, text: string): void {
-        if (pendingText.current !== null && pendingText.current.questionId !== questionId) {
-            flushText();
-        }
-        const next = { ...answersRef.current, [questionId]: text };
-        answersRef.current = next;
-        setAnswers(next);
-        if (pendingText.current !== null) {
-            window.clearTimeout(pendingText.current.timer);
-        }
-        pendingText.current = { questionId, position, text, timer: window.setTimeout(() => flushText(), TEXT_SAVE_DELAY_MS) };
-    }
-
-    function retryFailedSaves(): Promise<void> {
-        flushText();
-        for (const [questionIdKey, entry] of Object.entries(failedSavesRef.current)) {
-            const questionId = Number(questionIdKey);
-            if ((queuedCount.current[questionId] ?? 0) > 0) {
-                continue;
-            }
-            const latestAnswer = answersRef.current[questionId] ?? entry.answer;
-            enqueueSave(questionId, entry.position, latestAnswer);
-        }
-        return saves.current;
-    }
-
-    // Chuyển câu (bằng nút, phím hay danh sách câu) thì lưu ngay câu vừa gõ.
-    useEffect(() => () => flushText(current), [current]);
+    // Chuyển câu (bằng nút, phím hay danh sách câu) hoặc rời màn làm bài thì lưu ngay câu vừa gõ.
+    useEffect(() => () => saving.flush(), [current]);
 
     const submit = useMutation({
         mutationFn: async (mode: 'manual' | 'timeout') => {
-            flushText();
-            let settled: Promise<void>;
-            do {
-                settled = saves.current;
-                await settled;
-            } while (settled !== saves.current);
-            if (Object.keys(failedSavesRef.current).length > 0) {
-                await retryFailedSaves();
-                do {
-                    settled = saves.current;
-                    await settled;
-                } while (settled !== saves.current);
-            }
-            const remainingFailed = Object.values(failedSavesRef.current)
-                .sort((a, b) => a.position - b.position);
-            if (mode === 'manual' && remainingFailed.length > 0) {
-                const positions = remainingFailed.map((item) => item.position).join(', ');
+            const unsaved = await saving.settle();
+            if (mode === 'manual' && unsaved.length > 0) {
                 throw new Error(
-                    `Chưa lưu được câu ${positions}. Vui lòng kiểm tra mạng rồi thử lại trước khi nộp bài.`,
+                    `Chưa lưu được câu ${unsaved.join(', ')}. Vui lòng kiểm tra mạng rồi thử lại trước khi nộp bài.`,
                 );
             }
             return submitAttempt(attempt.id);
@@ -347,8 +167,6 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
             }
         },
     });
-
-    const remaining = remainingMs(attempt.deadline, attempt.serverTime, attempt.receivedAt, now);
 
     useEffect(() => {
         const timer = setInterval(() => setNow(elapsedNow()), 1000);
@@ -463,8 +281,6 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const left = total - done;
     const progressPct = total > 0 ? Math.round((done / total) * 100) : 0;
 
-    const timeUp = remaining === 0;
-
     // Giữ thứ tự câu đang xem (từ 1) và câu vừa gửi gần nhất trong ref để đồng bộ giữa nhịp 15s và lúc đổi câu.
     const currentQuestion = current + 1;
     const currentQuestionRef = useRef(currentQuestion);
@@ -537,9 +353,9 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
             }
             event.preventDefault();
             if (action.kind === 'pick' && question.type === 'MULTIPLE_CHOICE') {
-                toggle(question.questionId, current + 1, action.option);
+                toggle(question.questionId, action.option);
             } else if (action.kind === 'pick') {
-                pick(question.questionId, current + 1, action.option);
+                saving.choose(question.questionId, action.option);
             } else {
                 setCurrent((index) => Math.min(total - 1, Math.max(0, index + action.delta)));
             }
@@ -570,14 +386,12 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const flaggedIndexes = questions.flatMap((q, index) => (flags.has(q.questionId) ? [index] : []));
     const needsReview = unansweredIndexes.length + partialIndexes.length + flaggedIndexes.length > 0;
     const flagged = flags.has(question.questionId);
-    const failedList = Object.values(failedSaves).sort((a, b) => a.position - b.position);
-    const hasFailedSaves = failedList.length > 0;
-    const failedPositions = failedList.map((item) => item.position).join(', ');
-    const isSaving = inFlightCount > 0;
+    const hasFailedSaves = saving.failedPositions.length > 0;
+    const isSaving = Object.keys(saving.state.queued).length > 0;
     const saveIsError = (hasFailedSaves && !timeUp) || (timeUp && submit.isError);
     const saveText = timeUp
         ? (submit.isError ? 'Hết giờ, chưa nộp được bài.' : 'Hết giờ, đang chốt bài…')
-        : hasFailedSaves ? `Chưa lưu được câu ${failedPositions}. Kiểm tra mạng rồi thử lại.`
+        : hasFailedSaves ? `Chưa lưu được câu ${saving.failedPositions.join(', ')}. Hệ thống đang tự thử lại, hãy kiểm tra mạng.`
         : isSaving ? 'Đang lưu…'
         : lastSavedAt !== null ? `Đã lưu lúc ${formatTimeOfDay(lastSavedAt)}`
             // Chưa lưu câu nào thì để trống: header chỉ báo trạng thái lưu thật, không nhắc cách lưu.
@@ -593,14 +407,10 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     const isLast = current === total - 1;
     const allAnswered = left === 0;
 
-    // Trạng thái lưu ngay dưới ô trả lời ngắn, để học sinh không phải nhìn lên header. Đọc ref trong lúc render được
-    // vì mỗi lần gõ, bắt đầu hay xong một lần lưu đều đổi state và vẽ lại.
-    const textValue = typeof answers[question.questionId] === 'string' ? answers[question.questionId] as string : '';
-    const textState = failedSaves[question.questionId] !== undefined ? 'failed'
-        : pendingText.current?.questionId === question.questionId || (queuedCount.current[question.questionId] ?? 0) > 0
-            ? 'saving'
-            : textValue !== '' && textValue === (sentText.current[question.questionId] ?? '') ? 'saved'
-                : 'idle';
+    // Trạng thái lưu ngay dưới ô trả lời ngắn, để học sinh không phải nhìn lên header.
+    const currentAnswer = answers[question.questionId];
+    const textValue = typeof currentAnswer === 'string' ? currentAnswer : '';
+    const textState = saveStateOf(saving.state, question.questionId);
     const textStateLabel = {
         failed: 'Chưa lưu được, kiểm tra mạng',
         saving: 'Đang lưu…',
@@ -677,7 +487,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                 <button
                                     type="button"
                                     className={styles.retrySaveButton}
-                                    onClick={() => void retryFailedSaves()}
+                                    onClick={() => saving.flush()}
                                 >
                                     Thử lưu lại
                                 </button>
@@ -819,9 +629,9 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                                 aria-describedby="text-answer-meta"
                                                 disabled={timeUp}
                                                 value={textValue}
-                                                onChange={(event) => typeAnswer(question.questionId, current + 1, event.target.value)}
-                                                onBlur={() => flushText(current)}
-                                                onPressEnter={() => flushText(current)}
+                                                onChange={(event) => saving.type(question.questionId, event.target.value)}
+                                                onBlur={saving.flush}
+                                                onPressEnter={saving.flush}
                                             />
                                             <div id="text-answer-meta" className={styles.textMeta}>
                                                 <span className={
@@ -850,7 +660,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                                     return isTrueFalseValue(value) ? value.trueFalse : null;
                                                 })()}
                                                 disabled={timeUp}
-                                                onChoose={(index, flag) => chooseTrueFalse(question.questionId, current + 1, index, flag)}
+                                                onChoose={(index, flag) => chooseTrueFalse(question.questionId, index, flag)}
                                             />
                                         </div>
                                     ) : question.type === 'MULTIPLE_CHOICE' ? (
@@ -868,7 +678,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                                             className={styles.optionInput}
                                                             checked={checked}
                                                             disabled={timeUp}
-                                                            onChange={() => toggle(question.questionId, current + 1, index)}
+                                                            onChange={() => toggle(question.questionId, index)}
                                                         />
                                                         <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
                                                         <span className={styles.optionText}>
@@ -895,7 +705,7 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                                                             name={`answer-${question.questionId}`}
                                                             checked={checked}
                                                             disabled={timeUp}
-                                                            onChange={() => pick(question.questionId, current + 1, index)}
+                                                            onChange={() => saving.choose(question.questionId, index)}
                                                         />
                                                         <span aria-hidden="true" className={styles.optionLetter}>{LETTERS[index]}</span>
                                                         <span className={styles.optionText}>
