@@ -24,7 +24,7 @@ test('biến CSS trong global.css khớp với tokens.ts', () => {
 });
 
 test('theme Ant Design đồng bộ các token chính từ tokens.ts', () => {
-    const theme = createTheme(color);
+    const theme = createTheme();
     expect(theme.token?.colorPrimary).toBe(color.primary);
     expect(theme.token?.colorTextPlaceholder).toBe(color.textMuted);
     expect(theme.token?.boxShadowSecondary).toBe(shadow.overlay);
@@ -60,7 +60,7 @@ test.each(textPairs(darkColor))('chế độ tối: cặp màu chữ %s đạt t
 });
 
 test('Ant Design ở chế độ tối dùng đúng màu trong tokens.ts, không phải màu tự pha lại', () => {
-    const token = antdTheme.getDesignToken(createTheme(darkColor, true));
+    const token = antdTheme.getDesignToken(createTheme(true));
     expect(token.colorPrimary).toBe(darkColor.primary);
     expect(token.colorError).toBe(darkColor.danger);
     expect(token.colorBgContainer).toBe(darkColor.surface);
@@ -68,7 +68,7 @@ test('Ant Design ở chế độ tối dùng đúng màu trong tokens.ts, không
 });
 
 test('màn cảm ứng: nút và ô nhập cao ít nhất 44px, nút nhỏ 40px', () => {
-    const token = antdTheme.getDesignToken(createTheme(color, false, true));
+    const token = antdTheme.getDesignToken(createTheme(false, true));
     expect(token.controlHeight).toBeGreaterThanOrEqual(44);
     expect(token.controlHeightSM).toBeGreaterThanOrEqual(40);
 });

@@ -17,7 +17,8 @@
     padding: 0 var(--space-6);
     line-height: var(--line-height-normal);
     background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
+    /* Viền nhấn theo mùa; tắt mùa thì cùng màu với các viền khác. */
+    border-bottom: 2px solid var(--color-season-border);
 }
 
 /* Trừ padding ngang của khung nội dung (.studentContent) để logo thẳng mép với nội dung. */

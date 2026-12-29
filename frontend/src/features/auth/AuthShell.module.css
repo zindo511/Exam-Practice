@@ -13,8 +13,8 @@
     justify-content: space-between;
     gap: var(--space-10);
     padding: var(--space-10) var(--space-12);
-    border-right: 1px solid var(--color-primary-border);
-    background: var(--color-primary-soft);
+    border-right: 1px solid var(--color-season-border);
+    background: var(--color-season-soft);
 }
 
 .pitch {
@@ -41,7 +41,7 @@
 
 .points dt {
     font-weight: 600;
-    color: var(--color-primary);
+    color: var(--color-season-accent);
 }
 
 .points dd {
@@ -54,7 +54,7 @@
     display: grid;
     gap: var(--space-3);
     padding: var(--space-5) var(--space-6);
-    border: 1px solid var(--color-primary-border);
+    border: 1px solid var(--color-season-border);
     border-radius: var(--radius-card);
     background: var(--color-surface);
 }
@@ -87,8 +87,8 @@
 
 .bubbleFilled {
     composes: bubble;
-    border-color: var(--color-primary);
-    background: var(--color-primary);
+    border-color: var(--color-season-accent);
+    background: var(--color-season-accent);
     color: var(--color-text-on-primary);
 }
 
