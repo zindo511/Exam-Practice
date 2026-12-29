@@ -146,7 +146,7 @@ function NotificationPanel({ unreadCount, onClose }: { unreadCount: number; onCl
 const LOOK: Record<NotificationType, { icon: ReactNode; tone: string | undefined }> = {
     EXAM_ASSIGNED: { icon: <CalendarOutlined />, tone: styles.tonePrimary },
     EXAM_CANCELLED: { icon: <StopOutlined />, tone: styles.toneDanger },
-    RESULTS_PUBLISHED: { icon: <TrophyOutlined />, tone: styles.toneWarning },
+    RESULTS_PUBLISHED: { icon: <TrophyOutlined />, tone: styles.tonePrimary },
     CLASS_APPROVED: { icon: <TeamOutlined />, tone: styles.toneSuccess },
     ATTEMPT_FINISHED: { icon: <FileDoneOutlined />, tone: styles.toneSuccess },
     CLASS_JOIN_REQUESTED: { icon: <UserAddOutlined />, tone: styles.toneWarning },

@@ -602,161 +602,6 @@ h2.questionNumber {
     color: var(--color-text);
 }
 
-/* Đệm 6px để cờ (-5px) và viền câu đang xem không bị cắt khi danh sách câu dài cần cuộn. */
-.palette {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--space-2);
-    padding: 6px;
-    margin: -6px;
-    overflow-y: auto;
-}
-
-/* Tiêu đề phần chen giữa các ô, chiếm trọn một hàng của lưới (ADR-0034). */
-.paletteGroup {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    min-width: 0;
-    margin-top: var(--space-2);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    color: var(--color-text);
-    white-space: nowrap;
-}
-
-.paletteGroup:first-child {
-    margin-top: 0;
-}
-
-.paletteGroupTitle {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-weight: 400;
-    color: var(--color-text-secondary);
-}
-
-.cell {
-    position: relative;
-    height: 40px;
-    padding: 0;
-    box-sizing: border-box;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-control);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition:
-        border-color var(--transition-fast),
-        background-color var(--transition-fast),
-        box-shadow var(--transition-fast);
-}
-
-button.cell,
-button.cellAnswered {
-    cursor: pointer;
-}
-
-button.cell:hover {
-    border-color: var(--color-primary-border);
-    background: var(--color-primary-subtle);
-}
-
-.cellAnswered {
-    composes: cell;
-    border-color: var(--color-primary-border);
-    background: var(--color-primary-soft);
-    color: var(--color-primary);
-}
-
-button.cellAnswered:hover {
-    border-color: var(--color-primary);
-    background: var(--color-primary-soft);
-}
-
-/*
- * Câu đúng sai làm dở (còn ý chưa chọn, ADR-0034): tô nửa ô theo đường chéo và viền nét đứt, để khác hẳn ô đã trả
- * lời mà không chỉ dựa vào màu.
- */
-.cellPartial {
-    composes: cell;
-    border-style: dashed;
-    border-color: var(--color-primary);
-    background: linear-gradient(135deg, var(--color-primary-border) 50%, var(--color-surface) 50%);
-    color: var(--color-text);
-}
-
-button.cellPartial:hover {
-    border-color: var(--color-primary);
-}
-
-/* Câu đang xem: tô đậm và có vòng viền ngoài, để khác ô đã trả lời cả về hình chứ không chỉ về màu. */
-.cellCurrent,
-button.cellCurrent:hover {
-    border-color: var(--color-primary);
-    background: var(--color-primary);
-    color: var(--color-text-on-primary);
-    box-shadow: 0 0 0 1px var(--color-surface), 0 0 0 3px var(--color-primary);
-}
-
-/* Chú thích xuống dòng theo bề rộng thật của khung, không ép hai cột (chữ dài bị tràn ra ngoài khung). */
-.legend {
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-divider);
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-}
-
-.legend > div {
-    display: flex;
-    white-space: nowrap;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.swatch {
-    flex: none;
-    width: 14px;
-    height: 14px;
-    box-sizing: border-box;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-border-strong);
-    background: var(--color-surface);
-}
-
-.swatchAnswered {
-    composes: swatch;
-    border-color: var(--color-primary-border);
-    background: var(--color-primary-soft);
-    color: var(--color-primary);
-    display: grid;
-    place-items: center;
-    font-size: 9px;
-}
-
-.swatchPartial {
-    composes: swatch;
-    border-style: dashed;
-    border-color: var(--color-primary);
-    background: linear-gradient(135deg, var(--color-primary-border) 50%, var(--color-surface) 50%);
-}
-
-.swatchCurrent {
-    composes: swatch;
-    border-color: var(--color-primary);
-    background: var(--color-primary);
-}
-
 .dialogTitle {
     font-size: var(--font-size-xl);
     font-weight: 700;
@@ -862,27 +707,6 @@ button.cellCurrent:hover {
     background: var(--color-flag-bg);
     border-color: var(--color-flag);
     color: var(--color-flag);
-}
-
-/* Góc trên phải ô: câu cắm cờ. Góc dưới phải: câu đã trả lời. */
-.cellFlag {
-    position: absolute;
-    top: -5px;
-    right: -5px;
-    padding: 2px;
-    border-radius: var(--radius-sm);
-    background: var(--color-surface);
-    font-size: var(--font-size-xs);
-    line-height: 1;
-    color: var(--color-flag);
-}
-
-.cellCheck {
-    position: absolute;
-    right: 3px;
-    bottom: 3px;
-    font-size: 9px;
-    line-height: 1;
 }
 
 .legendFlag {
@@ -1067,7 +891,6 @@ button.cellCurrent:hover {
 @media (prefers-reduced-motion: reduce) {
     .option,
     .optionLetter,
-    .cell,
     .flagOff,
     .jumpCell {
         transition: none;

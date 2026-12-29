@@ -567,129 +567,6 @@ h3.partHeading strong {
     gap: var(--space-4);
 }
 
-.palette {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
-    gap: var(--space-2);
-    overflow-y: auto;
-}
-
-/* Nhãn phần chen giữa các ô, chiếm trọn một hàng của lưới. */
-.paletteGroup {
-    grid-column: 1 / -1;
-    margin-top: var(--space-1);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    color: var(--color-text-secondary);
-}
-
-.paletteGroup:first-child {
-    margin-top: 0;
-}
-
-.cell {
-    height: 40px;
-    border-radius: var(--radius-control);
-    border: 1px solid transparent;
-    font: inherit;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
-    transition: filter var(--transition-fast);
-}
-
-.cell:hover {
-    filter: brightness(0.96);
-}
-
-.cell_correct {
-    composes: cell;
-    background: var(--color-success-bg-strong);
-    border-color: var(--color-success);
-    color: var(--correct-text);
-}
-
-.cell_wrong {
-    composes: cell;
-    background: var(--wrong-bg);
-    border-color: var(--color-danger);
-    color: var(--wrong-text);
-}
-
-.cell_blank {
-    composes: cell;
-    background: var(--blank-bg);
-    border: 1px dashed var(--blank-border);
-    color: var(--blank-text);
-}
-
-.cell_partial {
-    composes: cell;
-    background: linear-gradient(135deg, var(--color-warning-bg-strong) 50%, var(--color-surface) 50%);
-    border-color: var(--color-warning);
-    color: var(--color-warning-text);
-}
-
-.cell_voided {
-    composes: cell;
-    background: var(--color-primary-soft);
-    border-color: var(--color-primary-border);
-    color: var(--color-primary);
-}
-
-.legend {
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-divider);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2) var(--space-3);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-}
-
-.legend > div {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.swatch {
-    width: 14px;
-    height: 14px;
-    border-radius: var(--radius-sm);
-    border: 1px solid transparent;
-}
-
-.swatch_correct {
-    composes: swatch;
-    background: var(--color-success-bg-strong);
-    border-color: var(--color-success);
-}
-
-.swatch_wrong {
-    composes: swatch;
-    background: var(--wrong-bg);
-    border-color: var(--color-danger);
-}
-
-.swatch_blank {
-    composes: swatch;
-    background: var(--blank-bg);
-    border: 1px dashed var(--blank-border);
-}
-
-.swatch_partial {
-    composes: swatch;
-    background: linear-gradient(135deg, var(--color-warning-bg-strong) 50%, var(--color-surface) 50%);
-    border-color: var(--color-warning);
-}
-
-.swatch_voided {
-    composes: swatch;
-    background: var(--color-primary-soft);
-    border-color: var(--color-primary-border);
-}
-
 @media (max-width: 768px) {
     .hero,
     .reviewPanel,
@@ -730,7 +607,6 @@ h3.partHeading strong {
 
 @media (prefers-reduced-motion: reduce) {
     .questionCard,
-    .cell,
     .attemptTab,
     .backLink {
         transition: none;

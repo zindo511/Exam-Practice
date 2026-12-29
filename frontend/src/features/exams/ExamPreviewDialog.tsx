@@ -13,11 +13,12 @@ import { ExplanationBox } from '../../shared/ExplanationBox';
 import { MathText } from '../../shared/math/MathText';
 import { OptionImage, QuestionImage } from '../../shared/QuestionImage';
 import type { TrueFalseValue } from '../attempt/api';
-import { chooseStatement, correctStatements, isAnswered, isTrueFalseValue } from '../attempt/answerState';
+import { answerState, chooseStatement, correctStatements, isAnswered, isTrueFalseValue } from '../attempt/answerState';
 import { keyAction } from '../attempt/examKeys';
 import { TrueFalseInput } from '../attempt/TrueFalseInput';
 import { QUESTION_TYPE_LABELS } from '../questions/api';
 import { isCorrectOption as isKeyOption } from '../questions/optionKeys';
+import { QuestionGrid, type GridState } from '../questions/QuestionGrid';
 import { AcceptedAnswers } from '../questions/QuestionOptions';
 import type { DraftQuestion } from './examQuestions';
 import styles from './ExamPreviewDialog.module.css';
@@ -36,6 +37,26 @@ type Props = {
 
 /** Lựa chọn (trắc nghiệm), các lựa chọn (nhiều đáp án), đúng sai từng ý hoặc text đã gõ (trả lời ngắn). */
 type PreviewValue = number | number[] | TrueFalseValue | string;
+
+/** Ô của câu trên bảng số câu; hiện đáp án thì tô theo kết quả, như trang kết quả của học sinh. */
+function cellOf(question: DraftQuestion, value: PreviewValue | undefined, showAnswers: boolean): { state: GridState; text: string } {
+    const answer = answerState(value);
+    if (answer === 'empty') {
+        return { state: 'empty', text: 'chưa chọn' };
+    }
+    if (!showAnswers) {
+        return answer === 'partial'
+            ? { state: 'incomplete', text: 'còn ý chưa chọn' }
+            : { state: 'answered', text: 'đã chọn' };
+    }
+    if (isPickedCorrect(question, value)) {
+        return { state: 'correct', text: 'đã chọn, đúng' };
+    }
+    // Câu đúng sai chỉ cần đúng một ý là đã có điểm (ADR-0034).
+    return isTrueFalseValue(value) && correctStatements(value.trueFalse, question.correctFlags ?? []) > 0
+        ? { state: 'partial', text: 'đã chọn, đúng một phần' }
+        : { state: 'wrong', text: 'đã chọn, chưa đúng' };
+}
 
 function isPickedCorrect(question: DraftQuestion, value: PreviewValue | undefined): boolean {
     if (!isAnswered(value)) {
@@ -72,6 +93,7 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
     const [showAnswers, setShowAnswers] = useState(false);
 
     const total = questions.length;
+    const hasTrueFalse = questions.some((q) => q.type === 'TRUE_FALSE');
     const safeCurrent = total === 0 ? 0 : Math.min(current, total - 1);
     const question = questions[safeCurrent];
     const answeredCount = questions.filter((q) => isAnswered(picked[q.id])).length;
@@ -256,47 +278,33 @@ export function ExamPreviewDialog({ title, durationMinutes, questions, onClose }
                                 <h3 className={styles.paletteTitle}>Danh sách câu</h3>
                                 <div className={styles.paletteProgress}>Đã chọn <strong>{answeredCount}/{total}</strong></div>
                             </div>
-                            <nav aria-label="Danh sách câu" className={styles.palette}>
-                                {questions.map((q, index) => {
-                                    const value = picked[q.id];
-                                    const answered = isAnswered(value);
-                                    const correct = showAnswers && answered && isPickedCorrect(q, value);
-                                    const wrong = showAnswers && answered && !correct;
-                                    const here = index === safeCurrent;
-                                    const stateClass = correct
-                                        ? styles.cellCorrect
-                                        : wrong
-                                            ? styles.cellWrong
-                                            : answered
-                                                ? styles.cellAnswered
-                                                : styles.cell;
-                                    return (
-                                        <button
-                                            key={q.id}
-                                            type="button"
-                                            className={here ? `${stateClass} ${styles.cellCurrent}` : stateClass}
-                                            aria-label={`Câu ${index + 1}, ${answered ? (correct ? 'đã chọn, đúng' : wrong ? 'đã chọn, chưa đúng' : 'đã chọn') : 'chưa chọn'}${here ? ', đang xem' : ''}`}
-                                            aria-current={here ? 'true' : undefined}
-                                            onClick={() => setCurrent(index)}
-                                        >
-                                            {index + 1}
-                                        </button>
-                                    );
+                            <QuestionGrid
+                                onSelect={setCurrent}
+                                cells={questions.map((q, index) => {
+                                    const { state, text } = cellOf(q, picked[q.id], showAnswers);
+                                    return {
+                                        key: q.id,
+                                        number: index + 1,
+                                        state,
+                                        label: `Câu ${index + 1}, ${text}`,
+                                        current: index === safeCurrent,
+                                    };
                                 })}
-                            </nav>
-                            <div className={styles.legend}>
-                                <div><span aria-hidden="true" className={styles.swatchCurrent} />Câu đang xem</div>
-                                <div><span aria-hidden="true" className={styles.swatch} />Chưa chọn</div>
-                                {!showAnswers && (
-                                    <div><span aria-hidden="true" className={styles.swatchAnswered} />Đã chọn thử</div>
-                                )}
-                                {showAnswers && (
-                                    <>
-                                        <div><span aria-hidden="true" className={styles.swatchCorrect} />Chọn đúng</div>
-                                        <div><span aria-hidden="true" className={styles.swatchWrong} />Chọn chưa đúng</div>
-                                    </>
-                                )}
-                            </div>
+                                legend={[
+                                    ...(showAnswers
+                                        ? [
+                                            { mark: 'correct', text: 'Chọn đúng' },
+                                            ...(hasTrueFalse ? [{ mark: 'partial', text: 'Đúng một phần' } as const] : []),
+                                            { mark: 'wrong', text: 'Chọn chưa đúng' },
+                                        ] as const
+                                        : [
+                                            { mark: 'answered', text: 'Đã chọn thử' },
+                                            ...(hasTrueFalse ? [{ mark: 'incomplete', text: 'Còn ý chưa chọn' } as const] : []),
+                                        ] as const),
+                                    { mark: 'empty', text: 'Chưa chọn' },
+                                    { mark: 'current', text: 'Câu đang xem' },
+                                ]}
+                            />
                         </aside>
                     </div>
                 ) : (

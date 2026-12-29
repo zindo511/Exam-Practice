@@ -52,7 +52,7 @@
 /* Sắp hết giờ: đổi màu viền và số, kèm nhãn chữ để không chỉ dựa vào màu. */
 .openCardSoon {
     composes: openCard;
-    border-top-color: var(--color-warning-accent);
+    border-top-color: var(--color-danger);
 }
 
 .openHead {
@@ -117,7 +117,7 @@
 }
 
 .openCardSoon .metric:first-child .metricValue {
-    color: var(--color-warning-text);
+    color: var(--color-danger-text);
 }
 
 .track {

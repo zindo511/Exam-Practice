@@ -13,6 +13,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import { DIFFICULTY_LABELS } from '../questions/api';
 import { partOf, splitParts } from '../questions/examParts';
+import { QuestionGrid, type GridState } from '../questions/QuestionGrid';
 import { BrandLogo } from '../../shared/BrandLogo';
 import { ApiError } from '../../shared/http';
 import { initials } from '../../shared/initials';
@@ -29,7 +30,7 @@ import {
 } from './api';
 import { questionLayout } from './questionLayout';
 import styles from './Attempt.module.css';
-import { answerState, chooseStatement, isAnswered, isTrueFalseValue } from './answerState';
+import { answerState, chooseStatement, isAnswered, isTrueFalseValue, type AnswerState } from './answerState';
 import { elapsedNow, formatTimeOfDay, remainingMs } from './clock';
 import { ExamIsland } from './ExamIsland';
 import { keyAction, loadFlags, saveFlags } from './examKeys';
@@ -45,6 +46,13 @@ const MAX_TEXT_ANSWER = 200;
 
 /** Còn từ 5 phút trở xuống thì đồng hồ chuyển đỏ. */
 const WARN_MS = 5 * 60_000;
+
+/** Ô trên bảng số câu theo trạng thái trả lời. */
+const CELL: Record<AnswerState, { state: GridState; text: string }> = {
+    empty: { state: 'empty', text: 'chưa trả lời' },
+    partial: { state: 'incomplete', text: 'còn ý chưa chọn' },
+    done: { state: 'answered', text: 'đã trả lời' },
+};
 
 /** Mất focus quá bao lâu thì mới báo giáo viên (giám sát), để lỡ bấm ra ngoài một chút không bị tính. */
 const FOCUS_GRACE_MS = 2000;
@@ -412,55 +420,29 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
     }[textState];
 
     const paletteContent = (onSelect: (index: number) => void) => (
-        <>
-            <nav aria-label="Danh sách câu" className={styles.palette}>
-                {questions.map((q, index) => {
-                    const part = parts.length > 1 ? parts.find((p) => p.first === index) : undefined;
-                    const state = answerState(answers[q.questionId]);
-                    const here = index === current;
-                    const isFlagged = flags.has(q.questionId);
-                    const cls = [
-                        state === 'done' ? styles.cellAnswered : state === 'partial' ? styles.cellPartial : styles.cell,
-                        here ? styles.cellCurrent : '',
-                    ].join(' ');
-                    const cell = (
-                        <button
-                            key={q.questionId}
-                            type="button"
-                            className={cls}
-                            aria-label={`Câu ${index + 1}, ${
-                                state === 'done' ? 'đã trả lời' : state === 'partial' ? 'còn ý chưa chọn' : 'chưa trả lời'
-                            }${isFlagged ? ', đánh dấu xem lại' : ''}`}
-                            aria-current={here ? 'true' : undefined}
-                            onClick={() => onSelect(index)}
-                        >
-                            {index + 1}
-                            {state === 'done' && <CheckOutlined aria-hidden="true" className={styles.cellCheck} />}
-                            {isFlagged && <FlagFilled aria-hidden="true" className={styles.cellFlag} />}
-                        </button>
-                    );
-                    if (part === undefined) {
-                        return cell;
-                    }
-                    return [
-                        <div key={`part-${index}`} className={styles.paletteGroup} title={part.title}>
-                            {part.label}
-                            <span className={styles.paletteGroupTitle}>{part.title}</span>
-                        </div>,
-                        cell,
-                    ];
-                })}
-            </nav>
-            <div className={styles.legend}>
-                <div><span aria-hidden="true" className={styles.swatchAnswered}><CheckOutlined /></span>Đã trả lời</div>
-                {hasTrueFalse && (
-                    <div><span aria-hidden="true" className={styles.swatchPartial} />Còn ý chưa chọn</div>
-                )}
-                <div><span aria-hidden="true" className={styles.swatch} />Chưa trả lời</div>
-                <div><span aria-hidden="true" className={styles.swatchCurrent} />Câu đang xem</div>
-                <div><FlagFilled aria-hidden="true" className={styles.legendFlag} />Đánh dấu xem lại</div>
-            </div>
-        </>
+        <QuestionGrid
+            parts={parts}
+            onSelect={onSelect}
+            cells={questions.map((q, index) => {
+                const { state, text } = CELL[answerState(answers[q.questionId])];
+                const flagged = flags.has(q.questionId);
+                return {
+                    key: q.questionId,
+                    number: index + 1,
+                    state,
+                    label: `Câu ${index + 1}, ${text}${flagged ? ', đánh dấu xem lại' : ''}`,
+                    current: index === current,
+                    flagged,
+                };
+            })}
+            legend={[
+                { mark: 'answered', text: 'Đã trả lời' },
+                ...(hasTrueFalse ? [{ mark: 'incomplete', text: 'Còn ý chưa chọn' } as const] : []),
+                { mark: 'empty', text: 'Chưa trả lời' },
+                { mark: 'current', text: 'Câu đang xem' },
+                { mark: 'flag', text: 'Đánh dấu xem lại' },
+            ]}
+        />
     );
 
     // Nút nộp là nút tô đặc duy nhất trên màn; "Câu tiếp" chỉ có viền nên không lẫn. Làm hết câu thì có dấu tích.

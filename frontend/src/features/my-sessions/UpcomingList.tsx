@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { App, Button } from 'antd';
-import { ArrowRightOutlined, CalendarOutlined, ClockCircleOutlined } from '@ant-design/icons';
+import { AlertFilled, ArrowRightOutlined, CalendarOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { DateLeaf } from '../../shared/DateLeaf';
@@ -140,7 +140,7 @@ function Countdown({ session, now }: { session: MySession; now: Date }) {
     const left = timeLeft(session.endAt, now);
     return (
         <div className={left.closingSoon ? styles.timeLeftSoon : styles.timeLeft}>
-            <ClockCircleOutlined aria-hidden="true" />{' '}
+            {left.closingSoon ? <AlertFilled aria-hidden="true" /> : <ClockCircleOutlined aria-hidden="true" />}{' '}
             {Date.parse(session.endAt) <= now.getTime() ? 'Đã tới giờ đóng' : `Kỳ thi đóng sau ${left.text}`}
         </div>
     );

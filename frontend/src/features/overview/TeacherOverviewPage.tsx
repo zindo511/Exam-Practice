@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Button, Flex } from 'antd';
 import {
+    AlertFilled,
     CalendarOutlined,
     CheckCircleOutlined,
-    ClockCircleOutlined,
     EyeOutlined,
     PlusOutlined,
     TeamOutlined,
@@ -204,7 +204,7 @@ function OpenCard({ session, now }: { session: Session; now: Date }) {
                     </span>
                 </div>
                 {left.closingSoon
-                    ? <StatusTag tone="warning" icon={<ClockCircleOutlined aria-hidden="true" />}>Sắp hết giờ</StatusTag>
+                    ? <StatusTag tone="danger" icon={<AlertFilled aria-hidden="true" />}>Sắp hết giờ</StatusTag>
                     : <SessionStatusTag status={session.status} />}
             </div>
 
