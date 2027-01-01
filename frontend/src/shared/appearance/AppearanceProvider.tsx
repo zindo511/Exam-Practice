@@ -4,10 +4,10 @@ import {
 import { ConfigProvider } from 'antd';
 import viVN from 'antd/locale/vi_VN';
 import { createTheme } from '../../theme';
-import { colorVars, darkColor, color, darkShadow, shadow } from '../../tokens';
+import { colorVars, darkShadow, shadow } from '../../tokens';
 import { isDark, loadColorMode, saveColorMode, systemDark, touchDevice, type ColorMode } from './colorMode';
 import {
-    loadSeasonChoice, paletteOf, resolveSeason, saveSeasonChoice, type Season, type SeasonChoice,
+    colorsOf, loadSeasonChoice, resolveSeason, saveSeasonChoice, type Season, type SeasonChoice,
 } from './seasons';
 
 type Appearance = {
@@ -29,7 +29,7 @@ const AppearanceContext = createContext<Appearance>({
 });
 
 /**
- * Chế độ sáng / tối và màu theo mùa. Đổi màu ở cả Ant Design lẫn biến CSS, để hai bên luôn cùng một bảng màu; CSS module
+ * Chế độ sáng / tối và màu trang trí theo mùa (màu nút, link không đổi theo mùa). Đổi màu ở cả Ant Design lẫn biến CSS, để hai bên luôn cùng một bảng màu; CSS module
  * chỉ dùng biến nên không cần viết riêng cho chế độ tối.
  */
 export function AppearanceProvider({ children }: { children: ReactNode }) {
@@ -38,10 +38,10 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     const dark = isDark(colorMode, useSyncExternalStore(systemDark.subscribe, systemDark.get));
     const season = resolveSeason(seasonChoice, new Date());
     const touch = useSyncExternalStore(touchDevice.subscribe, touchDevice.get);
-    const theme = useMemo(() => createTheme(paletteOf(season, dark), dark, touch), [season, dark, touch]);
+    const theme = useMemo(() => createTheme(dark, touch), [dark, touch]);
 
     useLayoutEffect(() => {
-        const colors = { ...(dark ? darkColor : color), ...paletteOf(season, dark) };
+        const colors = colorsOf(season, dark);
         const root = document.documentElement;
         for (const [name, value] of Object.entries(colorVars(colors, dark ? darkShadow : shadow))) {
             root.style.setProperty(name, value);
@@ -50,7 +50,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
         root.style.colorScheme = dark ? 'dark' : 'light';
         // Màu thanh trình duyệt trên điện thoại.
         document.querySelector('meta[name="theme-color"]')
-            ?.setAttribute('content', dark ? darkColor.surface : colors.primary);
+            ?.setAttribute('content', dark ? colors.surface : colors.primary);
     }, [season, dark]);
 
     const appearance = useMemo<Appearance>(() => ({

@@ -42,8 +42,9 @@ function CurrentPath() {
 }
 
 function renderBell() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
-        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <QueryClientProvider client={client}>
             <MemoryRouter initialEntries={['/teacher/exams']}>
                 <NotificationBell />
                 <Link to="/teacher/classrooms">Lớp học</Link>
@@ -51,6 +52,7 @@ function renderBell() {
             </MemoryRouter>
         </QueryClientProvider>,
     );
+    return client;
 }
 
 /** Nút chuông ở thanh đầu trang. */
@@ -147,6 +149,21 @@ describe('NotificationBell', () => {
         fireEvent.click(bell());
 
         expect(isRinging()).toBe(false);
+    });
+
+    it('rung đủ lượt thì đứng yên, có thêm thông báo mới lại rung', async () => {
+        serve([unread]);
+        const client = renderBell();
+        await screen.findByRole('button', { name: 'Thông báo, 1 chưa đọc' });
+
+        // jsdom không có AnimationEvent nên React nghe tên sự kiện có tiền tố.
+        fireEvent(bell().querySelector('.anticon-bell')!, new Event('webkitAnimationEnd', { bubbles: true }));
+        expect(isRinging()).toBe(false);
+
+        serve([unread, { ...unread, id: 3 }]);
+        await client.invalidateQueries();
+        await screen.findByRole('button', { name: 'Thông báo, 2 chưa đọc' });
+        expect(isRinging()).toBe(true);
     });
 
     it('đã đọc hết thì đứng yên', async () => {

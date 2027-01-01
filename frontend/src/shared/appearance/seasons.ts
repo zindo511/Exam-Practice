@@ -1,4 +1,4 @@
-import { color, darkColor } from '../../tokens';
+import { color, darkColor, type Colors } from '../../tokens';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
@@ -16,85 +16,29 @@ export const SEASON_LABELS: Record<SeasonChoice, string> = {
 
 export const SEASON_CHOICES = Object.keys(SEASON_LABELS) as SeasonChoice[];
 
-/** Các màu đổi theo mùa. Màu đúng, sai, cảnh báo và nền giữ nguyên để ý nghĩa không đổi. */
-export type PrimaryPalette = Record<
-    'primary' | 'primaryHover' | 'primarySoft' | 'primarySubtle' | 'primaryBorder' | 'focusRing',
-    string
->;
+/**
+ * Các màu đổi theo mùa, chỉ để trang trí. Màu chính của nút và link không đổi, để người dùng luôn nhận ra nút chính và
+ * không nhầm với màu trạng thái (nâu gỗ mùa thu gần với vàng đất cảnh báo).
+ */
+export type SeasonColors = Pick<Colors, 'seasonAccent' | 'seasonSoft' | 'seasonBorder'>;
 
-export const SEASON_PALETTES: Record<Season, PrimaryPalette> = {
+export const SEASON_COLORS: Record<Season, SeasonColors> = {
     /* Tím hồng hoa đào */
-    spring: {
-        primary: '#8a3a78',
-        primaryHover: '#6c2b5e',
-        primarySoft: '#f7ebf4',
-        primarySubtle: '#fbf5fa',
-        primaryBorder: '#dfc0d7',
-        focusRing: '#c08fb4',
-    },
+    spring: { seasonAccent: '#8a3a78', seasonSoft: '#f7ebf4', seasonBorder: '#dfc0d7' },
     /* Xanh biển */
-    summer: {
-        primary: '#0b5f8a',
-        primaryHover: '#084a6c',
-        primarySoft: '#e5f1f8',
-        primarySubtle: '#f2f8fc',
-        primaryBorder: '#b0d2e5',
-        focusRing: '#74aecd',
-    },
-    /* Nâu gỗ, không ngả đỏ để khỏi nhầm với màu lỗi */
-    autumn: {
-        primary: '#6b4a2f',
-        primaryHover: '#523823',
-        primarySoft: '#f4ede6',
-        primarySubtle: '#faf6f2',
-        primaryBorder: '#d9c8b8',
-        focusRing: '#b39a82',
-    },
+    summer: { seasonAccent: '#0b5f8a', seasonSoft: '#e5f1f8', seasonBorder: '#b0d2e5' },
+    /* Nâu gỗ */
+    autumn: { seasonAccent: '#6b4a2f', seasonSoft: '#f4ede6', seasonBorder: '#d9c8b8' },
     /* Xanh chàm */
-    winter: {
-        primary: '#3b4a86',
-        primaryHover: '#2d3969',
-        primarySoft: '#eaedf7',
-        primarySubtle: '#f5f6fb',
-        primaryBorder: '#c3cae3',
-        focusRing: '#8f9bc9',
-    },
+    winter: { seasonAccent: '#3b4a86', seasonSoft: '#eaedf7', seasonBorder: '#c3cae3' },
 };
 
 /** Màu theo mùa ở chế độ tối: cùng sắc độ, sáng hơn để đọc được trên nền tối. */
-export const DARK_SEASON_PALETTES: Record<Season, PrimaryPalette> = {
-    spring: {
-        primary: '#dd9acb',
-        primaryHover: '#e9b6dc',
-        primarySoft: '#3a2435',
-        primarySubtle: '#2a2128',
-        primaryBorder: '#66405c',
-        focusRing: '#b073a0',
-    },
-    summer: {
-        primary: '#74b9e0',
-        primaryHover: '#97cbea',
-        primarySoft: '#173344',
-        primarySubtle: '#1a2831',
-        primaryBorder: '#2c5a76',
-        focusRing: '#4f93ba',
-    },
-    autumn: {
-        primary: '#d3a77f',
-        primaryHover: '#e1bf9f',
-        primarySoft: '#382b20',
-        primarySubtle: '#29241f',
-        primaryBorder: '#624b37',
-        focusRing: '#a9825d',
-    },
-    winter: {
-        primary: '#a3b2ea',
-        primaryHover: '#bdc8f1',
-        primarySoft: '#262d48',
-        primarySubtle: '#202534',
-        primaryBorder: '#434f7c',
-        focusRing: '#7c8bc4',
-    },
+export const DARK_SEASON_COLORS: Record<Season, SeasonColors> = {
+    spring: { seasonAccent: '#dd9acb', seasonSoft: '#3a2435', seasonBorder: '#66405c' },
+    summer: { seasonAccent: '#74b9e0', seasonSoft: '#173344', seasonBorder: '#2c5a76' },
+    autumn: { seasonAccent: '#d3a77f', seasonSoft: '#382b20', seasonBorder: '#624b37' },
+    winter: { seasonAccent: '#a3b2ea', seasonSoft: '#262d48', seasonBorder: '#434f7c' },
 };
 
 /** Mùa theo tháng dương lịch: xuân 2–4, hạ 5–7, thu 8–10, đông 11–1. */
@@ -117,13 +61,10 @@ export function resolveSeason(choice: SeasonChoice, date: Date): Season | null {
     return choice === 'auto' ? seasonOf(date) : choice;
 }
 
-export function paletteOf(season: Season | null, dark: boolean): PrimaryPalette {
-    const base: PrimaryPalette = dark ? darkColor : color;
-    if (season === null) {
-        const { primary, primaryHover, primarySoft, primarySubtle, primaryBorder, focusRing } = base;
-        return { primary, primaryHover, primarySoft, primarySubtle, primaryBorder, focusRing };
-    }
-    return (dark ? DARK_SEASON_PALETTES : SEASON_PALETTES)[season];
+/** Bảng màu đầy đủ đang dùng; tắt mùa thì là màu gốc. */
+export function colorsOf(season: Season | null, dark: boolean): Colors {
+    const base = dark ? darkColor : color;
+    return season === null ? base : { ...base, ...(dark ? DARK_SEASON_COLORS : SEASON_COLORS)[season] };
 }
 
 const STORAGE_KEY = 'exam-practice:season';

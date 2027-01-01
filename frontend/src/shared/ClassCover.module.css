@@ -9,11 +9,20 @@
 .cover4 { --cover: var(--color-cover4); }
 
 .cover {
+    position: relative;
     box-sizing: border-box;
     display: flex;
     align-items: center;
     padding: var(--space-4) var(--space-4) var(--space-4) var(--space-8);
     background: linear-gradient(to right, var(--cover) 14px, color-mix(in srgb, var(--cover) 26%, var(--color-surface)) 14px);
+}
+
+/* Nằm trên mép nhãn, trong phần đệm của bìa nên không che tên lớp. */
+.sticker {
+    position: absolute;
+    top: var(--space-1);
+    right: var(--space-1);
+    pointer-events: none;
 }
 
 /* Nhãn vở: viền kép màu bìa, dòng kẻ dưới tên. */

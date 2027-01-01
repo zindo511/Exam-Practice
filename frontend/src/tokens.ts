@@ -48,8 +48,21 @@ export const color = {
     successBgStrong: '#d7ebde',
     successBorder: '#b7dac4',
 
+    /** Câu học sinh cắm cờ xem lại. Màu riêng, không dùng cho việc khác; luôn đi cùng icon cờ. */
+    flag: '#6d3fa0',
+    flagBg: '#f3ecfa',
+    flagBorder: '#d3bfe8',
+
     /** Ô đã tô trong logo. */
     brandAccent: '#f2b84b',
+
+    /**
+     * Màu trang trí đổi theo mùa (shared/appearance/seasons.ts); ở đây là giá trị khi tắt. Chỉ dùng cho nền, viền và hình
+     * minh họa, không dùng cho nút, link hay trạng thái: màu hành động phải giống nhau quanh năm.
+     */
+    seasonAccent: '#0e5a64',
+    seasonSoft: '#e6f2f3',
+    seasonBorder: '#e5e0d5',
 
     /** Màu bìa của lớp học, chia theo ID lớp; chỉ để nhận ra lớp, không mang nghĩa trạng thái. */
     cover0: '#0e5a64',
@@ -106,7 +119,15 @@ export const darkColor: Colors = {
     successBgStrong: '#23442f',
     successBorder: '#356347',
 
+    flag: '#c3a2ea',
+    flagBg: '#2c2238',
+    flagBorder: '#574272',
+
     brandAccent: '#a85f00',
+
+    seasonAccent: '#6fbcc6',
+    seasonSoft: '#1c3639',
+    seasonBorder: '#343d40',
 
     cover0: color.cover0,
     cover1: color.cover1,
@@ -154,7 +175,7 @@ export const breakpoint = { mobile: 480, tablet: 768, desktop: 992 } as const;
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
-/** Biến CSS của màu và bóng đổ: phần đổi theo chế độ sáng / tối và theo mùa. */
+/** Biến CSS của màu và bóng đổ: phần đổi theo chế độ sáng / tối (và `season*` theo mùa). */
 export function colorVars(colors: Colors, shadows: Record<keyof typeof shadow, string>): Record<string, string> {
     return {
         ...Object.fromEntries(Object.entries(colors).map(([k, v]) => [`--color-${kebab(k)}`, v])),

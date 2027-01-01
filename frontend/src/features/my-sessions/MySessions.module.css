@@ -190,11 +190,16 @@
 
 .timeLeftSoon {
     composes: timeLeft;
-    color: var(--color-warning-text);
 }
 
+/* Thẻ bài làm dở có nền vàng; giờ còn nhiều thì để màu chữ thường, đỏ chỉ dành cho lúc sắp hết giờ. */
 .cardInProgress .timeLeft {
-    color: var(--color-warning-text);
+    color: var(--color-text);
+}
+
+.timeLeftSoon,
+.cardInProgress .timeLeftSoon {
+    color: var(--color-danger-text);
 }
 
 .cardScheduled {

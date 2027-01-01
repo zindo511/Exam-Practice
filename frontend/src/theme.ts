@@ -1,28 +1,30 @@
 import { theme as antdTheme, type ThemeConfig } from 'antd';
-import type { PrimaryPalette } from './shared/appearance/seasons';
 import { color, darkColor, darkShadow, fontSize, radius, shadow, type Colors } from './tokens';
 
 type MappingAlgorithm = typeof antdTheme.darkAlgorithm;
 
 /**
- * Theme Ant Design lấy từ token chung (tokens.ts), để component của Ant Design và CSS module cùng một bảng màu. Màu
- * chủ đạo truyền vào riêng vì đổi theo mùa (shared/appearance). `touch`: màn cảm ứng, nút và ô nhập cao đủ 44px cho ngón tay.
+ * Theme Ant Design lấy từ token chung (tokens.ts), để component của Ant Design và CSS module cùng một bảng màu.
+ * `touch`: màn cảm ứng, nút và ô nhập cao đủ 44px cho ngón tay.
  */
-export function createTheme(palette: PrimaryPalette, dark = false, touch = false): ThemeConfig {
+export function createTheme(dark = false, touch = false): ThemeConfig {
     const c: Colors = dark ? darkColor : color;
     return {
-        algorithm: dark ? [antdTheme.darkAlgorithm, exactDarkColors(palette)] : antdTheme.defaultAlgorithm,
+        algorithm: dark ? [antdTheme.darkAlgorithm, exactDarkColors] : antdTheme.defaultAlgorithm,
         token: {
-            colorPrimary: palette.primary,
-            colorLink: palette.primary,
-            colorLinkHover: palette.primaryHover,
-            colorInfo: palette.primary,
-            colorInfoBg: palette.primarySoft,
-            colorInfoBorder: palette.primaryBorder,
+            colorPrimary: c.primary,
+            colorLink: c.primary,
+            colorLinkHover: c.primaryHover,
+            colorInfo: c.primary,
+            colorInfoBg: c.primarySoft,
+            colorInfoBorder: c.primaryBorder,
             colorSuccess: c.success,
             colorSuccessBg: c.successBg,
             colorSuccessBorder: c.successBorder,
             colorError: c.danger,
+            // Ant Design tự pha màu khi rê chuột và chữ phụ quá nhạt, không đủ 4.5:1 (contrast.test.ts).
+            colorErrorHover: c.dangerText,
+            colorTextTertiary: c.textMuted,
             colorErrorBg: c.dangerBg,
             colorErrorBorder: c.dangerBorder,
             colorWarning: c.warning,
@@ -57,8 +59,8 @@ export function createTheme(palette: PrimaryPalette, dark = false, touch = false
             ...(dark ? DARK_COMPONENTS : {}),
             Layout: { headerBg: c.surface, siderBg: c.surface },
             Menu: {
-                itemSelectedBg: palette.primarySoft,
-                itemSelectedColor: palette.primary,
+                itemSelectedBg: c.primarySoft,
+                itemSelectedColor: c.primary,
                 itemHoverBg: c.surfaceMuted,
                 itemHoverColor: c.text,
                 itemBorderRadius: radius.control,
@@ -76,11 +78,11 @@ export function createTheme(palette: PrimaryPalette, dark = false, touch = false
             },
             Card: { headerFontSize: fontSize.md },
             Input: {
-                activeShadow: `0 0 0 2px ${palette.primarySoft}`,
+                activeShadow: `0 0 0 2px ${c.primarySoft}`,
                 hoverBorderColor: c.borderStrong,
             },
             Select: {
-                optionSelectedBg: palette.primarySoft,
+                optionSelectedBg: c.primarySoft,
                 optionActiveBg: c.surfaceMuted,
             },
             Modal: {
@@ -101,7 +103,7 @@ export function createTheme(palette: PrimaryPalette, dark = false, touch = false
                 headerBg: c.surfaceSubtle,
                 headerColor: c.textSecondary,
                 headerSplitColor: 'transparent',
-                rowHoverBg: palette.primarySubtle,
+                rowHoverBg: c.primarySubtle,
                 borderColor: c.divider,
                 cellPaddingBlock: 12,
                 cellPaddingInline: 16,
@@ -109,8 +111,8 @@ export function createTheme(palette: PrimaryPalette, dark = false, touch = false
             },
             Tabs: {
                 titleFontSize: fontSize.sm,
-                inkBarColor: palette.primary,
-                itemSelectedColor: palette.primary,
+                inkBarColor: c.primary,
+                itemSelectedColor: c.primary,
                 itemHoverColor: c.text,
                 itemColor: c.textSecondary,
             },
@@ -119,7 +121,7 @@ export function createTheme(palette: PrimaryPalette, dark = false, touch = false
                 borderRadiusSM: radius.sm,
             },
             Pagination: {
-                itemActiveBg: palette.primarySoft,
+                itemActiveBg: c.primarySoft,
             },
         },
     };
@@ -129,24 +131,24 @@ export function createTheme(palette: PrimaryPalette, dark = false, touch = false
  * Thuật toán tối của Ant Design tự pha lại các màu gốc và dùng nền đen trung tính; ghi đè để khớp đúng `darkColor`, vì CSS
  * module dùng thẳng các màu đó.
  */
-function exactDarkColors(palette: PrimaryPalette): MappingAlgorithm {
-    return (_, map) => ({
-        ...map!,
-        colorPrimary: palette.primary,
-        colorPrimaryHover: palette.primaryHover,
-        colorPrimaryActive: palette.focusRing,
-        colorPrimaryBg: palette.primarySoft,
-        colorPrimaryBorder: palette.primaryBorder,
-        colorLink: palette.primary,
-        colorInfo: palette.primary,
-        colorSuccess: darkColor.success,
-        colorWarning: darkColor.warning,
-        colorError: darkColor.danger,
-        colorErrorHover: darkColor.dangerText,
-        colorBgContainer: darkColor.surface,
-        colorBgElevated: darkColor.surface,
-    });
-}
+const exactDarkColors: MappingAlgorithm = (_, map) => ({
+    ...map!,
+    colorPrimary: darkColor.primary,
+    colorPrimaryHover: darkColor.primaryHover,
+    colorPrimaryActive: darkColor.focusRing,
+    colorPrimaryBg: darkColor.primarySoft,
+    colorPrimaryBorder: darkColor.primaryBorder,
+    colorLink: darkColor.primary,
+    colorLinkActive: darkColor.focusRing,
+    colorInfo: darkColor.primary,
+    colorInfoText: darkColor.primary,
+    colorSuccess: darkColor.success,
+    colorWarning: darkColor.warning,
+    colorError: darkColor.danger,
+    colorErrorActive: darkColor.danger,
+    colorBgContainer: darkColor.surface,
+    colorBgElevated: darkColor.surface,
+});
 
 /** Chữ trên nền màu là màu tối, trừ những chỗ Ant Design luôn đặt trên nền xám đậm. */
 const DARK_COMPONENTS: ThemeConfig['components'] = {

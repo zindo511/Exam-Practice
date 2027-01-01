@@ -7,6 +7,7 @@ import { TrueFalseInput } from '../attempt/TrueFalseInput';
 import { DIFFICULTY_LABELS } from '../questions/api';
 import { partPoints, shownParts, splitParts } from '../questions/examParts';
 import { isChosenOption, isCorrectOption } from '../questions/optionKeys';
+import { QuestionGrid, type GridState } from '../questions/QuestionGrid';
 import type { AttemptItem, TeacherAttempt } from './api';
 import { formatDuration, isUnanswered, needsReview, VERDICT_LABEL, verdictOf, type Verdict } from './attemptVerdict';
 import { AttemptStatusTag } from './AttemptStatusTag';
@@ -16,6 +17,16 @@ import styles from './Sessions.module.css';
 const LETTERS = 'ABCDEF';
 
 type Filter = 'all' | 'review';
+
+/** Bài đang làm thì câu chưa trả lời chưa tính là bỏ trống, nên dùng ô trắng. */
+const CELL_STATE: Record<Verdict, GridState> = {
+    right: 'correct',
+    partial: 'partial',
+    wrong: 'wrong',
+    blank: 'blank',
+    pending: 'empty',
+    voided: 'voided',
+};
 
 /**
  * Bài làm của một học sinh: thông tin chung, rồi từng câu chọn gì, đáp án đúng là gì. Giáo viên xem được cả bài đang
@@ -152,38 +163,23 @@ function AnswerReview({ questions, inProgress }: { questions: AttemptItem[]; inP
             </div>
             <aside className={styles.paletteBox} aria-label="Kết quả từng câu">
                 <p className={styles.paletteTitle}>Tất cả {questions.length} câu</p>
-                <div className={styles.palette}>
-                    {questions.map((q, index) => {
-                        const v = verdict(q);
-                        const part = multiPart ? parts.find((p) => p.first === index) : undefined;
-                        const cell = (
-                            <button
-                                key={q.questionId}
-                                type="button"
-                                className={styles[`cell_${v}`]}
-                                aria-label={`Câu ${q.position}: ${VERDICT_LABEL[v].toLowerCase()}. Bấm để xem.`}
-                                title={`Câu ${q.position}: ${VERDICT_LABEL[v]}`}
-                                onClick={() => jumpTo(q)}
-                            >
-                                {q.position}
-                            </button>
-                        );
-                        return part === undefined ? cell : [
-                            <span key={`part-${index}`} className={styles.paletteGroup} title={part.title}>{part.label}</span>,
-                            cell,
-                        ];
-                    })}
-                </div>
-                <div className={styles.legend}>
-                    {(['right', 'partial', 'wrong', 'blank', 'pending', 'voided'] as const)
+                <QuestionGrid
+                    stripOnNarrow
+                    parts={parts}
+                    onSelect={(index) => jumpTo(questions[index]!)}
+                    cells={questions.map((q) => ({
+                        key: q.questionId,
+                        number: q.position,
+                        state: CELL_STATE[verdict(q)],
+                        label: `Câu ${q.position}: ${VERDICT_LABEL[verdict(q)].toLowerCase()}. Bấm để xem.`,
+                    }))}
+                    legend={(['right', 'partial', 'wrong', 'blank', 'pending', 'voided'] as const)
                         .filter((v) => present.has(v))
-                        .map((v) => (
-                            <span key={v}>
-                                <span aria-hidden="true" className={styles[`swatch_${v}`]} />
-                                {VERDICT_LABEL[v]} ({questions.filter((q) => verdict(q) === v).length})
-                            </span>
-                        ))}
-                </div>
+                        .map((v) => ({
+                            mark: CELL_STATE[v],
+                            text: `${VERDICT_LABEL[v]} (${questions.filter((q) => verdict(q) === v).length})`,
+                        }))}
+                />
             </aside>
         </div>
     );

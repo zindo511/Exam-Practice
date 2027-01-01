@@ -117,7 +117,12 @@ function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
     return task();
 }
 
-async function request<T>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
+/** `keepalive`: request vẫn được gửi nốt khi trang đóng hoặc tải lại. */
+type RequestOptions = { keepalive?: boolean };
+
+async function request<T>(
+    method: string, path: string, body?: unknown, options: RequestOptions = {}, retried = false,
+): Promise<T> {
     const token = getToken();
     const headers: Record<string, string> = {};
     if (token !== null) {
@@ -134,6 +139,7 @@ async function request<T>(method: string, path: string, body?: unknown, retried 
         response = await fetch(path, {
             method,
             headers,
+            keepalive: options.keepalive,
             body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
         });
     } catch {
@@ -146,7 +152,7 @@ async function request<T>(method: string, path: string, body?: unknown, retried 
 
     const error = await toApiError(response);
     if (error.code === 'UNAUTHENTICATED' && token !== null && !retried && await renewToken(token)) {
-        return request<T>(method, path, body, true);
+        return request<T>(method, path, body, options, true);
     }
     throw error;
 }
@@ -163,6 +169,6 @@ async function toApiError(response: Response): Promise<ApiError> {
 export const http = {
     get: <T>(path: string) => request<T>('GET', path),
     post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
-    put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
+    put: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>('PUT', path, body, options),
     delete: <T>(path: string) => request<T>('DELETE', path),
 };

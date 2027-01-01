@@ -21,6 +21,7 @@ import { ATTEMPT_LABEL } from '../my-sessions/labels';
 import { backToHistory, canRetake, retakeLabel } from '../my-sessions/nextStep';
 import { scoreLevel, scorePercent } from '../my-sessions/scoreLevel';
 import { partPoints, shownParts, splitParts } from '../questions/examParts';
+import { QuestionGrid } from '../questions/QuestionGrid';
 import { formatDateTime, formatScore } from '../sessions/format';
 import { isChosenOption, isCorrectOption } from '../questions/optionKeys';
 import type { Attempt, AttemptQuestion } from './api';
@@ -258,38 +259,23 @@ function Review({ attempt }: { attempt: Attempt }) {
 
             <aside className={styles.palettePanel} aria-labelledby="palette-title">
                 <h2 id="palette-title" className={styles.paletteTitle}>Tất cả {attempt.totalQuestions} câu</h2>
-                <div className={styles.palette}>
-                    {attempt.questions.map((q, index) => {
+                <QuestionGrid
+                    parts={parts}
+                    onSelect={(index) => jumpTo(attempt.questions[index]!)}
+                    cells={attempt.questions.map((q) => {
                         const verdict = verdictOf(q);
-                        const part = multiPart ? parts.find((p) => p.first === index) : undefined;
-                        const cell = (
-                            <button
-                                key={q.questionId}
-                                type="button"
-                                className={styles[`cell_${verdict}`]}
-                                aria-label={`Câu ${q.position}: ${VERDICT_LABEL[verdict].toLowerCase()}. Bấm để xem.`}
-                                onClick={() => jumpTo(q)}
-                            >
-                                {q.position}
-                            </button>
-                        );
-                        return part === undefined ? cell : [
-                            <div key={`part-${index}`} className={styles.paletteGroup} title={part.title}>{part.label}</div>,
-                            cell,
-                        ];
+                        return {
+                            key: q.questionId,
+                            number: q.position,
+                            state: verdict,
+                            label: `Câu ${q.position}: ${VERDICT_LABEL[verdict].toLowerCase()}. Bấm để xem.`,
+                        };
                     })}
-                </div>
-                <div className={styles.legend}>
-                    <div><span aria-hidden="true" className={styles.swatch_correct} />Đúng</div>
-                    {attempt.questions.some((q) => q.type === 'TRUE_FALSE') && (
-                        <div><span aria-hidden="true" className={styles.swatch_partial} />Đúng một phần</div>
-                    )}
-                    <div><span aria-hidden="true" className={styles.swatch_wrong} />Sai</div>
-                    <div><span aria-hidden="true" className={styles.swatch_blank} />Bỏ trống</div>
-                    {attempt.questions.some((q) => q.voided) && (
-                        <div><span aria-hidden="true" className={styles.swatch_voided} />Câu đã hủy, tính đúng</div>
-                    )}
-                </div>
+                    legend={(['correct', 'partial', 'wrong', 'blank', 'voided'] as const)
+                        .filter((verdict) => (verdict !== 'partial' || attempt.questions.some((q) => q.type === 'TRUE_FALSE'))
+                            && (verdict !== 'voided' || attempt.questions.some((q) => q.voided)))
+                        .map((verdict) => ({ mark: verdict, text: VERDICT_LABEL[verdict] }))}
+                />
             </aside>
         </div>
     );

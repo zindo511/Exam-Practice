@@ -1,0 +1,211 @@
+/*
+ * Bảng số câu. Mỗi màu một nghĩa: màu chính là đã trả lời và câu đang xem, xanh lá là đúng, vàng là đúng một phần, đỏ là
+ * sai, tím là cắm cờ. Nền chéo nửa ô chỉ dành cho câu làm dở, để không lẫn với câu đúng một phần.
+ */
+
+/* Đệm 6px để cờ (-5px) và viền câu đang xem không bị cắt khi danh sách câu dài cần cuộn. */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+    gap: var(--space-2);
+    padding: 6px;
+    margin: -6px;
+    overflow-y: auto;
+}
+
+/* Tiêu đề phần chen giữa các ô, chiếm trọn một hàng của lưới (ADR-0034). */
+.part {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-width: 0;
+    margin-top: var(--space-2);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    color: var(--color-text);
+    white-space: nowrap;
+}
+
+.part:first-child {
+    margin-top: 0;
+}
+
+.partTitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
+.grid button {
+    position: relative;
+    height: 40px;
+    padding: 0;
+    box-sizing: border-box;
+    border-width: 1px;
+    border-radius: var(--radius-control);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.grid button:not(.current):hover {
+    border-color: currentColor;
+}
+
+/* ---------- Trạng thái, dùng cho cả ô và mẫu trong chú thích ---------- */
+
+.empty {
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.incomplete {
+    border: 1px dashed var(--color-primary);
+    background: linear-gradient(135deg, var(--color-primary-border) 50%, var(--color-surface) 50%);
+    color: var(--color-text);
+}
+
+.answered {
+    border: 1px solid var(--color-primary-border);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+}
+
+.correct {
+    border: 1px solid var(--color-success);
+    background: var(--color-success-bg-strong);
+    color: var(--color-success-text);
+}
+
+.partial {
+    border: 1px solid var(--color-warning);
+    background: var(--color-warning-bg-strong);
+    color: var(--color-warning-text);
+}
+
+.wrong {
+    border: 1px solid var(--color-danger);
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+}
+
+.blank {
+    border: 1px dashed var(--color-border-strong);
+    background: var(--color-surface-muted);
+    color: var(--color-text-secondary);
+}
+
+.voided {
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface-muted);
+    color: var(--color-text-secondary);
+}
+
+/* Câu đang xem: tô đậm và có vòng viền ngoài, để khác ô đã trả lời cả về hình chứ không chỉ về màu. */
+.current {
+    border: 1px solid var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-text-on-primary);
+}
+
+.grid .current {
+    box-shadow: 0 0 0 1px var(--color-surface), 0 0 0 3px var(--color-primary);
+}
+
+/* Góc dưới phải: dấu của trạng thái. Góc trên phải: câu cắm cờ. */
+.mark {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    font-size: 9px;
+    line-height: 1;
+}
+
+.flag {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    padding: 2px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font-size: var(--font-size-xs);
+    line-height: 1;
+    color: var(--color-flag);
+}
+
+/* ---------- Chú thích ---------- */
+
+/* Xuống dòng theo bề rộng thật của khung, không ép hai cột (chữ dài bị tràn ra ngoài khung). */
+.legend {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-divider);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.legend > div {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    white-space: nowrap;
+}
+
+.swatch {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    box-sizing: border-box;
+    border-radius: var(--radius-sm);
+    display: grid;
+    place-items: center;
+    font-size: 9px;
+}
+
+.legendFlag {
+    font-size: var(--font-size-sm);
+    color: var(--color-flag);
+}
+
+@media (max-width: 768px) {
+    .strip {
+        display: flex;
+        overflow-x: auto;
+    }
+
+    .strip button {
+        flex: 0 0 40px;
+    }
+
+    .strip .part {
+        flex: none;
+        align-self: center;
+        margin: 0 0 0 var(--space-2);
+    }
+
+    .strip .part:first-child {
+        margin-left: 0;
+    }
+
+    .strip .partTitle,
+    .stripLegend {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .grid button {
+        transition: none;
+    }
+}

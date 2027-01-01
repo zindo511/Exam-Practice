@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { color, darkColor } from '../../tokens';
 import { contrast } from '../contrast';
-import { DARK_SEASON_PALETTES, loadSeasonChoice, paletteOf, resolveSeason, SEASON_PALETTES, seasonOf } from './seasons';
+import { colorsOf, loadSeasonChoice, resolveSeason, SEASON_COLORS, seasonOf, type Season } from './seasons';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -18,9 +18,8 @@ test('tự động theo ngày, chọn mùa thì giữ mùa đó, tắt thì về
     expect(resolveSeason('auto', june)).toBe('summer');
     expect(resolveSeason('winter', june)).toBe('winter');
     expect(resolveSeason('off', june)).toBeNull();
-    expect(paletteOf(null, false).primary).toBe(color.primary);
-    expect(paletteOf(null, true).primary).toBe(darkColor.primary);
-    expect(paletteOf('winter', true)).toBe(DARK_SEASON_PALETTES.winter);
+    expect(colorsOf(null, false)).toEqual(color);
+    expect(colorsOf(null, true)).toEqual(darkColor);
 });
 
 test('lựa chọn đã lưu không hợp lệ hoặc không đọc được thì là tự động', () => {
@@ -32,16 +31,22 @@ test('lựa chọn đã lưu không hợp lệ hoặc không đọc được th�
     expect(loadSeasonChoice()).toBe('auto');
 });
 
-test.each([
-    ...Object.entries(SEASON_PALETTES).map(([season, palette]) => [season, palette, color] as const),
-    ...Object.entries(DARK_SEASON_PALETTES).map(([season, palette]) => [`${season} (tối)`, palette, darkColor] as const),
-])('màu mùa %s đạt tương phản 4.5:1', (_, palette, color) => {
+const ALL = (Object.keys(SEASON_COLORS) as Season[]).flatMap((season) => [[season, false], [season, true]] as const);
+
+test.each(ALL)('mùa %s (tối: %s) chỉ đổi màu trang trí, giữ nguyên màu nút, link và trạng thái', (season, dark) => {
+    const base = dark ? darkColor : color;
+    const colors = colorsOf(season, dark);
+    const changed = Object.keys(colors).filter((key) => colors[key as keyof typeof colors] !== base[key as keyof typeof base]);
+    expect(changed.sort()).toEqual(['seasonAccent', 'seasonBorder', 'seasonSoft']);
+});
+
+test.each([...ALL, [null, false], [null, true]] as const)('màu trang trí mùa %s (tối: %s) đạt tương phản 4.5:1', (season, dark) => {
+    const c = colorsOf(season, dark);
     for (const [fg, bg] of [
-        [color.textOnPrimary, palette.primary],
-        [palette.primary, color.bgLayout],
-        [palette.primary, palette.primarySoft],
-        [color.textMuted, palette.primarySoft],
-        [color.textMuted, palette.primarySubtle],
+        [c.textOnPrimary, c.seasonAccent],
+        [c.seasonAccent, c.seasonSoft],
+        [c.primary, c.seasonSoft],
+        [c.textSecondary, c.seasonSoft],
     ] as const) {
         expect(contrast(fg, bg), `${fg} trên ${bg}`).toBeGreaterThanOrEqual(4.5);
     }

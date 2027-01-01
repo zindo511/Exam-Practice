@@ -1,5 +1,7 @@
 import { ViewTransition, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { useAppearance } from './appearance/AppearanceProvider';
+import { SeasonMotif } from './appearance/SeasonMotif';
 import styles from './ClassCover.module.css';
 import { MovingTitle } from './transitions';
 
@@ -17,6 +19,12 @@ export function classTitleName(id: number): string {
 
 function classCoverName(id: number): string {
     return `class-cover-${id}`;
+}
+
+/** Họa tiết của mùa dán ở góc bìa. Màu bìa không đổi theo mùa vì dùng để nhận ra lớp. */
+function SeasonSticker({ size }: { size: number }) {
+    const { season } = useAppearance();
+    return season === null ? null : <SeasonMotif season={season} size={size} className={styles.sticker} />;
 }
 
 type CardProps = {
@@ -48,6 +56,7 @@ export function ClassCard({ id, name, detail, to, muted = false, children }: Car
                         </h2>
                         {detail !== undefined && <div className={styles.detail}>{detail}</div>}
                     </div>
+                    <SeasonSticker size={24} />
                 </div>
             </ViewTransition>
             {children !== undefined && <div className={styles.footer}>{children}</div>}
@@ -70,6 +79,7 @@ export function ClassBanner({ id, name, detail }: Pick<CardProps, 'id' | 'name' 
                     </h1>
                     {detail !== undefined && <div className={styles.detail}>{detail}</div>}
                 </div>
+                <SeasonSticker size={36} />
             </div>
         </ViewTransition>
     );

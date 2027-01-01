@@ -1,7 +1,7 @@
 /*
  * Token giao diện cho CSS module. Giá trị phải khớp với `tokens.ts` (Ant Design đọc từ đó); test
  * `tokens.test.ts` báo lỗi nếu hai bên lệch nhau. Trong CSS module chỉ dùng biến ở đây, không viết mã màu hay
- * cỡ chữ rời. Chế độ tối và màu theo mùa ghi đè các biến màu lúc chạy (shared/appearance). Mốc màn hình cho `@media`: 480px (điện thoại), 768px (máy tính bảng), 992px (laptop nhỏ).
+ * cỡ chữ rời. Chế độ tối ghi đè các biến màu lúc chạy, theo mùa thì chỉ ghi đè `--color-season-*` (shared/appearance). Mốc màn hình cho `@media`: 480px (điện thoại), 768px (máy tính bảng), 992px (laptop nhỏ).
  */
 :root {
     /* Màu chính (xanh mực đậm) */
@@ -50,8 +50,18 @@
     --color-success-bg-strong: #d7ebde;
     --color-success-border: #b7dac4;
 
+    /* Câu cắm cờ xem lại; luôn đi cùng icon cờ */
+    --color-flag: #6d3fa0;
+    --color-flag-bg: #f3ecfa;
+    --color-flag-border: #d3bfe8;
+
     /* Ô đã tô trong logo */
     --color-brand-accent: #f2b84b;
+
+    /* Trang trí theo mùa: chỉ cho nền, viền, hình minh họa; không dùng cho nút, link hay trạng thái */
+    --color-season-accent: #0e5a64;
+    --color-season-soft: #e6f2f3;
+    --color-season-border: #e5e0d5;
 
     /* Màu bìa của lớp học, chia theo ID lớp */
     --color-cover0: #0e5a64;

@@ -39,9 +39,9 @@ export default defineConfig(({ mode }) => {
                 },
             },
         },
-        // Test token đọc nội dung global.css (`?raw`); mặc định Vitest bỏ qua CSS và trả về chuỗi rỗng.
+        // Test token và tương phản đọc nội dung file CSS (`?raw`); mặc định Vitest bỏ qua CSS và trả về chuỗi rỗng.
         test: {
-            css: { include: [/global\.css/] },
+            css: { include: [/\.css\?raw/] },
             // Dựng cả trang với Ant Design trong jsdom có thể mất vài giây khi nhiều test chạy cùng lúc.
             testTimeout: 15_000,
         },
