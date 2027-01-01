@@ -22,6 +22,7 @@ import { OptionImage, QuestionImage } from '../../shared/QuestionImage';
 import { useDocumentTitle } from '../../shared/useDocumentTitle';
 import {
     FINISHED_CODES,
+    getAttempt,
     reportEvent,
     sendHeartbeat,
     submitAttempt,
@@ -54,6 +55,9 @@ const CELL: Record<AnswerState, { state: GridState; text: string }> = {
     done: { state: 'answered', text: 'đã trả lời' },
 };
 
+/** Hết giờ thì chờ server trả lời hạn nộp tối đa ngần này rồi vẫn nộp; phải ngắn hơn nhiều so với 5 giây ân hạn. */
+const DEADLINE_CHECK_MS = 1_500;
+
 /** Mất focus quá bao lâu thì mới báo giáo viên (giám sát), để lỡ bấm ra ngoài một chút không bị tính. */
 const FOCUS_GRACE_MS = 2000;
 
@@ -62,6 +66,17 @@ const HEARTBEAT_INTERVAL_MS = 15_000;
 
 /** Đợi bao lâu sau khi đổi câu thì gửi nhịp cập nhật câu đang xem, tránh spam khi bấm chuyển câu liên tiếp. */
 const QUESTION_HEARTBEAT_DEBOUNCE_MS = 400;
+
+/** Bài mới nhất nếu server nói vẫn còn giờ; đã hết giờ, lỗi mạng hoặc server trả lời chậm thì `null`. */
+async function stillRunning(attemptId: number): Promise<ReceivedAttempt | null> {
+    const latest = await Promise.race([
+        getAttempt(attemptId).catch(() => null),
+        new Promise<null>((resolve) => { window.setTimeout(resolve, DEADLINE_CHECK_MS, null); }),
+    ]);
+    const running = latest?.status === 'IN_PROGRESS'
+        && remainingMs(latest.deadline, latest.serverTime, latest.receivedAt, elapsedNow()) > 0;
+    return running ? latest : null;
+}
 
 /** Bật hoặc tắt một lựa chọn của câu nhiều đáp án (ADR-0033); kết quả đã sắp xếp. */
 function toggleOption(value: AnswerValue | undefined, option: number): number[] {
@@ -162,10 +177,17 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
                     `Chưa lưu được câu ${unsaved.join(', ')}. Vui lòng kiểm tra mạng rồi thử lại trước khi nộp bài.`,
                 );
             }
-            return submitAttempt(attempt.id);
+            // Giáo viên có thể vừa cộng giờ mà lần tải định kỳ chưa kịp lấy: còn giờ thì làm tiếp, không nộp.
+            const extended = mode === 'timeout' ? await stillRunning(attempt.id) : null;
+            return extended ?? { ...await submitAttempt(attempt.id), receivedAt: elapsedNow() };
         },
         onSuccess: (result) => {
-            queryClient.setQueryData(['attempt', attempt.id], { ...result, receivedAt: elapsedNow() });
+            queryClient.setQueryData(['attempt', attempt.id], result);
+            if (result.status === 'IN_PROGRESS') {
+                submit.reset();
+                setTimerAnnouncement('Bạn được cộng thêm giờ làm bài.');
+                return;
+            }
             void queryClient.invalidateQueries({ queryKey: ['my-sessions'] });
             void queryClient.invalidateQueries({ queryKey: ['my-session', attempt.sessionId] });
         },
@@ -199,10 +221,13 @@ export function TakeExam({ attempt }: { attempt: ReceivedAttempt }) {
         }
     }, [remaining]);
 
-    // Hết giờ thì tự nộp một lần; tránh gọi trùng nếu học sinh đang bấm nộp bài thủ công.
+    // Hết giờ thì tự nộp một lần; tránh gọi trùng nếu học sinh đang bấm nộp bài thủ công. Được cộng giờ thì lần hết giờ
+    // sau lại tự nộp.
     const autoSubmitted = useRef(false);
     useEffect(() => {
-        if (remaining === 0 && !autoSubmitted.current && !submit.isPending && !submit.isSuccess) {
+        if (remaining > 0) {
+            autoSubmitted.current = false;
+        } else if (!autoSubmitted.current && !submit.isPending && !submit.isSuccess) {
             autoSubmitted.current = true;
             setConfirming(false);
             submit.mutate('timeout');

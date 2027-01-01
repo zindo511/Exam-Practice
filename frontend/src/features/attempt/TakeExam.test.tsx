@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { reportEvent, submitAttempt, type AttemptQuestion, type ReceivedAttempt } from './api';
+import { getAttempt, reportEvent, submitAttempt, type AttemptQuestion, type ReceivedAttempt } from './api';
 import { elapsedNow } from './clock';
 import { TakeExam } from './TakeExam';
 
 vi.mock('./api', async (importOriginal) => ({
     ...await importOriginal<typeof import('./api')>(),
+    getAttempt: vi.fn(() => Promise.reject(new Error('offline'))),
     reportEvent: vi.fn(() => Promise.resolve()),
     saveAnswer: vi.fn(() => Promise.resolve()),
     sendHeartbeat: vi.fn(() => Promise.resolve()),
@@ -118,6 +119,50 @@ describe('TakeExam: màn chắn toàn màn hình', () => {
         renderExam(attempt(true, 0));
 
         await vi.waitFor(() => expect(submitAttempt).toHaveBeenCalledExactlyOnceWith(9));
+    });
+
+    describe('hết giờ thì hỏi lại hạn nộp trước khi tự nộp', () => {
+        /** Bài nằm trong cache như ở AttemptPage, để hạn mới tới được màn làm bài. */
+        function Page({ client, initial }: { client: QueryClient; initial: ReceivedAttempt }) {
+            const { data } = useQuery({ queryKey: ['attempt', 9], queryFn: () => initial, initialData: initial, staleTime: Infinity }, client);
+            return <TakeExam attempt={data} />;
+        }
+        function renderPage(initial: ReceivedAttempt) {
+            const client = new QueryClient();
+            render(<QueryClientProvider client={client}><Page client={client} initial={initial} /></QueryClientProvider>);
+        }
+
+        it('vừa được cộng giờ thì làm tiếp, hết giờ lần nữa mới nộp', async () => {
+            vi.useFakeTimers();
+            try {
+                vi.mocked(getAttempt).mockImplementationOnce(() => Promise.resolve(attempt(false, 1)));
+                vi.mocked(getAttempt).mockImplementationOnce(() => Promise.resolve(attempt(false, 0)));
+                renderPage(attempt(false, 0));
+                await act(() => vi.advanceTimersByTimeAsync(5_000));
+
+                expect(submitAttempt).not.toHaveBeenCalled();
+                expect(screen.getByRole('timer').textContent).toMatch(/^00:5/);
+                expect(screen.getByRole<HTMLInputElement>('radio', { name: /Hà Nội/ }).disabled).toBe(false);
+
+                await act(() => vi.advanceTimersByTimeAsync(60_000));
+                expect(submitAttempt).toHaveBeenCalledExactlyOnceWith(9);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('server không trả lời thì vẫn nộp trong thời gian ân hạn', async () => {
+            vi.useFakeTimers();
+            try {
+                vi.mocked(getAttempt).mockImplementationOnce(() => new Promise(() => undefined));
+                renderPage(attempt(false, 0));
+                await act(() => vi.advanceTimersByTimeAsync(2_000));
+
+                expect(submitAttempt).toHaveBeenCalledExactlyOnceWith(9);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
     });
 
     it('chỉnh giờ máy giữa lúc làm bài thì đồng hồ không nhảy và không tự nộp', () => {
